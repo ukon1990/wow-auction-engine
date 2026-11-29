@@ -11,7 +11,9 @@ import {
   readSession,
   sessionNeedsRefresh,
   writeSessionCookie,
+  type SessionPayload,
 } from './auth-session';
+import { UserRole } from '../../app/api/auth/auth.model';
 
 describe('auth session helpers', () => {
   const config = {
@@ -72,28 +74,46 @@ describe('auth session helpers', () => {
       expiresAt: 123,
       roles: [],
     };
-    const headers = new Map<string, number | string | string[]>();
-    const res = {
-      getHeader: (name: string) => headers.get(name),
-      setHeader: (name: string, value: number | string | string[]) => headers.set(name, value),
-    } as unknown as express.Response;
-    const req = {
-      headers: {},
+    const setCookies = writeSession(payload, { headers: {}, protocol: 'http', secure: false });
+
+    expect(setCookies.map(cookieName)).toEqual(['wae_session', 'wae_refresh']);
+    expect(readSession(requestWithCookies(setCookies), config.sessionSecret)).toEqual(payload);
+  });
+
+  it('keeps each session cookie under the browser size limit for realistic Cognito tokens', () => {
+    const payload = {
+      accessToken: 'a'.repeat(1_600),
+      refreshToken: 'r'.repeat(1_800),
+      expiresAt: Date.now(),
+      roles: [UserRole.Admin],
+    };
+    const setCookies = writeSession(payload, {
+      headers: { 'x-forwarded-proto': 'https' },
       protocol: 'http',
       secure: false,
-    } as unknown as express.Request;
+    });
 
-    writeSessionCookie(res, req, payload, config.sessionSecret);
+    expect(setCookies.map(cookieName)).toEqual(['__Host-wae_session', '__Host-wae_refresh']);
+    for (const cookie of setCookies) {
+      expect(cookie.length).toBeLessThan(4_096);
+    }
+    expect(readSession(requestWithCookies(setCookies), config.sessionSecret)).toEqual(payload);
+  });
 
-    const setCookie = headers.get('Set-Cookie');
-    expect(Array.isArray(setCookie)).toBe(true);
-    const cookieHeader = Array.isArray(setCookie) ? setCookie[0]?.split(';')[0] : undefined;
-    expect(cookieHeader).toContain('wae_session=');
+  it('clears a stale refresh cookie when the session has no refresh token', () => {
+    const setCookies = writeSession(
+      { accessToken: 'access', expiresAt: 123, roles: [] },
+      { headers: {}, protocol: 'http', secure: false },
+    );
 
-    const readReq = {
-      headers: { cookie: cookieHeader },
-    } as unknown as express.Request;
-    expect(readSession(readReq, config.sessionSecret)).toEqual(payload);
+    expect(setCookies[1]).toMatch(/^wae_refresh=;.*Max-Age=0/);
+  });
+
+  it('reads the refresh token from a legacy combined session cookie', () => {
+    const payload = { accessToken: 'access', refreshToken: 'refresh', expiresAt: 123, roles: [] };
+    const legacyCookie = `wae_session=${encryptPayload(payload, config.sessionSecret)}`;
+
+    expect(readSession(requestWithCookies([legacyCookie]), config.sessionSecret)).toEqual(payload);
   });
 
   it('maps auth errors to frontend-safe response payloads', () => {
@@ -133,3 +153,28 @@ describe('auth session helpers', () => {
     ).toBe(true);
   });
 });
+
+function writeSession(
+  payload: SessionPayload,
+  request: { headers: Record<string, string>; protocol: string; secure: boolean },
+): string[] {
+  const headers = new Map<string, number | string | string[]>();
+  const res = {
+    getHeader: (name: string) => headers.get(name),
+    setHeader: (name: string, value: number | string | string[]) => headers.set(name, value),
+  } as unknown as express.Response;
+
+  writeSessionCookie(res, request as unknown as express.Request, payload, 'test-secret');
+
+  const setCookie = headers.get('Set-Cookie');
+  return Array.isArray(setCookie) ? setCookie : [];
+}
+
+function cookieName(setCookie: string): string {
+  return setCookie.slice(0, setCookie.indexOf('='));
+}
+
+function requestWithCookies(setCookies: string[]): express.Request {
+  const cookie = setCookies.map((value) => value.split(';')[0]).join('; ');
+  return { headers: { cookie } } as unknown as express.Request;
+}
