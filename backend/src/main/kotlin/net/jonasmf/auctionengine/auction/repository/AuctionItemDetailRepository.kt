@@ -114,11 +114,14 @@ class AuctionItemDetailRepository(
         preferredRecipeId: Int?,
         localeColumnSuffix: String,
     ): List<AuctionItemCraftingRow> {
+        val recipeIds = findRecipeIdsCrafting(itemId)
+        if (recipeIds.isEmpty()) return emptyList()
         val (sql, params) =
             buildCraftingSqlAndArgs(
                 connectedRealmId,
                 commodityConnectedRealmId,
                 itemId,
+                recipeIds,
                 statDate,
                 commodityStatDate,
                 hourOfDay,
@@ -132,6 +135,14 @@ class AuctionItemDetailRepository(
             )
         return jdbcTemplate.query(sql, AuctionItemDetailRowMappers.craftingRowMapper, *params)
     }
+
+    private fun findRecipeIdsCrafting(itemId: Int): List<Int> =
+        jdbcTemplate
+            .queryForList(
+                "SELECT DISTINCT recipe_id FROM v_recipe_crafted_output WHERE crafted_item_id = ?",
+                Int::class.java,
+                itemId,
+            ).filterNotNull()
 
     fun loadCraftingReagents(
         connectedRealmId: Int,
@@ -153,44 +164,7 @@ class AuctionItemDetailRepository(
             WITH pricing_item_ids AS (
                 ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(placeholders)}
             ),
-            reagent_sel_base AS (
-                SELECT ash.item_id, ash.price$hourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
-                FROM auction_stats_hourly ash
-                WHERE ash.connected_realm_id = ?
-                  AND ash.date = ?
-                  AND ash.price$hourSuffix IS NOT NULL
-                  AND EXISTS (SELECT 1 FROM pricing_item_ids pi WHERE pi.item_id = ash.item_id)
-            ),
-            reagent_sel_ranked AS (
-                SELECT item_id, price,
-                       ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY price ASC, bonus_key, modifier_key, pet_species_id) AS rn
-                FROM reagent_sel_base
-            ),
-            reagent_sel AS (
-                SELECT item_id, price FROM reagent_sel_ranked WHERE rn = 1
-            ),
-            reagent_com_base AS (
-                SELECT ash.item_id, ash.price$commodityHourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
-                FROM auction_stats_hourly ash
-                WHERE ash.connected_realm_id = ?
-                  AND ash.date = ?
-                  AND ash.price$commodityHourSuffix IS NOT NULL
-                  AND EXISTS (SELECT 1 FROM pricing_item_ids pi WHERE pi.item_id = ash.item_id)
-            ),
-            reagent_com_ranked AS (
-                SELECT item_id, price,
-                       ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY price ASC, bonus_key, modifier_key, pet_species_id) AS rn
-                FROM reagent_com_base
-            ),
-            reagent_com AS (
-                SELECT item_id, price FROM reagent_com_ranked WHERE rn = 1
-            ),
-            reagent_price AS (
-                SELECT items.item_id, COALESCE(rs.price, rc.price) AS price
-                FROM pricing_item_ids items
-                LEFT JOIN reagent_sel rs ON rs.item_id = items.item_id
-                LEFT JOIN reagent_com rc ON rc.item_id = items.item_id
-            ),
+            ${AuctionItemDetailSql.reagentPriceCtesSql(hourSuffix, commodityHourSuffix)},
             ${RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN ($placeholders)")}
             SELECT
                 rl.recipe_id,
@@ -250,13 +224,14 @@ class AuctionItemDetailRepository(
                 ${RecipeReagentPricingSql.pricingItemIdsForRecipeSql()}
             ),
             reagent_sel_base AS (
-                SELECT ds.stat_date, ash.item_id, ash.price$hourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
+                SELECT STRAIGHT_JOIN ds.stat_date, ash.item_id, ash.price$hourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
                 FROM date_spine ds
-                LEFT JOIN auction_stats_hourly ash
+                CROSS JOIN recipe_reagent_ids ri
+                JOIN auction_stats_hourly ash
                   ON ash.connected_realm_id = ?
                  AND ash.date = ds.stat_date
+                 AND ash.item_id = ri.item_id
                  AND ash.price$hourSuffix IS NOT NULL
-                 AND EXISTS (SELECT 1 FROM recipe_reagent_ids ri WHERE ri.item_id = ash.item_id)
             ),
             reagent_sel_ranked AS (
                 SELECT stat_date, item_id, price,
@@ -267,13 +242,14 @@ class AuctionItemDetailRepository(
                 SELECT stat_date, item_id, price FROM reagent_sel_ranked WHERE rn = 1
             ),
             reagent_com_base AS (
-                SELECT ds.stat_date, ash.item_id, ash.price$commodityHourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
+                SELECT STRAIGHT_JOIN ds.stat_date, ash.item_id, ash.price$commodityHourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
                 FROM date_spine ds
-                LEFT JOIN auction_stats_hourly ash
+                CROSS JOIN recipe_reagent_ids ri
+                JOIN auction_stats_hourly ash
                   ON ash.connected_realm_id = ?
                  AND ash.date = ds.stat_date
+                 AND ash.item_id = ri.item_id
                  AND ash.price$commodityHourSuffix IS NOT NULL
-                 AND EXISTS (SELECT 1 FROM recipe_reagent_ids ri WHERE ri.item_id = ash.item_id)
             ),
             reagent_com_ranked AS (
                 SELECT stat_date, item_id, price,
@@ -393,6 +369,10 @@ class AuctionItemDetailRepository(
      * This replaces a previous loop that issued 24 separate JDBC queries (one per hour), each running a
      * complex CTE pipeline. The new shape executes in a single round-trip and lets MariaDB index-scan
      * `auction_stats_hourly` once per CTE branch instead of 24 times.
+     *
+     * Every `auction_stats_hourly` branch is driven from the date spine (and the reagent id list) with
+     * `STRAIGHT_JOIN`, so each day is a primary-key lookup on `(connected_realm_id, date, item_id)`
+     * instead of a scan of the realm's whole date window.
      */
     fun loadCraftingAnalyticsHeatmap(
         connectedRealmId: Int,
@@ -425,14 +405,16 @@ class AuctionItemDetailRepository(
                 ${RecipeReagentPricingSql.pricingItemIdsForRecipeSql()}
             ),
             reagent_sel_priced AS (
-                SELECT ash.date AS stat_date, h.hour_of_day, ash.item_id,
+                SELECT STRAIGHT_JOIN ds.stat_date, h.hour_of_day, ash.item_id,
                        ash.bonus_key, ash.modifier_key, ash.pet_species_id,
                        $priceCase AS price
-                FROM hours_t h
+                FROM date_spine ds
+                CROSS JOIN recipe_reagent_ids ri
                 JOIN auction_stats_hourly ash
                   ON ash.connected_realm_id = ?
-                 AND ash.date BETWEEN ? AND ?
-                 AND EXISTS (SELECT 1 FROM recipe_reagent_ids ri WHERE ri.item_id = ash.item_id)
+                 AND ash.date = ds.stat_date
+                 AND ash.item_id = ri.item_id
+                CROSS JOIN hours_t h
                 HAVING price IS NOT NULL
             ),
             reagent_sel_ranked AS (
@@ -447,14 +429,16 @@ class AuctionItemDetailRepository(
                 SELECT stat_date, hour_of_day, item_id, price FROM reagent_sel_ranked WHERE rn = 1
             ),
             reagent_com_priced AS (
-                SELECT ash.date AS stat_date, h.hour_of_day, ash.item_id,
+                SELECT STRAIGHT_JOIN ds.stat_date, h.hour_of_day, ash.item_id,
                        ash.bonus_key, ash.modifier_key, ash.pet_species_id,
                        $priceCase AS price
-                FROM hours_t h
+                FROM date_spine ds
+                CROSS JOIN recipe_reagent_ids ri
                 JOIN auction_stats_hourly ash
                   ON ash.connected_realm_id = ?
-                 AND ash.date BETWEEN ? AND ?
-                 AND EXISTS (SELECT 1 FROM recipe_reagent_ids ri WHERE ri.item_id = ash.item_id)
+                 AND ash.date = ds.stat_date
+                 AND ash.item_id = ri.item_id
+                CROSS JOIN hours_t h
                 HAVING price IS NOT NULL
             ),
             reagent_com_ranked AS (
@@ -497,15 +481,16 @@ class AuctionItemDetailRepository(
                 GROUP BY ds.stat_date, h.hour_of_day
             ),
             output_sel_priced AS (
-                SELECT ash.date AS stat_date, h.hour_of_day,
+                SELECT STRAIGHT_JOIN ds.stat_date, h.hour_of_day,
                        ash.bonus_key, ash.modifier_key, ash.pet_species_id,
                        $priceCase AS output_unit_price
-                FROM hours_t h
+                FROM date_spine ds
                 JOIN auction_stats_hourly ash
                   ON ash.connected_realm_id = ?
-                 AND ash.date BETWEEN ? AND ?
+                 AND ash.date = ds.stat_date
                  AND ash.item_id = ?
                  $variantWhere
+                CROSS JOIN hours_t h
                 HAVING output_unit_price IS NOT NULL
             ),
             output_sel_ranked AS (
@@ -520,15 +505,16 @@ class AuctionItemDetailRepository(
                 SELECT stat_date, hour_of_day, output_unit_price FROM output_sel_ranked WHERE rn = 1
             ),
             output_com_priced AS (
-                SELECT ash.date AS stat_date, h.hour_of_day,
+                SELECT STRAIGHT_JOIN ds.stat_date, h.hour_of_day,
                        ash.bonus_key, ash.modifier_key, ash.pet_species_id,
                        $priceCase AS output_unit_price
-                FROM hours_t h
+                FROM date_spine ds
                 JOIN auction_stats_hourly ash
                   ON ash.connected_realm_id = ?
-                 AND ash.date BETWEEN ? AND ?
+                 AND ash.date = ds.stat_date
                  AND ash.item_id = ?
                  $variantWhere
+                CROSS JOIN hours_t h
                 HAVING output_unit_price IS NOT NULL
             ),
             output_com_ranked AS (
@@ -589,20 +575,12 @@ class AuctionItemDetailRepository(
             recipeId,
             recipeId,
             connectedRealmId,
-            Date.valueOf(fromDate),
-            Date.valueOf(toDate),
             commodityConnectedRealmId,
-            Date.valueOf(fromDate),
-            Date.valueOf(toDate),
             recipeId,
             connectedRealmId,
-            Date.valueOf(fromDate),
-            Date.valueOf(toDate),
             itemId,
             *variantParams,
             commodityConnectedRealmId,
-            Date.valueOf(fromDate),
-            Date.valueOf(toDate),
             itemId,
             *variantParams,
             recipeId,

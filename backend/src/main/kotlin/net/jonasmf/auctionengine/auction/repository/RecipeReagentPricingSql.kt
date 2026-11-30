@@ -20,24 +20,6 @@ internal object RecipeReagentPricingSql {
         ) pricing_items
         """.trimIndent()
 
-    /** Reagent item ids for all recipes that craft [crafted_item_id] (bound twice in SQL). */
-    fun pricingItemIdsForCraftedItemSql(): String =
-        """
-        SELECT DISTINCT pricing_item_id AS item_id
-        FROM (
-            SELECT rr.item_id AS pricing_item_id
-            FROM v_recipe_reagent rr
-                INNER JOIN v_recipe_crafted_output ro ON ro.recipe_id = rr.recipe_id
-            WHERE ro.crafted_item_id = ?
-            UNION ALL
-            SELECT rrk.item_id AS pricing_item_id
-            FROM recipe_reagent_rank rrk
-                INNER JOIN v_recipe_reagent rr ON rr.internal_id = rrk.recipe_reagent_id
-                INNER JOIN v_recipe_crafted_output ro ON ro.recipe_id = rr.recipe_id
-            WHERE ro.crafted_item_id = ?
-        ) scoped_items
-        """.trimIndent()
-
     /** Reagent item ids for a single recipe (bound twice in SQL). */
     fun pricingItemIdsForRecipeSql(): String =
         """
@@ -72,10 +54,16 @@ internal object RecipeReagentPricingSql {
 
     fun targetRankExpr(recipeAlias: String = "r"): String = "COALESCE(NULLIF($recipeAlias.rank, 0), 1)"
 
+    /**
+     * [recipeIdList] is an optional comma-separated list of the only recipe ids the caller can reach.
+     * Repeating it as a constant lets MariaDB push the filter into the recipe views instead of
+     * materializing the whole catalogue for every reference.
+     */
     fun craftingTargetRankExpr(
         recipeAlias: String = "r",
         recipeOutputAlias: String = "ro",
         recipeOutputsCte: String = "recipe_outputs",
+        recipeIdList: String? = null,
     ): String =
         """
         CASE
@@ -83,6 +71,7 @@ internal object RecipeReagentPricingSql {
                 SELECT COUNT(*)
                 FROM $recipeOutputsCte output_count
                 WHERE output_count.recipe_id = $recipeAlias.id
+                ${recipeIdList.toInClause("output_count.recipe_id")}
             ) > 1 THEN $recipeOutputAlias.sort_order + 1
             ELSE ${targetRankExpr(recipeAlias)}
         END
@@ -93,6 +82,7 @@ internal object RecipeReagentPricingSql {
         recipeOutputsCte: String = "recipe_outputs",
         rankExpr: String = targetRankExpr("r"),
         priceCte: String = "reagent_unit",
+        recipeIdList: String? = null,
     ): String =
         cheapestValidReagentLinesFromSeed(
             seedCteSql =
@@ -104,8 +94,8 @@ internal object RecipeReagentPricingSql {
                     rr.item_id AS slot_item_id,
                     rr.quantity
                 FROM $recipeSource r
-                    INNER JOIN $recipeOutputsCte ro ON ro.recipe_id = r.id
-                    LEFT JOIN v_recipe_reagent rr ON rr.recipe_id = r.id
+                    INNER JOIN $recipeOutputsCte ro ON ro.recipe_id = r.id ${recipeIdList.toInClause("r.id")}
+                    LEFT JOIN v_recipe_reagent rr ON rr.recipe_id = r.id ${recipeIdList.toInClause("rr.recipe_id")}
                 """.trimIndent(),
             priceCte = priceCte,
             includePurchaseRank = false,
@@ -174,6 +164,8 @@ internal object RecipeReagentPricingSql {
             FROM recipe_reagent_agg
         )
         """.trimIndent()
+
+    private fun String?.toInClause(column: String): String = if (this == null) "" else "AND $column IN ($this)"
 
     private fun cheapestValidReagentLinesFromSeed(
         seedCteSql: String,

@@ -65,6 +65,13 @@ internal object AuctionItemDetailSql {
         return sql to params
     }
 
+    /**
+     * Daily min/avg/percentile series over a fixed date spine.
+     *
+     * Joins `auction_stats_hourly` on `date = spine date` so the primary key
+     * `(connected_realm_id, date, item_id, ...)` resolves each day with one lookup. A `date BETWEEN`
+     * range cannot use `item_id` as a key part and reads every item of the realm for the whole window.
+     */
     internal fun buildDailySqlAndArgs(
         connectedRealmId: Int,
         itemId: Int,
@@ -75,141 +82,88 @@ internal object AuctionItemDetailSql {
         modifierKey: String,
         petSpeciesId: Int,
     ): Pair<String, Array<Any?>> {
+        val priceCase = hourlyPriceCaseExpression("ash", "hs.hour_of_day")
+        val quantityCase = hourlyQuantityCaseExpression("ash", "hs.hour_of_day")
+        val variantWhere =
+            if (variant) {
+                "AND ash.bonus_key <=> ? AND ash.modifier_key <=> ? AND ash.pet_species_id = ?"
+            } else {
+                ""
+            }
         val sql =
-            if (variant) {
-                """
-                WITH RECURSIVE date_spine AS (
-                    SELECT ? AS stat_date
-                    UNION ALL
-                    SELECT DATE_ADD(stat_date, INTERVAL 1 DAY)
-                    FROM date_spine
-                    WHERE stat_date < ?
-                ),
-                priced AS (
-                    SELECT
-                        v.date,
-                        v.price,
-                        v.quantity,
-                        PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY v.price) OVER (
-                            PARTITION BY v.connected_realm_id, v.item_id, v.bonus_key, v.modifier_key, v.pet_species_id, v.date
-                        ) AS p25_price,
-                        PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY v.price) OVER (
-                            PARTITION BY v.connected_realm_id, v.item_id, v.bonus_key, v.modifier_key, v.pet_species_id, v.date
-                        ) AS p75_price
-                    FROM v_auction_house_prices v
-                    WHERE v.connected_realm_id = ?
-                      AND v.item_id = ?
-                      AND v.date BETWEEN ? AND ?
-                      AND v.bonus_key <=> ?
-                      AND v.modifier_key <=> ?
-                      AND v.pet_species_id = ?
-                ),
-                daily_agg AS (
-                    SELECT
-                        date AS stat_date,
-                        MIN(price) AS min_price,
-                        AVG(price) AS avg_price,
-                        MIN(p25_price) AS p25_price,
-                        MIN(p75_price) AS p75_price,
-                        MAX(price) AS max_price,
-                        MIN(quantity) AS min_quantity,
-                        AVG(quantity) AS avg_quantity,
-                        MAX(quantity) AS max_quantity
-                    FROM priced
-                    GROUP BY date
-                )
+            """
+            WITH RECURSIVE date_spine AS (
+                SELECT ? AS stat_date
+                UNION ALL
+                SELECT DATE_ADD(stat_date, INTERVAL 1 DAY)
+                FROM date_spine
+                WHERE stat_date < ?
+            ),
+            hour_spine AS (
+                SELECT 0 AS hour_of_day
+                UNION ALL
+                SELECT hour_of_day + 1 FROM hour_spine WHERE hour_of_day < 23
+            ),
+            hourly_points AS (
                 SELECT
                     ds.stat_date,
-                    da.min_price,
-                    da.avg_price,
-                    da.p25_price,
-                    da.p75_price,
-                    da.max_price,
-                    da.min_quantity,
-                    da.avg_quantity,
-                    da.max_quantity
+                    $priceCase AS price,
+                    $quantityCase AS quantity
                 FROM date_spine ds
-                LEFT JOIN daily_agg da ON da.stat_date = ds.stat_date
-                ORDER BY ds.stat_date
-                """.trimIndent()
-            } else {
-                """
-                WITH RECURSIVE date_spine AS (
-                    SELECT ? AS stat_date
-                    UNION ALL
-                    SELECT DATE_ADD(stat_date, INTERVAL 1 DAY)
-                    FROM date_spine
-                    WHERE stat_date < ?
-                ),
-                priced AS (
-                    SELECT
-                        v.date,
-                        v.price,
-                        v.quantity,
-                        PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY v.price) OVER (
-                            PARTITION BY v.connected_realm_id, v.item_id, v.date
-                        ) AS p25_price,
-                        PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY v.price) OVER (
-                            PARTITION BY v.connected_realm_id, v.item_id, v.date
-                        ) AS p75_price
-                    FROM v_auction_house_prices v
-                    WHERE v.connected_realm_id = ?
-                      AND v.item_id = ?
-                      AND v.date BETWEEN ? AND ?
-                ),
-                daily_agg AS (
-                    SELECT
-                        date AS stat_date,
-                        MIN(price) AS min_price,
-                        AVG(price) AS avg_price,
-                        MIN(p25_price) AS p25_price,
-                        MIN(p75_price) AS p75_price,
-                        MAX(price) AS max_price,
-                        MIN(quantity) AS min_quantity,
-                        AVG(quantity) AS avg_quantity,
-                        MAX(quantity) AS max_quantity
-                    FROM priced
-                    GROUP BY date
-                )
+                CROSS JOIN hour_spine hs
+                LEFT JOIN auction_stats_hourly ash
+                  ON ash.connected_realm_id = ?
+                 AND ash.item_id = ?
+                 AND ash.date = ds.stat_date
+                 $variantWhere
+            ),
+            priced AS (
                 SELECT
-                    ds.stat_date,
-                    da.min_price,
-                    da.avg_price,
-                    da.p25_price,
-                    da.p75_price,
-                    da.max_price,
-                    da.min_quantity,
-                    da.avg_quantity,
-                    da.max_quantity
-                FROM date_spine ds
-                LEFT JOIN daily_agg da ON da.stat_date = ds.stat_date
-                ORDER BY ds.stat_date
-                """.trimIndent()
-            }
-        val params: Array<Any?> =
-            if (variant) {
-                arrayOf(
-                    Date.valueOf(fromDate),
-                    Date.valueOf(toDate),
-                    connectedRealmId,
-                    itemId,
-                    Date.valueOf(fromDate),
-                    Date.valueOf(toDate),
-                    bonusKey,
-                    modifierKey,
-                    petSpeciesId,
-                )
-            } else {
-                arrayOf(
-                    Date.valueOf(fromDate),
-                    Date.valueOf(toDate),
-                    connectedRealmId,
-                    itemId,
-                    Date.valueOf(fromDate),
-                    Date.valueOf(toDate),
-                )
-            }
-        return sql to params
+                    stat_date,
+                    price,
+                    quantity,
+                    PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY price) OVER (PARTITION BY stat_date) AS p25_price,
+                    PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY price) OVER (PARTITION BY stat_date) AS p75_price
+                FROM hourly_points
+                WHERE price IS NOT NULL
+            ),
+            daily_agg AS (
+                SELECT
+                    stat_date,
+                    MIN(price) AS min_price,
+                    AVG(price) AS avg_price,
+                    MIN(p25_price) AS p25_price,
+                    MIN(p75_price) AS p75_price,
+                    MAX(price) AS max_price,
+                    MIN(quantity) AS min_quantity,
+                    AVG(quantity) AS avg_quantity,
+                    MAX(quantity) AS max_quantity
+                FROM priced
+                GROUP BY stat_date
+            )
+            SELECT
+                ds.stat_date,
+                da.min_price,
+                da.avg_price,
+                da.p25_price,
+                da.p75_price,
+                da.max_price,
+                da.min_quantity,
+                da.avg_quantity,
+                da.max_quantity
+            FROM date_spine ds
+            LEFT JOIN daily_agg da ON da.stat_date = ds.stat_date
+            ORDER BY ds.stat_date
+            """.trimIndent()
+        val variantParams: Array<Any?> = if (variant) arrayOf(bonusKey, modifierKey, petSpeciesId) else emptyArray()
+        return sql to
+            arrayOf(
+                Date.valueOf(fromDate),
+                Date.valueOf(toDate),
+                connectedRealmId,
+                itemId,
+                *variantParams,
+            )
     }
 
     internal fun buildHourlySqlAndArgs(
@@ -402,10 +356,69 @@ internal object AuctionItemDetailSql {
         return sql to params
     }
 
+    /**
+     * CTEs `reagent_sel` / `reagent_com` / `reagent_price`: cheapest hourly price per item in `pricing_item_ids`
+     * for the realm and the commodity house. Binds, in order: realm id, realm date, commodity id, commodity date.
+     * Driven from the id list so each item is a primary-key lookup instead of a scan of the realm's day.
+     */
+    internal fun reagentPriceCtesSql(
+        hourSuffix: String,
+        commodityHourSuffix: String,
+    ): String =
+        """
+        reagent_sel_base AS (
+            SELECT STRAIGHT_JOIN ash.item_id, ash.price$hourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
+            FROM pricing_item_ids pi
+            JOIN auction_stats_hourly ash
+              ON ash.connected_realm_id = ?
+             AND ash.date = ?
+             AND ash.item_id = pi.item_id
+             AND ash.price$hourSuffix IS NOT NULL
+        ),
+        reagent_sel_ranked AS (
+            SELECT item_id, price,
+                   ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY price ASC, bonus_key, modifier_key, pet_species_id) AS rn
+            FROM reagent_sel_base
+        ),
+        reagent_sel AS (
+            SELECT item_id, price FROM reagent_sel_ranked WHERE rn = 1
+        ),
+        reagent_com_base AS (
+            SELECT STRAIGHT_JOIN ash.item_id, ash.price$commodityHourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
+            FROM pricing_item_ids pi
+            JOIN auction_stats_hourly ash
+              ON ash.connected_realm_id = ?
+             AND ash.date = ?
+             AND ash.item_id = pi.item_id
+             AND ash.price$commodityHourSuffix IS NOT NULL
+        ),
+        reagent_com_ranked AS (
+            SELECT item_id, price,
+                   ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY price ASC, bonus_key, modifier_key, pet_species_id) AS rn
+            FROM reagent_com_base
+        ),
+        reagent_com AS (
+            SELECT item_id, price FROM reagent_com_ranked WHERE rn = 1
+        ),
+        reagent_price AS (
+            SELECT items.item_id, COALESCE(rs.price, rc.price) AS price
+            FROM pricing_item_ids items
+            LEFT JOIN reagent_sel rs ON rs.item_id = items.item_id
+            LEFT JOIN reagent_com rc ON rc.item_id = items.item_id
+        )
+        """.trimIndent()
+
+    /**
+     * [recipeIds] are the recipes that craft [itemId], resolved by the caller. They are inlined as integer
+     * constants wherever a recipe view is referenced: MariaDB re-evaluates each CTE per reference and can
+     * only push constants into the views, so without them the whole recipe and reagent catalogue is
+     * materialized several times for a single item.
+     */
     internal fun buildCraftingSqlAndArgs(
         connectedRealmId: Int,
         commodityConnectedRealmId: Int,
         itemId: Int,
+        recipeIds: List<Int>,
         statDate: LocalDate,
         commodityStatDate: LocalDate,
         hourOfDay: Int,
@@ -417,6 +430,15 @@ internal object AuctionItemDetailSql {
         preferredRecipeId: Int?,
         localeColumnSuffix: String,
     ): Pair<String, Array<Any?>> {
+        require(recipeIds.isNotEmpty()) { "recipeIds must not be empty" }
+        val recipeIdList = recipeIds.joinToString(",")
+        val targetRankExpr =
+            RecipeReagentPricingSql.craftingTargetRankExpr(
+                recipeAlias = "r",
+                recipeOutputAlias = "target_output",
+                recipeOutputsCte = "v_recipe_crafted_output",
+                recipeIdList = recipeIdList,
+            )
         val hourSuffix = hourColumnSuffix(hourOfDay)
         val commodityHourSuffix = hourColumnSuffix(commodityHourOfDay)
         val outputWhere =
@@ -429,46 +451,9 @@ internal object AuctionItemDetailSql {
             """
             WITH
             pricing_item_ids AS (
-                ${RecipeReagentPricingSql.pricingItemIdsForCraftedItemSql()}
+                ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(recipeIdList)}
             ),
-            reagent_sel_base AS (
-                SELECT ash.item_id, ash.price$hourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
-                FROM auction_stats_hourly ash
-                WHERE ash.connected_realm_id = ?
-                  AND ash.date = ?
-                  AND ash.price$hourSuffix IS NOT NULL
-                  AND EXISTS (SELECT 1 FROM pricing_item_ids pi WHERE pi.item_id = ash.item_id)
-            ),
-            reagent_sel_ranked AS (
-                SELECT item_id, price,
-                       ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY price ASC, bonus_key, modifier_key, pet_species_id) AS rn
-                FROM reagent_sel_base
-            ),
-            reagent_sel AS (
-                SELECT item_id, price FROM reagent_sel_ranked WHERE rn = 1
-            ),
-            reagent_com_base AS (
-                SELECT ash.item_id, ash.price$commodityHourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
-                FROM auction_stats_hourly ash
-                WHERE ash.connected_realm_id = ?
-                  AND ash.date = ?
-                  AND ash.price$commodityHourSuffix IS NOT NULL
-                  AND EXISTS (SELECT 1 FROM pricing_item_ids pi WHERE pi.item_id = ash.item_id)
-            ),
-            reagent_com_ranked AS (
-                SELECT item_id, price,
-                       ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY price ASC, bonus_key, modifier_key, pet_species_id) AS rn
-                FROM reagent_com_base
-            ),
-            reagent_com AS (
-                SELECT item_id, price FROM reagent_com_ranked WHERE rn = 1
-            ),
-            reagent_price AS (
-                SELECT items.item_id, COALESCE(rs.price, rc.price) AS price
-                FROM pricing_item_ids items
-                LEFT JOIN reagent_sel rs ON rs.item_id = items.item_id
-                LEFT JOIN reagent_com rc ON rc.item_id = items.item_id
-            ),
+            ${reagentPriceCtesSql(hourSuffix, commodityHourSuffix)},
             recipe_outputs AS (
                 SELECT
                     ro.recipe_id,
@@ -477,10 +462,16 @@ internal object AuctionItemDetailSql {
                     COALESCE(NULLIF(ro.crafted_quantity, 0), 1) AS crafted_qty
                 FROM v_recipe_crafted_output ro
                 WHERE ro.crafted_item_id = ?
+                  AND ro.recipe_id IN ($recipeIdList)
             ),
             ${RecipeReagentPricingSql.recipeReagentLinesCte(
-                rankExpr = RecipeReagentPricingSql.craftingTargetRankExpr(recipeOutputsCte = "v_recipe_crafted_output"),
+                rankExpr =
+                    RecipeReagentPricingSql.craftingTargetRankExpr(
+                        recipeOutputsCte = "v_recipe_crafted_output",
+                        recipeIdList = recipeIdList,
+                    ),
                 priceCte = "reagent_price",
+                recipeIdList = recipeIdList,
             )},
             ${RecipeReagentPricingSql.recipeReagentCostCte(reagentUnitCte = "reagent_price")},
             output_sel_base AS (
@@ -525,11 +516,7 @@ internal object AuctionItemDetailSql {
             )
             SELECT
                 r.id AS recipe_id,
-                ${RecipeReagentPricingSql.craftingTargetRankExpr(
-                    recipeAlias = "r",
-                    recipeOutputAlias = "target_output",
-                    recipeOutputsCte = "v_recipe_crafted_output",
-                )} AS recipe_rank,
+                $targetRankExpr AS recipe_rank,
                 COALESCE(l.$localeColumnSuffix, l.en_gb, l.en_us, CAST(r.id AS CHAR)) AS recipe_name,
                 r.media_url AS recipe_media_url,
                 COALESCE(NULLIF(target_output.crafted_quantity, 0), 1) AS crafted_quantity,
@@ -550,13 +537,10 @@ internal object AuctionItemDetailSql {
             INNER JOIN v_recipe_crafted_output target_output
                 ON target_output.recipe_id = r.id
                 AND target_output.crafted_item_id = ?
+                AND target_output.recipe_id IN ($recipeIdList)
             LEFT JOIN recipe_reagent_cost rrc
                 ON rrc.recipe_id = r.id
-                AND rrc.target_rank = ${RecipeReagentPricingSql.craftingTargetRankExpr(
-                    recipeAlias = "r",
-                    recipeOutputAlias = "target_output",
-                    recipeOutputsCte = "v_recipe_crafted_output",
-                )}
+                AND rrc.target_rank = $targetRankExpr
             LEFT JOIN locale l ON l.id = r.name_id
             LEFT JOIN output_price op ON TRUE
             ORDER BY (r.id = ?) DESC, (profit IS NULL), profit DESC, r.id
@@ -589,8 +573,6 @@ internal object AuctionItemDetailSql {
             }
         return sql to
             arrayOf(
-                itemId,
-                itemId,
                 connectedRealmId,
                 Date.valueOf(statDate),
                 commodityConnectedRealmId,

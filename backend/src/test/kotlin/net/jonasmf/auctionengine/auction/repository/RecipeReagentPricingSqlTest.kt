@@ -20,7 +20,6 @@ class RecipeReagentPricingSqlTest {
         assertTrue(itemDetailLines.contains("purchase_rank"))
         assertTrue(itemDetailLines.contains("recipe_target_ranks"))
 
-        assertTrue(RecipeReagentPricingSql.pricingItemIdsForCraftedItemSql().contains("crafted_item_id = ?"))
         assertTrue(RecipeReagentPricingSql.pricingItemIdsForRecipeSql().contains("recipe_id = ?"))
     }
 }

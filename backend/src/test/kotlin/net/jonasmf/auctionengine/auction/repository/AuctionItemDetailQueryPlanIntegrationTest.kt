@@ -78,6 +78,7 @@ class AuctionItemDetailQueryPlanIntegrationTest : IntegrationTestBase() {
                 connectedRealmId = 1084,
                 commodityConnectedRealmId = -2,
                 itemId = 19019,
+                recipeIds = listOf(7001),
                 statDate = to,
                 commodityStatDate = to,
                 hourOfDay = 11,

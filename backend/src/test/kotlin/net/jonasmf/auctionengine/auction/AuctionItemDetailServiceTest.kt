@@ -465,6 +465,63 @@ class AuctionItemDetailServiceTest : IntegrationTestBase() {
         )
     }
 
+    @Test
+    fun `daily series aggregates every hour and variant of the item for a rollup listing`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        addHourlyVariantStatsForHealingPotion()
+
+        val latest = healingPotionDetail(bonusKey = "").dailySeriesRealm.last()
+
+        assertEquals(1000.0, latest.minPrice!!.toDouble(), 0.01)
+        assertEquals(2000.0, latest.avgPrice!!.toDouble(), 0.01)
+        assertEquals(1500.0, latest.p25Price!!.toDouble(), 0.01)
+        assertEquals(2500.0, latest.p75Price!!.toDouble(), 0.01)
+        assertEquals(3000.0, latest.maxPrice!!.toDouble(), 0.01)
+        assertEquals(1.0, latest.minQuantity!!.toDouble(), 0.01)
+        assertEquals(4.0, latest.maxQuantity!!.toDouble(), 0.01)
+    }
+
+    @Test
+    fun `daily series is limited to the requested variant and leaves days without stats empty`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        addHourlyVariantStatsForHealingPotion()
+
+        val series = healingPotionDetail(bonusKey = "1:2").dailySeriesRealm
+        val latest = series.last()
+
+        assertEquals(2000.0, latest.minPrice!!.toDouble(), 0.01)
+        assertEquals(2250.0, latest.p25Price!!.toDouble(), 0.01)
+        assertEquals(3000.0, latest.maxPrice!!.toDouble(), 0.01)
+        assertEquals(14, series.size)
+        assertTrue(series.dropLast(1).all { it.minPrice == null }, "days without hourly stats must stay empty")
+    }
+
+    private fun healingPotionDetail(bonusKey: String) =
+        service.itemDetail(
+            regionCode = "eu",
+            realmSlug = "argent-dawn",
+            itemId = 19019,
+            bonusKey = bonusKey,
+            modifierKey = "",
+            petSpeciesId = -1,
+            scope = "realm",
+            localeOverride = null,
+        )
+
+    /** Adds a second variant (two priced hours) and an unrelated item on the snapshot day of realm 1084. */
+    private fun addHourlyVariantStatsForHealingPotion() {
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_hourly (
+                connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key,
+                price11, quantity11, price12, quantity12
+            ) VALUES
+                (1084, 19019, '2026-05-01', -1, '', '1:2', 2000, 1, 3000, 2),
+                (1084, 19999, '2026-05-01', -1, '', '', 5, 99, NULL, NULL)
+            """.trimIndent(),
+        )
+    }
+
     private fun addSecondRecipeForHealingPotion() {
         val recipeName = insertLocale(1100, "Recipe: Bulk Healing Potion", "Rezept: Viele Heiltränke", "RECIPE", "7004", "name")
         jdbcTemplate.update(
