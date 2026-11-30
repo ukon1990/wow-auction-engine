@@ -16,3 +16,24 @@ runs:
     - name: Verify Java runtime
       shell: bash
       run: ./scripts/ci/check-java-runtime.sh
+
+    - name: Cache Maven wrapper distribution
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/wrapper
+        key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+    # mvnw downloads Maven without retries, so a transient Maven Central failure would break later steps.
+    - name: Install Maven wrapper distribution
+      shell: bash
+      working-directory: backend
+      run: |
+        chmod +x mvnw
+        for attempt in 1 2 3 4 5; do
+          if ./mvnw -B -ntp --version; then
+            exit 0
+          fi
+          echo "Maven wrapper download failed (attempt ${attempt}/5); retrying in $((attempt * 10))s..." >&2
+          sleep $((attempt * 10))
+        done
+        exit 1
