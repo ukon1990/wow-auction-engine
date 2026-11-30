@@ -8,6 +8,8 @@ Index of project documentation. Agents start at [`../AGENTS.md`](../AGENTS.md); 
 - [Auction snapshot storage and query patterns](auction-snapshot-storage.md)
 - [Flyway reset/bootstrap runbook](flyway-reset-bootstrap-runbook.md)
 - [Production memory footprint and cost action criteria](production-memory-footprint.md)
+- [Search database performance](performance/search-database-performance.md): profiling of auction, crafting and
+  item detail queries, gaps and proposed fixes
 - [AWS deployment and regional operations](../infra/README.md)
 
 ## Testing
