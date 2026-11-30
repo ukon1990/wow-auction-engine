@@ -224,7 +224,7 @@ class AuctionSearchRepository(
         withSql: String,
         whereSql: String,
     ): String {
-        val orderBy = buildLightweightOrderBySql(request, "p")
+        val orderBy = buildLightweightOrderBySql(request, "p", metricAlias = "tsm")
         return """
         $withSql
         SELECT
@@ -285,9 +285,14 @@ class AuctionSearchRepository(
         """.trimIndent()
     }
 
+    /**
+     * [metricAlias] is where the TSM columns live: the joined `tsm` table inside the page subquery,
+     * the page projection itself in the outer query.
+     */
     private fun buildLightweightOrderBySql(
         request: AuctionSearchRequest,
         alias: String,
+        metricAlias: String = alias,
     ): String {
         val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
         val primary =
@@ -302,7 +307,7 @@ class AuctionSearchRepository(
                 }
                 "saleRate", "soldPerDay" -> {
                     val col = AUCTION_MARKET_SORT_COLUMNS.getValue(request.sortBy)
-                    "(($alias.$col) IS NULL) ASC, $alias.$col $dir"
+                    "(($metricAlias.$col) IS NULL) ASC, $metricAlias.$col $dir"
                 }
                 else -> {
                     val col = AUCTION_MARKET_SORT_COLUMNS[request.sortBy] ?: AUCTION_MARKET_SORT_COLUMNS.getValue("itemName")

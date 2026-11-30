@@ -372,6 +372,29 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `search sorts unfiltered results by TSM sale rate and sold per day`() {
+        seedAuctionData()
+        AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19019, saleRate = "0.25000000", soldPerDay = "1.50000000")
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19020, saleRate = "0.50000000", soldPerDay = "0.50000000")
+
+        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("saleRate", "desc"))
+        assertEquals(listOf(19019, 19020), searchItemIdsSortedBy("saleRate", "asc"))
+        assertEquals(listOf(19019, 19020), searchItemIdsSortedBy("soldPerDay", "desc"))
+        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("soldPerDay", "asc"))
+    }
+
+    @Test
+    fun `search sorted by sale rate keeps items without TSM metrics last`() {
+        seedAuctionData()
+        AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19020)
+
+        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("saleRate", "desc"))
+        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("saleRate", "asc"))
+    }
+
+    @Test
     fun `search includes commodity-only items with null selected realm price`() {
         seedAuctionData()
         AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
@@ -569,6 +592,32 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
         val itemSubclass = result.filters.single { it.id == "itemSubclassIds" }
         assertTrue(itemSubclass.options.orEmpty().any { it.id == "3" && it.label == "Kette" && it.parentId == "4" })
     }
+
+    private fun searchItemIdsSortedBy(
+        sortBy: String,
+        sortDirection: String,
+    ): List<Int> =
+        service
+            .search(
+                regionCode = "eu",
+                realmSlug = "argent-dawn",
+                localeOverride = null,
+                page = 0,
+                pageSize = 10,
+                sortBy = sortBy,
+                sortDirection = sortDirection,
+                query = null,
+                qualityIds = null,
+                itemClassIds = null,
+                itemSubclassIds = null,
+                expansionIds = null,
+                recipeOnly = null,
+                minPrice = null,
+                maxPrice = null,
+                minQuantity = null,
+                maxQuantity = null,
+            ).items
+            .map { it.item.id }
 
     private fun seedAuctionData() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
