@@ -53,3 +53,5 @@ docker/dynamodb/shared-local-instance.db
 
 # Local secrets (test user credentials)
 .env
+
+.claude/skills

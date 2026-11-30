@@ -100,11 +100,15 @@ class AuctionHouseService(
      */
     private fun getUpdateStats(id: Int): Triple<Long, Long, Long> {
         val stats = connectedRealmUpdateHistoryRepository.findDelayStatsByConnectedId(id)
+        // The lowest delay schedules the next update, so it needs the ceiling too: after a pause the only
+        // interval in the window is the pause itself, and an uncapped value would park the house for as long again.
         val lowestDelay =
-            stats.getMinDelayMinutes()?.coerceAtLeast(MINIMUM_DELAY_FLOOR_MINUTES) ?: DEFAULT_DELAY_MINUTES
+            stats.getMinDelayMinutes()?.coerceIn(MINIMUM_DELAY_FLOOR_MINUTES, MAXIMUM_DELAY_CEILING_MINUTES)
+                ?: DEFAULT_DELAY_MINUTES
         val avgDelay = stats.getAvgDelayMinutes() ?: DEFAULT_DELAY_MINUTES
         val highestDelay =
-            stats.getMaxDelayMinutes()?.coerceAtMost(MAXIMUM_DELAY_CEILING_MINUTES) ?: DEFAULT_DELAY_MINUTES
+            stats.getMaxDelayMinutes()?.coerceIn(MINIMUM_DELAY_FLOOR_MINUTES, MAXIMUM_DELAY_CEILING_MINUTES)
+                ?: DEFAULT_DELAY_MINUTES
 
         return Triple(lowestDelay, avgDelay, highestDelay)
     }

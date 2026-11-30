@@ -388,6 +388,35 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
         }
 
         @Test
+        fun `should cap the next update delay when the only recent interval is a long pause`() {
+            val connectedRealmId = 1004
+            val pauseMinutes = 100 * 24 * 60
+            seedAuctionHouseWithConnectedRealm(
+                AuctionHouse(
+                    id = connectedRealmId,
+                    connectedId = connectedRealmId,
+                    autoUpdate = true,
+                    region = Region.Europe,
+                    avgDelay = 60,
+                    nextUpdate = getOffsetFromNow(-10),
+                    lastModified = getOffsetFromNow(-pauseMinutes),
+                ),
+            )
+
+            val beforePause = requireNotNull(repository.findById(connectedRealmId)?.lastModified)
+            val afterPause = getOffsetFromNow(-5)
+            seedUpdateHistory(connectedRealmId, beforePause)
+            seedUpdateHistory(connectedRealmId, afterPause)
+
+            auctionHouseService.updateTimes(connectedRealmId, afterPause, true)
+
+            val result = repository.findById(connectedRealmId)
+            assertEquals(120, result?.lowestDelay)
+            assertEquals(120, result?.highestDelay)
+            assertEquals(120, result?.nextUpdate!!.minus(result.lastModified!!).inWholeMinutes)
+        }
+
+        @Test
         fun `should update the next update time without writing redundant history`() {
             val connectedRealmId = 1004
             seedAuctionHouseWithConnectedRealm(
