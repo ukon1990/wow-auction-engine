@@ -14,7 +14,7 @@ Reference: `docs/architecture/seo.md`, [touch-map.md](../../github-issue-plannin
 - **Title + meta description** set per route/locale
 - **Canonical URL** for duplicate/locale variants
 - **Locale-prefixed routes** consistent with existing `app.routes.ts` patterns
-- **JSON-LD** (Recipe, etc.) when page type matches existing structured-data patterns
+- **JSON-LD** only when the page type matches an existing structured-data pattern
 
 ## Reviewer checks
 

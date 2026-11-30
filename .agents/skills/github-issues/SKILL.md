@@ -116,6 +116,20 @@ git checkout master && git pull
 git checkout -b "$(node scripts/github-issues/view-issue.mjs <#> --json | node -e "process.stdin.on('data',d=>console.log(JSON.parse(d).suggestedBranch))")"
 ```
 
+## Pull requests
+
+- PRs target `master` and follow `.github/pull_request_template.md` exactly.
+- `## Development` is required: one closing keyword per completed issue, repeated per number
+  (`Closes #87` then `Closes #88`, not `Closes #87, #88`). Partial work is linked under `## Links` without `Closes`.
+- Commit, push, open PRs, comment on, create or close issues only when the user asks.
+
+## Never hand-edit
+
+- `frontend/src/app/api/generated/` and the generated Kotlin interfaces: regenerate with
+  `bash scripts/openapi/generate-all.sh`.
+- `openapi/openapi.bundled.yml`: produced by `scripts/openapi/bundle.sh`.
+- Large Blizzard fixtures under `backend/src/test/resources/blizzard/`: use `bun run refresh:fixtures`.
+
 ## Labels
 
 Validated via `lib/labels.mjs` against `gh label list`. Config:

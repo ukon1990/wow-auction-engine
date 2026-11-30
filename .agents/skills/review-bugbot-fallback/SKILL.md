@@ -27,14 +27,14 @@ user asks.
 | Uncommitted    | `git diff` and `git diff --cached`                            |
 
 **Base branch:** infer from PR (`gh pr view --json baseRefName`) or user hint.
-wow-auction-engine uses **`master`** as the default branch.
+wow-auction-engine uses **`master`** as the default branch (compare against `origin/master`).
 
 ## Read first
 
 | File                                                                                 | Why                            |
 | ------------------------------------------------------------------------------------ | ------------------------------ |
 | [../github-issue-work/focus/reviewers.md](../github-issue-work/focus/reviewers.md)   | Bugbot section                 |
-| [../github-issue-work/focus/edge-cases.md](../github-issue-work/focus/edge-cases.md) | Validation, empty states       |
+| [../github-issue-work/focus/edge-cases.md](../github-issue-work/focus/edge-cases.md) | Validation, empty states, time, money |
 | [../github-issue-work/focus/api-errors.md](../github-issue-work/focus/api-errors.md) | ProblemDetails                 |
 | [../github-issue-work/focus/a11y.md](../github-issue-work/focus/a11y.md)             | If frontend UI changed         |
 | [../github-issue-work/focus/seo.md](../github-issue-work/focus/seo.md)               | If public routes / SSR changed |
@@ -43,11 +43,13 @@ wow-auction-engine uses **`master`** as the default branch.
 ## Checklist
 
 1. **Correctness** — happy path, edge cases, error paths, off-by-one, null/empty
-2. **Authz** — service-layer enforcement (UI guards insufficient)
-3. **Tests** — meaningful coverage for new behavior; authz rejection cases
-4. **API errors** — ProblemDetails + field `errors[]` on validation failures
-5. **Frontend** — labels, keyboard, focus, loading/error/empty states
-6. **Public routes** — SSR metadata, TransferState if applicable
+2. **Time and money** — UTC vs display time, snapshot hour boundaries, copper/gold conversion, overflow, averages over empty sets
+3. **Sync jobs** — idempotent on retry, partial failure, bounded memory, missing/renamed Blizzard data
+4. **Authz** — `SecurityConfig` path rules + `@PreAuthorize` on admin endpoints (UI guards insufficient)
+5. **Tests** — meaningful coverage for new behavior; anonymous / non-admin / other-user rejection cases
+6. **API errors** — ProblemDetails + field `errors[]` on validation failures
+7. **Frontend** — labels, keyboard, focus, loading/error/empty states, all locales still build
+8. **Routes** — guards, query params survive reload, no browser-only globals during SSR, SSR metadata on public pages
 
 ## Output
 
@@ -67,8 +69,8 @@ User: "Run bugbot locally on this branch vs master"
 
 ```bash
 gh pr view --json baseRefName,headRefName 2>/dev/null || true
-git diff master...HEAD --stat
-git diff master...HEAD -- backend/ frontend/
+git diff origin/master...HEAD --stat
+git diff origin/master...HEAD -- backend/ frontend/ openapi/
 ```
 
 Then review changed files and produce the table.

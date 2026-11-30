@@ -10,7 +10,7 @@ Pass **focus area** files to workers and reviewers — one topic per file, easy 
 | [kotlin-backend.md](focus/kotlin-backend.md) | Backend worker + maintainability reviewer | Kotlin style, layering, companion-object rules |
 | [kotlin-best-practices/SKILL.md](../kotlin-best-practices/SKILL.md) | Backend worker + reviewer | Scope functions, backing properties, visibility |
 | [spring-boot-testing/SKILL.md](../spring-boot-testing/SKILL.md) | Backend worker + reviewer | TDD, Testcontainers, integration tests |
-| [worker-frontend.md](focus/worker-frontend.md) | Frontend worker | UX brief + best-practices.md + angular-developer skill |
+| [worker-frontend.md](focus/worker-frontend.md) | Frontend worker | UX brief + `frontend/AGENTS.md` + ui-catalog |
 | [worker-fix.md](focus/worker-fix.md) | Fix worker (resume or new) | Review failure handoff |
 | [ui-ux-expert.md](focus/ui-ux-expert.md) | UI/UX subagent (pre-work) | Flows, component mapping |
 | [testing.md](focus/testing.md) | Workers + maintainability reviewer | Coverage, fixtures, builders, authz tests |
@@ -42,7 +42,7 @@ Pass **focus area** files to workers and reviewers — one topic per file, easy 
 |-------|--------|
 | UI/UX expert | `focus/ui-ux-expert.md`, `ui-catalog.md` |
 | Backend worker | `focus/worker-backend.md` + `focus/kotlin-backend.md` + [kotlin-best-practices](../kotlin-best-practices/SKILL.md) + [spring-boot-testing](../spring-boot-testing/SKILL.md) + slice details |
-| Frontend worker | `focus/worker-frontend.md` + UX brief + `frontend/best-practices.md` + `frontend/.agents/skills/angular-developer/SKILL.md` (when needed) |
+| Frontend worker | `focus/worker-frontend.md` + UX brief + `frontend/AGENTS.md` + `frontend/Design.md` + `ui-catalog.md` |
 | Bugbot | `focus/reviewers.md` § Bugbot, `focus/edge-cases.md`; + `focus/seo.md` / `focus/a11y.md` when applicable |
 | Security | `focus/reviewers.md` § Security, `focus/authz.md` |
 | Maintainability | `focus/reviewers.md` § Maintainability + `focus/testing.md` + `focus/code-quality.md` + `focus/api-errors.md` + `focus/lint-format.md` + conditional focus files (openapi, migrations, logging, a11y) |

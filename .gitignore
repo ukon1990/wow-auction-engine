@@ -50,3 +50,6 @@ docker/dynamodb/shared-local-instance.db
 .DS_Store
 
 .fake
+
+# Local secrets (test user credentials)
+.env

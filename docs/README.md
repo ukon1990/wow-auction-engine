@@ -1,0 +1,34 @@
+# Documentation
+
+Index of project documentation. Agents start at [`../AGENTS.md`](../AGENTS.md); humans set up their machine with
+[`../README.md`](../README.md).
+
+## Architecture and operations
+
+- [Auction snapshot storage and query patterns](auction-snapshot-storage.md)
+- [Flyway reset/bootstrap runbook](flyway-reset-bootstrap-runbook.md)
+- [Production memory footprint and cost action criteria](production-memory-footprint.md)
+- [AWS deployment and regional operations](../infra/README.md)
+
+## Testing
+
+- [Test strategy](architecture/testing.md): layers, base classes, required coverage, CI gates
+- [Backend test performance](testing/api-test-performance.md): Spring context cache keys, keeping the suite fast
+- [Frontend test runner](../frontend/docs/testing.md): Vitest through Angular's builder, IDE integration
+- [Manual tests](manual-tests/README.md): report templates for the `gui-dogfood-test` and `multiuser-ui-test` skills
+
+## Frontend design
+
+- [Design system (Ethereal Arcana)](../frontend/Design.md): tokens, typography, layout, components
+- Shared components: `frontend/ethereal-ui/` and its Storybook (`bun run start:storybook`, port 6006); catalog in
+  [`.agents/skills/github-issue-work/ui-catalog.md`](../.agents/skills/github-issue-work/ui-catalog.md)
+
+## Agents
+
+- [Worker brief](agents/worker-brief.md): rules and gate for parallel worktree workers
+- Skills: `.agents/skills/` (index in `AGENTS.md` → Skills); reviewer agents: `.cursor/agents/`
+
+## Keeping these current
+
+Update the doc in the same PR as the change it describes, and link new docs from this index. The docs reviewer
+(`.cursor/agents/wae-review-docs.md`) checks this.

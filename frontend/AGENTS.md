@@ -56,3 +56,40 @@ Test targets use `@ethereal/angular-unit-test-alias` (not `@angular/build:unit-t
 - Design services around a single responsibility
 - Use the `providedIn: 'root'` option for singleton services
 - Use the `inject()` function instead of constructor injection
+
+## Naming and readability
+
+- Full, meaningful names for variables, functions and types; no cryptic abbreviations (`usr`, `cfg`, `res`) beyond
+  universal ones (`id`, `url`).
+- Code should read top to bottom like a story; prefer expressive names over comments and clarity over cleverness.
+- Small functions with one responsibility; early returns and guard clauses instead of deep nesting.
+- Components: review for a split at ~500–700 LOC, when a change adds more than ~300 LOC, or when a component mixes
+  3+ responsibilities (page orchestration + dialog + form + list). Extract feature-local first (`features/<name>/`),
+  shared `ethereal-ui` only when reuse across features is clear.
+
+## Testing (frontend)
+
+- Specs are colocated `*.spec.ts`, run with `bun run test:ci` (Vitest + jsdom through Angular's unit-test builder;
+  see [`docs/testing.md`](docs/testing.md)). Run a single spec while iterating with
+  `bunx ng test --include src/app/path/to/file.spec.ts --watch=false`.
+- Test behaviour through the DOM the user sees (query by role, label or text), not component internals.
+- HTTP: `provideHttpClientTesting()` + `HttpTestingController`; routing and guards: `RouterTestingHarness`.
+- Cover loading, empty, error and success states; use small factory functions for API data instead of inline object
+  walls.
+- No automated axe run exists yet: check new UI by hand (keyboard, focus, labels) and with the `gui-dogfood-test`
+  skill for larger changes.
+
+## Accessibility checklist
+
+- Landmarks and semantics: `header`, `nav`, `main`, `footer`; one meaningful `h1` per page and ordered headings.
+- On route change, move focus to the main heading or region and update the page title.
+- Keyboard: logical tab order, visible focus, keyboard support for menus, dialogs, tables and custom widgets.
+- Forms: every control has a label; errors are linked with `aria-describedby` and announced (`aria-live="polite"`);
+  group related controls with `fieldset`/`legend`. Map API `ProblemDetail` field errors onto the matching controls.
+- Dialogs and overlays: CDK/Material dialogs with focus trap and focus restore; announce async results with
+  `LiveAnnouncer` where nothing else changes visibly.
+- Images and charts: informative images get alt text, decorative ones `alt=""`; charts have a text alternative
+  (summary, table or accessible description).
+- Contrast 4.5:1 for text and 3:1 for large text and UI parts (check against `Design.md` tokens on glass
+  backgrounds); respect `prefers-reduced-motion`; touch targets at least 44×44 px.
+- `[innerHTML]` only with content passed through `DomSanitizer`; never bind untrusted HTML.

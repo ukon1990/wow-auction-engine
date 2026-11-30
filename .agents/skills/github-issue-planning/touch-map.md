@@ -7,24 +7,28 @@ you need layering conventions or “where does X usually go?”.
 
 New persisted entity or API surface:
 
+Code is organised by **feature package** under `backend/src/main/kotlin/net/jonasmf/auctionengine/<feature>/`
+(`auction`, `admin`, `item`, `profession`, `realm`, `profile`, `tsm`, `media`, …).
+
 1. **Migration** — `backend/src/main/resources/db/migration/V{N}__<name>.sql`
-2. **DBO** — `dbo/rds/<domain>/`
-3. **Domain** — `domain/<domain>/`
-4. **Repository** — `repository/rds/<Entity>Repository.kt`
-5. **Service** — `service/<Entity>Service.kt` (validation, authz, orchestration)
-6. **OpenAPI** — `openapi/paths/` + `openapi/components/schemas/`, then `bash scripts/openapi/generate-all.sh`
-7. **Controller** — implements generated `*Api` interface from OpenAPI
-8. **Tests** — `backend/src/test/.../*IntegrationTest.kt` (Testcontainers MariaDB via `IntegrationTestBase`)
+2. **Entity / DBO** — `dbo/rds/<domain>/` (JPA) or row models next to the JDBC repository
+3. **Repository** — `<feature>/repository/` (`*Repository.kt` for JPA, `*JDBCRepository.kt` / `*Sql.kt` for JDBC)
+4. **Service** — `<feature>/<Name>Service.kt` (validation, orchestration)
+5. **OpenAPI** — `openapi/paths/` + `openapi/components/`, then `bash scripts/openapi/generate-all.sh`
+6. **Controller** — `<feature>/<Name>Controller.kt`, implements the generated `*Api` interface
+7. **Tests** — `backend/src/test/kotlin/.../<feature>/*Test.kt` on `MVCIntegrationTest` / `IntegrationTestBase`
 
 Existing patterns to copy:
 
 | Pattern        | Example                                              |
 | -------------- | ---------------------------------------------------- |
-| Market search  | `AuctionMarketController` / `AuctionMarketSearchService` |
-| Crafting       | `CraftingController` / `CraftingMarketSearchService` |
-| Admin-only     | `AdminController`, `AdminControllerAdvice`             |
-| Read-heavy SQL | `AuctionMarketSearchRepository`, `CraftingMarketSearchRepository` |
-| Blizzard sync  | `integration/blizzard/*`, `schedules/*`              |
+| Market search  | `auction/AuctionController.kt` / `AuctionSearchService.kt` |
+| Item detail    | `AuctionItemDetailService.kt`, `auction/repository/AuctionItemDetail*.kt` |
+| Crafting       | `auction/CraftingController.kt` / `CraftingSearchService.kt` |
+| Admin-only     | `admin/AdminController.kt`, `admin/AdminControllerAdvice.kt`, `admin/<area>/` |
+| Read-heavy SQL | `auction/repository/AuctionSearchRepository.kt`, `CraftingSearchRepository.kt` |
+| User-owned data | `profile/` (owner from JWT subject) |
+| Blizzard sync  | `integration/blizzard/*`, `realm/ConnectedRealmSchedule.kt`, `profession/ProfessionRecipeSchedule.kt`, `schedules/*` |
 
 ## Standard frontend feature flow
 
@@ -43,32 +47,34 @@ SSR/BFF auth lives under `frontend/src/server/`.
 
 - Login/profile: `features/login/`, `features/profile/`
 - BFF session store: `frontend/src/server/auth/`
-- Backend auth: `AuthService.kt`, `SecurityConfig.kt`
+- Backend auth: `config/SecurityConfig.kt` (Cognito JWT); `integration/blizzard/AuthService.kt` is Blizzard OAuth, not user auth
 - Admin users: `features/admin/user-administration/`, admin OpenAPI paths
 
 ### Auction market
 
-- Browser + detail: `features/market-browser/`
-- Search API: `AuctionMarketController.kt`, `AuctionMarketSearchService.kt`
-- Stats/history repos: `repository/rds/*Stats*`, `*Auction*`
+- Browser + detail: `features/market-browser/`, `features/auctions/`
+- Search API: `auction/AuctionController.kt`, `AuctionSearchService.kt`, `AuctionItemDetailService.kt`
+- Stats/history: `auction/stats/`, `auction/repository/*Stats*`, `ItemPrice*Repository.kt`
+- Snapshots and cleanup: `auction/snapshot/`, `auction/cleanup/` (see `docs/auction-snapshot-storage.md`)
 
 ### Crafting
 
 - Browser: `features/crafting/`
-- API: `CraftingController.kt`, `CraftingMarketSearchService.kt`
-- Recipe sync: `ProfessionRecipeBulkSyncService.kt`, `schedules/ProfessionRecipeSchedule.kt`
+- API: `auction/CraftingController.kt`, `CraftingSearchService.kt`, `auction/repository/Crafting*.kt`
+- Recipe sync: `profession/ProfessionRecipeBulkSyncService.kt`, `profession/ProfessionRecipeSchedule.kt`
 
 ### Realms
 
 - Realm picker: `features/select-realm/`
-- API: `RealmController.kt`, `ConnectedRealmService.kt`
+- API: `realm/RealmController.kt`, `ConnectedRealmService.kt`, `RealmQueryService.kt`
 
 ### Admin
 
 - Status + SQL editor: `features/admin/status/`
 - Expansions: `features/admin/expansions/`
 - Users: `features/admin/user-administration/`
-- Backend: `AdminController.kt`, `service/admin/*`
+- Auction houses, items, recipes, talent trees: `features/admin/{auction-house,items,recipes,profession-talent-trees}/`
+- Backend: `admin/AdminController.kt`, `admin/{auctionhouse,expansion,item,profession,recipe}/`, `admin/UserService.kt`
 
 ### Blizzard integration
 
@@ -95,8 +101,8 @@ Entry spec: `openapi/openapi.yml` (split YAML under `paths/` and `components/sch
 
 | Area                | Location                                              | Notes                |
 | ------------------- | ----------------------------------------------------- | -------------------- |
-| Backend unit        | `backend/src/test/.../service/*Test.kt`               | Validators, mappers  |
-| Backend integration | `backend/src/test/.../controller/*IntegrationTest.kt` | MariaDB Testcontainers |
+| Backend unit        | `backend/src/test/kotlin/.../<feature>/*Test.kt`      | Algorithms, mappers  |
+| Backend integration | `backend/src/test/kotlin/.../<feature>/*ControllerTest.kt` | `MVCIntegrationTest`, MariaDB Testcontainers |
 | Frontend unit       | `frontend/src/app/**/*.spec.ts`                       | Vitest via `ng test` |
 | ethereal-ui         | `frontend/ethereal-ui/src/**/*.spec.ts`               | Component tests      |
 
@@ -104,15 +110,17 @@ Run:
 
 ```bash
 cd backend && ./mvnw test
-cd frontend && bun test
-        # or bun test
+cd frontend && bun run test:ci
 ```
 
 ## Docs map
 
 | Topic         | Path                    |
 | ------------- | ----------------------- |
+| Agent guide   | `AGENTS.md`             |
 | Frontend AGENTS | `frontend/AGENTS.md`  |
+| Design tokens | `frontend/Design.md`    |
+| Docs index    | `docs/README.md`        |
 | ethereal-ui   | `frontend/ethereal-ui/` |
 | Infra         | `infra/`                |
 | Deploy        | `scripts/deploy/`       |

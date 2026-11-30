@@ -60,7 +60,7 @@ in the review fix loop (Phase 8).
 4. UI/UX expert   → if frontend in scope: flows, components, new shared + stories
 5. Confirm        → user approves work split + UX brief
 6. Execute        → launch worker subagents (parallel where safe)
-7. Review         → bugbot + security + maintainability + i18n (if frontend)
+7. Review         → bugbot + security + maintainability + docs + i18n (if frontend)
 8. Fix loop       → original or new worker until review passes
 9. Integrate      → run tests, report status
 10. Pull request   → `.github/pull_request_template.md` + issue refs
@@ -166,15 +166,16 @@ Present this and fill it in:
 
 ### Reviewers to launch after workers
 
-**Always (3):**
+**Always (4):**
 
 - **bugbot** — correctness, edge cases, error paths, test gaps; SSR/SEO and a11y when UI/routes change
 - **security-review** — authz matrix, injection, secrets, abuse scenarios ([focus/authz.md](focus/authz.md))
 - **maintainability** — complexity, tests, ProblemDetails, similar-code reuse, OpenAPI, migrations, logging ([focus/reviewers.md](focus/reviewers.md))
+- **docs** — AGENTS.md, README/`docs/`, skills (incl. manual-testing skills) kept current (`.cursor/agents/wae-review-docs.md`)
 
-**When frontend / UI strings in scope (4th reviewer):**
+**When frontend / UI strings in scope (5th reviewer):**
 
-- **i18n** — run `bun run extract-i18n`; verify all locales ([focus/i18n.md](focus/i18n.md), [frontend-i18n](../frontend-i18n/SKILL.md))
+- **i18n** — run `bun run extract-i18n` and `bun run i18n:check -- --json`; no new errors for touched units ([focus/i18n.md](focus/i18n.md), [frontend-i18n](../frontend-i18n/SKILL.md))
 
 If review fails → fix loop (Phase 8): resume original worker (context ≤50%) or new worker with [focus/worker-fix.md](focus/worker-fix.md).
 
@@ -282,8 +283,8 @@ Each worker prompt must include the matching **focus worker file** plus issue-sp
 
 | Slice | Attach |
 |-------|--------|
-| Backend / API | [focus/worker-backend.md](focus/worker-backend.md), [focus/kotlin-backend.md](focus/kotlin-backend.md), [kotlin-best-practices](../../kotlin-best-practices/SKILL.md), [spring-boot-testing](../../spring-boot-testing/SKILL.md) |
-| Frontend | [focus/worker-frontend.md](focus/worker-frontend.md), `frontend/best-practices.md`, [frontend/.agents/skills/angular-developer/SKILL.md](../../../frontend/.agents/skills/angular-developer/SKILL.md) when components/forms/routing/SSR need it |
+| Backend / API | [focus/worker-backend.md](focus/worker-backend.md), [focus/kotlin-backend.md](focus/kotlin-backend.md), [kotlin-best-practices](../kotlin-best-practices/SKILL.md), [spring-boot-testing](../spring-boot-testing/SKILL.md) |
+| Frontend | [focus/worker-frontend.md](focus/worker-frontend.md), [`frontend/AGENTS.md`](../../../frontend/AGENTS.md), [`frontend/Design.md`](../../../frontend/Design.md), [ui-catalog.md](ui-catalog.md) |
 
 Shared standards (linked from worker files):
 
@@ -339,6 +340,9 @@ not only happy paths.
 
 **Security reviewer** owns the **authz matrix** per endpoint — attach [focus/authz.md](focus/authz.md).
 
+**Docs reviewer** checks AGENTS.md, README, `docs/` and the skills against the diff — prompt in
+`.cursor/agents/wae-review-docs.md`.
+
 **Bugbot** — when public routes or frontend UI change, also apply [focus/seo.md](focus/seo.md)
 and [focus/a11y.md](focus/a11y.md) via Custom Instructions.
 
@@ -347,6 +351,7 @@ and [focus/a11y.md](focus/a11y.md) via Custom Instructions.
 | Bugbot | `bugbot` | `true` | [focus/reviewers.md](focus/reviewers.md) § Bugbot |
 | Security | `security-review` | `true` | [focus/reviewers.md](focus/reviewers.md) § Security |
 | Maintainability | `generalPurpose` | `true` | focus files above |
+| Docs | `generalPurpose` | `true` | `.cursor/agents/wae-review-docs.md` |
 | i18n (if frontend) | `generalPurpose` | `true` | [focus/i18n.md](focus/i18n.md), [frontend-i18n](../frontend-i18n/SKILL.md) |
 
 **Bugbot** and **security-review** — use prompt shapes from [focus/reviewers.md](focus/reviewers.md)
@@ -355,8 +360,9 @@ and the `review-bugbot` / `review-security` skills (`Diff: branch changes`).
 **Maintainability reviewer** — prompt in [focus/reviewers.md](focus/reviewers.md).
 
 **i18n reviewer** — when diff touches `frontend/` UI strings or a frontend slice ran:
-read [frontend-i18n](../frontend-i18n/SKILL.md), run `cd frontend && bun run extract-i18n`,
-report errors (`unit.missing`, `missing_target`, `stale_source`, `obsolete`, `registry.*`).
+read [frontend-i18n](../frontend-i18n/SKILL.md), run `cd frontend && bun run extract-i18n` and
+`bun run i18n:check -- --json`, report errors introduced by the diff (`unit.missing`, `unit.missing_target`,
+`unit.stale_source`, `unit.obsolete`, `registry.*`). Prompt: `.cursor/agents/wae-review-i18n.md`.
 Prompt: [focus/reviewers.md](focus/reviewers.md) § i18n.
 
 ### Review pass criteria
@@ -370,13 +376,14 @@ Review **passes** only when:
 - **OpenAPI** — spec, bundle, and generated client in sync; `bash scripts/openapi/generate-all.sh` passes when API touched ([focus/openapi.md](focus/openapi.md))
 - **Authz** — matrix verified for new/changed endpoints ([focus/authz.md](focus/authz.md))
 - **Migrations** — indexes, safe backfill, bounded lists ([focus/migrations.md](focus/migrations.md))
-- **Logging** — BFF route/API telemetry; backend MDC with `correlationId` and `userId`; propagated across hops ([focus/logging.md](focus/logging.md))
+- **Logging** — `correlationId` propagated SSR server → API → Blizzard/TSM; jobs log one summary line ([focus/logging.md](focus/logging.md))
 - **Errors** — clear messages; ProblemDetails with field `errors[]` ([focus/api-errors.md](focus/api-errors.md))
-- **Frontend:** existing `ui-*` components per UX brief; Storybook for new shared components; `frontend/best-practices.md` (signals, `@if`/`@for`, Signal Forms, `inject()`)
+- **Frontend:** existing `ethereal-ui` components per UX brief; Storybook for new shared components; `frontend/AGENTS.md` (signals, `@if`/`@for`, OnPush, `inject()`)
 - **a11y** — labels, keyboard, focus, error exposure ([focus/a11y.md](focus/a11y.md))
 - **Public routes** — SSR metadata + TransferState ([focus/seo.md](focus/seo.md))
-- **Lint & format** — `ktlint:check` (backend) and/or `bun run lint` (frontend) pass ([focus/lint-format.md](focus/lint-format.md))
-- **Translations** (if frontend): `bun run extract-i18n` passes with no errors; missing/stale targets fixed ([focus/i18n.md](focus/i18n.md))
+- **Lint & format** — `bun run lint:backend` and/or `bun run lint:frontend` pass ([focus/lint-format.md](focus/lint-format.md))
+- **Translations** (if frontend): `bun run i18n:check` reports no new errors for touched units ([focus/i18n.md](focus/i18n.md))
+- **Docs** — AGENTS.md, docs and skills updated where the diff changes what they state
 
 Review **fails** when any must-fix item remains. Tally findings by severity and map
 each finding to the **responsible worker** (by files/slice).
@@ -431,15 +438,26 @@ Run only after review **passes**.
 1. Run relevant tests:
 
 ```bash
-cd backend && ./mvnw test          # Docker required
-cd backend && ./mvnw ktlint:check
-cd frontend && bun test
-cd frontend && bun run lint
-cd frontend && bun run extract-i18n   # when UI strings changed
-bash scripts/openapi/generate-all.sh                   # when API contract changed
+bash scripts/openapi/generate-all.sh                  # when API contract changed
+bun run lint:check                                    # frontend + backend lint
+cd backend && ./mvnw -B -ntp verify                   # Docker required; never in parallel with another run
+cd frontend && bun run test:ci
+cd frontend && bun run build
+cd frontend && bun run extract-i18n && bun run i18n:check   # when UI strings changed
 ```
 
-2. Report: what was implemented, test results, open review items, suggested next steps
+2. **Verify in the browser** (when UI or user-facing API behaviour changed). Tests passing is not the same as the
+   feature working:
+   - Start the stack (`.claude/launch.json`: `backend`, `frontend`; DB via `docker compose -f docker-compose-db.yml up -d`).
+   - Walk the golden path of the issue on `http://localhost:4200/en` plus one edge case (empty, error or
+     unauthorised state), by clicking through the UI like a user.
+   - Check the browser console and network panel for errors, and the backend log for exceptions.
+   - For larger UI changes, or flows that involve signed-in users or admins, run
+     [gui-dogfood-test](../gui-dogfood-test/SKILL.md) scoped to the changed area, or
+     [multiuser-ui-test](../multiuser-ui-test/SKILL.md) when roles interact.
+   - Note what was verified (and what could not be, e.g. no test account) in the report and PR checklist.
+
+3. Report: what was implemented, test results, open review items, suggested next steps
    (commit, PR, issue comment).
 
 Optional: comment on the issue with progress (`gh issue comment`).
@@ -462,7 +480,10 @@ The PR body must follow that file **exactly**:
 
 ### Issue references (required)
 
-List **every** GitHub issue this branch implements in the **Links** section:
+The `## Development` section is **required**: one closing keyword per completed issue, repeating `Closes` for each
+number (`Closes #87` then `Closes #88`, not `Closes #87, #88`).
+
+Also list **every** GitHub issue this branch implements in the **Links** section:
 
 - Primary issue from Phase 1 (`view-issue.mjs` — include `#`, title context).
 - Parent epic when implementing a sub-issue (reference both).
@@ -471,8 +492,12 @@ List **every** GitHub issue this branch implements in the **Links** section:
 Use GitHub closing keywords where the work fully satisfies the issue:
 
 ```markdown
+## Development
+Closes #123
+Closes #456
+
 ## Links
-- Related issue(s): Closes #123, #456
+- Related issue(s): #123, #456 (epic #100)
 ```
 
 For partial work or follow-ups, link without `Closes` (e.g. `Related issue(s): #123`).
@@ -500,8 +525,11 @@ gh pr create --title "<concise title>" --body "$(cat <<'EOF'
 - [x] Acceptance criteria met
 …
 
+## Development
+Closes #N
+
 ## Links
-- Related issue(s): Closes #N
+- Related issue(s): #N
 EOF
 )"
 ```

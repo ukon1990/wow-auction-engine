@@ -2,7 +2,7 @@
 
 Launch **after Phase 3, before confirm**. `readonly: true`.
 
-Read: [ui-catalog.md](../ui-catalog.md), [touch-map.md](../github-issue-planning/touch-map.md).
+Read: [ui-catalog.md](../ui-catalog.md), [touch-map.md](../../github-issue-planning/touch-map.md), [`frontend/Design.md`](../../../../frontend/Design.md).
 
 ```text
 UX review for GitHub issue #<N>: <title>

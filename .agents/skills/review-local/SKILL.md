@@ -17,17 +17,20 @@ Run when **subagent reviewers are unavailable**:
 
 ## Workflow
 
-1. Resolve base branch: `gh pr view --json baseRefName` or user says `master`
-2. Gather diff: `git diff <base>...HEAD --stat` and read changed production files
+1. Resolve base branch: `gh pr view --json baseRefName`; it is `master` unless the user says otherwise
+2. Gather diff: `git diff origin/master...HEAD --stat` and read changed production files
 3. Run **[review-bugbot-fallback](../review-bugbot-fallback/SKILL.md)** checklist → Bugbot table
 4. Run **[review-security-fallback](../review-security-fallback/SKILL.md)** checklist → Security table + authz matrix
-5. Summarize: pass/fail, counts by severity, must-fix before merge
+5. Docs: apply `.cursor/agents/wae-review-docs.md`
+6. i18n (when UI strings changed): apply `.cursor/agents/wae-review-i18n.md`; run `cd frontend && bun run i18n:check -- --json`
+7. Summarize: pass/fail, counts by severity, must-fix before merge
 
 ## Pass criteria (same as github-issue-work Phase 7)
 
 - No **Critical** or **High** findings remain unaddressed
-- Authz matrix complete for new endpoints
+- Authz matrix complete for new endpoints (anonymous / user / other user / admin)
 - Edge cases from issue acceptance criteria covered or explicitly deferred
+- `AGENTS.md`, `docs/` and skills updated when scripts, ports, env, skills, agents, or user-facing flows change
 
 ## Subagent path (when quota allows)
 

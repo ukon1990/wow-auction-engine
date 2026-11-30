@@ -1,6 +1,7 @@
 # Reviewers
 
 Pass the relevant section to each review subagent. Read focus files cited in each prompt.
+Full reviewer definitions (Cursor agents, usable as prompts elsewhere): `.cursor/agents/wae-review-{bugbot,security,maintainability,i18n,docs}.md`.
 
 ## Bugbot
 
@@ -26,7 +27,7 @@ Read:
 - .agents/skills/github-issue-work/focus/authz.md
 
 Authz (required for new/changed endpoints):
-1. Build authz matrix: anonymous / owner / other user / admin per route.
+1. Build authz matrix: anonymous / signed-in user / other user / admin per route.
 2. Verify service-layer enforcement — UI guards are not sufficient.
 3. Verify list endpoints filter unauthorized rows.
 4. Verify 403 vs 404 matches existing feature conventions.
@@ -52,7 +53,7 @@ Read and apply:
 - focus/migrations.md (if SQL/schema/repositories touched)
 - focus/logging.md (if routes, BFF, or request handling touched)
 - focus/a11y.md (if frontend UI touched)
-- frontend/best-practices.md (if frontend touched)
+- frontend/AGENTS.md (if frontend touched)
 - ui-catalog.md (if frontend changed)
 
 Similar code & reusability (required):
@@ -73,11 +74,11 @@ OpenAPI (when API touched):
 1. Spec paths/schemas updated; run bash scripts/openapi/generate-all.sh (or verify CI would pass).
 2. Controller implements generated *Api; frontend uses generated *Service.
 
-Logging (when routes/endpoints/BFF touched):
-1. BFF logs page visits and proxied /api calls with correlationId.
-2. Backend sets MDC (correlationId, userId, path) per request.
-3. Correlation ID propagated BFF → backend.
-4. Errors and authz denials logged with MDC context; no secrets/PII.
+Logging (when routes/endpoints/SSR server/jobs touched):
+1. Requests and outbound Blizzard/TSM calls carry correlationId (RequestCorrelationFilter, correlationHeadersFilter()).
+2. New frontend API calls keep the X-Correlation-ID / X-Client-Session-ID headers.
+3. New jobs log one summary line per run and set/clear their own MDC keys.
+4. Errors and authz denials logged with MDC context; no tokens or secrets.
 
 Output: markdown table — Severity | Location | Finding | Suggested fix
 Severity: Critical | High | Medium | Low
@@ -95,9 +96,10 @@ Issue: #<N> — <title>
 Diff scope: branch changes against default branch
 
 Verify Angular UI translations:
-1. Run: cd frontend && bun run extract-i18n
+1. Run: cd frontend && bun run extract-i18n && bun run i18n:check -- --json
 2. If new strings in diff but messages.xlf unchanged → FAIL (extract not run)
-3. Fail on errors: unit.missing, unit.missing_target, unit.stale_source, unit.obsolete, registry.*
+3. Fail on errors for units added/changed by the diff: unit.missing, unit.missing_target, unit.stale_source,
+   unit.obsolete, registry.* (the catalogs carry older debt; report it, don't fail on it)
 4. Report warnings: unit.untranslated (note allowlist exceptions)
 
 Output:
@@ -105,6 +107,17 @@ Output:
 - Per-locale error counts
 - Table: code | locale | unitId | sourcePreview | fix hint
 - Pass / fail
+```
+
+## Docs reviewer
+
+```text
+Full Repository Path: <absolute repo path>
+Issue: #<N> — <title>
+Diff scope: branch changes against origin/master
+Apply the checklists in .cursor/agents/wae-review-docs.md (AGENTS.md, README + docs/, skills incl.
+gui-dogfood-test / multiuser-ui-test, PR ## Development).
+Output: markdown table — Severity | Location | Finding | Suggested fix
 ```
 
 ## Pass criteria (orchestrator)
@@ -118,10 +131,11 @@ Review **passes** when no Critical/High remain and:
 - API contract: spec + generated client in sync; controllers implement OpenAPI ([openapi.md](openapi.md))
 - Authz: matrix verified for new/changed endpoints ([authz.md](authz.md))
 - Migrations: indexes, safe backfill, pagination ([migrations.md](migrations.md))
-- Logging: BFF route/API telemetry + backend MDC with correlationId ([logging.md](logging.md))
+- Logging: correlationId propagated SSR server → API → external calls; job summaries ([logging.md](logging.md))
 - Mutations: ProblemDetails + field `errors[]` ([api-errors.md](api-errors.md))
-- Frontend: UX brief, ui-\* components, Storybook; best-practices.md (signals, control flow, Signal Forms)
+- Frontend: UX brief, `ethereal-ui` components, Storybook; `frontend/AGENTS.md` (signals, control flow, OnPush)
 - a11y: labels, keyboard, focus, error exposure ([a11y.md](a11y.md))
 - Public routes: SSR metadata + TransferState ([seo.md](seo.md))
-- Lint/format: `ktlint:check` / `bun run lint` clean for touched stacks ([lint-format.md](lint-format.md))
-- Translations: `i18n:check` clean when UI strings changed ([i18n.md](i18n.md))
+- Lint/format: `bun run lint:backend` / `bun run lint:frontend` clean for touched stacks ([lint-format.md](lint-format.md))
+- Translations: `i18n:check` shows no new errors when UI strings changed ([i18n.md](i18n.md))
+- Docs: AGENTS.md, docs and skills current for the diff (docs reviewer)

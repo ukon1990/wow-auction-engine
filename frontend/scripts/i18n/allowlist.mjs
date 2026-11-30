@@ -1,0 +1,29 @@
+/**
+ * Source strings that are intentionally identical across locales
+ * (brand names, acronyms, loanwords, etc.).
+ */
+export const UNCHANGED_SOURCE_STRINGS = new Set([
+  'The Ethereal Exchange',
+  'Admin',
+  'Email',
+  'ID',
+  'SQL',
+  'TSM',
+]);
+
+/**
+ * Normalize source text for comparisons (trim outer whitespace).
+ * @param {string} text
+ */
+export const normalizeText = (text) => text.trim();
+
+/**
+ * @param {string} source
+ * @param {string | undefined | null} target
+ */
+export const isUntranslated = (source, target) => {
+  if (target == null || target === '') return true;
+  const normalizedSource = normalizeText(source);
+  if (UNCHANGED_SOURCE_STRINGS.has(normalizedSource)) return false;
+  return normalizeText(target) === normalizedSource;
+};

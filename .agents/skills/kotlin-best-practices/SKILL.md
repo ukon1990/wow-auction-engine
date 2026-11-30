@@ -32,13 +32,13 @@ Engineering standards for clean, maintainable Kotlin systems.
 
 ## Naming (kotlinlang.org)
 
-- **Packages** — lowercase, no underscores (`net.jonasmf.auctionengine.service`).
+- **Packages** — lowercase, no underscores (`net.jonasmf.auctionengine.auction.snapshot`).
 - **Types** — UpperCamelCase; **functions/properties** — lowerCamelCase.
 - **Constants** — `const val` / immutable top-level `val`: `SCREAMING_SNAKE_CASE` (`MAX_PAGE_SIZE`).
 - **Acronyms** — two letters all caps (`IOStream`); longer acronyms capitalize first letter only (`HttpClient`, `XmlParser`).
 - **Names tell intent** — nouns for types, verbs for functions; avoid meaningless `Util`, `Manager`, `Wrapper` (especially in file names).
-- **Files** — one primary class/interface per file, file name = class name (`RecipeService.kt`). Group only closely related declarations.
-- **Factory functions** — prefer a distinct name (`createRecipe`) unless factory semantics match the return type name per conventions.
+- **Files** — one primary class/interface per file, file name = class name (`AuctionSearchService.kt`). Group only closely related declarations.
+- **Factory functions** — prefer a distinct name (`createSnapshot`) unless factory semantics match the return type name per conventions.
 
 ## Idiomatic Kotlin (kotlinlang.org)
 
@@ -52,7 +52,7 @@ Engineering standards for clean, maintainable Kotlin systems.
 - **Loops** — prefer `filter` / `map` / etc. over manual loops when clear; open range `0..<n` not `0..n - 1`.
 - **Strings** — templates over `+` concatenation; multiline strings + `trimIndent` / `trimMargin` when needed.
 - **Property vs function** — read-only property when result is cheap, stable, and does not throw; otherwise function.
-- **Extension functions** — keep visibility as narrow as possible (`private` top-level in `mapper/`).
+- **Extension functions** — keep visibility as narrow as possible (`private` top-level in the feature package).
 - **Platform types** (Java interop) — explicit Kotlin type on **public** API return values and properties initialized from Java.
 - **Trailing commas** — at declaration sites (parameters, enums, properties) for cleaner diffs.
 - **Redundant syntax** — omit `: Unit`, semicolons, and `{}` in simple string templates (`"$name"` not `"${name}"`).

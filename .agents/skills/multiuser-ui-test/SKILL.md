@@ -1,0 +1,112 @@
+---
+name: multiuser-ui-test
+description: >-
+  Live multi-role UI test of The Ethereal Exchange: the orchestrator plus one background subagent per role
+  (anonymous, signed-in user, admin), each in its own browser tab and cookie origin, exercising the same flows at
+  the same time and reporting leaks, stale data and UX problems. Use for "multi-user test", "test as admin and
+  user", "role test", or after changes to auth, admin, profile or anything where roles see different things.
+---
+
+# Multi-role UI test
+
+Last verified: 2026-11-30 (written from the master-of-dungeons and housekeeping patterns; not yet run end to end in
+this repository)
+
+Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
+accounts, browser-driving lessons and log severity are the same and are not repeated here.
+
+## 0. Prerequisites
+
+- Stack running as in `gui-dogfood-test` §2, **with Cognito configured on both backend and frontend**. Without it
+  only the anonymous role is meaningful; tell the user and offer a single-role `gui-dogfood-test` instead.
+- Test accounts from the user: one ordinary user, one admin (Cognito `admin` group); optionally a second ordinary
+  user for "other user" checks on profile data. Store them in `$SCRATCH/brief.md`; never echo passwords in chat or
+  in subagent prompts (point the subagents at the file).
+
+## 1. One cookie origin per role
+
+The session cookie (`wae_session`, plus `wae_refresh`) is host-scoped, so tabs on the same host share one login.
+`localhost` and `127.0.0.1` are already allowed hosts (`frontend/angular.json` → `security.allowedHosts`) and give two
+separate origins with no setup:
+
+| Role | Origin |
+| --- | --- |
+| admin | `http://localhost:4200/en` |
+| user | `http://127.0.0.1:4200/en` |
+| anonymous / other user | `http://anon.localhost:4200/en` (needs the extra host below) |
+
+For more roles, add `*.localhost` hosts (they resolve to loopback). Two allow-lists apply: the Vite dev server
+(`--allowed-hosts`, one flag **per host**) and the SSR engine (`NG_ALLOWED_HOSTS`, comma-separated, on top of
+`security.allowedHosts`). Restart `ng serve` with both:
+
+```bash
+cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localhost \
+  bunx ng serve --allowed-hosts=localhost --allowed-hosts=127.0.0.1 \
+  --allowed-hosts=anon.localhost --allowed-hosts=user2.localhost
+```
+
+- A comma-separated `--allowed-hosts` list is parsed as a project name and fails; repeat the flag.
+- Missing `NG_ALLOWED_HOSTS` gives a blank SSR page with `Header "host" … is not allowed` in the frontend log.
+- `/api` goes through the SSR proxy on the same origin, so no backend CORS change is needed.
+- Kill servers by port, never with `pkill -f` on a pattern that matches your own command.
+
+## 2. Tabs and roles
+
+- **Orchestrator (you):** plays the admin in the first tab (`preview_start {url: "http://localhost:4200/en/login"}`)
+  and drives the scenario.
+- **Role subagents:** spawn one `general-purpose` agent per other role in a single message, named `user`,
+  `anon`, `user2`. Each one creates its own tab with `mcp__Claude_Browser__tabs_create`, navigates to its origin,
+  signs in when it has an account (credentials from `$SCRATCH/brief.md`), and reports its `tabId`.
+- **Shared brief** (`$SCRATCH/brief.md`), given to every subagent:
+  - use only your own `tabId`; never touch another tab;
+  - use the UI like a person; `javascript_tool` is for inspection only (plus the read-only `fetch` leak checks below);
+  - follow in-app links; type a URL only when the step says so (deep-link and leak checks);
+  - act only when messaged, one step at a time; reply in 150 words or fewer;
+  - append notes to `$SCRATCH/notes-<role>.md` as
+    `ISSUE [high|med|low] route: steps → expected → actual`, `GOOD …`, `UX …`;
+  - **any admin-only data or control visible to a non-admin is HIGH**, and so is another user's profile data.
+- **Pacing:** drive subagents with `SendMessage`, one step at a time, and ask each "did your view update without a
+  reload?" when the step changes shared data.
+
+## 3. Scenario (adapt to the change under test)
+
+1. **Same page, different roles:** all roles open the market browser for the same realm and item. Prices, counts
+   and charts match across roles; admin-only actions appear only for admin.
+2. **Admin change, public effect:** admin edits something public (an item or recipe override, an expansion range;
+   only with the user's approval, and revert it afterwards). The user and anonymous tabs check when and how the
+   change shows up (after reload is acceptable; note it).
+3. **Deep links:** anonymous and user open `/en/admin/status` and `/en/profile` directly. Expect redirect to
+   `/login?returnTo=…` (anonymous) or a forbidden state (user on admin), with no admin data flashed during SSR.
+4. **API leak checks:** anonymous and user run read-only `fetch('/api/admin/status')` and the admin endpoints the
+   change touched; expect `401`/`403`, never data. User and user2 check that each other's profile characters answer
+   `404`.
+5. **Sessions:** user signs out; the tab can no longer reach `/en/profile`. Admin's session in the other origin is
+   unaffected. Back button after sign-out does not show private data.
+6. **Concurrent edits** (when the change has editable shared state): two roles save the same record; the result and
+   messages are sensible, no silent overwrite without feedback.
+
+## 4. Known pitfalls
+
+Dated entries; recheck and delete when fixed.
+
+- (none yet; add the first ones from a real run)
+
+## 5. Report
+
+Merge the notes into `docs/manual-tests/<YYYY-MM-DD>-<scope>-multiuser.md` (template in
+`docs/manual-tests/README.md`), uncommitted:
+
+- header: branch, commit, stack, roles and origins (no credentials);
+- **Covered** / **Not reached**;
+- **Fixed during the run** (only if the user asked for fixes);
+- issues under **High / Medium / Low** as `| # | Area | Problem | Repro / evidence |`;
+- what went well, setup friction, suggested next steps.
+
+Give the user a short summary with the High issues and offer fixes or GitHub issues (filed only after they confirm).
+Stop servers and close the subagent tabs you opened.
+
+## 6. Keeping this skill current
+
+Update §3 in the same PR as a change to auth, roles, admin pages or profile flows, bump "Last verified", and compare
+against the `AGENTS.md` **Product** list. Move dated pitfalls into §4 after each run. The docs reviewer
+(`wae-review-docs`) flags misses.

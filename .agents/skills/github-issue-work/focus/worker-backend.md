@@ -12,7 +12,7 @@ Attach to **backend / API slice** worker prompts.
 | [migrations.md](migrations.md) | Flyway, indexes, pagination |
 | [logging.md](logging.md) | MDC, correlation ID, structured logs |
 | [authz.md](authz.md) | Authz matrix, service-layer enforcement |
-| [../github-issue-planning/touch-map.md](../github-issue-planning/touch-map.md) | Where code goes |
+| [../github-issue-planning/touch-map.md](../../github-issue-planning/touch-map.md) | Where code goes |
 | [openapi.md](openapi.md) | Contract-first API |
 | [api-errors.md](api-errors.md) | ProblemDetails |
 | [code-quality.md](code-quality.md) | KISS, DRY, similar-code reuse |
@@ -22,7 +22,7 @@ Attach to **backend / API slice** worker prompts.
 ## Lint & format (before handoff)
 
 ```bash
-cd backend && ./mvnw spotless:apply
+cd backend && ./mvnw ktlint:format
 cd backend && ./mvnw ktlint:check
 ```
 
@@ -57,7 +57,7 @@ Apply focus/migrations.md, focus/logging.md, focus/authz.md for this slice.
 - KISS/DRY: minimal clear code — focus/code-quality.md
 - Tests: simple, readable; fixtures/builders — focus/testing.md
 - API errors: ProblemDetails — focus/api-errors.md
-- Format + lint before handoff — focus/lint-format.md (`spotless:apply` + `ktlint:check`)
+- Format + lint before handoff — focus/lint-format.md (`./mvnw ktlint:format` + `bun run lint:backend`)
 
 ## Deliverable
 1. Summary of implementation

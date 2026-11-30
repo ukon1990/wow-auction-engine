@@ -332,6 +332,8 @@ cd backend && ./mvnw ktlint:format
 - [Production memory footprint and cost action criteria](docs/production-memory-footprint.md)
 - [AWS deployment and regional operations](infra/README.md)
 - [Flyway reset/bootstrap runbook](docs/flyway-reset-bootstrap-runbook.md)
+- [Documentation index](docs/README.md), including testing strategy and manual test reports
+- [Agent guide](AGENTS.md) for AI coding agents
 
 ## AWS Deployment
 
@@ -355,12 +357,15 @@ Forks can use the same flow, but must create their own AWS IAM role, GitHub secr
 
 Main application code lives under [`backend/src/main/kotlin/net/jonasmf/auctionengine`](backend/src/main/kotlin/net/jonasmf/auctionengine):
 
-- `config/`: Spring configuration and external service wiring
-- `integration/`: Blizzard API integrations
-- `service/`: application logic and scheduled jobs
-- `repository/`: MariaDB and DynamoDB repositories
-- `dbo/` and `dto/`: persistence and transfer models
-- `utility/`: shared helpers
+- Feature packages, each with its controller, services, repositories and DTOs: `auction/` (market search, item
+  detail, crafting, snapshots, stats, cleanup), `admin/`, `item/`, `profession/`, `realm/`, `profile/`, `tsm/`,
+  `media/`, `locale/`, `health/`
+- `config/`: Spring configuration, security and external service wiring
+- `integration/`: Blizzard, TSM and AWS clients
+- `schedules/`: scheduled jobs
+- `repository/`: shared JDBC helpers
+- `dbo/` and `domain/`: persistence entities and shared domain types
+- `interceptor/`: request correlation (MDC) filter
 
 Resources:
 

@@ -66,6 +66,22 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 | `ChartComponent`       | `charts/chart.component`      | Highcharts wrapper               |
 | `ChartPanelComponent`  | `charts/chart-panel`          | Chart with panel chrome          |
 
+Also in the library: `shell/top-nav-item` and `shell/top-nav-dropdown-item` (used by `TopNavComponent`),
+`table/columns/` (shared TanStack column helpers) and `market/chart-panel` (market-styled chart panel).
+
+## Existing story files
+
+Under `frontend/ethereal-ui/src/stories/ethereal-ui/`; update or add one when a shared component changes.
+
+| Group | Stories |
+| ----- | ------- |
+| `primitives/` | currency-amount, dropdown, glass-panel, icon-button, quality-badge, skeleton, slide-over, symbol-icon-grid |
+| `form/` | text-input, select-input, checkbox-input, search-input, pill-toggle, admin-editable-cell, reactive-forms, signal-forms |
+| `navigation/` | page-frame, side-navigation, top-navigation |
+| `table/`, `market/table/` | table, filter-panel, heatmap-grid, item-stat-card, item-tooltip-card |
+| `charts/` | chart-panel |
+| `compositions/` | market-browser (full page composition) |
+
 ## Feature-local components
 
 Keep **feature-local** components in `features/<name>/` when:

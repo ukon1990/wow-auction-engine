@@ -1,0 +1,177 @@
+---
+name: gui-dogfood-test
+description: >-
+  Manual GUI test of The Ethereal Exchange: one agent starts the local stack, drives the app in the built-in browser
+  like a real user through the Product feature areas (or one area in scope), and writes a pain-point log with
+  evidence. Use for "dogfood the app", "manual test", "click through", "UX pass", "test in the browser", or to
+  verify a larger UI change end to end. For several roles at once use multiuser-ui-test.
+---
+
+# GUI dogfood test
+
+Last verified: 2026-11-30 (anonymous realm select → auctions → item detail → crafting and the anonymous admin leak
+check; signed-in and admin steps not yet run against a live account)
+
+The product of this skill is the **pain-point log**: every place where a user would hesitate, get stuck, see
+something wrong or need a workaround, with evidence. Fixing comes afterwards, and only if the user asks.
+
+Rules for the run:
+
+- **GUI only.** Use the app through the browser the way a user would. No `curl`/API shortcuts to get past a broken
+  screen, no direct DB edits, no code changes during the run (inspection with `javascript_tool`, DB reads and log
+  reads are fine).
+- **Log a row the moment you hit friction**, not at the end.
+- Credentials never go in chat or in the committed log; keep them in a scratchpad brief file.
+
+## 1. Scope and plan
+
+Agree the scope with the user's request:
+
+- **Full pass:** every area in the `AGENTS.md` **Product** list (section 4 below is the default order).
+- **Focused pass:** the areas a change touches, plus one neighbouring flow to catch regressions.
+
+Write the scope, branch and commit (`git rev-parse --short HEAD`) at the top of the log before starting.
+
+## 2. Start the stack
+
+Check `df -h` first (Testcontainers and the Angular build need space). Then:
+
+```bash
+docker compose -f docker-compose-db.yml up -d          # MariaDB :59000, Floci :4566
+bun run db:branch:reset:dry-run                         # on a feature branch: see which branch schema will be used
+```
+
+Backend and frontend need environment variables, so start them with Bash `run_in_background` (not `preview_start`,
+which can't source `backend/.env.local`), logging to the scratchpad:
+
+```bash
+# backend (from repo root)
+set -a; source backend/.env.local; set +a
+cd backend && ./mvnw -q spring-boot:run > "$SCRATCH/backend.log" 2>&1
+
+# frontend (from repo root)
+cd frontend && bun run start > "$SCRATCH/frontend.log" 2>&1
+```
+
+Signed-in and admin flows need Cognito configuration on **both** processes; ask the user where they keep the
+values and export them in the same shell before starting each server, never invent or echo them:
+
+| Process | Variables | Without them |
+| --- | --- | --- |
+| backend | `WAE_COGNITO_ISSUER_URI` (JWT validation), `WAE_COGNITO_USER_POOL_ID` (admin users page) | no JWT is accepted: `/admin/**` and `/profile/**` are denied for everyone |
+| frontend (`ng serve`) | `WAE_COGNITO_CLIENT_ID`, `WAE_COGNITO_HOSTED_UI_BASE_URL`, `WAE_AUTH_SESSION_SECRET` | `/auth/login` answers `503 auth_not_configured` |
+
+If they are missing, log it once as setup friction and continue with the anonymous flows.
+
+Wait until both answer (backend health is `204`; `503` means a stalled update or missing data):
+
+```bash
+until curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/health; do sleep 5; done
+until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
+```
+
+- The first Blizzard sync starts about 30 s after backend start and needs real `BLIZZARD_CLIENT_ID/SECRET`. Empty
+  realm or auction lists right after start are expected; wait for the sync log lines before logging "no data".
+- Kill servers by port (`ss -ltnp | grep -E ':(8080|4200)'`), never with `pkill -f` on a pattern that matches your
+  own shell command.
+- Never run backend or frontend test suites while the run is going; they compete for Docker and CPU.
+
+### Accounts
+
+- **Anonymous** needs nothing.
+- **Signed-in user** and **admin** need existing Cognito test accounts (there is no local sign-up bypass or seed
+  user; sign-up sends real Cognito mail). Ask the user for them, store them in `$SCRATCH/accounts.md`, and never echo
+  passwords. Admin means membership of the Cognito `admin` group.
+
+## 3. Driving the built-in browser (lessons learned)
+
+- Open the app with `preview_start {url: "http://localhost:4200/en"}` (or `navigate` in an existing tab). If the user
+  already runs backend and frontend on `8080`/`4200`, use those and don't restart or stop them.
+- The browser pane is narrow by default, so the app renders its mobile layout. Use `resize_window`
+  (`width: 1440, height: 900`) for the desktop layout and reset with preset `desktop` when done.
+- **Read before you click:** `read_page` / `find` give refs; `get_page_text` is cheaper than screenshots for text.
+- **`get_page_text` reads only `<main>`.** Item detail and other dialogs render in the CDK overlay outside `<main>`;
+  read them with a screenshot or `javascript_tool`
+  (`document.querySelector('mat-dialog-container, [role=dialog]').innerText`).
+- **Navigation is not instant.** Realm links and table rows change the route a second or two after the click while
+  data loads (skeleton rows). Wait (`computer` → `wait`) and check the URL in the tab context before logging
+  "click did nothing".
+- **Realm cards:** `find "<realm>"` first returns the text node; the clickable targets are the links
+  `/en/<region>/<realm-slug>/auctions` and `/crafting`. Click the link ref.
+- **Prices in extracted text lose their coin icons:** `4,762 65` means 4,762 gold 65 silver. Zoom on the cell before
+  logging a wrong price.
+- **Prefer refs over coordinates.** Refs go stale after any re-render, so call `find` again before each click. Use
+  `form_input` for `<select>` and Material selects that render a native control; for `mat-select` click the trigger,
+  then the option.
+- **Coordinates come from the latest screenshot frame**, not from ref geometry. Take a fresh screenshot after
+  toasts, snack bars, expanding rows or dialogs move the layout.
+- **Dialogs and long forms:** the Save button is often below the fold; use `find "Save"` then `scroll_to`.
+- **Tables:** sorting, paging and filters change query params; check that a reload keeps the state.
+- **`javascript_tool` is for inspection only** (read values, check `document.title`, list ARIA attributes), never to
+  drive the UI.
+- **Small numbers:** zoom (`computer` → `zoom`) before logging a wrong price or count; gold/silver/copper icons are small.
+- **Expected console noise:** an anonymous visitor gets one `401` from `GET /auth/me` (session probe). Anything
+  else is worth a look.
+- **Every silent failure:** check `read_console_messages` (errors) and `read_network_requests` (status codes), then
+  grep the backend log for the `correlationId` from the response header `X-Correlation-ID`. Cite the error and
+  file:line in the log row.
+
+## 4. Coverage (default order)
+
+Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
+
+1. **Realm select** (`/en`): choose region and realm; deep link to a guarded route without a realm redirects sensibly.
+2. **Auctions / market browser** (`/en/:region/:realm/auctions`): search, filters, sorting, paging, empty results,
+   query params survive reload and back/forward.
+3. **Item detail** (`/en/:region/:realm/item/:itemId`): price history charts render, ranges switch, legacy
+   `auctions/item/:itemId` link still lands correctly.
+4. **Crafting** (`/en/:region/:realm/crafting`): recipe costs, profit, filters; legacy `crafting/:recipeId/:itemId`.
+5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
+   complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).
+6. **Profile** (`/en/profile`, `/en/profile/professions`): characters and profession allocations save and reload;
+   leaving with unsaved changes triggers the pending-changes guard.
+7. **Admin** (`/en/admin/...`, admin account): status console, users, auction houses, expansions, items, recipes,
+   profession talent trees. Read-only checks unless the user approved changes; never run destructive SQL.
+8. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for
+   untranslated fragments, overflow and truncated buttons.
+9. **Accessibility spot checks:** keyboard-only through one full flow, visible focus, dialog focus trap and return,
+   form errors announced, page titles change per route.
+10. **Responsive:** `resize_window` `mobile` on the market browser and item detail; reset to `desktop` afterwards.
+
+## 5. Access-leak checks (required when admin or profile code changed)
+
+- As **anonymous** and as a **signed-in non-admin**, in the browser tab: `fetch('/api/admin/status')` (and any admin
+  endpoint the change touched) with `javascript_tool`, read-only. Expect `401` (anonymous; `403` when the backend
+  runs without `WAE_COGNITO_ISSUER_URI`) / `403` (non-admin), never data.
+- Admin navigation is hidden for non-admins; opening `/en/admin/status` directly redirects to `/login?returnTo=…`
+  or shows a forbidden state, without flashing admin data.
+- Another user's profile data: changing an id in a profile URL or request must answer `404`, not someone else's data.
+
+## 6. Log format
+
+Write to `docs/manual-tests/<YYYY-MM-DD>-<scope>-gui.md` (template in `docs/manual-tests/README.md`):
+
+```
+| # | Area | Step | Friction | Severity | Suggestion |
+```
+
+- **Severity:** `blocker` / `major` / `minor`, plus `(bug)` for defects and `(investigate)` when not reproduced.
+  Good things get `—`.
+- **Bugs:** include evidence: console error, HTTP status, `correlationId`, backend exception, file:line.
+- **End sections:** accounts used (roles only, no credentials), access-leak results, coverage table, top 10 to fix
+  first, what worked well, not covered and why.
+- **Corrections:** if a row turns out to be a misread, delete it.
+
+## 7. Report
+
+Leave the log uncommitted unless asked. Give the user the coverage summary, the top issues with evidence and the
+blockers that stopped parts of the run, then offer to fix findings or draft GitHub issues (filing only after they
+confirm). Stop the servers you started.
+
+## 8. Keeping this skill current
+
+- When a PR adds or changes a user-facing flow (a new **Product** bullet in `AGENTS.md`, a new route in
+  `app.routes.ts`, a new admin page, a login step), update section 4 in the same PR and bump "Last verified".
+- After every run: fix steps that no longer match the UI, move new browser-driving lessons into section 3, and
+  delete advice that is obsolete.
+- The docs reviewer (`wae-review-docs`) flags PRs that change user-facing flows without touching this skill.
