@@ -64,7 +64,7 @@ class AuthService(
                 }
                 accessToken = response.accessToken
                 tokenExpiresAtEpochMillis = System.currentTimeMillis() + (response.expiresIn * 1000)
-                LOG.info("Token refreshed successfully. Access Token: ${response.accessToken}")
+                LOG.info("Token refreshed successfully, expires in ${response.expiresIn} s")
                 response.accessToken
             }.doOnError { error ->
                 if (error is WebClientResponseException) {

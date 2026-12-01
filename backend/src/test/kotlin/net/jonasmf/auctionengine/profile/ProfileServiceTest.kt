@@ -8,6 +8,7 @@ import net.jonasmf.auctionengine.profession.dto.CharacterProfessionDTO
 import net.jonasmf.auctionengine.profession.dto.CharacterProfessionReferenceDTO
 import net.jonasmf.auctionengine.profession.dto.CharacterProfessionTierDTO
 import net.jonasmf.auctionengine.profession.dto.CharacterProfessionsDTO
+import net.jonasmf.auctionengine.integration.blizzard.BlizzardApiClientException
 import net.jonasmf.auctionengine.integration.blizzard.CharacterProfessionApiClient
 import net.jonasmf.auctionengine.profile.repository.ProfileRepository
 import org.assertj.core.api.Assertions.assertThat
@@ -18,7 +19,9 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.http.HttpStatus
+import org.springframework.web.reactive.function.client.WebClientResponseException
 import org.springframework.web.server.ResponseStatusException
+import java.time.Duration
 
 class ProfileServiceTest {
     private val repository = mock(ProfileRepository::class.java)
@@ -74,6 +77,20 @@ class ProfileServiceTest {
             .isEqualTo(HttpStatus.BAD_REQUEST)
 
         verifyNoInteractions(characterProfessionApiClient)
+    }
+
+    @Test
+    fun `answers 404 when Blizzard has no such character`() {
+        val notFound = WebClientResponseException(HttpStatus.NOT_FOUND.value(), "Not Found", null, null, null)
+        `when`(characterProfessionApiClient.getProfessions(Region.Europe, "draenor", "Nobody")).thenThrow(
+            BlizzardApiClientException.from(notFound, "fetch character professions", "url", Duration.ofSeconds(1)),
+        )
+
+        assertThatThrownBy {
+            service.getCharacterProfessionPreview("eu", "draenor", "Nobody")
+        }.isInstanceOf(ResponseStatusException::class.java)
+            .extracting { (it as ResponseStatusException).statusCode }
+            .isEqualTo(HttpStatus.NOT_FOUND)
     }
 
     @Test

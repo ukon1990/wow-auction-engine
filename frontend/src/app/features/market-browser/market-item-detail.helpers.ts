@@ -167,6 +167,19 @@ export function dailyPointsToChartSeries(
     if (points.upper) upperPoints.push(points.upper);
   });
 
+  // Quantity is zero-filled across the date spine, so judge "enough history" on real values only;
+  // otherwise empty days count as points and the panel never shows its empty state.
+  const realQuantityDays = rows.filter(
+    (row) => row.avgQuantity != null && Number.isFinite(row.avgQuantity),
+  ).length;
+  const mostRealPoints = Math.max(
+    realQuantityDays,
+    lowerPoints.length,
+    middlePoints.length,
+    upperPoints.length,
+  );
+  if (mostRealPoints < 2) return [];
+
   if (lowerPoints.length === 0 && middlePoints.length === 0 && upperPoints.length === 0) {
     return quantitySeries(quantityPoints);
   }

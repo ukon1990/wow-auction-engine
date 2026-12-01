@@ -25,6 +25,7 @@ import {
   SideNavComponent,
   ChartPanelComponent,
   ChartSeries,
+  SYMBOL_ICON_NAMES,
   SymbolIconComponent,
   TableComponent,
   TextInputComponent,
@@ -252,20 +253,7 @@ export class IconButtonStoryHostComponent {}
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SymbolIconGridStoryHostComponent {
-  readonly icons = [
-    'account_circle',
-    'settings',
-    'query_stats',
-    'search',
-    'filter_alt',
-    'swords',
-    'water_medium',
-    'magic_button',
-    'diamond',
-    'auto_stories',
-    'show_chart',
-    'inventory_2',
-  ] as const;
+  readonly icons = SYMBOL_ICON_NAMES;
 }
 
 @Component({
@@ -531,6 +519,7 @@ export class ReactiveFormStoryHostComponent {
       [items]="items"
       activeId="market-browser"
       [character]="character"
+      [showRealm]="true"
       [mobileDrawerOpen]="mobileNavOpen()"
       (toggleMobileDrawer)="toggleMobileNav()"
     />

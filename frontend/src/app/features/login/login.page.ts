@@ -41,6 +41,13 @@ export class LoginPage {
   private readonly confirmPasswordLabelText = $localize`:@@login.confirmPassword:Confirm password`;
   private readonly confirmNewPasswordLabel = $localize`:@@login.confirmNewPassword:Confirm new password`;
 
+  protected readonly passwordRulesHint = $localize`:@@login.passwordRulesHint:At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.`;
+
+  /** Sign-up and password reset set a new password, so it must follow the password rules. */
+  protected choosesNewPassword(): boolean {
+    return this.mode() === 'signup' || this.mode() === 'reset';
+  }
+
   protected passwordLabel(): string {
     return this.mode() === 'reset' ? this.newPasswordLabel : this.passwordLabelText;
   }
@@ -59,16 +66,20 @@ export class LoginPage {
     confirmationCode: '',
   });
   readonly loginForm = form<LoginAndRegistrationModel>(this.registerModel, (schemaPath) => {
-    email(
+    required(
       schemaPath.email,
       this.getMessage($localize`:@@login.validation.email:Email is required`),
+    );
+    email(
+      schemaPath.email,
+      this.getMessage($localize`:@@auth.email.invalid:Enter a valid email address`),
     );
     required(schemaPath.password, {
       message: $localize`:@@login.validation.password:Password is required`,
       when: () => this.mode() !== 'confirm' && this.mode() !== 'forgot',
     });
     validate(schemaPath.password, ({ value }) => {
-      if (this.mode() !== 'reset') {
+      if (!this.choosesNewPassword()) {
         return undefined;
       }
       if (!value()) {
@@ -81,8 +92,7 @@ export class LoginPage {
     required(schemaPath.confirmPassword, {
       message: $localize`:@@login.validation.passwordsMatch:The passwords must match`,
       when: ({ value, valueOf }) =>
-        (this.mode() === 'signup' || this.mode() === 'reset') &&
-        valueOf(schemaPath.password) !== value(),
+        this.choosesNewPassword() && valueOf(schemaPath.password) !== value(),
     });
 
     required(schemaPath.confirmationCode, {

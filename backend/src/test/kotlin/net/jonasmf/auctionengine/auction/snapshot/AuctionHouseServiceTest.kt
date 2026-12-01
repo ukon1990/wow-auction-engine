@@ -388,7 +388,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
         }
 
         @Test
-        fun `should cap the next update delay when the only recent interval is a long pause`() {
+        fun `should cap the next update and average delay when the only recent interval is a long pause`() {
             val connectedRealmId = 1004
             val pauseMinutes = 100 * 24 * 60
             seedAuctionHouseWithConnectedRealm(
@@ -412,6 +412,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
 
             val result = repository.findById(connectedRealmId)
             assertEquals(120, result?.lowestDelay)
+            assertEquals(120, result?.avgDelay)
             assertEquals(120, result?.highestDelay)
             assertEquals(120, result?.nextUpdate!!.minus(result.lastModified!!).inWholeMinutes)
         }

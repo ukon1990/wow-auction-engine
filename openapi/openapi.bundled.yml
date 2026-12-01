@@ -4035,6 +4035,10 @@ components:
         mediaUrl:
           type: string
           nullable: true
+        rank:
+          type: integer
+          nullable: true
+          description: Position among items that share this name (2, 3, ...), ordered by item id. Null for the first or only item with the name.
         quality:
           $ref: '#/components/schemas/auction-market-named-id'
         itemClass:
@@ -4743,6 +4747,7 @@ components:
         - craftedQuantity
         - reagentsFullyPriced
         - outputPriced
+        - outputNotSelling
       properties:
         rowId:
           type: string
@@ -4802,6 +4807,18 @@ components:
           format: int64
           nullable: true
           description: 75th percentile buyout for this listing variant at the current snapshot.
+        outputListingAgeHours:
+          type: integer
+          format: int32
+          nullable: true
+          description: |
+            Hours the current cheapest output listing (same Blizzard auction id) has stayed the cheapest across snapshots.
+            Null when unknown (no listing, or no snapshot since the value was introduced).
+        outputNotSelling:
+          type: boolean
+          description: |
+            True when the cheapest output listing has stayed the cheapest for 24 hours or more, so nobody buys at that
+            price. Profit and ROI sorts place these rows after the others.
         profitCopper:
           type: integer
           format: int64

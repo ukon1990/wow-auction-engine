@@ -43,7 +43,7 @@ import { SymbolIconComponent, SymbolIconName } from './symbol-icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconButtonComponent {
-  readonly icon = input.required<SymbolIconName | string>();
+  readonly icon = input.required<SymbolIconName>();
   readonly label = input.required<string>();
   readonly tooltip = input('');
   readonly disabled = input(false);

@@ -204,6 +204,83 @@ class AuctionSnapshotPersistenceServiceTest : IntegrationTestBase() {
         }
     }
 
+    @Nested
+    inner class CheapestListing {
+        private val firstSnapshot = ZonedDateTime.of(2026, 5, 25, 5, 0, 0, 0, ZoneOffset.UTC)
+
+        @Test
+        fun `keeps cheapest_since while the same auction stays the cheapest`() {
+            val realm = createRealm(9_998)
+            saveSnapshot(realm, firstSnapshot, listOf(listing(id = 21, price = 100), listing(id = 22, price = 300)))
+            saveSnapshot(realm, firstSnapshot.plusHours(1), listOf(listing(id = 21, price = 100), listing(id = 23, price = 200)))
+
+            assertEquals(21L to 1, cheapestListingAndAgeHours(realm.id))
+        }
+
+        @Test
+        fun `resets cheapest_since when another auction becomes the cheapest`() {
+            val realm = createRealm(9_997)
+            saveSnapshot(realm, firstSnapshot, listOf(listing(id = 31, price = 100)))
+            saveSnapshot(realm, firstSnapshot.plusHours(1), listOf(listing(id = 31, price = 100)))
+            saveSnapshot(realm, firstSnapshot.plusHours(2), listOf(listing(id = 32, price = 150)))
+
+            assertEquals(32L to 0, cheapestListingAndAgeHours(realm.id))
+        }
+
+        @Test
+        fun `resets cheapest_since when units of the cheapest commodity listing were bought`() {
+            val realm = createRealm(9_996)
+            saveSnapshot(realm, firstSnapshot, listOf(listing(id = 41, price = 100, quantity = 50)))
+            saveSnapshot(realm, firstSnapshot.plusHours(1), listOf(listing(id = 41, price = 100, quantity = 50)))
+            saveSnapshot(realm, firstSnapshot.plusHours(2), listOf(listing(id = 41, price = 100, quantity = 30)))
+
+            assertEquals(41L to 0, cheapestListingAndAgeHours(realm.id))
+        }
+
+        @Test
+        fun `keeps cheapest_since while the cheapest commodity listing keeps its units`() {
+            val realm = createRealm(9_995)
+            saveSnapshot(realm, firstSnapshot, listOf(listing(id = 51, price = 100, quantity = 50)))
+            saveSnapshot(realm, firstSnapshot.plusHours(2), listOf(listing(id = 51, price = 100, quantity = 50)))
+
+            assertEquals(51L to 2, cheapestListingAndAgeHours(realm.id))
+        }
+
+        private fun listing(
+            id: Long,
+            price: Long,
+            quantity: Int = 1,
+        ) = AuctionDTO(
+            id = id,
+            item = AuctionItemDTO(id = 82800),
+            bid = null,
+            unit_price = price,
+            buyout = null,
+            time_left = AuctionTimeLeft.LONG,
+            quantity = quantity,
+        )
+
+        private fun saveSnapshot(
+            realm: ConnectedRealm,
+            lastModified: ZonedDateTime,
+            auctions: List<AuctionDTO>,
+        ) {
+            val file = requireNotNull(createFileForAuctions(auctions, "auctions-${realm.id}-${lastModified.hour}"))
+            service.saveSnapshot(file.toAbsolutePath(), realm, lastModified)
+        }
+
+        private fun cheapestListingAndAgeHours(connectedRealmId: Int): Pair<Long, Int> =
+            jdbcTemplate.queryForObject(
+                """
+                SELECT cheapest_auction_id, TIMESTAMPDIFF(HOUR, cheapest_since, last_seen) AS age_hours
+                FROM auction
+                WHERE connected_realm_id = ? AND item_id = 82800
+                """.trimIndent(),
+                { rs, _ -> rs.getLong("cheapest_auction_id") to rs.getInt("age_hours") },
+                connectedRealmId,
+            )!!
+    }
+
     private fun createFileForAuctions(
         auctions: List<AuctionDTO>,
         fileName: String = "auctions",

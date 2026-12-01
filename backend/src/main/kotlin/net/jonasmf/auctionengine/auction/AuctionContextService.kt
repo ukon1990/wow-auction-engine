@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.realm.repository.RealmCatalogJdbcRepository
 import net.jonasmf.auctionengine.auction.defaultAuctionHouseZone
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -34,6 +35,8 @@ data class AuctionContext(
 class AuctionContextService(
     private val realmCatalogJdbcRepository: RealmCatalogJdbcRepository,
 ) {
+    private val log = LoggerFactory.getLogger(AuctionContextService::class.java)
+
     fun resolve(
         regionCode: String,
         realmSlug: String,
@@ -41,17 +44,19 @@ class AuctionContextService(
     ): AuctionContext {
         val region =
             runCatching { Region.fromString(regionCode) }
-                .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, it.message, it) }
+                // ProblemDetail sends the reason to the client: use a fixed text, not the exception message.
+                .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported region: $regionCode", it) }
         val detail =
             realmCatalogJdbcRepository.findRealmDetailRow(region, realmSlug)
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Realm not found: $regionCode/$realmSlug")
 
         val realmLocale =
             Locale.getAllValues()[detail.locale]
-                ?: throw ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Unknown realm locale string: ${detail.locale}",
-                )
+                ?: run {
+                    // ProblemDetail sends the reason to the client, so keep the stored value in the log only.
+                    log.error("Unknown realm locale string {} for {}/{}", detail.locale, regionCode, realmSlug)
+                    throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Realm configuration error")
+                }
         val locale = localeOverride?.takeIf { it.isNotBlank() }?.parseLocale() ?: realmLocale
 
         val selectedLastModified =

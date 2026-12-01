@@ -57,6 +57,7 @@ function createIdentityFields(
   | 'itemClassName'
   | 'itemSubclassName'
   | 'recipeRank'
+  | 'itemRank'
   | 'quality'
   | 'iconUrl'
 > {
@@ -73,6 +74,7 @@ function createIdentityFields(
     itemClassName: nonemptyName(row.item.itemClass?.name),
     itemSubclassName: nonemptyName(row.item.itemSubclass?.name),
     recipeRank: row.item.recipe?.rank ?? undefined,
+    itemRank: row.item.rank ?? undefined,
     quality: toQuality(row.item.quality?.type ?? row.item.quality?.name),
     iconUrl: row.item.mediaUrl ?? undefined,
   };
@@ -99,6 +101,7 @@ function createMarketMetrics(
   | 'itemClassName'
   | 'itemSubclassName'
   | 'recipeRank'
+  | 'itemRank'
   | 'quality'
   | 'iconUrl'
   | 'listingPriceCopper'

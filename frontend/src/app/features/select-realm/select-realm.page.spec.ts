@@ -75,6 +75,12 @@ describe('SelectRealmPage', () => {
     fixture.detectChanges();
   });
 
+  it('names each realm link by realm and region', () => {
+    const links: HTMLAnchorElement[] = Array.from(fixture.nativeElement.querySelectorAll('li a'));
+
+    expect(links.map((link) => link.getAttribute('aria-label'))).toContain('Stormrage, EU');
+  });
+
   it('renders all realms after the API resolves', () => {
     const links = fixture.nativeElement.querySelectorAll('li a');
     expect(links.length).toBe(3);

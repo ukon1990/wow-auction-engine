@@ -34,7 +34,12 @@ internal object AuctionItemDetailRowMappers {
 
     val snapshotRowMapper =
         RowMapper { rs: ResultSet, _: Int ->
-            rs.getNullableLong("price") to rs.getNullableLong("qty")
+            AuctionItemSnapshotRow(
+                price = rs.getNullableLong("price"),
+                quantity = rs.getNullableLong("qty"),
+                p25Price = rs.getNullableLong("p25"),
+                p75Price = rs.getNullableLong("p75"),
+            )
         }
 
     val currentListingRowMapper =

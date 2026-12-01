@@ -28,7 +28,7 @@
     [cardView]="cardView()"
     [mobileSortOptions]="mobileSortOptions"
     [getRowId]="rowId"
-    contentMinWidthClass="min-w-[61rem] w-full"
+    contentMinWidthClass="min-w-[66rem] w-full"
     paginationRowLabel="auction houses"
     i18n-paginationRowLabel="@@admin.auction-house.paginationLabel"
     emptyMessage="No auction houses were found"
@@ -80,21 +80,18 @@
           <dt class="text-outline" i18n="@@admin.auction-house.column.delays">
             Delay (min / avg / max)
           </dt>
-          <dd>
-            {{ house.lowestDelay ?? '—' }} / {{ house.avgDelay ?? '—' }} /
-            {{ house.highestDelay ?? '—' }}
-          </dd>
+          <dd>{{ delayLabel(house) }}</dd>
         </div>
         <div>
           <dt class="text-outline" i18n="@@admin.auction-house.column.lastModified">Updated at</dt>
-          <dd>{{ house.lastModified ? (house.lastModified | date: 'medium') : '—' }}</dd>
+          <dd>{{ house.lastModified ? (house.lastModified | eeDate: 'medium') : '—' }}</dd>
         </div>
         <div>
           <dt class="text-outline" i18n="@@admin.auction-house.lastDailyPriceUpdate">
             Daily price update
           </dt>
           <dd>
-            {{ house.lastDailyPriceUpdate ? (house.lastDailyPriceUpdate | date: 'medium') : '—' }}
+            {{ house.lastDailyPriceUpdate ? (house.lastDailyPriceUpdate | eeDate: 'medium') : '—' }}
           </dd>
         </div>
         <div>
@@ -103,7 +100,7 @@
           </dt>
           <dd>
             {{
-              house.lastHistoryDeleteEvent ? (house.lastHistoryDeleteEvent | date: 'medium') : '—'
+              house.lastHistoryDeleteEvent ? (house.lastHistoryDeleteEvent | eeDate: 'medium') : '—'
             }}
           </dd>
         </div>
@@ -114,7 +111,7 @@
           <dd>
             {{
               house.lastHistoryDeleteEventDaily
-                ? (house.lastHistoryDeleteEventDaily | date: 'medium')
+                ? (house.lastHistoryDeleteEventDaily | eeDate: 'medium')
                 : '—'
             }}
           </dd>

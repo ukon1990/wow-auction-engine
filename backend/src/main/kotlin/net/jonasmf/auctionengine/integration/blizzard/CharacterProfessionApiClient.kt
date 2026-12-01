@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.bodyToMono
 import java.net.URI
 import java.time.Duration
+import java.util.Locale
 
 private const val CHARACTER_PROFESSION_API_RETRY_ATTEMPTS = 3L
 private val CHARACTER_PROFESSION_API_RETRY_BACKOFF: Duration = Duration.ofSeconds(2)
@@ -26,16 +27,18 @@ class CharacterProfessionApiClient(
         realmSlug: String,
         characterName: String,
     ): CharacterProfessionsDTO {
+        // Blizzard profile paths only match lowercase character names.
+        val blizzardName = characterName.lowercase(Locale.ROOT)
         val uri =
-            blizzardApiSupport.buildRegionalUri(
+            blizzardApiSupport.buildProfileUri(
                 region = region,
                 path =
                     "$CHARACTER_PROFESSIONS_BASE_PATH/" +
-                        "$realmSlug/$characterName/professions",
+                        "$realmSlug/$blizzardName/professions",
                 namespace = blizzardApiSupport.profileNamespaceForRegion(region).value,
             )
         val diagnosticUrl =
-            blizzardApiSupport.buildRegionalUri(
+            blizzardApiSupport.buildProfileUri(
                 region = region,
                 path = CHARACTER_PROFESSIONS_DIAGNOSTIC_PATH,
                 namespace = blizzardApiSupport.profileNamespaceForRegion(region).value,

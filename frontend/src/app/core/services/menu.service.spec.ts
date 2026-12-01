@@ -53,8 +53,8 @@ describe('MenuService', () => {
     it('returns nav items for routes with a title and icon, exposing absolute routerLinks', async () => {
       const links = await service.getActiveRouteLinks(
         [
-          { title: 'First page', path: '', icon: 'home', loadComponent },
-          { title: 'Second page', path: 'second', icon: 'pageview', loadComponent },
+          { title: 'First page', path: '', icon: 'query_stats', loadComponent },
+          { title: 'Second page', path: 'second', icon: 'search', loadComponent },
         ],
         routeSnapshot,
         routerState,
@@ -62,7 +62,7 @@ describe('MenuService', () => {
 
       expect(links.length).toBe(2);
       expect(links[0].label).toBe('First page');
-      expect(links[0].icon).toBe('home');
+      expect(links[0].icon).toBe('query_stats');
       expect(links[0].routerLink).toBe('/');
       expect(links[1].routerLink).toBe('/second');
       expect(links[0].children).toEqual([]);

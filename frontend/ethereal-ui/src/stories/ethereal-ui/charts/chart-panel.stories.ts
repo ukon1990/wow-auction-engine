@@ -342,6 +342,42 @@ export const RawChartComponent: StoryObj<RawChartStoryComponent> = {
   }),
 };
 
+@Component({
+  selector: 'story-chart-panel-empty',
+  imports: [ChartPanelComponent],
+  template: `
+    <div class="grid w-[980px] max-w-full gap-4 lg:grid-cols-2">
+      <ee-chart-panel
+        title="Daily market"
+        rangeLabel="14 days"
+        description="Only one day of history: the panel explains why there is no chart."
+        emptyMessage="Not enough price history yet"
+        [series]="singlePointSeries"
+      />
+      <ee-chart-panel
+        title="Hourly market"
+        rangeLabel="14 days"
+        description="No data at all."
+        emptyMessage="Not enough price history yet"
+        [series]="[]"
+      />
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ChartPanelEmptyStoryComponent {
+  protected readonly singlePointSeries = marketSeries(1);
+}
+
+export const EmptyState: StoryObj<ChartPanelEmptyStoryComponent> = {
+  render: () => ({
+    template: '<story-chart-panel-empty />',
+    moduleMetadata: {
+      imports: [ChartPanelEmptyStoryComponent],
+    },
+  }),
+};
+
 function marketSeries(count: number): readonly ChartSeries[] {
   const domainValues = Array.from({ length: count }, (_, index) => index);
   return [

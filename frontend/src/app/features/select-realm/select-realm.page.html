@@ -50,20 +50,20 @@
           class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
           aria-label="Available realms"
           i18n-aria-label="@@realmPicker.availableRealms"
+          [attr.aria-busy]="loading()"
         >
           @if (loading()) {
             @for (i of realmSkeletonRows; track i) {
-              <li>
-                <a
+              <li aria-hidden="true">
+                <div
                   class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-surface-container-highest px-4 py-3 text-left"
-                  tabindex="-1"
                 >
                   <span class="flex flex-col">
                     <span class="font-cinzel text-base text-on-surface">Realm Name</span>
                     <span class="ee-data text-outline">Category · Timezone</span>
                   </span>
                   <span class="ee-data text-primary-container">US</span>
-                </a>
+                </div>
               </li>
             }
           } @else {
@@ -72,6 +72,7 @@
                 <a
                   class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-surface-container-highest px-4 py-3 text-left transition hover:border-primary/40 hover:bg-surface-container-high focus:outline-none focus:ring-1 focus:ring-primary"
                   [routerLink]="['/', realm.region, realm.slug]"
+                  [attr.aria-label]="realm.name + ', ' + realm.region.toUpperCase()"
                   (click)="rememberSelection(realm)"
                 >
                   <span class="flex flex-col">

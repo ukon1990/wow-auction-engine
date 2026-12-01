@@ -1,4 +1,9 @@
-import { preferredTreeId, resolveProfileTreeId } from './profession-profiles.page';
+import {
+  defaultCharacterLocation,
+  preferredTreeId,
+  realmOptionsForRegion,
+  resolveProfileTreeId,
+} from './profession-profiles.page';
 
 describe('ProfessionProfilesPage tree selection', () => {
   it('selects the specialization tree with the highest exported tree ID', () => {
@@ -29,5 +34,43 @@ describe('ProfessionProfilesPage tree selection', () => {
       { id: 38, externalTreeId: 1200 },
     ];
     expect(resolveProfileTreeId({ treeId: null }, trees)).toBe(38);
+  });
+});
+
+describe('ProfessionProfilesPage realm options', () => {
+  const realms = [
+    { region: 'eu', slug: 'twisting-nether', name: 'Twisting Nether' },
+    { region: 'us', slug: 'area-52', name: 'Area 52' },
+    { region: 'eu', slug: 'argent-dawn', name: 'Argent Dawn' },
+  ] as const;
+
+  it('offers only realms of the chosen region, sorted by name, keyed by slug', () => {
+    expect(realmOptionsForRegion(realms, 'eu')).toEqual([
+      { id: 'argent-dawn', label: 'Argent Dawn' },
+      { id: 'twisting-nether', label: 'Twisting Nether' },
+    ]);
+  });
+
+  it('has no options for a region without realms', () => {
+    expect(realmOptionsForRegion(realms, 'kr')).toEqual([]);
+  });
+});
+
+describe('ProfessionProfilesPage default character location', () => {
+  const selectedRealm = { region: 'eu', slug: 'argent-dawn' } as const;
+
+  it('preselects the selected realm when the user has not chosen a location yet', () => {
+    expect(defaultCharacterLocation(selectedRealm, false)).toEqual({
+      region: 'eu',
+      realmSlug: 'argent-dawn',
+    });
+  });
+
+  it('keeps the region or realm the user picked while the realm catalogue loaded', () => {
+    expect(defaultCharacterLocation(selectedRealm, true)).toBeNull();
+  });
+
+  it('has no default without a selected realm', () => {
+    expect(defaultCharacterLocation(null, false)).toBeNull();
   });
 });

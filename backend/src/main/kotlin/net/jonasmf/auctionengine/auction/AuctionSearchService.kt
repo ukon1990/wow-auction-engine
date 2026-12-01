@@ -154,6 +154,7 @@ class AuctionSearchService(
                                     id = row.itemId,
                                     name = row.itemName,
                                     mediaUrl = row.itemMediaUrl,
+                                    rank = row.itemRank,
                                     quality =
                                         row.qualityId?.let {
                                             AuctionMarketNamedId(

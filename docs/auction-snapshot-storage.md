@@ -6,102 +6,38 @@ The snapshot schema is intentionally optimized for heavy hourly upserts first, w
 
 ## Data model
 
+Since `V12__auction_prices.sql` the snapshot is stored in two tables: one aggregated row per item variant and one
+row per raw Blizzard auction.
+
 ### `auction`
 
-One row per live-or-recently-seen auction identity within a connected realm.
+One row per item **variant** within a connected realm, upserted on every snapshot. It holds the aggregated prices the
+read paths use (market browser, crafting, item detail).
 
 Important columns:
 
-- `connected_realm_id`: realm partition key
-- `id`: Blizzard auction ID inside the connected realm
-- `item_id`: foreign key to `auction_item.id` (this is **not** the base Blizzard item ID)
-- `first_seen`: first snapshot timestamp where this auction was observed
-- `last_seen`: most recent snapshot timestamp where this auction was observed
-- `deleted_at`: soft-delete timestamp when an auction disappeared from the latest snapshot
+- `id`: `<connected realm id>-<variant>` key built by the snapshot mapper
+- `connected_realm_id`, `item_id` (base Blizzard item ID), `context`, `bonus_key`, `modifier_key`, pet columns: the
+  variant identity (unique constraint `auction_unique_variant`)
+- `buyout`: cheapest buyout of the variant in the latest snapshot; `p25` / `p75`: 25th and 75th percentile buyout
+- `quantity`: total quantity listed
+- `first_seen` / `last_seen`: first and latest snapshot that contained the variant
+- `cheapest_auction_id` / `cheapest_quantity` / `cheapest_since` (`V27`): Blizzard auction ID and remaining quantity
+  of the cheapest listing, and the snapshot time it became the cheapest. The upsert keeps `cheapest_since` while the
+  same auction stays cheapest and its quantity does not drop; a partially bought commodity listing keeps its ID but
+  loses units, which resets `cheapest_since`. So `last_seen - cheapest_since` is how long the cheapest listing has gone
+  unsold. Crafting flags an output as "not selling" when that is 24 h or more. All three columns are nullable; rows
+  written before `V27` read as unknown.
 - `update_history_id`: snapshot batch that last touched the row
 
-Primary key:
+Index for the read paths: `idx_auction_update_history_realm_item_buyout (update_history_id, connected_realm_id,
+item_id, buyout, bonus_key, modifier_key, pet_species_id)`.
 
-- `(connected_realm_id, id)`
+### `auction_price`
 
-### `auction_item`
-
-Canonical item-variant row shared by many auctions.
-
-Important columns:
-
-- `id`: surrogate key referenced by `auction.item_id`
-- `item_id`: base Blizzard item ID
-- `variant_hash`: canonical hash of item ID + bonuses + modifiers + context + pet metadata
-
-### `auction_item_modifier` and `auction_item_modifier_link`
-
-Normalized modifier storage for item variants.
-
-## Why `auction.item_id` is not base item ID
-
-`auction.item_id` references `auction_item.id`, because many auctions can share the same canonical item variant.
-
-That means "find auctions for connected realm X and base item Y" is a join problem:
-
-```sql
-SELECT a.*
-FROM auction a
-JOIN auction_item ai ON ai.id = a.item_id
-WHERE a.connected_realm_id = ?
-  AND ai.item_id = ?;
-```
-
-This design avoids copying variant metadata into every auction row and keeps snapshot upserts smaller.
-
-## Snapshot-oriented indexes
-
-Current important indexes for the snapshot tables:
-
-### `auction`
-
-- primary key: `(connected_realm_id, id)`
-- `idx_auction_connected_realm_update_deleted (connected_realm_id, update_history_id, deleted_at)`
-  - supports snapshot completion and soft-delete marking paths
-- `idx_auction_deleted_at (deleted_at)`
-  - supports cleanup of aged soft-deleted rows
-- `idx_auction_item_realm_deleted_last_seen (item_id, connected_realm_id, deleted_at, last_seen)`
-  - supports read-side lookup of active auctions by item variant within a realm, ordered/filterable by recency
-
-### `auction_item`
-
-- unique `uk_auction_item_variant_hash (variant_hash)`
-  - supports canonical variant lookup/upsert
-- `idx_auction_item_item_id (item_id, id)`
-  - supports base-item to variant-ID expansion before joining into `auction`
-
-## Recommended read query shape
-
-For current active-auction reads by base item and connected realm, prefer this shape:
-
-```sql
-SELECT a.id,
-       a.quantity,
-       a.unit_price,
-       a.buyout,
-       a.time_left,
-       a.first_seen,
-       a.last_seen
-FROM auction a
-JOIN auction_item ai ON ai.id = a.item_id
-WHERE ai.item_id = :itemId
-  AND a.connected_realm_id = :connectedRealmId
-  AND a.deleted_at IS NULL
-  AND a.last_seen >= :cutoff
-ORDER BY a.last_seen DESC
-LIMIT :limit;
-```
-
-Why this shape works well:
-
-1. `auction_item(item_id, id)` narrows the variant IDs for the base item.
-2. `auction(item_id, connected_realm_id, deleted_at, last_seen)` probes the matching auction rows efficiently.
-3. `deleted_at IS NULL` keeps the query on the active snapshot.
+One row per raw Blizzard auction (`id` is the Blizzard auction ID), linked to its variant through `auction_id`. Holds
+`buyout`, `bid`, `quantity` and `last_modified`, and is pruned by the cleanup schedules. Item-detail listings read
+from it. Keep new per-auction columns out of this table unless they are needed: it is the largest snapshot table.
 
 ## Tradeoff note
 
@@ -109,9 +45,7 @@ We intentionally keep the number of `auction` indexes low.
 
 This table is write-heavy during hourly snapshot ingestion, so every added index increases insert/upsert cost. The current index set is meant to cover:
 
-- snapshot persistence
-- soft-delete marking
-- aged-row cleanup
-- targeted current-auction reads by realm + item + recency
+- snapshot persistence (upsert by variant)
+- reads of the latest snapshot by update history, realm and item (market browser, crafting, item detail)
 
 If a new query pattern becomes hot, check `EXPLAIN` against production-like data before adding another index.

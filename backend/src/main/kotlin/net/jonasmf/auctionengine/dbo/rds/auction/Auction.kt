@@ -83,4 +83,11 @@ class Auction(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "update_history_id")
     var updateHistory: ConnectedRealmUpdateHistory,
+    /** Blizzard auction id of the cheapest buyout listing in the latest snapshot. */
+    var cheapestAuctionId: Long? = null,
+    /** Units left on [cheapestAuctionId]; a drop means the listing is being bought. */
+    var cheapestQuantity: Int? = null,
+    /** Snapshot time since [cheapestAuctionId] has been the cheapest listing without selling any units. */
+    @Column(name = "cheapest_since", columnDefinition = "DATETIME(6)")
+    var cheapestSince: OffsetDateTime? = null,
 )

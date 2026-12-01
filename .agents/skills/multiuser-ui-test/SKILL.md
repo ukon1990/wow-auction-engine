@@ -9,8 +9,8 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-11-30 (written from the master-of-dungeons and housekeeping patterns; not yet run end to end in
-this repository)
+Last verified: 2026-11-30 (anonymous and admin roles on branch `fixes/various-fixes`; no ordinary-user account was
+available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
 accounts, browser-driving lessons and log severity are the same and are not repeated here.
@@ -80,7 +80,7 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
 4. **API leak checks:** anonymous and user run read-only `fetch('/api/admin/status')` and the admin endpoints the
    change touched; expect `401`/`403`, never data. User and user2 check that each other's profile characters answer
    `404`.
-5. **Sessions:** user signs out; the tab can no longer reach `/en/profile`. Admin's session in the other origin is
+5. **Sessions:** user signs out from the profile page's **Session** card; the tab can no longer reach `/en/profile`. Admin's session in the other origin is
    unaffected. Back button after sign-out does not show private data.
 6. **Concurrent edits** (when the change has editable shared state): two roles save the same record; the result and
    messages are sensible, no silent overwrite without feedback.
@@ -89,7 +89,10 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
 
 Dated entries; recheck and delete when fixed.
 
-- (none yet; add the first ones from a real run)
+- 2026-11-30: the built-in browser pane refuses `127.0.0.1`, so the user role needs a `*.localhost` origin (for
+  example `user.localhost`, added to both allow-lists) instead of the `127.0.0.1` row in §1.
+- 2026-11-30: the agent does not type passwords; the user signs in themselves in each role's tab, then tells the
+  orchestrator to continue.
 
 ## 5. Report
 

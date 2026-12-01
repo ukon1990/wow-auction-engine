@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import type { SymbolIconName } from '@ui';
 
 import { realmSelectedGuard } from '@core/guards/realm-selected.guard';
 import {
@@ -31,7 +32,7 @@ import {
 } from '@features/admin/auction-house/auction-house-query.mapper';
 
 export type TitledRoutes = (Route & {
-  icon?: string;
+  icon?: SymbolIconName;
   children?: TitledRoutes;
 })[];
 
@@ -39,6 +40,7 @@ export const routes: TitledRoutes = [
   {
     path: '',
     pathMatch: 'full',
+    title: $localize`:@@route.selectRealm:Choose a realm`,
     loadComponent: () =>
       import('./features/select-realm/select-realm.page').then((module) => module.SelectRealmPage),
   },

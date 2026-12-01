@@ -24,6 +24,7 @@ import { fromEvent } from 'rxjs';
 
 import { CharacterSummary, NavItem } from '../../models/ui-models';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
+import { NAV_ACTIVE_MATCH_OPTIONS } from './nav-active-match';
 
 @Component({
   selector: 'ee-side-nav',
@@ -146,7 +147,7 @@ import { SymbolIconComponent } from '../primitives/symbol-icon.component';
           [routerLink]="item.routerLink"
           [class]="primaryRowClass(item.id, true)"
           routerLinkActive="border-l-4 border-primary-container bg-yellow-500/10 text-primary-container ee-arcane-glow"
-          [routerLinkActiveOptions]="{ exact: true }"
+          [routerLinkActiveOptions]="navActiveMatchOptions"
           [attr.aria-current]="item.id === activePrimaryId() ? 'page' : null"
           (click)="onMobileNavInteract()"
         >
@@ -172,7 +173,7 @@ import { SymbolIconComponent } from '../primitives/symbol-icon.component';
             [routerLink]="item.routerLink"
             [class]="professionRowClass(item.id, true)"
             routerLinkActive="border-r-4 border-primary-container bg-yellow-500/10 text-primary-container ee-arcane-glow"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="navActiveMatchOptions"
             [attr.aria-current]="item.id === activeId() ? 'page' : null"
             [attr.aria-label]="professionLinkAriaLabel(item)"
             (click)="onMobileNavInteract()"
@@ -252,6 +253,7 @@ export class SideNavComponent {
   readonly primarySelected = output<string>();
   readonly switchCharacter = output<void>();
 
+  protected readonly navActiveMatchOptions = NAV_ACTIVE_MATCH_OPTIONS;
   protected readonly collapsed = signal(false);
   protected readonly isDesktop = signal(true);
 

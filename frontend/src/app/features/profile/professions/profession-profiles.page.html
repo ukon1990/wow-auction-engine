@@ -64,22 +64,38 @@
           <p class="text-sm text-outline" i18n="@@professionProfiles.importCharacterHint">
             Look up the character's professions and known recipes before adding it to your profile.
           </p>
-          <ee-text-input
+          <ee-select-input
             i18n-label="@@professionProfiles.region"
             label="Region"
             name="region"
+            [options]="regionOptions"
             [value]="characterRegion()"
-            (valueChanged)="characterRegion.set($event); clearPreview()"
+            (valueChanged)="selectCharacterRegion($event)"
             [required]="true"
           />
-          <ee-text-input
-            i18n-label="@@professionProfiles.realmSlug"
-            label="Realm slug"
-            name="realmSlug"
-            [value]="characterRealmSlug()"
-            (valueChanged)="characterRealmSlug.set($event); clearPreview()"
-            [required]="true"
-          />
+          @if (realmOptions().length || realmCatalogLoading()) {
+            <ee-select-input
+              i18n-label="@@professionProfiles.realm"
+              label="Realm"
+              name="realmSlug"
+              i18n-placeholder="@@professionProfiles.selectRealm"
+              placeholder="Select a realm"
+              [options]="realmOptions()"
+              [value]="characterRealmSlug()"
+              [disabled]="realmCatalogLoading()"
+              (valueChanged)="selectCharacterRealm($event)"
+              [required]="true"
+            />
+          } @else {
+            <ee-text-input
+              i18n-label="@@professionProfiles.realmSlug"
+              label="Realm slug"
+              name="realmSlug"
+              [value]="characterRealmSlug()"
+              (valueChanged)="selectCharacterRealm($event)"
+              [required]="true"
+            />
+          }
           <ee-text-input
             i18n-label="@@professionProfiles.characterName"
             label="Character name"
@@ -99,6 +115,13 @@
               <ng-container i18n="@@professionProfiles.lookup">Look up character</ng-container>
             }
           </button>
+          <div aria-live="polite">
+            @if (error()) {
+              <p class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+                {{ error() }}
+              </p>
+            }
+          </div>
         </form>
 
         @if (preview(); as characterPreview) {
@@ -262,7 +285,7 @@
         </div>
       }
 
-      @if (error()) {
+      @if (error() && !showNewCharacterForm()) {
         <p
           class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
           role="alert"

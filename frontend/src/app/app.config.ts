@@ -6,14 +6,15 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter, withRouterConfig } from '@angular/router';
+import { provideRouter, TitleStrategy, withRouterConfig } from '@angular/router';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
-import { provideHighchartsTheme } from '@ui';
+import { EE_FORMAT_LOCALE, provideHighchartsTheme } from '@ui';
 
 import { provideApi } from './api/generated/provide-api';
 import { routes } from './app.routes';
-import { selectedRealmFormatLocale } from './core/services/locale.service';
+import { LocaleService, selectedRealmFormatLocale } from './core/services/locale.service';
 import { RealmSelectionService } from './core/services/realm-selection.service';
+import { PageTitleStrategy } from './core/services/page-title.strategy';
 import { requestIdentifiersInterceptor } from './core/http/request-identifiers.interceptor';
 import { ClientSessionIdService } from './core/http/client-session-id.service';
 
@@ -25,6 +26,13 @@ export const appConfig: ApplicationConfig = {
       provide: LOCALE_ID,
       useFactory: selectedRealmFormatLocale,
     },
+    {
+      provide: EE_FORMAT_LOCALE,
+      useFactory: () => {
+        const locale = inject(LocaleService);
+        return () => locale.formatLocale();
+      },
+    },
     provideAppInitializer(() => inject(RealmSelectionService).hydrateStoredSelectionFromApi()),
     provideHttpClient(withFetch(), withInterceptors([requestIdentifiersInterceptor])),
     provideApi('/api'),
@@ -34,6 +42,7 @@ export const appConfig: ApplicationConfig = {
         onSameUrlNavigation: 'reload',
       }),
     ),
+    { provide: TitleStrategy, useExisting: PageTitleStrategy },
     provideClientHydration(withEventReplay()),
     provideHighchartsTheme(),
   ],

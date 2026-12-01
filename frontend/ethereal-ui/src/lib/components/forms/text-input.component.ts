@@ -1,9 +1,10 @@
-import { A11yModule } from '@angular/cdk/a11y';
+import { _IdGenerator, A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   forwardRef,
+  inject,
   input,
   model,
   output,
@@ -16,6 +17,13 @@ import {
   type ValidationError,
   type WithOptionalFieldTree,
 } from '@angular/forms/signals';
+
+import {
+  describedByIds,
+  FieldFeedbackState,
+  isShownInvalid,
+  visibleErrorLines,
+} from './field-feedback';
 
 export type TextInputType = 'text' | 'email' | 'password' | 'number' | 'search' | 'url';
 
@@ -31,18 +39,20 @@ export type TextInputType = 'text' | 'email' | 'password' | 'number' | 'search' 
   ],
   template: `
     @if (!hidden()) {
-      <label class="block">
-        <span class="mb-2 block ee-label text-outline">
+      <div class="block">
+        <label class="mb-2 block ee-label text-outline" [for]="fieldId">
           {{ label() }}
           @if (required()) {
-            <span class="text-error">*</span>
+            <span class="text-error" aria-hidden="true">*</span>
           }
-        </span>
+        </label>
         <input
           cdkMonitorElementFocus
+          [id]="fieldId"
           [type]="type()"
           [class]="inputClass()"
           [attr.aria-invalid]="ariaInvalid()"
+          [attr.aria-describedby]="describedBy()"
           [attr.placeholder]="placeholder()"
           [attr.name]="name() || null"
           [attr.autocomplete]="autocomplete() || null"
@@ -54,19 +64,24 @@ export type TextInputType = 'text' | 'email' | 'password' | 'number' | 'search' 
           (input)="onInput(inputValue($event))"
         />
         @for (msg of errorLines(); track $index) {
-          <span class="mt-2 block ee-data text-error" role="alert">{{ msg }}</span>
+          <span
+            [id]="fieldId + '-error-' + $index"
+            class="mt-2 block ee-data text-error"
+            role="alert"
+            >{{ msg }}</span
+          >
         }
-        @if (disabled() && disabledReasons().length > 0) {
-          <span class="mt-2 block ee-data text-outline">
+        @if (showDisabledReasons()) {
+          <span [id]="fieldId + '-disabled'" class="mt-2 block ee-data text-outline">
             @for (reason of disabledReasons(); track $index) {
               <span>{{ reason.message }}</span>
             }
           </span>
         }
         @if (hint()) {
-          <span class="mt-2 block ee-data text-outline">{{ hint() }}</span>
+          <span [id]="fieldId + '-hint'" class="mt-2 block ee-data text-outline">{{ hint() }}</span>
         }
-      </label>
+      </div>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,25 +113,34 @@ export class TextInputComponent implements ControlValueAccessor, FormValueContro
   readonly maxLength = input<number | undefined>(undefined);
   readonly pattern = input<readonly RegExp[]>([]);
 
+  protected readonly fieldId = inject(_IdGenerator).getId('ee-text-input-');
   protected readonly formDisabled = signal(false);
 
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
-  readonly ariaInvalid = computed(
-    () => this.invalid() || this.errors().length > 0 || this.error().length > 0,
+  private readonly feedback = computed<FieldFeedbackState>(() => ({
+    touched: this.touched(),
+    invalid: this.invalid(),
+    errors: this.errors(),
+    error: this.error(),
+  }));
+
+  readonly ariaInvalid = computed(() => isShownInvalid(this.feedback()));
+
+  readonly errorLines = computed(() => visibleErrorLines(this.feedback()));
+
+  protected readonly describedBy = computed(() =>
+    describedByIds(this.fieldId, {
+      errorCount: this.errorLines().length,
+      disabledReasons: this.showDisabledReasons(),
+      hint: !!this.hint(),
+    }),
   );
 
-  readonly errorLines = computed(() => {
-    const fieldErrors = this.errors();
-    if (fieldErrors.length > 0) {
-      return fieldErrors
-        .map((fieldError) => fieldError.message)
-        .filter((message): message is string => !!message);
-    }
-    const manual = this.error();
-    return manual ? [manual] : [];
-  });
+  protected showDisabledReasons(): boolean {
+    return this.disabled() && this.disabledReasons().length > 0;
+  }
 
   writeValue(value: string | null): void {
     this.value.set(value ?? '');

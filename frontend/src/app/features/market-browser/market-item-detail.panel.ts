@@ -1,4 +1,4 @@
-import { DecimalPipe, PercentPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -74,6 +74,7 @@ import {
   selector: 'app-market-item-detail-panel',
   imports: [
     ChartPanelComponent,
+    NgTemplateOutlet,
     CopperToCurrencyPipe,
     HeatmapGridComponent,
     CurrencyAmountComponent,
@@ -139,6 +140,7 @@ export class MarketItemDetailPanelComponent {
   protected readonly heatmapColumnLabels = Array.from({ length: 24 }, (_, hour) =>
     String(hour).padStart(2, '0'),
   );
+  protected readonly notEnoughHistoryMessage = $localize`:@@itemDetail.chartNotEnoughHistory:Not enough price history yet`;
   protected readonly currentListingsRowLabel = $localize`:@@itemDetail.listingsCount:listings`;
   protected readonly currentListingsEmptySummary = $localize`:@@itemDetail.noCurrentListings:No current listings for this item.`;
 

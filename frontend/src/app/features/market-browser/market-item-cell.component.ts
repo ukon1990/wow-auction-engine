@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
-import { MarketItemRow } from '@ui';
+import { BadgeComponent, MarketItemRow } from '@ui';
 
 @Component({
   selector: 'app-market-item-cell',
-  imports: [ItemLinkComponent],
+  imports: [BadgeComponent, ItemLinkComponent],
   template: `
     <app-item-link
       [itemId]="itemId()"
@@ -20,7 +20,9 @@ import { MarketItemRow } from '@ui';
       [buyout]="row().minBuyout"
       [showIcon]="true"
     >
-      @if (row().recipeRank; as rank) {
+      @if (row().itemRank; as rank) {
+        <ee-badge quality="common">{{ itemRankLabel(rank) }}</ee-badge>
+      } @else if (row().recipeRank; as rank) {
         <span class="ee-label text-outline">{{ rankLabel(rank) }}</span>
       }
     </app-item-link>
@@ -37,6 +39,10 @@ export class MarketItemCellComponent {
   protected itemId(): number {
     const itemId = Number.parseInt(this.row().id, 10);
     return Number.isFinite(itemId) ? itemId : 0;
+  }
+
+  protected itemRankLabel(rank: number): string {
+    return $localize`:@@market.item.itemRank:Rank ${rank}:INTERPOLATION:`;
   }
 
   protected rankLabel(rank: number): string {

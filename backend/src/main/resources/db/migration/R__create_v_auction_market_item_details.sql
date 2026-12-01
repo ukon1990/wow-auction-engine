@@ -4,6 +4,16 @@ SELECT
     i.id AS item_id,
     i.media_url AS item_media_url,
     i.expansion_id AS expansion_id,
+    -- Position among items with the same name (effective item.rank, override first); NULL for the first or only
+    -- item with that name. Read from `item` because this repeatable migration runs before R__create_v_item, so
+    -- v_item may not have the rank column yet on a fresh database.
+    (
+        SELECT CASE WHEN ranked.rank > 1 THEN ranked.rank END
+        FROM item ranked
+        WHERE ranked.id = i.id AND ranked.rank IS NOT NULL
+        ORDER BY ranked.is_override DESC
+        LIMIT 1
+    ) AS item_rank,
     i_l.de_de AS item_name_de_de,
     i_l.en_gb AS item_name_en_gb,
     i_l.en_us AS item_name_en_us,

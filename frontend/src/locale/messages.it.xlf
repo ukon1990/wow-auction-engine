@@ -199,22 +199,6 @@
           <context context-type="linenumber">62,63</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="topNav.settings" datatype="html">
-        <source>Settings</source>
-        <target>Impostazioni</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.ts</context>
-          <context context-type="linenumber">70,71</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="topNav.analytics" datatype="html">
-        <source>Analytics</source>
-        <target>Analisi</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.ts</context>
-          <context context-type="linenumber">72,74</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="table.empty" datatype="html">
         <source> <x id="INTERPOLATION" equiv-text="{{ emptyMessage() }}"/> </source>
         <target><x id="INTERPOLATION" equiv-text="{{ emptyMessage() }}"/></target>
@@ -1308,7 +1292,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.unitPrice" datatype="html">
-        <source>Unit price</source>
+        <source> Unit price </source>
         <target>Unit price</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
@@ -2382,7 +2366,7 @@
       <trans-unit id="professionProfiles.selectCharacter" datatype="html"><source>Select a character</source><target>Select a character</target></trans-unit>
       <trans-unit id="professionProfiles.addCharacter" datatype="html"><source>Add character</source><target>Add character</target></trans-unit>
       <trans-unit id="professionProfiles.region" datatype="html"><source>Region</source><target>Region</target></trans-unit>
-      <trans-unit id="professionProfiles.realm" datatype="html"><source>Realm</source><target>Realm</target></trans-unit>
+      <trans-unit id="professionProfiles.realm" datatype="html"><source>Realm</source><target>Reame</target></trans-unit>
       <trans-unit id="professionProfiles.characterName" datatype="html"><source>Character name</source><target>Character name</target></trans-unit>
       <trans-unit id="professionProfiles.add" datatype="html"><source>Add character</source><target>Add character</target></trans-unit>
       <trans-unit id="professionProfiles.editorTitle" datatype="html"><source>Profession skill tree</source><target>Profession skill tree</target></trans-unit>
@@ -2666,18 +2650,18 @@
       <trans-unit id="admin.auction-house.disabled" datatype="html"><source>Disabled</source><target>Disattivato</target></trans-unit>
       <trans-unit id="admin.auction-house.actions" datatype="html"><source>Actions</source><target>Azioni</target></trans-unit>
       <trans-unit id="admin.auction-house.openActions" datatype="html"><source>Open auction house actions</source><target>Apri azioni casa d’asta</target></trans-unit>
-      <trans-unit id="admin.auction-house.viewEdit" datatype="html"><source>View and edit</source><target>Visualizza e modifica</target></trans-unit>
-      <trans-unit id="admin.auction-house.updateNow" datatype="html"><source>Update now</source><target>Aggiorna ora</target></trans-unit>
+      <trans-unit id="admin.auction-house.viewEdit" datatype="html"><source> View and edit </source><target>Visualizza e modifica</target></trans-unit>
+      <trans-unit id="admin.auction-house.updateNow" datatype="html"><source> Update now </source><target>Aggiorna ora</target></trans-unit>
       <trans-unit id="admin.auction-house.enableAutoUpdate" datatype="html"><source>Enable auto update</source><target>Attiva aggiornamento automatico</target></trans-unit>
       <trans-unit id="admin.auction-house.disableAutoUpdate" datatype="html"><source>Disable auto update</source><target>Disattiva aggiornamento automatico</target></trans-unit>
-      <trans-unit id="admin.auction-house.connectedRealmId" datatype="html"><source>Connected realm ID</source><target>ID reame connesso</target></trans-unit>
+      <trans-unit id="admin.auction-house.connectedRealmId" datatype="html"><source> Connected realm ID </source><target>ID reame connesso</target></trans-unit>
       <trans-unit id="admin.auction-house.updateAttempts" datatype="html"><source>Update attempts</source><target>Tentativi di aggiornamento</target></trans-unit>
-      <trans-unit id="admin.auction-house.lastDailyPriceUpdate" datatype="html"><source>Daily price update</source><target>Aggiornamento giornaliero prezzi</target></trans-unit>
-      <trans-unit id="admin.auction-house.lastHistoryDeleteEvent" datatype="html"><source>Hourly history deletion</source><target>Eliminazione oraria cronologia</target></trans-unit>
-      <trans-unit id="admin.auction-house.lastHistoryDeleteEventDaily" datatype="html"><source>Daily history deletion</source><target>Eliminazione giornaliera cronologia</target></trans-unit>
+      <trans-unit id="admin.auction-house.lastDailyPriceUpdate" datatype="html"><source> Daily price update </source><target>Aggiornamento giornaliero prezzi</target></trans-unit>
+      <trans-unit id="admin.auction-house.lastHistoryDeleteEvent" datatype="html"><source> Hourly history deletion </source><target>Eliminazione oraria cronologia</target></trans-unit>
+      <trans-unit id="admin.auction-house.lastHistoryDeleteEventDaily" datatype="html"><source> Daily history deletion </source><target>Eliminazione giornaliera cronologia</target></trans-unit>
       <trans-unit id="admin.auction-house.detailsTitle" datatype="html"><source>Auction house details</source><target>Dettagli casa d’asta</target></trans-unit>
       <trans-unit id="admin.auction-house.loadingDetails" datatype="html"><source>Loading details...</source><target>Caricamento dettagli...</target></trans-unit>
-      <trans-unit id="admin.auction-house.save" datatype="html"><source>Save changes</source><target>Salva modifiche</target></trans-unit>
+      <trans-unit id="admin.auction-house.save" datatype="html"><source> Save changes </source><target>Salva modifiche</target></trans-unit>
       <trans-unit id="admin.auction-house.empty" datatype="html"><source>No auction houses were found</source><target>Nessuna casa d’asta trovata</target></trans-unit>
       <trans-unit id="admin.auction-house.tableAria" datatype="html"><source>Auction houses</source><target>Case d’asta</target></trans-unit>
       <trans-unit id="admin.auction-house.paginationLabel" datatype="html"><source>auction houses</source><target>case d’asta</target></trans-unit>
@@ -2686,13 +2670,200 @@
       <trans-unit id="admin.auction-house.loadError" datatype="html"><source>Could not load auction houses.</source><target>Impossibile caricare le case d’asta.</target></trans-unit>
       <trans-unit id="admin.auction-house.saveError" datatype="html"><source>Could not update auction house. Please try again.</source><target>Impossibile aggiornare la casa d’asta. Riprova.</target></trans-unit>
       <trans-unit id="admin.auction-house.saved" datatype="html"><source>Auction house updated.</source><target>Casa d’asta aggiornata.</target></trans-unit>
-      <trans-unit id="admin.auction-house.retry" datatype="html"><source>Retry</source><target>Riprova</target></trans-unit>
+      <trans-unit id="admin.auction-house.retry" datatype="html"><source> Retry </source><target>Riprova</target></trans-unit>
       <trans-unit id="admin.auction-house.realmSlug" datatype="html"><source>Slug</source><target>Identificativo</target></trans-unit>
       <trans-unit id="admin.auction-house.realmRegion" datatype="html"><source>Region</source><target>Regione</target></trans-unit>
       <trans-unit id="admin.auction-house.realmCategory" datatype="html"><source>Category</source><target>Categoria</target></trans-unit>
       <trans-unit id="admin.auction-house.realmLocale" datatype="html"><source>Locale</source><target>Impostazioni locali</target></trans-unit>
       <trans-unit id="admin.auction-house.realmTimezone" datatype="html"><source>Time zone</source><target>Fuso orario</target></trans-unit>
-      <trans-unit id="admin.auction-house.defaultOrder" datatype="html"><source>Default order</source><target>Ordine predefinito</target></trans-unit>
+      <trans-unit id="admin.auction-house.delayMinutes" datatype="html">
+        <source><x id="LOWEST" equiv-text="lowest"/> / <x id="AVERAGE" equiv-text="average"/> / <x id="HIGHEST" equiv-text="highest"/> min</source>
+        <target><x id="LOWEST" equiv-text="lowest"/> / <x id="AVERAGE" equiv-text="average"/> / <x id="HIGHEST" equiv-text="highest"/> min</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/auction-house/auction-house-display.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.auction-house.nextUpdateFarOff" datatype="html">
+        <source>Over 2 h away</source>
+        <target>Tra oltre 2 h</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/auction-house/auction-house-next-update-cell.component.ts</context>
+          <context context-type="linenumber">21,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.auction-house.nextUpdateFarOffHint" datatype="html">
+        <source>The next update is more than 2 hours away. Check the delay values or use Update now.</source>
+        <target>Il prossimo aggiornamento è tra più di 2 ore. Controlla i valori di ritardo o usa «Aggiorna ora».</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/auction-house/auction-house-next-update-cell.component.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.lastModified.realmAndCommodities" datatype="html">
+        <source>Realm <x id="realmTime" equiv-text="auctionHouseText"/> · Commodities <x id="commoditiesTime" equiv-text="commodityText"/></source>
+        <target>Reame <x id="realmTime" equiv-text="auctionHouseText"/> · Materie prime <x id="commoditiesTime" equiv-text="commodityText"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.email.invalid" datatype="html">
+        <source>Enter a valid email address</source>
+        <target>Inserisci un indirizzo email valido</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/login/login.page.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="crafting.output.notSelling" datatype="html">
+        <source>Not selling</source>
+        <target>Non si vende</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/crafting/crafting-item-cell.component.ts</context>
+          <context context-type="linenumber">35,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="crafting.output.notSellingTitle" datatype="html">
+        <source>Cheapest listing has been up for <x id="INTERPOLATION" equiv-text="hours"/> h without selling</source>
+        <target>L’inserzione più economica è online da <x id="INTERPOLATION" equiv-text="hours"/> h senza essere venduta</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/crafting/crafting-item-cell.component.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.chartNotEnoughHistory" datatype="html">
+        <source>Not enough price history yet</source>
+        <target>Storico dei prezzi ancora insufficiente</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.avgPrice" datatype="html">
+        <source>Average price</source>
+        <target>Prezzo medio</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.highPrice" datatype="html">
+        <source>High price</source>
+        <target>Prezzo massimo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.lowPrice" datatype="html">
+        <source>Low price</source>
+        <target>Prezzo minimo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.profit" datatype="html">
+        <source>Profit</source>
+        <target>Profitto</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.quantity" datatype="html">
+        <source>Quantity</source>
+        <target>Quantità</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.roi" datatype="html">
+        <source>ROI</source>
+        <target>ROI</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.passwordRulesHint" datatype="html">
+        <source>At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.</source>
+        <target>Almeno 8 caratteri con una maiuscola, una minuscola, un numero e un simbolo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/login/login.page.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.item.itemRank" datatype="html">
+        <source>Rank <x id="INTERPOLATION" equiv-text="rank"/></source>
+        <target>Grado <x id="INTERPOLATION" equiv-text="rank"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-cell.component.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="professionProfiles.selectRealm" datatype="html">
+        <source>Select a realm</source>
+        <target>Seleziona un reame</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/professions/profession-profiles.page.html</context>
+          <context context-type="linenumber">82,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.session" datatype="html">
+        <source> Session </source>
+        <target>Sessione</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">128,130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.sessionHint" datatype="html">
+        <source> Sign out of The Ethereal Exchange on this device. </source>
+        <target>Esci da The Ethereal Exchange su questo dispositivo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">131,133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.selectRealm" datatype="html">
+        <source>Choose a realm</source>
+        <target>Scegli un reame</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topNav.changeRealm" datatype="html">
+        <source>Change realm</source>
+        <target>Cambia reame</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.html</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.html</context>
+          <context context-type="linenumber">150,153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topNav.changeRealmCurrent" datatype="html">
+        <source>Change realm, current realm:</source>
+        <target>Cambia reame, reame attuale:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.html</context>
+          <context context-type="linenumber">37,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="professionProfiles.error.characterNotFound" datatype="html">
+        <source>No character with that name on this realm. Check the spelling, then try again.</source>
+        <target>Nessun personaggio con questo nome su questo reame. Controlla l’ortografia e riprova.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/professions/profession-profiles.page.ts</context>
+          <context context-type="linenumber">299</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

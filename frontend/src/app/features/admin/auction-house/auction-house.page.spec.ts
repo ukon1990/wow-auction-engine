@@ -120,6 +120,21 @@ describe('AuctionHousePage', () => {
     expect(page.loadError()).not.toBeNull();
   });
 
+  it('shows delays in minutes and flags a next update more than 2 hours away', async () => {
+    const farOff = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+    service.getPageByQuery.mockReturnValue(
+      of({ ...result, items: [{ ...house, nextUpdate: farOff }] }),
+    );
+    const fixture = TestBed.createComponent(AuctionHousePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('90 / 120 / 150 min');
+    expect(text).toContain('Over 2 h away');
+  });
+
   it('only enables sorting for backend-supported visible columns', () => {
     const byId = (id: string) => page.columns.find((column) => column.id === id);
     expect(byId('connectedRealmId')?.enableSorting).toBe(false);

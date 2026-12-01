@@ -12,6 +12,7 @@ import { PageFrameComponent, SkeletonDirective } from '@ui';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 
 import { itemDetailQueryParams } from '@core/services/item-detail-url.helpers';
+import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import type { ItemDetailScope } from '@core/services/market-item-detail.service';
 import { MarketItemDetailPanelComponent } from './market-item-detail.panel';
 import {
@@ -44,7 +45,7 @@ import {
         [eeSkeleton]="loading()"
       >
         <a
-          [routerLink]="['/', regionRealm().region, regionRealm().realm]"
+          routerLink="/"
           class="rounded-sm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           >{{ regionRealm().regionLabel }}</a
         >
@@ -79,6 +80,7 @@ export class MarketItemDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pageTitleStrategy = inject(PageTitleStrategy);
 
   protected readonly loading = signal(true);
   protected readonly itemTitle = signal('Item');
@@ -157,6 +159,7 @@ export class MarketItemDetailPage {
 
   protected onTitleChange(title: string): void {
     this.itemTitle.set(title);
+    this.pageTitleStrategy.setPageTitle(title);
   }
 
   protected onScopeChange(scope: ItemDetailScope): void {

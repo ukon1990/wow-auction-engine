@@ -20,7 +20,7 @@ import {
 } from '@tanstack/angular-table';
 import type { Cell, Column, Header, Row, SortingState, Table } from '@tanstack/table-core';
 
-import { SymbolIconComponent } from '../primitives/symbol-icon.component';
+import { SymbolIconComponent, SymbolIconName } from '../primitives/symbol-icon.component';
 import { PaginationComponent, PaginationState } from './pagination.component';
 
 const DEFAULT_CONTENT_MIN_WIDTH_CLASS = 'min-w-0 w-full';
@@ -539,7 +539,7 @@ export class TableComponent<TData extends RowData> {
     return `flex w-full min-w-0 cursor-pointer items-center gap-1 rounded px-0.5 py-0.5 ee-label outline-none transition hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-50 ${align}`;
   }
 
-  protected sortIconName(header: Header<TData, unknown>): string {
+  protected sortIconName(header: Header<TData, unknown>): SymbolIconName {
     const sortingDirection = header.column.getIsSorted();
     if (sortingDirection === 'asc') return 'keyboard_arrow_up';
     if (sortingDirection === 'desc') return 'keyboard_arrow_down';
@@ -567,7 +567,7 @@ export class TableComponent<TData extends RowData> {
     return this.currentSorting()[0]?.id ?? this.mobileSortOptions()[0]?.id ?? '';
   }
 
-  protected mobileSortDirectionIcon(): string {
+  protected mobileSortDirectionIcon(): SymbolIconName {
     return this.currentSorting()[0]?.desc ? 'keyboard_arrow_down' : 'keyboard_arrow_up';
   }
 

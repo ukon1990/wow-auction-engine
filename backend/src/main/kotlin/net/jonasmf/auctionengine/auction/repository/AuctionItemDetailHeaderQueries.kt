@@ -35,20 +35,43 @@ internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColum
         itemId,
     ).firstOrNull()
 
-internal fun AuctionItemDetailRepository.loadSnapshotPriceQuantity(
+/**
+ * Price and quantity come from the hourly stats of the snapshot hour. The percentiles come from the latest auction
+ * snapshot, from the cheapest matching variant, like the market list (`AuctionSearchRepository`).
+ */
+internal fun AuctionItemDetailRepository.loadSnapshotMetrics(
     connectedRealmId: Int, itemId: Int, statDate: LocalDate, hourOfDay: Int, variant: Boolean,
     bonusKey: String, modifierKey: String, petSpeciesId: Int,
-): Pair<Long?, Long?> {
-    val variantWhere = if (variant) "AND bonus_key <=> ? AND modifier_key <=> ? AND pet_species_id = ?" else ""
+): AuctionItemSnapshotRow {
+    val hourlyVariantWhere = if (variant) "AND bonus_key <=> ? AND modifier_key <=> ? AND pet_species_id = ?" else ""
+    val auctionVariantWhere =
+        if (variant) "AND a.bonus_key <=> ? AND a.modifier_key <=> ? AND COALESCE(a.pet_species_id, -1) = ?" else ""
     val sql = """
-        SELECT MIN(price) AS price, SUM(quantity) AS qty
-        FROM v_auction_house_prices
-        WHERE connected_realm_id = ? AND item_id = ? AND date = ? AND hour_of_day = ?
-        $variantWhere
+        SELECT hourly.price, hourly.qty, current_auction.p25, current_auction.p75
+        FROM (
+            SELECT MIN(price) AS price, SUM(quantity) AS qty
+            FROM v_auction_house_prices
+            WHERE connected_realm_id = ? AND item_id = ? AND date = ? AND hour_of_day = ?
+            $hourlyVariantWhere
+        ) hourly
+        LEFT JOIN (
+            SELECT a.p25, a.p75
+            FROM auction a
+            WHERE a.connected_realm_id = ? AND a.item_id = ? AND a.buyout IS NOT NULL
+              AND a.update_history_id = (
+                  SELECT MAX(id) FROM connected_realm_update_history WHERE connected_realm_id = ?
+              )
+              $auctionVariantWhere
+            ORDER BY a.buyout ASC, a.bonus_key, a.modifier_key, a.pet_species_id
+            LIMIT 1
+        ) current_auction ON 1 = 1
     """.trimIndent()
-    val params = mutableListOf<Any?>(connectedRealmId, itemId, Date.valueOf(statDate), hourOfDay)
-    if (variant) params.addAll(listOf(bonusKey, modifierKey, petSpeciesId))
-    return jdbcTemplate.query(sql, AuctionItemDetailRowMappers.snapshotRowMapper, *params.toTypedArray()).firstOrNull() ?: (null to null)
+    val variantParams = if (variant) listOf(bonusKey, modifierKey, petSpeciesId) else emptyList()
+    val params =
+        listOf<Any?>(connectedRealmId, itemId, Date.valueOf(statDate), hourOfDay) + variantParams +
+            listOf(connectedRealmId, itemId, connectedRealmId) + variantParams
+    return jdbcTemplate.query(sql, AuctionItemDetailRowMappers.snapshotRowMapper, *params.toTypedArray()).firstOrNull()
+        ?: AuctionItemSnapshotRow()
 }
 
 internal fun AuctionItemDetailRepository.recipeProducesItem(recipeId: Int, itemId: Int): Boolean =

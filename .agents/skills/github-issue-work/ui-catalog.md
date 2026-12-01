@@ -24,7 +24,7 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 | Component              | Path under ethereal-ui        | Use for                          |
 | ---------------------- | ----------------------------- | -------------------------------- |
 | `PageFrameComponent`   | `shell/page-frame.component`  | Page layout frame                |
-| `TopNavComponent`      | `shell/top-nav.component`     | Top navigation                   |
+| `TopNavComponent`      | `shell/top-nav.component`     | Top navigation; `showRealm` adds the realm link (desktop) and drawer row (mobile) |
 | `SideNavComponent`     | `shell/side-nav.component`    | Side navigation                  |
 
 ## Forms
@@ -36,6 +36,11 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 | `CheckboxInputComponent`| `forms/checkbox-input.component` | Boolean toggles               |
 | `SearchInputComponent` | `forms/search-input.component`| Search fields                    |
 | `PillToggleComponent`  | `forms/pill-toggle.component` | Toggle pill groups               |
+
+Form controls give the input an `id`, wire the label with `for`, and show errors only after the field is
+touched (or the form submitted); errors and hints are linked through `aria-describedby`. Shared logic lives in
+`forms/field-feedback.ts` (`visibleErrorLines`, `isShownInvalid`, `describedByIds`); reuse it for new controls.
+`ee-select-input` marks the selected `<option>` itself, so a bound `value` survives options rendering later.
 
 ## Primitives
 
@@ -50,7 +55,7 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 | `GlassPanelComponent`  | `primitives/glass-panel`      | Glass-style containers           |
 | `CopyButtonComponent`  | `primitives/copy-button`      | Copy-to-clipboard                |
 | `TooltipCardComponent` | `primitives/tooltip-card`     | Tooltip overlays                 |
-| `SymbolIconComponent`  | `primitives/symbol-icon`      | Material symbol icons            |
+| `SymbolIconComponent`  | `primitives/symbol-icon`      | Material symbol icons; names are typed as `SymbolIconName` (`SYMBOL_ICON_NAMES`), so add the SVG case before using a new name |
 
 ## Market & tables
 
@@ -64,10 +69,17 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 | `HeatmapGridComponent` | `market/heatmap-grid`         | Crafting heatmaps                |
 | `AdminEditableCellComponent`| `market/admin-editable-cell`| Inline admin editing          |
 | `ChartComponent`       | `charts/chart.component`      | Highcharts wrapper               |
-| `ChartPanelComponent`  | `charts/chart-panel`          | Chart with panel chrome          |
+| `ChartPanelComponent`  | `charts/chart-panel`          | Chart with panel chrome; `emptyMessage` replaces the chart when no series has 2+ points |
 
 Also in the library: `shell/top-nav-item` and `shell/top-nav-dropdown-item` (used by `TopNavComponent`),
 `table/columns/` (shared TanStack column helpers) and `market/chart-panel` (market-styled chart panel).
+
+Helpers:
+
+- `eeDate` pipe (`pipes/locale-date.pipe`, `formatLocaleDate`): format dates with the app's format locale
+  (`EE_FORMAT_LOCALE`) instead of `toLocaleString`/`DatePipe`, so one page never mixes locales.
+- `NAV_ACTIVE_MATCH_OPTIONS` (`shell/nav-active-match`): `routerLinkActive` options that ignore query params,
+  so a nav item stays active while filters change the URL.
 
 ## Existing story files
 

@@ -254,12 +254,13 @@ internal fun boundedSnapshotCopySql(
     sourceDatabase: String,
     targetDatabase: String,
     tableName: String,
+    columns: List<String>? = null,
 ): String? =
     when (tableName) {
         "connected_realm_update_history" ->
             """
-            INSERT INTO ${quoteIdentifier(targetDatabase)}.${quoteIdentifier(tableName)}
-            SELECT cruh.*
+            INSERT INTO ${quoteIdentifier(targetDatabase)}.${quoteIdentifier(tableName)}${insertColumnList(columns)}
+            SELECT ${selectColumnList("cruh", columns)}
             FROM ${quoteIdentifier(sourceDatabase)}.${quoteIdentifier(tableName)} cruh
                 INNER JOIN (
                     SELECT connected_realm_id, MAX(id) AS latest_id
@@ -269,8 +270,8 @@ internal fun boundedSnapshotCopySql(
             """.trimIndent()
         "auction" ->
             """
-            INSERT INTO ${quoteIdentifier(targetDatabase)}.${quoteIdentifier(tableName)}
-            SELECT a.*
+            INSERT INTO ${quoteIdentifier(targetDatabase)}.${quoteIdentifier(tableName)}${insertColumnList(columns)}
+            SELECT ${selectColumnList("a", columns)}
             FROM ${quoteIdentifier(sourceDatabase)}.${quoteIdentifier(tableName)} a
             WHERE a.update_history_id IN (
                 SELECT MAX(id)
@@ -299,6 +300,7 @@ private fun Connection.backfillAuctionSnapshotIfMissing(
             sourceDatabase = sourceDatabase,
             targetDatabase = targetDatabase,
             tableName = tableName,
+            columns = sharedColumns(sourceDatabase, targetDatabase, tableName),
         )?.let(::executeSql)
     }
 }
@@ -308,12 +310,14 @@ private fun Connection.backfillMissingRecipeAuctionSnapshot(
     targetDatabase: String,
 ) {
     val logger = LoggerFactory.getLogger(BranchDatabaseCloner::class.java)
+    val historyColumns = sharedColumns(sourceDatabase, targetDatabase, "connected_realm_update_history")
+    val auctionColumns = sharedColumns(sourceDatabase, targetDatabase, "auction")
     val insertedHistory =
         createStatement().use { statement ->
             statement.executeUpdate(
                 """
-                INSERT INTO ${qualifiedIdentifier(targetDatabase, "connected_realm_update_history")}
-                SELECT source_history.*
+                INSERT IGNORE INTO ${qualifiedIdentifier(targetDatabase, "connected_realm_update_history")}${insertColumnList(historyColumns)}
+                SELECT ${selectColumnList("source_history", historyColumns)}
                 FROM ${qualifiedIdentifier(sourceDatabase, "connected_realm_update_history")} source_history
                     INNER JOIN (
                         SELECT connected_realm_id, MAX(id) AS latest_id
@@ -332,8 +336,8 @@ private fun Connection.backfillMissingRecipeAuctionSnapshot(
         createStatement().use { statement ->
             statement.executeUpdate(
                 """
-                INSERT INTO ${qualifiedIdentifier(targetDatabase, "auction")}
-                SELECT source_auction.*
+                INSERT IGNORE INTO ${qualifiedIdentifier(targetDatabase, "auction")}${insertColumnList(auctionColumns)}
+                SELECT ${selectColumnList("source_auction", auctionColumns)}
                 FROM ${qualifiedIdentifier(sourceDatabase, "auction")} source_auction
                     INNER JOIN (
                         SELECT connected_realm_id, MAX(id) AS latest_id
@@ -635,4 +639,4 @@ private fun qualifiedIdentifier(
     value: String,
 ): String = "${quoteIdentifier(database)}.${quoteIdentifier(value)}"
 
-private fun quoteIdentifier(value: String): String = "`${value.replace("`", "``")}`"
+internal fun quoteIdentifier(value: String): String = "`${value.replace("`", "``")}`"

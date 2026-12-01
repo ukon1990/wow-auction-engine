@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.generated.model.AuctionMarketItem
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemCurrentListing
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemDetailPoint
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemHourlyPoint
+import net.jonasmf.auctionengine.generated.model.AuctionMarketMetrics
 import net.jonasmf.auctionengine.generated.model.AuctionMarketNamedId
 import net.jonasmf.auctionengine.generated.model.AuctionMarketQuantityPieSlice
 import net.jonasmf.auctionengine.generated.model.AuctionMarketRecipe
@@ -12,6 +13,7 @@ import net.jonasmf.auctionengine.auction.repository.AuctionItemDetailDailyRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemDetailHourlyRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemDetailPieRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemHeaderRow
+import net.jonasmf.auctionengine.auction.repository.AuctionItemSnapshotRow
 
 internal fun AuctionItemHeaderRow.toAuctionMarketItem(): AuctionMarketItem =
     AuctionMarketItem(
@@ -43,3 +45,15 @@ internal fun AuctionItemDetailPieRow.toPieSlice(): AuctionMarketQuantityPieSlice
 
 internal fun AuctionItemCurrentListingRow.toCurrentListingDto(): AuctionMarketItemCurrentListing =
     AuctionMarketItemCurrentListing(price = price, quantity = quantity)
+
+internal fun AuctionSnapshot.toMarketMetrics(row: AuctionItemSnapshotRow): AuctionMarketMetrics =
+    AuctionMarketMetrics(
+        connectedRealmId = connectedRealmId,
+        timestamp = timestamp,
+        date = date,
+        hourOfDay = hour,
+        price = row.price,
+        p25Price = row.p25Price,
+        p75Price = row.p75Price,
+        quantity = row.quantity,
+    )

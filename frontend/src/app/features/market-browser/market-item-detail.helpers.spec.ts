@@ -67,18 +67,44 @@ describe('market-item-detail helpers', () => {
   });
 
   it('does not duplicate overlapping daily price lines', () => {
-    const series = dailyPointsToChartSeries([
-      {
-        avgQuantity: 10,
-        minPrice: 100,
-        avgPrice: 100,
-        maxPrice: 100,
-        p25Price: null,
-        p75Price: null,
-      },
-    ] as never);
+    const day = {
+      avgQuantity: 10,
+      minPrice: 100,
+      avgPrice: 100,
+      maxPrice: 100,
+      p25Price: null,
+      p75Price: null,
+    };
+    const series = dailyPointsToChartSeries([day, day] as never);
 
     expect(series.map((entry) => entry.id)).toEqual(['quantity', 'low']);
+  });
+
+  it('returns no daily series when every day of the spine is empty', () => {
+    const emptyDay = {
+      avgQuantity: null,
+      minPrice: null,
+      avgPrice: null,
+      maxPrice: null,
+      p25Price: null,
+      p75Price: null,
+    };
+
+    expect(dailyPointsToChartSeries([emptyDay, emptyDay] as never)).toEqual([]);
+  });
+
+  it('returns no daily series when only one day has stats', () => {
+    const emptyDay = {
+      avgQuantity: null,
+      minPrice: null,
+      avgPrice: null,
+      maxPrice: null,
+      p25Price: null,
+      p75Price: null,
+    };
+    const today = { ...emptyDay, avgQuantity: 40, minPrice: 900, avgPrice: 950, maxPrice: 1000 };
+
+    expect(dailyPointsToChartSeries([emptyDay, emptyDay, today] as never)).toEqual([]);
   });
 
   it('aggregates hourly price heatmap cells by weekday/hour', () => {

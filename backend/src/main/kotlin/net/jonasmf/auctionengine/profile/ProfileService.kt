@@ -11,6 +11,7 @@ import net.jonasmf.auctionengine.generated.model.ProfileCharacter
 import net.jonasmf.auctionengine.generated.model.ProfileCharacterProfession
 import net.jonasmf.auctionengine.generated.model.ProfileCharacterRequest
 import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.integration.blizzard.BlizzardApiClientException
 import net.jonasmf.auctionengine.integration.blizzard.CharacterProfessionApiClient
 import net.jonasmf.auctionengine.profile.repository.ProfileRepository
 import net.jonasmf.auctionengine.profile.repository.AllocationRule
@@ -38,7 +39,13 @@ class ProfileService(
         if (!REALM_SLUG_PATTERN.matches(normalizedRealmSlug)) badRequest("realmSlug must be a Blizzard realm slug")
         if (!CHARACTER_NAME_PATTERN.matches(normalizedCharacterName)) badRequest("characterName must contain only letters")
         val blizzardRegion = runCatching { Region.fromString(region) }.getOrElse { badRequest("region must be one of us, eu, kr, or tw") }
-        val professions = characterProfessionApiClient.getProfessions(blizzardRegion, normalizedRealmSlug, normalizedCharacterName)
+        val professions =
+            try {
+                characterProfessionApiClient.getProfessions(blizzardRegion, normalizedRealmSlug, normalizedCharacterName)
+            } catch (error: BlizzardApiClientException) {
+                if (!error.isNotFound) throw error
+                throw ResponseStatusException(HttpStatus.NOT_FOUND, "Character not found on Blizzard")
+            }
 
         return CharacterProfessionPreview(
             region = CharacterProfessionPreview.Region.forValue(blizzardRegion.code),
@@ -56,7 +63,7 @@ class ProfileService(
                                     skillTierName = tier.tier.name,
                                     skillPoints = tier.skillPoints,
                                     maxSkillPoints = tier.maxSkillPoints,
-                                    knownRecipes = tier.knownRecipes.map { recipe -> CharacterProfessionPreviewRecipe(recipe.id, recipe.name) },
+                                    knownRecipes = tier.knownRecipes.orEmpty().map { recipe -> CharacterProfessionPreviewRecipe(recipe.id, recipe.name) },
                                 )
                             },
                     )

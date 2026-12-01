@@ -16,6 +16,10 @@ export interface CraftingTableRow {
   readonly outputPriceCopper: number | null;
   readonly outputP25PriceCopper: number | null;
   readonly outputP75PriceCopper: number | null;
+  /** Hours the cheapest output listing has stayed the cheapest; null when unknown. */
+  readonly outputListingAgeHours?: number | null;
+  /** True when the cheapest output listing has not sold for a day (profit is likely not real). */
+  readonly outputNotSelling?: boolean;
   readonly reagentCostCopper: number | null;
   readonly profitCopper: number | null;
   readonly roiPercent: number | null;

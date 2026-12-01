@@ -117,4 +117,62 @@ describe('Filter Mapper', () => {
     expect(sections[0]!.label.length).toBeGreaterThan(0);
     expect(sections[1]!.label.length).toBeGreaterThan(0);
   });
+
+  describe('item subclasses', () => {
+    const filters: readonly AuctionMarketFilter[] = [
+      {
+        id: 'itemClassIds',
+        label: 'Item Class',
+        type: AuctionMarketFilter.TypeEnum.MultiSelect,
+        options: [
+          { id: '0', label: 'Consumable', parentId: null },
+          { id: '4', label: 'Armor', parentId: null },
+        ],
+        min: null,
+        max: null,
+      },
+      {
+        id: 'itemSubclassIds',
+        label: 'Item Subclass',
+        type: AuctionMarketFilter.TypeEnum.MultiSelect,
+        options: [
+          { id: '1', label: 'Potion', parentId: '0' },
+          { id: '1', label: 'Cloth', parentId: '4' },
+          { id: '4', label: 'Plate', parentId: '4' },
+        ],
+        min: null,
+        max: null,
+      },
+    ];
+
+    function subclassOptions(state: Partial<typeof defaultMarketBrowserQueryState>) {
+      const sections = toFilterSections(filters, { ...defaultMarketBrowserQueryState, ...state });
+      return sections.find((section) => section.id === 'itemSubclassIds')!.options;
+    }
+
+    it('names the class of each subclass when no class is selected', () => {
+      expect(subclassOptions({}).map((option) => option.label)).toEqual([
+        'Consumable · Potion',
+        'Armor · Cloth',
+        'Armor · Plate',
+      ]);
+    });
+
+    it('offers only subclasses of the selected class with their plain names', () => {
+      const options = subclassOptions({ itemClassIds: [4], itemSubclassIds: [1] });
+
+      expect(options.map((option) => option.label)).toEqual(['Cloth', 'Plate']);
+      expect(options.filter((option) => option.selected).map((option) => option.id)).toEqual([
+        'itemSubclassIds:4:1',
+      ]);
+    });
+
+    it('ticks a single option for a subclass id shared by several classes', () => {
+      const selected = subclassOptions({ itemSubclassIds: [1] }).filter(
+        (option) => option.selected,
+      );
+
+      expect(selected.map((option) => option.id)).toEqual(['itemSubclassIds:0:1']);
+    });
+  });
 });

@@ -74,10 +74,27 @@ class SignalFormTextHostComponent {
   });
 }
 
+@Component({
+  imports: [SelectInputComponent],
+  template: `
+    <ee-select-input label="Region" [options]="regions" [value]="region()" />
+    <ee-select-input label="Realm" placeholder="Select a realm" [options]="realms" value="" />
+  `,
+})
+class BoundSelectHostComponent {
+  readonly regions = [
+    { id: 'us', label: 'US' },
+    { id: 'eu', label: 'EU' },
+  ];
+  readonly realms = [{ id: 'draenor', label: 'Draenor' }];
+  readonly region = signal('eu');
+}
+
 describe('form controls', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
+        BoundSelectHostComponent,
         ErrorStateHostComponent,
         ReactiveFormControlHostComponent,
         SignalFormTextHostComponent,
@@ -143,7 +160,16 @@ describe('form controls', () => {
     const input = (fixture.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
 
     expect(host.loginForm.email().invalid()).toBe(true);
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(fixture.nativeElement.textContent).not.toContain('Email is required');
+
+    input.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+
     expect(input.getAttribute('aria-invalid')).toBe('true');
+    const errorLine = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(errorLine?.textContent).toContain('Email is required');
+    expect(input.getAttribute('aria-describedby')).toBe(errorLine?.id);
 
     input.value = 'not-an-email';
     input.dispatchEvent(new Event('input'));
@@ -158,5 +184,34 @@ describe('form controls', () => {
 
     expect(host.loginForm.email().invalid()).toBe(false);
     expect(input.getAttribute('aria-invalid')).toBe('false');
+  });
+
+  it('associates the label with its input', () => {
+    const fixture = TestBed.createComponent(SignalFormTextHostComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const label = element.querySelector('label') as HTMLLabelElement;
+    const input = element.querySelector('input') as HTMLInputElement;
+
+    expect(input.id).not.toBe('');
+    expect(label.htmlFor).toBe(input.id);
+  });
+
+  it('shows the bound value when the options render with it', () => {
+    const fixture = TestBed.createComponent(BoundSelectHostComponent);
+    fixture.detectChanges();
+
+    const [region, realm] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('select'),
+    );
+
+    expect(region.value).toBe('eu');
+    expect(realm.selectedIndex).toBe(0);
+
+    fixture.componentInstance.region.set('us');
+    fixture.detectChanges();
+
+    expect(region.value).toBe('us');
   });
 });

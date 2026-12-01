@@ -98,6 +98,20 @@ describe('market item detail panel helpers', () => {
     expect(formatXAxisLabel(options.xAxis as Highcharts.XAxisOptions, 1.2)).toBe('day-1');
   });
 
+  it('shows a legend with readable series names', () => {
+    const options = marketDetailChartOptions([chartSeries('price')], 'en-US');
+    const labelFormatter = options.legend?.labelFormatter;
+
+    expect(options.legend?.enabled).toBe(true);
+    expect(labelFormatter).toBeTypeOf('function');
+    const label = (name: string) =>
+      labelFormatter!.call({ name } as unknown as Highcharts.Series, {} as never);
+    expect(label('quantity')).toBe('Quantity');
+    expect(label('mid')).toBe('Average price');
+    expect(label('custom')).toBe('custom');
+    expect(marketDetailChartOptions([], 'en-US').legend?.enabled).toBe(false);
+  });
+
   it('builds empty and populated daily and hourly tooltip rows', () => {
     const numberDisplay = (value: number | null | undefined) => `number:${value ?? 'none'}`;
 

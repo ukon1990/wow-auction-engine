@@ -168,6 +168,25 @@ class BranchDatabaseConfigTest {
     }
 
     @Test
+    fun `snapshot backfill into an existing branch copies only the listed columns`() {
+        val sql =
+            boundedSnapshotCopySql(
+                sourceDatabase = "dbo",
+                targetDatabase = "branch_feature",
+                tableName = "connected_realm_update_history",
+                columns = listOf("id", "connected_realm_id"),
+            )
+
+        assertEquals(
+            """
+            INSERT INTO `branch_feature`.`connected_realm_update_history` (`id`, `connected_realm_id`)
+            SELECT cruh.`id`, cruh.`connected_realm_id`
+            """.trimIndent(),
+            sql?.lineSequence()?.take(2)?.joinToString("\n"),
+        )
+    }
+
+    @Test
     fun `branch database clone keeps reference data`() {
         assertEquals(
             """

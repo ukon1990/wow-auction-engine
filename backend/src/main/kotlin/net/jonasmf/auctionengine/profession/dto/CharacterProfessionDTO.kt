@@ -28,6 +28,7 @@ data class CharacterProfessionTierDTO(
     @JsonProperty("max_skill_points")
     val maxSkillPoints: Int,
     val tier: CharacterProfessionReferenceDTO,
+    // Blizzard omits known_recipes for tiers without recipes; the Blizzard mapper has no Kotlin module, so no default.
     @JsonProperty("known_recipes")
-    val knownRecipes: List<CharacterProfessionReferenceDTO> = emptyList(),
+    val knownRecipes: List<CharacterProfessionReferenceDTO>? = null,
 )

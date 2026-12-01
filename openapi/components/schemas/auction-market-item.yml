@@ -10,6 +10,12 @@ properties:
   mediaUrl:
     type: string
     nullable: true
+  rank:
+    type: integer
+    nullable: true
+    description: >-
+      Position among items that share this name (2, 3, ...), ordered by item id. Null for the first or only item
+      with the name.
   quality:
     $ref: "../../openapi.yml#/components/schemas/AuctionMarketNamedId"
   itemClass:

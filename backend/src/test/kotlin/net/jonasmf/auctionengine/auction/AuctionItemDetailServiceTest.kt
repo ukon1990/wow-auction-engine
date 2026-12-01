@@ -192,6 +192,28 @@ class AuctionItemDetailServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `item detail returns p25 and p75 of the selected realm`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+
+        val detail = itemDetail19019(scope = "realm")
+
+        assertEquals(950L, detail.selectedRealm.p25Price)
+        assertEquals(1_100L, detail.selectedRealm.p75Price)
+        assertNull(detail.commodity.p25Price)
+    }
+
+    @Test
+    fun `commodity scope item detail returns p25 and p75 of the commodity market`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+
+        val detail = itemDetail19019(scope = "commodity")
+
+        assertEquals(850L, detail.commodity.p25Price)
+        assertEquals(950L, detail.commodity.p75Price)
+        assertNull(detail.selectedRealm.p25Price)
+    }
+
+    @Test
     fun `item detail current listings filter variants only when variant key is explicit`() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
         addVariantCurrentListingForHealingPotion()
@@ -495,6 +517,18 @@ class AuctionItemDetailServiceTest : IntegrationTestBase() {
         assertEquals(14, series.size)
         assertTrue(series.dropLast(1).all { it.minPrice == null }, "days without hourly stats must stay empty")
     }
+
+    private fun itemDetail19019(scope: String) =
+        service.itemDetail(
+            regionCode = "eu",
+            realmSlug = "argent-dawn",
+            itemId = 19019,
+            bonusKey = "",
+            modifierKey = "",
+            petSpeciesId = 0,
+            scope = scope,
+            localeOverride = null,
+        )
 
     private fun healingPotionDetail(bonusKey: String) =
         service.itemDetail(

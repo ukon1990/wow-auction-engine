@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,10 +15,12 @@ import {
   ProfileCharacterProfessionSource,
   ProfileCharacterRequest,
   CharacterProfessionPreview,
+  Realm,
 } from '@api/generated';
 import { PageFrameComponent, SelectInputComponent, TextInputComponent } from '@ui';
 import { UserRole } from '@api/auth/auth.model';
 import { AuthService } from '@core/services/auth.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { CharacterProfessionPreviewStorageService } from './character-profession-preview-storage.service';
 import {
   ProfessionSkillTreeEditor,
@@ -61,6 +64,7 @@ export class ProfessionProfilesPage {
   private readonly profileApi = inject(ProfileApiService);
   private readonly previewStorage = inject(CharacterProfessionPreviewStorageService);
   private readonly auth = inject(AuthService);
+  private readonly realmSelection = inject(RealmSelectionService);
 
   protected readonly characters = signal<readonly ProfileCharacter[]>([]);
   protected readonly selectedCharacterId = signal<number | null>(null);
@@ -80,11 +84,21 @@ export class ProfessionProfilesPage {
   protected readonly status = signal<string | null>(null);
   protected readonly characterRegion = signal('eu');
   protected readonly characterRealmSlug = signal('');
+  /** Set once the user picks a region or realm, so the selected-realm default never overwrites that choice. */
+  private characterLocationChosen = false;
   protected readonly characterName = signal('');
   protected readonly preview = signal<CharacterProfessionPreview | null>(null);
   private readonly savedAllocations = signal<ReadonlyMap<number, number>>(new Map());
   private readonly savedTreeId = signal<number | null>(null);
 
+  protected readonly realmCatalogLoading = signal(false);
+  protected readonly regionOptions = Object.values(Realm.RegionEnum).map((region) => ({
+    id: region,
+    label: region.toUpperCase(),
+  }));
+  protected readonly realmOptions = computed(() =>
+    realmOptionsForRegion(this.realmSelection.realms(), this.characterRegion()),
+  );
   protected readonly characterOptions = computed(() =>
     this.characters().map((character) => ({
       id: character.id.toString(),
@@ -138,6 +152,41 @@ export class ProfessionProfilesPage {
     this.preview.set(null);
     this.error.set(null);
     this.status.set(null);
+    void this.loadRealmCatalog();
+  }
+
+  protected selectCharacterRegion(region: string): void {
+    this.characterLocationChosen = true;
+    if (region === this.characterRegion()) return;
+    this.characterRegion.set(region);
+    this.characterRealmSlug.set('');
+    this.clearPreview();
+  }
+
+  protected selectCharacterRealm(realmSlug: string): void {
+    this.characterLocationChosen = true;
+    this.characterRealmSlug.set(realmSlug);
+    this.clearPreview();
+  }
+
+  private async loadRealmCatalog(): Promise<void> {
+    this.realmCatalogLoading.set(true);
+    try {
+      await this.realmSelection.ensureCatalogLoaded();
+    } catch {
+      // Without the catalogue the form falls back to a free-text realm slug.
+    } finally {
+      this.realmCatalogLoading.set(false);
+    }
+    // The user may have picked a region or realm while the catalogue loaded: keep that choice.
+    const location = defaultCharacterLocation(
+      this.realmSelection.selected(),
+      this.characterLocationChosen || this.characterRealmSlug() !== '',
+    );
+    if (location) {
+      this.characterRegion.set(location.region);
+      this.characterRealmSlug.set(location.realmSlug);
+    }
   }
 
   protected closeNewCharacterForm(): void {
@@ -242,9 +291,14 @@ export class ProfessionProfilesPage {
       this.status.set(
         $localize`:@@professionProfiles.status.characterFound:Character profession data loaded. Review it, then add the character.`,
       );
-    } catch {
+    } catch (error) {
       const cached = this.previewStorage.get(region, realmSlug, characterName);
-      if (cached) {
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.preview.set(null);
+        this.error.set(
+          $localize`:@@professionProfiles.error.characterNotFound:No character with that name on this realm. Check the spelling, then try again.`,
+        );
+      } else if (cached) {
         this.preview.set(cached);
         this.status.set(
           $localize`:@@professionProfiles.status.cachedCharacter:Blizzard is unavailable, so the last saved profession preview is shown.`,
@@ -508,6 +562,25 @@ function sameAllocations(
 ): boolean {
   if (left.size !== right.size) return false;
   return [...left].every(([entryId, rank]) => right.get(entryId) === rank);
+}
+
+export function realmOptionsForRegion(
+  realms: readonly Pick<Realm, 'region' | 'slug' | 'name'>[],
+  region: string,
+): readonly { id: string; label: string }[] {
+  return realms
+    .filter((realm) => realm.region === region)
+    .map((realm) => ({ id: realm.slug, label: realm.name }))
+    .sort((first, second) => first.label.localeCompare(second.label));
+}
+
+/** Region and realm to preselect in the add-character form, or null when the user already chose one. */
+export function defaultCharacterLocation(
+  selectedRealm: Pick<Realm, 'region' | 'slug'> | null | undefined,
+  userChoseLocation: boolean,
+): { region: string; realmSlug: string } | null {
+  if (userChoseLocation || !selectedRealm) return null;
+  return { region: selectedRealm.region, realmSlug: selectedRealm.slug };
 }
 
 function isBlizzardRegion(region: string): region is CharacterProfessionPreview['region'] {

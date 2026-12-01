@@ -1,4 +1,4 @@
-import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
   computed,
@@ -20,7 +20,14 @@ import { QueryService } from '@core/services/query.service';
 import { ToastService } from '@core/services/toast.service';
 import { firstValueFrom, fromEvent, map, startWith } from 'rxjs';
 import type { SortingState } from '@tanstack/table-core';
-import { PageFrameComponent, PaginationState, SlideOverPanelComponent, TableComponent } from '@ui';
+import {
+  LocaleDatePipe,
+  PageFrameComponent,
+  PaginationState,
+  SlideOverPanelComponent,
+  TableComponent,
+} from '@ui';
+import { delayLabel } from './auction-house-display';
 import { createAuctionHouseColumns } from './auction-house-table.columns';
 import {
   AuctionHouseQueryState,
@@ -30,7 +37,13 @@ import {
 
 @Component({
   selector: 'app-auction-house',
-  imports: [DatePipe, FormsModule, PageFrameComponent, SlideOverPanelComponent, TableComponent],
+  imports: [
+    FormsModule,
+    LocaleDatePipe,
+    PageFrameComponent,
+    SlideOverPanelComponent,
+    TableComponent,
+  ],
   templateUrl: './auction-house.page.html',
   styleUrl: './auction-house.page.css',
 })
@@ -76,6 +89,7 @@ export class AuctionHousePage {
       label: $localize`:@@admin.auction-house.column.delays:Delay (min / avg / max)`,
     },
   ];
+  protected readonly delayLabel = delayLabel;
   readonly columns = createAuctionHouseColumns({
     onDetails: (house) => void this.openDetails(house),
     onUpdateNow: (house) => void this.updateNow(house),

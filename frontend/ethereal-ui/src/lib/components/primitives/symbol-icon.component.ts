@@ -1,38 +1,57 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type SymbolIconName =
-  | 'account_circle'
-  | 'add'
-  | 'admin_panel_settings'
-  | 'auto_stories'
-  | 'chevron_left'
-  | 'chevron_right'
-  | 'check'
-  | 'construction'
-  | 'content_copy'
-  | 'deployed_code'
-  | 'diamond'
-  | 'edit'
-  | 'delete'
-  | 'filter_alt'
-  | 'help'
-  | 'import_export'
-  | 'inventory_2'
-  | 'keyboard_arrow_down'
-  | 'keyboard_arrow_up'
-  | 'close'
-  | 'menu'
-  | 'magic_button'
-  | 'manage_accounts'
-  | 'person'
-  | 'query_stats'
-  | 'schema'
-  | 'search'
-  | 'settings'
-  | 'show_chart'
-  | 'swords'
-  | 'travel_explore'
-  | 'water_medium';
+/** Every icon name `ee-symbol-icon` can draw. Unknown names fail type checking. */
+export const SYMBOL_ICON_NAMES = [
+  'account_circle',
+  'account_tree',
+  'add',
+  'admin_panel_settings',
+  'auto_stories',
+  'category',
+  'check',
+  'chevron_left',
+  'chevron_right',
+  'close',
+  'construction',
+  'content_copy',
+  'delete',
+  'deployed_code',
+  'diamond',
+  'edit',
+  'expand_more',
+  'filter_alt',
+  'handyman',
+  'help',
+  'import_export',
+  'info',
+  'inventory_2',
+  'keyboard_arrow_down',
+  'keyboard_arrow_up',
+  'keyboard_double_arrow_left',
+  'keyboard_double_arrow_right',
+  'link',
+  'magic_button',
+  'manage_accounts',
+  'menu',
+  'menu_book',
+  'more_vert',
+  'open_in_new',
+  'payments',
+  'person',
+  'query_stats',
+  'receipt_long',
+  'restaurant',
+  'schema',
+  'search',
+  'settings',
+  'show_chart',
+  'stacked_line_chart',
+  'swords',
+  'travel_explore',
+  'water_medium',
+] as const;
+
+export type SymbolIconName = (typeof SYMBOL_ICON_NAMES)[number];
 
 @Component({
   selector: 'ee-symbol-icon',
@@ -183,6 +202,70 @@ export type SymbolIconName =
           <path d="M12 3s6 6.2 6 11a6 6 0 0 1-12 0c0-4.8 6-11 6-11Z" />
           <path d="M9 14a3 3 0 0 0 3 3" />
         }
+        @case ('payments') {
+          <rect x="3" y="6" width="18" height="12" rx="1.5" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M6.5 9.5h.01M17.5 14.5h.01" />
+        }
+        @case ('stacked_line_chart') {
+          <path d="M4 19V5M4 19h16" />
+          <path d="m6 16 4-4 3 2 6-6" />
+          <path d="m6 11 4-4 3 2 6-5" />
+        }
+        @case ('info') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5" />
+          <path d="M12 8h.01" />
+        }
+        @case ('receipt_long') {
+          <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3Z" />
+          <path d="M9 8h6M9 12h6M9 16h3" />
+        }
+        @case ('handyman') {
+          <path d="m3 21 8.5-8.5" />
+          <path d="M14 4.5 19.5 10 17 12.5 11.5 7 14 4.5Z" />
+          <path d="m21 21-5.5-5.5M13 17.5l4.5-4.5" />
+        }
+        @case ('category') {
+          <path d="m12 3 4.5 7.5h-9L12 3Z" />
+          <circle cx="17.5" cy="17" r="3.5" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1" />
+        }
+        @case ('menu_book') {
+          <path d="M3 5.5c3-.8 6-.4 9 1.5v12c-3-1.9-6-2.3-9-1.5v-12Z" />
+          <path d="M21 5.5c-3-.8-6-.4-9 1.5v12c3-1.9 6-2.3 9-1.5v-12Z" />
+          <path d="M15 9.5c1.3-.4 2.7-.5 4-.3M15 13c1.3-.4 2.7-.5 4-.3" />
+        }
+        @case ('account_tree') {
+          <rect x="3" y="4" width="6" height="5" rx="1" />
+          <rect x="15" y="4" width="6" height="5" rx="1" />
+          <rect x="15" y="15" width="6" height="5" rx="1" />
+          <path d="M9 6.5h6M12 6.5v11h3" />
+        }
+        @case ('restaurant') {
+          <path d="M5 3v5a2 2 0 0 0 4 0V3M7 3v18" />
+          <path d="M17 21V3c-2 1.5-3 4-3 7v4h3" />
+        }
+        @case ('more_vert') {
+          <path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3" />
+        }
+        @case ('expand_more') {
+          <path d="m6 9 6 6 6-6" />
+        }
+        @case ('link') {
+          <path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1" />
+          <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+        }
+        @case ('open_in_new') {
+          <path d="M14 4h6v6M20 4l-9 9" />
+          <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+        }
+        @case ('keyboard_double_arrow_left') {
+          <path d="m12 17-5-5 5-5M18 17l-5-5 5-5" />
+        }
+        @case ('keyboard_double_arrow_right') {
+          <path d="m12 7 5 5-5 5M6 7l5 5-5 5" />
+        }
         @default {
           <circle cx="12" cy="12" r="9" />
         }
@@ -192,5 +275,5 @@ export type SymbolIconName =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SymbolIconComponent {
-  readonly name = input.required<SymbolIconName | string>();
+  readonly name = input.required<SymbolIconName>();
 }

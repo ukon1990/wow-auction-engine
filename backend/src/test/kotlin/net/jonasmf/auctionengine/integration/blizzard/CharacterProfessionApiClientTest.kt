@@ -16,7 +16,7 @@ class CharacterProfessionApiClientTest {
     fun `requests character professions from the regional Blizzard profile namespace`() {
         val webClient =
             buildWebClient { request ->
-                assertThat(request.url().rawPath).isEqualTo("/data/wow/profile/wow/character/draenor/T%C3%A0ur%C3%B2s/professions")
+                assertThat(request.url().rawPath).isEqualTo("/profile/wow/character/draenor/t%C3%A0ur%C3%B2s/professions")
                 assertThat(request.url().query).isEqualTo("namespace=profile-eu")
                 okJson(
                     """
@@ -32,7 +32,11 @@ class CharacterProfessionApiClientTest {
                       }],
                       "secondaries": [{
                         "profession": {"id": 185, "name": "Cooking"},
-                        "tiers": []
+                        "tiers": [{
+                          "skill_points": 1,
+                          "max_skill_points": 75,
+                          "tier": {"id": 2546, "name": "Classic Cooking"}
+                        }]
                       }]
                     }
                     """.trimIndent(),
@@ -42,8 +46,9 @@ class CharacterProfessionApiClientTest {
 
         val professions = client.getProfessions(Region.Europe, "draenor", "Tàuròs")
 
-        assertThat(professions.primaries.single().tiers.single().knownRecipes.single().name).isEqualTo("Primal Molten Longsword")
+        assertThat(professions.primaries.single().tiers.single().knownRecipes?.single()?.name).isEqualTo("Primal Molten Longsword")
         assertThat(professions.secondaries.single().profession.id).isEqualTo(185)
+        assertThat(professions.secondaries.single().tiers.single().knownRecipes).isNull()
     }
 
     @Test
@@ -57,8 +62,23 @@ class CharacterProfessionApiClientTest {
         assertThatThrownBy {
             client.getProfessions(Region.Europe, "draenor", "SecretCharacter")
         }.isInstanceOfSatisfying(BlizzardApiClientException::class.java) { failure ->
-            assertThat(failure.url).isEqualTo("https://eu.api.blizzard.test/data/wow/profile/wow/character/%7BrealmSlug%7D/%7BcharacterName%7D/professions?namespace=profile-eu")
+            assertThat(failure.url).isEqualTo("https://eu.api.blizzard.test/profile/wow/character/%7BrealmSlug%7D/%7BcharacterName%7D/professions?namespace=profile-eu")
             assertThat(failure.url).doesNotContain("draenor", "SecretCharacter")
+        }
+    }
+
+    @Test
+    fun `flags a Blizzard 404 as not found`() {
+        val webClient =
+            buildWebClient {
+                Mono.just(ClientResponse.create(HttpStatus.NOT_FOUND).build())
+            }
+        val client = CharacterProfessionApiClient(createSupport(webClient))
+
+        assertThatThrownBy {
+            client.getProfessions(Region.Europe, "draenor", "Nobody")
+        }.isInstanceOfSatisfying(BlizzardApiClientException::class.java) { failure ->
+            assertThat(failure.isNotFound).isTrue()
         }
     }
 }

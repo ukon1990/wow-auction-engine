@@ -16,15 +16,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Params, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { CharacterSummary, LocaleOption, NavItem } from '../../models/ui-models';
-import { IconButtonComponent } from '../primitives/icon-button.component';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
+import { NAV_ACTIVE_MATCH_OPTIONS } from './nav-active-match';
 import { TopNavDropdownItemComponent } from './top-nav-dropdown-item.component';
 import { TopNavItemComponent } from './top-nav-item.component';
 
 @Component({
   selector: 'ee-top-nav',
   imports: [
-    IconButtonComponent,
     NgTemplateOutlet,
     RouterLinkActive,
     SymbolIconComponent,
@@ -49,6 +48,8 @@ export class TopNavComponent implements OnDestroy {
   readonly items = input.required<readonly NavItem[]>();
   readonly activeId = input.required<string>();
   readonly character = input.required<CharacterSummary>();
+  /** Shows `character().realm` as a link back to the realm picker. */
+  readonly showRealm = input(false);
   readonly accountRouterLink = input<string | readonly unknown[]>('/login');
   readonly accountQueryParams = input<Params | null>(null);
   readonly accountLabel = input('Account');
@@ -60,6 +61,7 @@ export class TopNavComponent implements OnDestroy {
   readonly toggleMobileDrawer = output<void>();
   readonly subText = input<string>('');
 
+  protected readonly navActiveMatchOptions = NAV_ACTIVE_MATCH_OPTIONS;
   protected readonly openDropdownId = signal<string | null>(null);
   protected readonly useMobileNavigation = signal(true);
 
@@ -82,6 +84,8 @@ export class TopNavComponent implements OnDestroy {
       this.localeOptions();
       this.activeLocale();
       this.subText();
+      this.showRealm();
+      this.character();
       this.accountLabel();
       this.scheduleNavigationMeasurement();
     });

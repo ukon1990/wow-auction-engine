@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { NavItem } from '../../models/ui-models';
 import { DropdownComponent } from '../primitives/dropdown.component';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
+import { NAV_ACTIVE_MATCH_OPTIONS } from './nav-active-match';
 import { TopNavItemComponent } from './top-nav-item.component';
 
 @Component({
@@ -80,12 +81,7 @@ export class TopNavDropdownItemComponent {
           typeof routerLink === 'string'
             ? this.router.parseUrl(routerLink)
             : this.router.createUrlTree([...routerLink]);
-        return this.router.isActive(urlTree, {
-          paths: 'exact',
-          queryParams: 'ignored',
-          fragment: 'ignored',
-          matrixParams: 'ignored',
-        });
+        return this.router.isActive(urlTree, NAV_ACTIVE_MATCH_OPTIONS);
       }),
     );
   }

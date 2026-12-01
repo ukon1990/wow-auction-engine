@@ -4,7 +4,8 @@ import { of } from 'rxjs';
 import { provideHighchartsTheme } from '@ui';
 import { AdminStatus } from '@api/generated';
 import type { AdminStatusHistoryPoint } from './admin-status.service';
-import { AdminStatusPage } from './admin-status.page';
+import type Highcharts from 'highcharts/esm/highcharts';
+import { AdminStatusPage, browserTimeZone } from './admin-status.page';
 import { AdminStatusService } from './admin-status.service';
 import { AdminSqlService } from './admin-sql.service';
 
@@ -155,6 +156,23 @@ describe('AdminStatusPage', () => {
     expect(text).toContain('Show more');
     expect(text).toContain('Table and index sizes');
     expect(text).toContain('auction');
+  });
+
+  it('plots history in the browser time zone and keeps the threads gauge neutral at its peak', () => {
+    serviceStub.status.set({
+      ...statusFixture,
+      connections: { ...statusFixture.connections, threadsConnected: 8 },
+    });
+    fixture = TestBed.createComponent(AdminStatusPage);
+    const page = fixture.componentInstance as unknown as {
+      threadsGaugeOptions: () => Highcharts.Options;
+      threadsHistoryOptions: () => Highcharts.Options;
+    };
+
+    expect(page.threadsHistoryOptions().time?.timezone).toBe(browserTimeZone());
+    const gauge = page.threadsGaugeOptions().series?.[0] as Highcharts.SeriesPieOptions;
+    const used = gauge.data?.[0] as Highcharts.PointOptionsObject;
+    expect(used.color).toBe('var(--color-primary)');
   });
 
   it('opens a modal with the full SQL for truncated queries', () => {

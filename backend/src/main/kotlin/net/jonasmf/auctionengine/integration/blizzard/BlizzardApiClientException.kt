@@ -14,6 +14,9 @@ internal class BlizzardApiClientException(
     val exceptionType: String,
     cause: Throwable,
 ) : RuntimeException(summary, cause) {
+    val isNotFound: Boolean
+        get() = (cause as? WebClientResponseException)?.statusCode?.value() == HTTP_NOT_FOUND
+
     companion object {
         fun from(
             error: Throwable,
@@ -79,3 +82,5 @@ internal fun Logger.logBlizzardHttpFailure(error: Throwable) {
         clientError.cause ?: clientError,
     )
 }
+
+private const val HTTP_NOT_FOUND = 404

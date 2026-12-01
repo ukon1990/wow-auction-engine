@@ -216,6 +216,8 @@ class CraftingSearchService(
                         outputPriceCopper = row.outputUnitPrice,
                         outputP25PriceCopper = row.outputP25Price,
                         outputP75PriceCopper = row.outputP75Price,
+                        outputListingAgeHours = row.outputListingAgeHours,
+                        outputNotSelling = row.outputNotSelling,
                         profitCopper = row.profitCopper,
                         roiPercent = row.roiPercent,
                         outputPriceChangePercent = row.outputPriceChangePercent,

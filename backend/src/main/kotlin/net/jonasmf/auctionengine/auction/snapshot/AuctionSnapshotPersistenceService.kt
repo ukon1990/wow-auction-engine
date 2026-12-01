@@ -76,7 +76,8 @@ class AuctionSnapshotPersistenceService(
                         auction.quantity += auctionItem.quantity
                         priceItem
                     }
-            val pricedEntries = prices.filter { it.buyout != null }.sortedBy { it.buyout }
+            // Ties on price are broken by auction id so the same listing stays "cheapest" between snapshots.
+            val pricedEntries = prices.filter { it.buyout != null }.sortedWith(compareBy({ it.buyout }, { it.id }))
             if (pricedEntries.isNotEmpty()) {
                 val priceEntryMaxIndex = (pricedEntries.size - 1).toFloat()
                 val percentile25Index = (priceEntryMaxIndex * 0.25f).roundToInt()
@@ -84,10 +85,17 @@ class AuctionSnapshotPersistenceService(
                 auction.buyout = pricedEntries.first().buyout
                 auction.p25 = pricedEntries[percentile25Index].buyout
                 auction.p75 = pricedEntries[percentile75Index].buyout
+                // The upsert keeps the stored cheapest_since while this auction id stays the cheapest and unsold.
+                auction.cheapestAuctionId = pricedEntries.first().id
+                auction.cheapestQuantity = pricedEntries.first().quantity
+                auction.cheapestSince = updateHistory.lastModified
             } else {
                 auction.buyout = null
                 auction.p25 = null
                 auction.p75 = null
+                auction.cheapestAuctionId = null
+                auction.cheapestQuantity = null
+                auction.cheapestSince = null
             }
             auctionBatches.add(auction)
             priceBatches.addAll(prices)

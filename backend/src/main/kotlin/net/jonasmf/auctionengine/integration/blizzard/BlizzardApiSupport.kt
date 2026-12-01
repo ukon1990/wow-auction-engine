@@ -42,6 +42,20 @@ class BlizzardApiSupport(
         return builder.toUriString()
     }
 
+    /**
+     * Profile APIs live at the host root (`/profile/wow/...`), not under the game data base path (`/data/wow`).
+     */
+    fun buildProfileUri(
+        region: Region,
+        path: String,
+        namespace: String,
+    ): String =
+        UriComponentsBuilder
+            .fromUriString("https://${region.code}.${properties.baseUrl.removePrefix("https://").substringBefore('/')}")
+            .path("/${path.removePrefix("/")}")
+            .queryParam("namespace", namespace)
+            .toUriString()
+
     fun determineBaseUrl(region: Region = getPropertyRegionOrFallback()): String =
         "https://${region.code}.${properties.baseUrl.removePrefix("https://")}"
 

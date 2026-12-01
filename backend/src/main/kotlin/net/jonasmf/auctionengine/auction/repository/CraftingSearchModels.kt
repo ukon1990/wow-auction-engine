@@ -56,6 +56,8 @@ data class CraftingSqlRow(
     val outputUnitPrice: Long?,
     val outputP25Price: Long?,
     val outputP75Price: Long?,
+    val outputListingAgeHours: Int? = null,
+    val outputNotSelling: Boolean = false,
     val reagentCost: Long?,
     val profitCopper: Long?,
     val roiPercent: Double?,

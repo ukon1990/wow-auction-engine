@@ -6,6 +6,8 @@ import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -19,6 +21,14 @@ class ProfileControllerIntegrationTest : MVCIntegrationTest() {
     @Test
     fun `profile endpoints reject anonymous callers`() {
         mvcGet("/api/profile/characters", actor = null).andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `unsupported methods answer with a problem detail`() {
+        mvcGet("/api/profile/characters/1", user)
+            .andExpect(status().isMethodNotAllowed)
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(405))
     }
 
     @Test

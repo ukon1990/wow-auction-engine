@@ -30,6 +30,7 @@ import {
 } from '@core/services/item-detail-url.helpers';
 import { ToastService } from '@core/services/toast.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import { MarketItemDetailPanelComponent } from '@features/market-browser/market-item-detail.panel';
 import type { RegionCode } from '@features/market-browser/market-item-detail.helpers';
 
@@ -120,6 +121,8 @@ export class ItemDetailModalHostComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly pageTitleStrategy = inject(PageTitleStrategy);
+  private showsItemPageTitle = false;
 
   protected readonly closeLabel = $localize`:@@itemDetail.modal.close:Close item detail`;
   protected readonly titleId = `item-detail-modal-title-${crypto.randomUUID()}`;
@@ -162,6 +165,7 @@ export class ItemDetailModalHostComponent {
     effect(() => {
       const isOpen = this.modal.state() != null;
       untracked(() => {
+        if (!isOpen) this.restoreRouteTitle();
         if (!isPlatformBrowser(this.platformId)) return;
         if (isOpen) {
           afterNextRender(() => this.attachPortal(), { injector: this.injector });
@@ -200,6 +204,14 @@ export class ItemDetailModalHostComponent {
 
   protected onTitleChange(title: string): void {
     this.modalTitle.set(title);
+    this.pageTitleStrategy.setPageTitle(title);
+    this.showsItemPageTitle = true;
+  }
+
+  private restoreRouteTitle(): void {
+    if (!this.showsItemPageTitle) return;
+    this.showsItemPageTitle = false;
+    this.pageTitleStrategy.restoreRouteTitle();
   }
 
   protected close(): void {

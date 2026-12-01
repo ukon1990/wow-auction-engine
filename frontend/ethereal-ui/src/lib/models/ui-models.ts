@@ -1,3 +1,5 @@
+import type { SymbolIconName } from '../components/primitives/symbol-icon.component';
+
 export type CurrencyKind = 'gold' | 'silver' | 'copper';
 
 export interface CurrencyAmount {
@@ -12,7 +14,7 @@ export type ItemQuality = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' 
 export interface NavItem {
   readonly id: string;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: SymbolIconName;
   /** When set, the entry renders as a router link instead of a button. */
   readonly routerLink?: string | readonly (string | number)[];
   readonly children?: readonly NavItem[];
@@ -73,6 +75,8 @@ export interface MarketItemRow {
   readonly itemClassName?: string;
   readonly itemSubclassName?: string;
   readonly recipeRank?: number;
+  /** Position among items with the same name (2, 3, ...); absent for the first or only one. */
+  readonly itemRank?: number;
   readonly quality: ItemQuality;
   /** Raw copper for server-aligned sort; mirrors unified listing price. */
   readonly listingPriceCopper?: number;

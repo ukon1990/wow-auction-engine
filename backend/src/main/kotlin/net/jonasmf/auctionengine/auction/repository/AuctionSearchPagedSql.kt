@@ -12,7 +12,7 @@ internal fun buildAuctionSearchPagedSql(
     return """
         $withSql
         SELECT
-            wrapped.item_id, wrapped.item_name, wrapped.item_media_url,
+            wrapped.item_id, wrapped.item_name, wrapped.item_media_url, wrapped.item_rank,
             wrapped.quality_id, wrapped.quality_type, wrapped.quality_name,
             wrapped.item_class_id, wrapped.item_class_name,
             wrapped.item_subclass_id, wrapped.item_subclass_name,
@@ -25,7 +25,7 @@ internal fun buildAuctionSearchPagedSql(
             SELECT
                 d.item_id,
                 COALESCE(d.item_name_${request.localeColumnSuffix}, d.item_name_en_gb, d.item_name_en_us) AS item_name,
-                d.item_media_url, d.quality_id, d.quality_type,
+                d.item_media_url, d.item_rank, d.quality_id, d.quality_type,
                 COALESCE(d.quality_name_${request.localeColumnSuffix}, d.quality_name_en_gb, d.quality_name_en_us) AS quality_name,
                 d.item_class_id,
                 COALESCE(d.item_class_name_${request.localeColumnSuffix}, d.item_class_name_en_gb, d.item_class_name_en_us) AS item_class_name,

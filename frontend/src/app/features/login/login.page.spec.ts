@@ -68,11 +68,43 @@ describe('LoginPage', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/');
   });
 
+  it('shows no field errors before the form is touched', () => {
+    expect(pageText()).not.toContain('Password is required');
+    expect(fixture.nativeElement.querySelector('[aria-invalid="true"]')).toBeNull();
+  });
+
   it('does not call the API when required login fields are missing', async () => {
     await submitForm();
 
     expect(authService.login).not.toHaveBeenCalled();
     expect(pageText()).toContain('Password is required');
+  });
+
+  it('requires an email and checks its format', async () => {
+    typeIntoInput(1, 'any-password');
+    await submitForm();
+
+    expect(pageText()).toContain('Email is required');
+
+    typeIntoInput(0, 'not-an-email');
+    await submitForm();
+
+    expect(pageText()).toContain('Enter a valid email address');
+    expect(authService.login).not.toHaveBeenCalled();
+  });
+
+  it('checks the password rules on sign-up and shows them as a hint', async () => {
+    setMode('signup');
+
+    expect(pageText()).toContain('At least 8 characters');
+
+    typeIntoInput(0, 'new@example.com');
+    typeIntoInput(1, 'weak');
+    typeIntoInput(2, 'weak');
+    await submitForm();
+
+    expect(pageText()).toContain('Password must be at least 8 characters');
+    expect(authService.requestVerificationCode).not.toHaveBeenCalled();
   });
 
   it('requests a verification code when creating an unconfirmed account', async () => {

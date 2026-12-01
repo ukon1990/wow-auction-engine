@@ -2,6 +2,8 @@ import { AuctionHouse, AuctionHousePageSortBy } from '@api/generated';
 import { ColumnDef, flexRenderComponent } from '@tanstack/angular-table';
 import { DateTimeColumnComponent } from '@ui';
 import { AuctionHouseActionsCellComponent } from './auction-house-actions-cell.component';
+import { delayLabel } from './auction-house-display';
+import { AuctionHouseNextUpdateCellComponent } from './auction-house-next-update-cell.component';
 
 export interface AuctionHouseActions {
   onDetails: (house: AuctionHouse) => void;
@@ -67,21 +69,18 @@ export function createAuctionHouseColumns(
         cardRole: 'detail',
         cardLabel: $localize`:@@admin.auction-house.column.nextUpdate:Next update`,
       },
-      cell: () => flexRenderComponent(DateTimeColumnComponent),
+      cell: () => flexRenderComponent(AuctionHouseNextUpdateCellComponent),
     },
     {
       id: AuctionHousePageSortBy.AvgDelay,
       accessorKey: 'avgDelay',
       header: $localize`:@@admin.auction-house.column.delays:Delay (min / avg / max)`,
       meta: {
-        gridTrack: '9rem',
+        gridTrack: '13rem',
         cardRole: 'detail',
         cardLabel: $localize`:@@admin.auction-house.column.delays:Delay (min / avg / max)`,
       },
-      cell: (info) => {
-        const house = info.row.original;
-        return `${house.lowestDelay ?? '—'} / ${house.avgDelay ?? '—'} / ${house.highestDelay ?? '—'}`;
-      },
+      cell: (info) => delayLabel(info.row.original),
     },
     {
       id: 'autoUpdate',

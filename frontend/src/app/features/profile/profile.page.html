@@ -112,6 +112,26 @@
         >
           <ng-container i18n="@@profile.updatePassword">Update password</ng-container>
         </button>
+      </div>
+    </form>
+
+    <section
+      class="grid gap-4 rounded-md border border-white/10 bg-surface-container-highest p-5"
+      aria-labelledby="profile-session-heading"
+    >
+      <header class="grid gap-1">
+        <h2
+          id="profile-session-heading"
+          class="font-cinzel text-xl font-bold text-primary-container"
+          i18n="@@profile.session"
+        >
+          Session
+        </h2>
+        <p class="text-sm text-outline" i18n="@@profile.sessionHint">
+          Sign out of The Ethereal Exchange on this device.
+        </p>
+      </header>
+      <div>
         <button
           type="button"
           class="h-11 rounded-md border border-white/10 px-4 font-semibold text-on-surface transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
@@ -120,6 +140,6 @@
           <ng-container i18n="@@profile.signOut">Sign out</ng-container>
         </button>
       </div>
-    </form>
+    </section>
   </section>
 </ee-page-frame>

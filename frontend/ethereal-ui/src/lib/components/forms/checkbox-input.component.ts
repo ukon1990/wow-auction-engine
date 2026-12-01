@@ -1,9 +1,10 @@
-import { A11yModule } from '@angular/cdk/a11y';
+import { _IdGenerator, A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   forwardRef,
+  inject,
   input,
   model,
   output,
@@ -16,6 +17,13 @@ import {
   type ValidationError,
   type WithOptionalFieldTree,
 } from '@angular/forms/signals';
+
+import {
+  describedByIds,
+  FieldFeedbackState,
+  isShownInvalid,
+  visibleErrorLines,
+} from './field-feedback';
 
 @Component({
   selector: 'ee-checkbox-input',
@@ -35,7 +43,9 @@ import {
             cdkMonitorElementFocus
             type="checkbox"
             class="mt-0.5 h-4 w-4 rounded border-white/20 bg-surface text-primary accent-primary"
+            [id]="fieldId"
             [attr.aria-invalid]="ariaInvalid()"
+            [attr.aria-describedby]="describedBy()"
             [checked]="checked()"
             [disabled]="isDisabled()"
             [required]="required()"
@@ -55,10 +65,15 @@ import {
           </span>
         </label>
         @for (msg of errorLines(); track $index) {
-          <span class="mt-2 block ee-data text-error" role="alert">{{ msg }}</span>
+          <span
+            [id]="fieldId + '-error-' + $index"
+            class="mt-2 block ee-data text-error"
+            role="alert"
+            >{{ msg }}</span
+          >
         }
-        @if (disabled() && disabledReasons().length > 0) {
-          <span class="mt-2 block ee-data text-outline">
+        @if (showDisabledReasons()) {
+          <span [id]="fieldId + '-disabled'" class="mt-2 block ee-data text-outline">
             @for (reason of disabledReasons(); track $index) {
               <span>{{ reason.message }}</span>
             }
@@ -93,25 +108,34 @@ export class CheckboxInputComponent implements ControlValueAccessor, FormCheckbo
   readonly maxLength = input<number | undefined>(undefined);
   readonly pattern = input<readonly RegExp[]>([]);
 
+  protected readonly fieldId = inject(_IdGenerator).getId('ee-checkbox-input-');
   protected readonly formDisabled = signal(false);
 
   private onChange: (value: boolean) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
-  readonly ariaInvalid = computed(
-    () => this.invalid() || this.errors().length > 0 || this.error().length > 0,
+  private readonly feedback = computed<FieldFeedbackState>(() => ({
+    touched: this.touched(),
+    invalid: this.invalid(),
+    errors: this.errors(),
+    error: this.error(),
+  }));
+
+  readonly ariaInvalid = computed(() => isShownInvalid(this.feedback()));
+
+  readonly errorLines = computed(() => visibleErrorLines(this.feedback()));
+
+  protected readonly describedBy = computed(() =>
+    describedByIds(this.fieldId, {
+      errorCount: this.errorLines().length,
+      disabledReasons: this.showDisabledReasons(),
+      hint: false,
+    }),
   );
 
-  readonly errorLines = computed(() => {
-    const fieldErrors = this.errors();
-    if (fieldErrors.length > 0) {
-      return fieldErrors
-        .map((fieldError) => fieldError.message)
-        .filter((message): message is string => !!message);
-    }
-    const manual = this.error();
-    return manual ? [manual] : [];
-  });
+  protected showDisabledReasons(): boolean {
+    return this.disabled() && this.disabledReasons().length > 0;
+  }
 
   writeValue(value: boolean | null): void {
     this.checked.set(value === true);

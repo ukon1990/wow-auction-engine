@@ -18,7 +18,6 @@ import net.jonasmf.auctionengine.generated.model.AuctionMarketItemDetailPoint
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemDetailResponse
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemDetailSummary
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemHourlyPoint
-import net.jonasmf.auctionengine.generated.model.AuctionMarketMetrics
 import net.jonasmf.auctionengine.generated.model.AuctionMarketNamedId
 import net.jonasmf.auctionengine.generated.model.AuctionMarketQuantityPieSlice
 import net.jonasmf.auctionengine.generated.model.AuctionMarketRecipe
@@ -33,8 +32,9 @@ import net.jonasmf.auctionengine.auction.repository.AuctionItemCraftingReagentRo
 import net.jonasmf.auctionengine.auction.repository.AuctionItemCraftingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemCurrentListingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemHeaderRow
+import net.jonasmf.auctionengine.auction.repository.AuctionItemSnapshotRow
 import net.jonasmf.auctionengine.auction.repository.loadItemHeader
-import net.jonasmf.auctionengine.auction.repository.loadSnapshotPriceQuantity
+import net.jonasmf.auctionengine.auction.repository.loadSnapshotMetrics
 import net.jonasmf.auctionengine.auction.repository.recipeProducesItem
 import org.slf4j.MDC
 import org.springframework.http.HttpStatus
@@ -51,8 +51,8 @@ private data class AuctionItemDetailRepositoryRows(
     val hourlyCommodity: List<AuctionItemDetailHourlyRow>,
     val pieRealm: List<AuctionItemDetailPieRow>,
     val pieCommodity: List<AuctionItemDetailPieRow>,
-    val selectedSnapshot: Pair<Long?, Long?>,
-    val commoditySnapshot: Pair<Long?, Long?>,
+    val selectedSnapshot: AuctionItemSnapshotRow,
+    val commoditySnapshot: AuctionItemSnapshotRow,
     val currentListings: List<AuctionItemCurrentListingRow>,
     val craftingRows: List<AuctionItemCraftingRow>,
     val reagentRows: Map<Int, List<AuctionItemCraftingReagentRow>>,
@@ -131,28 +131,15 @@ class AuctionItemDetailService(
         val hourlyCommodity = repositoryRows.hourlyCommodity.map { it.toHourlyPoint() }
         val pieRealm = repositoryRows.pieRealm.map { it.toPieSlice() }
         val pieCommodity = repositoryRows.pieCommodity.map { it.toPieSlice() }
-        val (selPrice, selQty) = repositoryRows.selectedSnapshot
-        val (comPrice, comQty) = repositoryRows.commoditySnapshot
+        val selectedSnapshot = repositoryRows.selectedSnapshot
+        val commoditySnapshot = repositoryRows.commoditySnapshot
+        val selPrice = selectedSnapshot.price
+        val selQty = selectedSnapshot.quantity
+        val comPrice = commoditySnapshot.price
+        val comQty = commoditySnapshot.quantity
 
-        val selectedMetrics =
-            AuctionMarketMetrics(
-                connectedRealmId = context.selectedSnapshot.connectedRealmId,
-                timestamp = context.selectedSnapshot.timestamp,
-                date = context.selectedSnapshot.date,
-                hourOfDay = context.selectedSnapshot.hour,
-                price = selPrice,
-                quantity = selQty,
-            )
-
-        val commodityMetrics =
-            AuctionMarketMetrics(
-                connectedRealmId = context.commoditySnapshot.connectedRealmId,
-                timestamp = context.commoditySnapshot.timestamp,
-                date = context.commoditySnapshot.date,
-                hourOfDay = context.commoditySnapshot.hour,
-                price = comPrice,
-                quantity = comQty,
-            )
+        val selectedMetrics = context.selectedSnapshot.toMarketMetrics(selectedSnapshot)
+        val commodityMetrics = context.commoditySnapshot.toMarketMetrics(commoditySnapshot)
 
         val summary =
             buildSummary(
@@ -200,7 +187,7 @@ class AuctionItemDetailService(
             coroutineScope {
                 val header = async { withAuctionMdc(parameters.mdcSnapshot) { loadHeader(parameters) } }
                 val series = async { loadPriceSeries(parameters) }
-                val snapshots = async { withAuctionMdc(parameters.mdcSnapshot) { loadSnapshotMetrics(parameters) } }
+                val snapshots = async { withAuctionMdc(parameters.mdcSnapshot) { loadSnapshotRows(parameters) } }
                 val listings = async { withAuctionMdc(parameters.mdcSnapshot) { loadCurrentListings(parameters) } }
                 val crafting = async { withAuctionMdc(parameters.mdcSnapshot) { loadCraftingRows(parameters) } }
                 val loadedSeries = series.await()
@@ -249,14 +236,14 @@ class AuctionItemDetailService(
     private fun loadQuantityPie(parameters: DetailLoadParameters, connectedRealmId: Int, date: java.time.LocalDate) =
         detailRepository.loadQuantityPie(connectedRealmId, parameters.itemId, date, parameters.variant, parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId)
 
-    private fun loadSnapshotMetrics(parameters: DetailLoadParameters): Pair<Pair<Long?, Long?>, Pair<Long?, Long?>> {
+    private fun loadSnapshotRows(parameters: DetailLoadParameters): Pair<AuctionItemSnapshotRow, AuctionItemSnapshotRow> {
         val snapshot = if (parameters.loadCommodity) parameters.context.commoditySnapshot else parameters.context.selectedSnapshot
         val metrics =
-            detailRepository.loadSnapshotPriceQuantity(
+            detailRepository.loadSnapshotMetrics(
                 snapshot.connectedRealmId, parameters.itemId, snapshot.date, snapshot.hour, parameters.variant,
                 parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId,
             )
-        return if (parameters.loadCommodity) (null to null) to metrics else metrics to (null to null)
+        return if (parameters.loadCommodity) AuctionItemSnapshotRow() to metrics else metrics to AuctionItemSnapshotRow()
     }
 
     private fun loadCurrentListings(parameters: DetailLoadParameters): List<AuctionItemCurrentListingRow> {

@@ -9,6 +9,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChartComponent,
+  EE_FORMAT_LOCALE,
+  formatLocaleDate,
   ItemStatCardComponent,
   PageFrameComponent,
   SkeletonDirective,
@@ -43,6 +45,7 @@ const QUERY_PREVIEW_LIMIT = 220;
 export class AdminStatusPage {
   private readonly service = inject(AdminStatusService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly formatLocale = inject(EE_FORMAT_LOCALE);
 
   protected readonly loading = this.service.loading.asReadonly();
   protected readonly status = this.service.status.asReadonly();
@@ -83,6 +86,9 @@ export class AdminStatusPage {
       value: threadsConnected,
       max: Math.max(status?.connections.maxUsedConnections ?? 1, threadsConnected, 1),
       unit: '',
+      // The scale is the peak since start-up, not the server's max_connections limit, so being
+      // near it is not a warning sign.
+      neutralColor: true,
     });
   });
   protected readonly cpuHistoryOptions = computed<Highcharts.Options>(() => {
@@ -190,7 +196,7 @@ export class AdminStatusPage {
 
   protected lastUpdatedLabel(): string {
     const value = this.lastUpdated();
-    return value ? value.toLocaleTimeString() : '-';
+    return value ? formatLocaleDate(value, 'mediumTime', this.formatLocale()) : '-';
   }
 
   private gaugeOptions(config: {
@@ -198,6 +204,7 @@ export class AdminStatusPage {
     readonly value: number;
     readonly max: number;
     readonly unit: string;
+    readonly neutralColor?: boolean;
   }): Highcharts.Options {
     const value = Math.min(Math.max(config.value, 0), config.max);
     const remaining = Math.max(config.max - value, 0);
@@ -244,7 +251,7 @@ export class AdminStatusPage {
             {
               name: config.title,
               y: value,
-              color: gaugeColor(value / config.max),
+              color: config.neutralColor ? NEUTRAL_GAUGE_COLOR : gaugeColor(value / config.max),
             },
             {
               name: 'Available',
@@ -270,6 +277,8 @@ export class AdminStatusPage {
   }): Highcharts.Options {
     return {
       chart: { type: 'line' },
+      // Highcharts plots in UTC by default; use the browser's zone like "Last updated".
+      time: { timezone: browserTimeZone() },
       legend: {
         enabled: true,
         itemStyle: { color: 'var(--color-outline)' },
@@ -310,7 +319,7 @@ export class AdminStatusPage {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? '-'
-      : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      : formatLocaleDate(date, 'mediumTime', this.formatLocale());
   }
 
   protected durationLabel(timeMs: number): string {
@@ -372,6 +381,16 @@ export class AdminStatusPage {
   }
 }
 
+const NEUTRAL_GAUGE_COLOR = 'var(--color-primary)';
+
+export function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function gaugeColor(fraction: number): string {
   if (fraction >= 0.9) {
     return 'var(--color-error)';
@@ -379,5 +398,5 @@ function gaugeColor(fraction: number): string {
   if (fraction >= 0.7) {
     return 'var(--color-tertiary-container)';
   }
-  return 'var(--color-primary)';
+  return NEUTRAL_GAUGE_COLOR;
 }

@@ -257,6 +257,26 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `crafting search flags outputs whose cheapest listing is not selling and sorts them last by profit`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        AuctionSearchTestFixtures.addRecipeWithZeroCraftedQuantity(jdbcTemplate)
+        // Healing Potion has the higher profit, but its cheapest listing has been up for 30 hours.
+        setCheapestListing("1084-current-19019", buyout = 2_000, hoursBeforeSnapshot = 30)
+        setCheapestListing("1084-current-19101", buyout = 1_000, hoursBeforeSnapshot = 2)
+
+        val result = search(sortBy = "profit", sortDirection = "desc")
+
+        assertEquals(listOf(7777, 7001), result.items.map { it.recipeId })
+        val stale = result.items.single { it.recipeId == 7001 }
+        val fresh = result.items.single { it.recipeId == 7777 }
+        assertTrue(stale.outputNotSelling)
+        assertEquals(30, stale.outputListingAgeHours)
+        assertFalse(fresh.outputNotSelling)
+        assertEquals(2, fresh.outputListingAgeHours)
+    }
+
+    @Test
     fun `crafting search keeps recipes with different ranks distinct`() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
         AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
@@ -508,15 +528,18 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
         assertEquals(0L, nonMatching.page.totalItems)
     }
 
-    private fun search(actorSubject: String? = null) =
-        craftingSearchService.search(
+    private fun search(
+        actorSubject: String? = null,
+        sortBy: String = "itemName",
+        sortDirection: String = "asc",
+    ) = craftingSearchService.search(
             regionCode = "eu",
             realmSlug = "argent-dawn",
             localeOverride = null,
             page = 0,
             pageSize = 10,
-            sortBy = "itemName",
-            sortDirection = "asc",
+            sortBy = sortBy,
+            sortDirection = sortDirection,
             query = null,
             professionIds = null,
             expansionIds = null,
@@ -534,6 +557,23 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
             requireCompleteReagentPricing = false,
             actorSubject = actorSubject,
         )
+
+    private fun setCheapestListing(
+        auctionId: String,
+        buyout: Long,
+        hoursBeforeSnapshot: Int,
+    ) {
+        jdbcTemplate.update(
+            """
+            UPDATE auction
+            SET buyout = ?, cheapest_auction_id = 1, cheapest_since = last_seen - INTERVAL ? HOUR
+            WHERE id = ?
+            """.trimIndent(),
+            buyout,
+            hoursBeforeSnapshot,
+            auctionId,
+        )
+    }
 
     private fun createProfessionTree(): Long {
         jdbcTemplate.update(

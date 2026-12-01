@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
+import { BadgeComponent } from '@ui';
 import type { CraftingTableRow } from './crafting-browser.models';
 import { profileFitSummary } from './crafting-profile-fit';
 
 @Component({
   selector: 'app-crafting-item-cell',
-  imports: [ItemLinkComponent],
+  imports: [BadgeComponent, ItemLinkComponent],
   template: `
     <app-item-link
       [itemId]="itemId()"
@@ -28,6 +29,13 @@ import { profileFitSummary } from './crafting-profile-fit';
       }
       @if (row().variantSummary) {
         <span class="truncate pl-11 text-xs text-outline">{{ row().variantSummary }}</span>
+      }
+      @if (row().outputNotSelling) {
+        <span class="pl-11" [title]="notSellingTitle()">
+          <ee-badge quality="legendary" i18n="@@crafting.output.notSelling">Not selling</ee-badge>
+          <!-- The title tooltip is mouse-only: screen readers and keyboard users get the age as text. -->
+          <span class="sr-only">{{ notSellingTitle() }}</span>
+        </span>
       }
       @if (row().profileFit; as profileFit) {
         <span class="pl-11 text-xs text-primary-container">{{ profileFitText(profileFit) }}</span>
@@ -52,6 +60,11 @@ export class CraftingItemCellComponent {
   }
 
   protected profileFitText = profileFitSummary;
+
+  protected notSellingTitle(): string {
+    const hours = this.row().outputListingAgeHours ?? 0;
+    return $localize`:@@crafting.output.notSellingTitle:Cheapest listing has been up for ${hours}:INTERPOLATION: h without selling`;
+  }
 
   protected recipeSubtext(): string | null {
     const row = this.row();

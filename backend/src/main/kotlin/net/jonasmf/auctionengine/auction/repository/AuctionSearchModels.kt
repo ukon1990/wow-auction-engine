@@ -41,6 +41,7 @@ data class AuctionRow(
     val itemId: Int,
     val itemName: String,
     val itemMediaUrl: String?,
+    val itemRank: Int?,
     val qualityId: Int?,
     val qualityType: String?,
     val qualityName: String?,

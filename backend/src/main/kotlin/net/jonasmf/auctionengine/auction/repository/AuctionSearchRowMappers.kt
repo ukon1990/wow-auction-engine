@@ -9,6 +9,7 @@ internal val auctionSearchRowMapper =
             itemId = resultSet.getInt("item_id"),
             itemName = resultSet.getString("item_name"),
             itemMediaUrl = resultSet.getString("item_media_url"),
+            itemRank = resultSet.nullableInt("item_rank"),
             qualityId = resultSet.nullableInt("quality_id"),
             qualityType = resultSet.getString("quality_type"),
             qualityName = resultSet.getString("quality_name"),

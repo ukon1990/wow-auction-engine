@@ -2,6 +2,8 @@ package net.jonasmf.auctionengine.admin
 
 import net.jonasmf.auctionengine.admin.auctionhouse.AdminAuctionHouseController
 import org.slf4j.LoggerFactory
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -11,6 +13,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.server.ResponseStatusException
 
+// Runs before the global ProblemDetail handler (spring.mvc.problemdetails) so admin keeps its error shape.
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(basePackageClasses = [AdminController::class, AdminAuctionHouseController::class])
 class AdminControllerAdvice {
     private val log = LoggerFactory.getLogger(AdminControllerAdvice::class.java)

@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { NavItem } from '../../models/ui-models';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
+import { NAV_ACTIVE_MATCH_OPTIONS } from './nav-active-match';
 
 export type TopNavItemVariant = 'top' | 'dropdown';
 
@@ -14,7 +15,7 @@ export type TopNavItemVariant = 'top' | 'dropdown';
       <a
         [routerLink]="item().routerLink"
         routerLinkActive
-        [routerLinkActiveOptions]="{ exact: true }"
+        [routerLinkActiveOptions]="navActiveMatchOptions"
         #routeActive="routerLinkActive"
         [class]="itemClass(routeActive.isActive)"
         [attr.role]="variant() === 'dropdown' ? 'menuitem' : null"
@@ -43,6 +44,8 @@ export type TopNavItemVariant = 'top' | 'dropdown';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopNavItemComponent {
+  protected readonly navActiveMatchOptions = NAV_ACTIVE_MATCH_OPTIONS;
+
   readonly item = input.required<NavItem>();
   readonly activeId = input.required<string>();
   readonly variant = input<TopNavItemVariant>('top');

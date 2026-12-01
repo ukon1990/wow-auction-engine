@@ -1,6 +1,10 @@
 spring:
   application:
     name: auction-engine
+  mvc:
+    # Framework errors (405, 415, missing parameters, ...) answer as application/problem+json like our own errors.
+    problemdetails:
+      enabled: true
   jackson:
     # Keeps jackson-module-kotlin out of the HTTP mapper, so missing required fields are still rejected.
     find-and-add-modules: false

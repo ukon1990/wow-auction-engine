@@ -1,9 +1,10 @@
-import { A11yModule } from '@angular/cdk/a11y';
+import { _IdGenerator, A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   forwardRef,
+  inject,
   input,
   model,
   output,
@@ -16,6 +17,13 @@ import {
   type ValidationError,
   type WithOptionalFieldTree,
 } from '@angular/forms/signals';
+
+import {
+  describedByIds,
+  FieldFeedbackState,
+  isShownInvalid,
+  visibleErrorLines,
+} from './field-feedback';
 
 export interface SelectInputOption {
   readonly id: string;
@@ -35,17 +43,19 @@ export interface SelectInputOption {
   ],
   template: `
     @if (!hidden()) {
-      <label class="block">
-        <span class="mb-2 block ee-label text-outline">
+      <div class="block">
+        <label class="mb-2 block ee-label text-outline" [for]="fieldId">
           {{ label() }}
           @if (required()) {
-            <span class="text-error">*</span>
+            <span class="text-error" aria-hidden="true">*</span>
           }
-        </span>
+        </label>
         <select
           cdkMonitorElementFocus
+          [id]="fieldId"
           [class]="selectClass()"
           [attr.aria-invalid]="ariaInvalid()"
+          [attr.aria-describedby]="describedBy()"
           [attr.name]="name() || null"
           [disabled]="isDisabled()"
           [required]="required()"
@@ -54,28 +64,37 @@ export interface SelectInputOption {
           (change)="onSelectChange(selectValue($event))"
         >
           @if (placeholder()) {
-            <option value="" disabled>{{ placeholder() }}</option>
+            <option value="" disabled [selected]="value() === ''">{{ placeholder() }}</option>
           }
           @for (option of options(); track option.id) {
-            <option [value]="option.id" [disabled]="option.disabled === true">
+            <option
+              [value]="option.id"
+              [selected]="option.id === value()"
+              [disabled]="option.disabled === true"
+            >
               {{ option.label }}
             </option>
           }
         </select>
         @for (msg of errorLines(); track $index) {
-          <span class="mt-2 block ee-data text-error" role="alert">{{ msg }}</span>
+          <span
+            [id]="fieldId + '-error-' + $index"
+            class="mt-2 block ee-data text-error"
+            role="alert"
+            >{{ msg }}</span
+          >
         }
-        @if (disabled() && disabledReasons().length > 0) {
-          <span class="mt-2 block ee-data text-outline">
+        @if (showDisabledReasons()) {
+          <span [id]="fieldId + '-disabled'" class="mt-2 block ee-data text-outline">
             @for (reason of disabledReasons(); track $index) {
               <span>{{ reason.message }}</span>
             }
           </span>
         }
         @if (hint()) {
-          <span class="mt-2 block ee-data text-outline">{{ hint() }}</span>
+          <span [id]="fieldId + '-hint'" class="mt-2 block ee-data text-outline">{{ hint() }}</span>
         }
-      </label>
+      </div>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -106,25 +125,34 @@ export class SelectInputComponent implements ControlValueAccessor, FormValueCont
   readonly maxLength = input<number | undefined>(undefined);
   readonly pattern = input<readonly RegExp[]>([]);
 
+  protected readonly fieldId = inject(_IdGenerator).getId('ee-select-input-');
   protected readonly formDisabled = signal(false);
 
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
-  readonly ariaInvalid = computed(
-    () => this.invalid() || this.errors().length > 0 || this.error().length > 0,
+  private readonly feedback = computed<FieldFeedbackState>(() => ({
+    touched: this.touched(),
+    invalid: this.invalid(),
+    errors: this.errors(),
+    error: this.error(),
+  }));
+
+  readonly ariaInvalid = computed(() => isShownInvalid(this.feedback()));
+
+  readonly errorLines = computed(() => visibleErrorLines(this.feedback()));
+
+  protected readonly describedBy = computed(() =>
+    describedByIds(this.fieldId, {
+      errorCount: this.errorLines().length,
+      disabledReasons: this.showDisabledReasons(),
+      hint: !!this.hint(),
+    }),
   );
 
-  readonly errorLines = computed(() => {
-    const fieldErrors = this.errors();
-    if (fieldErrors.length > 0) {
-      return fieldErrors
-        .map((fieldError) => fieldError.message)
-        .filter((message): message is string => !!message);
-    }
-    const manual = this.error();
-    return manual ? [manual] : [];
-  });
+  protected showDisabledReasons(): boolean {
+    return this.disabled() && this.disabledReasons().length > 0;
+  }
 
   writeValue(value: string | null): void {
     this.value.set(value ?? '');

@@ -199,22 +199,6 @@
           <context context-type="linenumber">62,63</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="topNav.settings" datatype="html">
-        <source>Settings</source>
-        <target>설정</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.ts</context>
-          <context context-type="linenumber">70,71</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="topNav.analytics" datatype="html">
-        <source>Analytics</source>
-        <target>분석</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.ts</context>
-          <context context-type="linenumber">72,74</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="table.empty" datatype="html">
         <source> <x id="INTERPOLATION" equiv-text="{{ emptyMessage() }}"/> </source>
         <target><x id="INTERPOLATION" equiv-text="{{ emptyMessage() }}"/></target>
@@ -1308,7 +1292,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.unitPrice" datatype="html">
-        <source>Unit price</source>
+        <source> Unit price </source>
         <target>Unit price</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
@@ -2382,7 +2366,7 @@
       <trans-unit id="professionProfiles.selectCharacter" datatype="html"><source>Select a character</source><target>Select a character</target></trans-unit>
       <trans-unit id="professionProfiles.addCharacter" datatype="html"><source>Add character</source><target>Add character</target></trans-unit>
       <trans-unit id="professionProfiles.region" datatype="html"><source>Region</source><target>Region</target></trans-unit>
-      <trans-unit id="professionProfiles.realm" datatype="html"><source>Realm</source><target>Realm</target></trans-unit>
+      <trans-unit id="professionProfiles.realm" datatype="html"><source>Realm</source><target>서버</target></trans-unit>
       <trans-unit id="professionProfiles.characterName" datatype="html"><source>Character name</source><target>Character name</target></trans-unit>
       <trans-unit id="professionProfiles.add" datatype="html"><source>Add character</source><target>Add character</target></trans-unit>
       <trans-unit id="professionProfiles.editorTitle" datatype="html"><source>Profession skill tree</source><target>Profession skill tree</target></trans-unit>
@@ -2666,18 +2650,18 @@
       <trans-unit id="admin.auction-house.disabled" datatype="html"><source>Disabled</source><target>비활성화</target></trans-unit>
       <trans-unit id="admin.auction-house.actions" datatype="html"><source>Actions</source><target>작업</target></trans-unit>
       <trans-unit id="admin.auction-house.openActions" datatype="html"><source>Open auction house actions</source><target>경매장 작업 열기</target></trans-unit>
-      <trans-unit id="admin.auction-house.viewEdit" datatype="html"><source>View and edit</source><target>보기 및 편집</target></trans-unit>
-      <trans-unit id="admin.auction-house.updateNow" datatype="html"><source>Update now</source><target>지금 업데이트</target></trans-unit>
+      <trans-unit id="admin.auction-house.viewEdit" datatype="html"><source> View and edit </source><target>보기 및 편집</target></trans-unit>
+      <trans-unit id="admin.auction-house.updateNow" datatype="html"><source> Update now </source><target>지금 업데이트</target></trans-unit>
       <trans-unit id="admin.auction-house.enableAutoUpdate" datatype="html"><source>Enable auto update</source><target>자동 업데이트 활성화</target></trans-unit>
       <trans-unit id="admin.auction-house.disableAutoUpdate" datatype="html"><source>Disable auto update</source><target>자동 업데이트 비활성화</target></trans-unit>
-      <trans-unit id="admin.auction-house.connectedRealmId" datatype="html"><source>Connected realm ID</source><target>연결된 서버 ID</target></trans-unit>
+      <trans-unit id="admin.auction-house.connectedRealmId" datatype="html"><source> Connected realm ID </source><target>연결된 서버 ID</target></trans-unit>
       <trans-unit id="admin.auction-house.updateAttempts" datatype="html"><source>Update attempts</source><target>업데이트 시도 횟수</target></trans-unit>
-      <trans-unit id="admin.auction-house.lastDailyPriceUpdate" datatype="html"><source>Daily price update</source><target>일일 가격 업데이트</target></trans-unit>
-      <trans-unit id="admin.auction-house.lastHistoryDeleteEvent" datatype="html"><source>Hourly history deletion</source><target>시간별 기록 삭제</target></trans-unit>
-      <trans-unit id="admin.auction-house.lastHistoryDeleteEventDaily" datatype="html"><source>Daily history deletion</source><target>일일 기록 삭제</target></trans-unit>
+      <trans-unit id="admin.auction-house.lastDailyPriceUpdate" datatype="html"><source> Daily price update </source><target>일일 가격 업데이트</target></trans-unit>
+      <trans-unit id="admin.auction-house.lastHistoryDeleteEvent" datatype="html"><source> Hourly history deletion </source><target>시간별 기록 삭제</target></trans-unit>
+      <trans-unit id="admin.auction-house.lastHistoryDeleteEventDaily" datatype="html"><source> Daily history deletion </source><target>일일 기록 삭제</target></trans-unit>
       <trans-unit id="admin.auction-house.detailsTitle" datatype="html"><source>Auction house details</source><target>경매장 상세 정보</target></trans-unit>
       <trans-unit id="admin.auction-house.loadingDetails" datatype="html"><source>Loading details...</source><target>상세 정보 불러오는 중...</target></trans-unit>
-      <trans-unit id="admin.auction-house.save" datatype="html"><source>Save changes</source><target>변경 사항 저장</target></trans-unit>
+      <trans-unit id="admin.auction-house.save" datatype="html"><source> Save changes </source><target>변경 사항 저장</target></trans-unit>
       <trans-unit id="admin.auction-house.empty" datatype="html"><source>No auction houses were found</source><target>경매장을 찾을 수 없습니다</target></trans-unit>
       <trans-unit id="admin.auction-house.tableAria" datatype="html"><source>Auction houses</source><target>경매장</target></trans-unit>
       <trans-unit id="admin.auction-house.paginationLabel" datatype="html"><source>auction houses</source><target>경매장</target></trans-unit>
@@ -2686,13 +2670,200 @@
       <trans-unit id="admin.auction-house.loadError" datatype="html"><source>Could not load auction houses.</source><target>경매장을 불러올 수 없습니다.</target></trans-unit>
       <trans-unit id="admin.auction-house.saveError" datatype="html"><source>Could not update auction house. Please try again.</source><target>경매장을 업데이트할 수 없습니다. 다시 시도하세요.</target></trans-unit>
       <trans-unit id="admin.auction-house.saved" datatype="html"><source>Auction house updated.</source><target>경매장이 업데이트되었습니다.</target></trans-unit>
-      <trans-unit id="admin.auction-house.retry" datatype="html"><source>Retry</source><target>다시 시도</target></trans-unit>
+      <trans-unit id="admin.auction-house.retry" datatype="html"><source> Retry </source><target>다시 시도</target></trans-unit>
       <trans-unit id="admin.auction-house.realmSlug" datatype="html"><source>Slug</source><target>슬러그</target></trans-unit>
       <trans-unit id="admin.auction-house.realmRegion" datatype="html"><source>Region</source><target>지역</target></trans-unit>
       <trans-unit id="admin.auction-house.realmCategory" datatype="html"><source>Category</source><target>분류</target></trans-unit>
       <trans-unit id="admin.auction-house.realmLocale" datatype="html"><source>Locale</source><target>로캘</target></trans-unit>
       <trans-unit id="admin.auction-house.realmTimezone" datatype="html"><source>Time zone</source><target>시간대</target></trans-unit>
-      <trans-unit id="admin.auction-house.defaultOrder" datatype="html"><source>Default order</source><target>기본 순서</target></trans-unit>
+      <trans-unit id="admin.auction-house.delayMinutes" datatype="html">
+        <source><x id="LOWEST" equiv-text="lowest"/> / <x id="AVERAGE" equiv-text="average"/> / <x id="HIGHEST" equiv-text="highest"/> min</source>
+        <target><x id="LOWEST" equiv-text="lowest"/> / <x id="AVERAGE" equiv-text="average"/> / <x id="HIGHEST" equiv-text="highest"/>분</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/auction-house/auction-house-display.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.auction-house.nextUpdateFarOff" datatype="html">
+        <source>Over 2 h away</source>
+        <target>2시간 이상 남음</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/auction-house/auction-house-next-update-cell.component.ts</context>
+          <context context-type="linenumber">21,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.auction-house.nextUpdateFarOffHint" datatype="html">
+        <source>The next update is more than 2 hours away. Check the delay values or use Update now.</source>
+        <target>다음 업데이트까지 2시간 넘게 남았습니다. 지연 값을 확인하거나 지금 업데이트를 사용하세요.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/auction-house/auction-house-next-update-cell.component.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.lastModified.realmAndCommodities" datatype="html">
+        <source>Realm <x id="realmTime" equiv-text="auctionHouseText"/> · Commodities <x id="commoditiesTime" equiv-text="commodityText"/></source>
+        <target>서버 <x id="realmTime" equiv-text="auctionHouseText"/> · 원자재 <x id="commoditiesTime" equiv-text="commodityText"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.email.invalid" datatype="html">
+        <source>Enter a valid email address</source>
+        <target>유효한 이메일 주소를 입력하세요</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/login/login.page.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="crafting.output.notSelling" datatype="html">
+        <source>Not selling</source>
+        <target>판매 안 됨</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/crafting/crafting-item-cell.component.ts</context>
+          <context context-type="linenumber">35,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="crafting.output.notSellingTitle" datatype="html">
+        <source>Cheapest listing has been up for <x id="INTERPOLATION" equiv-text="hours"/> h without selling</source>
+        <target>최저가 매물이 <x id="INTERPOLATION" equiv-text="hours"/>시간 동안 팔리지 않았습니다</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/crafting/crafting-item-cell.component.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.chartNotEnoughHistory" datatype="html">
+        <source>Not enough price history yet</source>
+        <target>아직 가격 기록이 충분하지 않습니다</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.avgPrice" datatype="html">
+        <source>Average price</source>
+        <target>평균 가격</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.highPrice" datatype="html">
+        <source>High price</source>
+        <target>최고 가격</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.lowPrice" datatype="html">
+        <source>Low price</source>
+        <target>최저 가격</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.profit" datatype="html">
+        <source>Profit</source>
+        <target>수익</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.quantity" datatype="html">
+        <source>Quantity</source>
+        <target>수량</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.roi" datatype="html">
+        <source>ROI</source>
+        <target>ROI</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="login.passwordRulesHint" datatype="html">
+        <source>At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.</source>
+        <target>대문자, 소문자, 숫자, 기호를 포함해 8자 이상.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/login/login.page.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.item.itemRank" datatype="html">
+        <source>Rank <x id="INTERPOLATION" equiv-text="rank"/></source>
+        <target><x id="INTERPOLATION" equiv-text="rank"/>등급</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-cell.component.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="professionProfiles.selectRealm" datatype="html">
+        <source>Select a realm</source>
+        <target>서버 선택</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/professions/profession-profiles.page.html</context>
+          <context context-type="linenumber">82,84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.session" datatype="html">
+        <source> Session </source>
+        <target>세션</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">128,130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.sessionHint" datatype="html">
+        <source> Sign out of The Ethereal Exchange on this device. </source>
+        <target>이 기기에서 The Ethereal Exchange 로그아웃.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">131,133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="route.selectRealm" datatype="html">
+        <source>Choose a realm</source>
+        <target>서버 선택</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topNav.changeRealm" datatype="html">
+        <source>Change realm</source>
+        <target>서버 변경</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.html</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.html</context>
+          <context context-type="linenumber">150,153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="topNav.changeRealmCurrent" datatype="html">
+        <source>Change realm, current realm:</source>
+        <target>서버 변경, 현재 서버:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.html</context>
+          <context context-type="linenumber">37,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="professionProfiles.error.characterNotFound" datatype="html">
+        <source>No character with that name on this realm. Check the spelling, then try again.</source>
+        <target>이 서버에 해당 이름의 캐릭터가 없습니다. 철자를 확인한 후 다시 시도하세요.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/professions/profession-profiles.page.ts</context>
+          <context context-type="linenumber">299</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

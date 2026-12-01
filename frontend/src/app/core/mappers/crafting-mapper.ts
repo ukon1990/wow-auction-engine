@@ -43,6 +43,8 @@ function craftingPrices(row: CraftingMarketSearchRow, outputPrice: number | null
     outputPriceCopper: outputPrice,
     outputP25PriceCopper: toOptionalFiniteNumber(row.outputP25PriceCopper) ?? null,
     outputP75PriceCopper: toOptionalFiniteNumber(row.outputP75PriceCopper) ?? null,
+    outputListingAgeHours: row.outputListingAgeHours ?? null,
+    outputNotSelling: row.outputNotSelling ?? false,
     reagentCostCopper: toOptionalFiniteNumber(row.reagentCostCopper) ?? null,
     profitCopper: toOptionalFiniteNumber(row.profitCopper) ?? null,
     minBuyoutCopper: outputPrice,

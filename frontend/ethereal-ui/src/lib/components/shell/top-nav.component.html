@@ -18,17 +18,35 @@
       </button>
     }
     <div #brandBlock class="flex min-w-0 flex-col">
-      <div
-        class="min-w-0 truncate font-cinzel text-lg font-bold tracking-[0.05em] text-primary-container drop-shadow-[0_0_8px_rgba(236,185,19,0.4)] sm:text-xl md:text-2xl"
+      <a
+        routerLink="/"
+        class="min-w-0 truncate rounded-sm font-cinzel text-lg font-bold tracking-[0.05em] text-primary-container drop-shadow-[0_0_8px_rgba(236,185,19,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:text-xl md:text-2xl"
       >
         <ng-container i18n="@@brand.name">The Ethereal Exchange</ng-container>
-      </div>
-      @if (subText()) {
-        <small
-          class="min-w-0 truncate text-[0.7rem] font-medium leading-3 tracking-normal text-on-surface-variant sm:text-xs"
-        >
-          {{ subText() }}
-        </small>
+      </a>
+      @if (showRealm() || subText()) {
+        <div class="flex min-w-0 items-center gap-2">
+          @if (showRealm()) {
+            <a
+              routerLink="/"
+              class="hidden shrink-0 rounded-sm text-[0.7rem] font-semibold leading-4 text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:block sm:text-xs"
+              title="Change realm"
+              i18n-title="@@topNav.changeRealm"
+            >
+              <span class="sr-only" i18n="@@topNav.changeRealmCurrent"
+                >Change realm, current realm:</span
+              >
+              {{ character().realm }}
+            </a>
+          }
+          @if (subText()) {
+            <small
+              class="min-w-0 truncate text-[0.7rem] font-medium leading-4 tracking-normal text-on-surface-variant sm:text-xs"
+            >
+              {{ subText() }}
+            </small>
+          }
+        </div>
       }
     </div>
     <nav
@@ -80,10 +98,6 @@
         </option>
       }
     </select>
-    <ee-icon-button icon="settings" i18n-label="@@topNav.settings" label="Settings" />
-    <span class="hidden md:inline-flex">
-      <ee-icon-button icon="query_stats" i18n-label="@@topNav.analytics" label="Analytics" />
-    </span>
     <a
       class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-surface-container text-primary transition hover:bg-white/5 hover:text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
       [routerLink]="accountRouterLink()"
@@ -126,6 +140,16 @@
     >
       Menu
     </div>
+    @if (showRealm()) {
+      <a
+        routerLink="/"
+        class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-sm text-on-surface transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-container"
+        (click)="onMobileLinkSelected()"
+      >
+        <span class="min-w-0 truncate">{{ character().realm }}</span>
+        <span class="shrink-0 ee-label text-primary" i18n="@@topNav.changeRealm">Change realm</span>
+      </a>
+    }
     @if (items().length) {
       <div class="py-2">
         @for (item of items(); track item.id) {
@@ -177,35 +201,15 @@
           </option>
         }
       </select>
-      <div class="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          class="inline-flex h-10 items-center justify-center rounded border border-white/10 text-primary transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
-          aria-label="Settings"
-          i18n-aria-label="@@topNav.settings"
-          (click)="closeMobileNavigation()"
-        >
-          <ee-symbol-icon class="text-[18px]" name="settings" />
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-10 items-center justify-center rounded border border-white/10 text-primary transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
-          aria-label="Analytics"
-          i18n-aria-label="@@topNav.analytics"
-          (click)="closeMobileNavigation()"
-        >
-          <ee-symbol-icon class="text-[18px]" name="query_stats" />
-        </button>
-        <a
-          class="inline-flex h-10 items-center justify-center rounded border border-white/10 text-primary transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
-          [routerLink]="accountRouterLink()"
-          [queryParams]="accountQueryParams()"
-          [attr.aria-label]="accountLabel()"
-          (click)="onMobileLinkSelected()"
-        >
-          <ee-symbol-icon class="text-[18px]" name="person" />
-        </a>
-      </div>
+      <a
+        class="inline-flex h-10 w-full items-center justify-center gap-2 rounded border border-white/10 ee-label text-primary transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
+        [routerLink]="accountRouterLink()"
+        [queryParams]="accountQueryParams()"
+        (click)="onMobileLinkSelected()"
+      >
+        <ee-symbol-icon class="text-[18px]" name="person" />
+        <span>{{ accountLabel() }}</span>
+      </a>
     </div>
   </nav>
 }
@@ -215,7 +219,7 @@
       class="flex w-full items-center gap-3 px-4 py-3 text-left font-cinzel text-sm font-bold uppercase tracking-wide text-slate-300 transition hover:bg-white/5 hover:text-on-surface"
       [routerLink]="item.routerLink"
       routerLinkActive
-      [routerLinkActiveOptions]="{ exact: true }"
+      [routerLinkActiveOptions]="navActiveMatchOptions"
       #mobileRouteActive="routerLinkActive"
       [class.bg-yellow-500/10]="mobileRouteActive.isActive"
       [class.text-primary-container]="mobileRouteActive.isActive"

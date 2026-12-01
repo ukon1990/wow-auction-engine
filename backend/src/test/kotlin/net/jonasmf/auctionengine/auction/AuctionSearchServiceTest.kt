@@ -321,6 +321,20 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `search exposes the item rank only for the second and later items with the same name`() {
+        seedAuctionData()
+        AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
+        jdbcTemplate.update("UPDATE item SET rank = 2 WHERE id = 19019")
+        jdbcTemplate.update("UPDATE item SET rank = 1 WHERE id = 19020")
+
+        val unfiltered = searchItems(query = null).associate { it.item.id to it.item.rank }
+        val byName = searchItems(query = "potion").single()
+
+        assertEquals(mapOf(19019 to 2, 19020 to null), unfiltered)
+        assertEquals(2, byName.item.rank)
+    }
+
+    @Test
     fun `search sorts by selectedPrice using unified listing copper`() {
         seedAuctionData()
         AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
@@ -618,6 +632,28 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = null,
             ).items
             .map { it.item.id }
+
+    private fun searchItems(query: String?) =
+        service
+            .search(
+                regionCode = "eu",
+                realmSlug = "argent-dawn",
+                localeOverride = null,
+                page = 0,
+                pageSize = 10,
+                sortBy = "itemName",
+                sortDirection = "asc",
+                query = query,
+                qualityIds = null,
+                itemClassIds = null,
+                itemSubclassIds = null,
+                expansionIds = null,
+                recipeOnly = null,
+                minPrice = null,
+                maxPrice = null,
+                minQuantity = null,
+                maxQuantity = null,
+            ).items
 
     private fun seedAuctionData() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)

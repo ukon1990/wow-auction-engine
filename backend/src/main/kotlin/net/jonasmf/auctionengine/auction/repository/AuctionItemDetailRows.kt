@@ -56,6 +56,14 @@ data class AuctionItemHeaderRow(
     val reagentInRecipeCount: Int,
 )
 
+/** Hourly price and quantity at the snapshot hour plus the current p25/p75 of the cheapest matching variant. */
+data class AuctionItemSnapshotRow(
+    val price: Long? = null,
+    val quantity: Long? = null,
+    val p25Price: Long? = null,
+    val p75Price: Long? = null,
+)
+
 data class AuctionItemCurrentListingRow(
     val price: Long,
     val quantity: Int,

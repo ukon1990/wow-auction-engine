@@ -110,6 +110,14 @@ export function marketDetailChartOptions(
           },
         }
       : undefined,
+    legend: {
+      enabled: series.length > 0,
+      itemStyle: { color: 'var(--color-on-surface)' },
+      itemHoverStyle: { color: 'var(--color-primary)' },
+      labelFormatter: function () {
+        return chartSeriesLegendLabel(this.name);
+      },
+    },
     yAxis: yScaleKeys.map((key) => ({
       min: key === 'quantity' ? 0 : undefined,
       labels: {
@@ -117,6 +125,25 @@ export function marketDetailChartOptions(
       },
     })),
   };
+}
+
+export function chartSeriesLegendLabel(seriesId: string): string {
+  switch (seriesId) {
+    case 'quantity':
+      return $localize`:@@itemDetail.legend.quantity:Quantity`;
+    case 'low':
+      return $localize`:@@itemDetail.legend.lowPrice:Low price`;
+    case 'mid':
+      return $localize`:@@itemDetail.legend.avgPrice:Average price`;
+    case 'high':
+      return $localize`:@@itemDetail.legend.highPrice:High price`;
+    case 'profit':
+      return $localize`:@@itemDetail.legend.profit:Profit`;
+    case 'roi':
+      return $localize`:@@itemDetail.legend.roi:ROI`;
+    default:
+      return seriesId;
+  }
 }
 
 function axisLabel(

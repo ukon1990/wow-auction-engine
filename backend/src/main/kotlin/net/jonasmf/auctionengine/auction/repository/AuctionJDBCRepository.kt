@@ -19,7 +19,7 @@ class AuctionJDBCRepository(
     fun upsertAuctions(auctions: Collection<Auction>): Int {
         if (auctions.isEmpty()) return 0
         var totalRows = 0
-        val columnCount = 18
+        val columnCount = 21
         auctions
             .sortedWith(compareBy(Auction::id, Auction::id))
             .chunked(maxRowsPerStatement(columnCount))
@@ -44,7 +44,10 @@ class AuctionJDBCRepository(
                         quantity,
                         first_seen,
                         last_seen,
-                        update_history_id
+                        update_history_id,
+                        cheapest_auction_id,
+                        cheapest_quantity,
+                        cheapest_since
                     ) VALUES ${rowPlaceholders(chunk.size, columnCount)}
                     ON DUPLICATE KEY UPDATE
                         buyout = VALUES(buyout),
@@ -53,7 +56,17 @@ class AuctionJDBCRepository(
                         p75 = VALUES(p75),
                         quantity = VALUES(quantity),
                         last_seen = VALUES(last_seen),
-                        update_history_id = VALUES(update_history_id)
+                        update_history_id = VALUES(update_history_id),
+                        -- MariaDB applies these left to right: compare with the stored id and quantity before
+                        -- replacing them. A partially bought commodity keeps its id but loses units: it is selling.
+                        cheapest_since = IF(
+                            cheapest_auction_id <=> VALUES(cheapest_auction_id)
+                                AND NOT COALESCE(VALUES(cheapest_quantity) < cheapest_quantity, FALSE),
+                            cheapest_since,
+                            VALUES(cheapest_since)
+                        ),
+                        cheapest_auction_id = VALUES(cheapest_auction_id),
+                        cheapest_quantity = VALUES(cheapest_quantity)
                     """.trimIndent()
                 val params =
                     ArrayList<Any?>(chunk.size * columnCount).apply {
@@ -76,6 +89,9 @@ class AuctionJDBCRepository(
                             add(auction.firstSeen?.toSqlTimestamp())
                             add(auction.lastSeen?.toSqlTimestamp())
                             add(auction.updateHistory.id)
+                            add(auction.cheapestAuctionId)
+                            add(auction.cheapestQuantity)
+                            add(auction.cheapestSince?.toSqlTimestamp())
                         }
                     }
                 totalRows += jdbcTemplate.update(sql, *params.toTypedArray())

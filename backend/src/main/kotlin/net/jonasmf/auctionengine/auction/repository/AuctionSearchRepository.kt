@@ -231,6 +231,7 @@ class AuctionSearchRepository(
             d.item_id,
             COALESCE(d.item_name_${request.localeColumnSuffix}, d.item_name_en_gb, d.item_name_en_us) AS item_name,
             d.item_media_url,
+            d.item_rank,
             d.quality_id,
             d.quality_type,
             COALESCE(d.quality_name_${request.localeColumnSuffix}, d.quality_name_en_gb, d.quality_name_en_us) AS quality_name,

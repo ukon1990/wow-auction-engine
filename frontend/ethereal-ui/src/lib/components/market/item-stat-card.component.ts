@@ -34,7 +34,7 @@ export type StatCardTone = 'default' | 'primary' | 'good' | 'bad';
 })
 export class ItemStatCardComponent {
   readonly label = input.required<string>();
-  readonly icon = input<SymbolIconName | string>('query_stats');
+  readonly icon = input<SymbolIconName>('query_stats');
   readonly value = input<string | number>('');
   readonly unit = input('');
   readonly caption = input('');

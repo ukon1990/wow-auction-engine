@@ -1,4 +1,3 @@
-import { formatDate } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -8,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { CharacterSummary, TopNavComponent } from '@ui';
+import { CharacterSummary, EE_FORMAT_LOCALE, formatLocaleDate, TopNavComponent } from '@ui';
 
 import { WowheadTooltipLayer } from '@core/components/wowhead-tooltip-layer/wowhead-tooltip-layer';
 import { AuthService } from '@core/services/auth.service';
@@ -51,6 +50,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
         [items]="menu.links()"
         [activeId]="'dashboard'"
         [character]="character()"
+        [showRealm]="hasSelectedRealm()"
         [accountRouterLink]="accountRouterLink()"
         [accountQueryParams]="accountQueryParams()"
         [accountLabel]="accountLabel()"
@@ -74,28 +74,19 @@ export class App {
   private readonly auth = inject(AuthService);
   private readonly realmSelection = inject(RealmSelectionService);
   protected readonly locale = inject(LocaleService);
+  private readonly formatLocale = inject(EE_FORMAT_LOCALE);
   protected readonly mobileNavOpen = signal(false);
   readonly commodityDetails = this.realmSelection.commodityDetails.asReadonly();
   readonly auctionHouseDetails = this.realmSelection.auctionHouseDetails.asReadonly();
-  readonly isSameTimeForRealmAndCommodity = computed(() => {
-    const commodityTime = new Date(this.commodityDetails()?.lastModified || 0);
-    const houseTime = new Date(this.auctionHouseDetails()?.lastModified || 0);
-    return +commodityTime === +houseTime;
-  });
+  protected readonly hasSelectedRealm = computed(() => this.realmSelection.selected() !== null);
+
   protected readonly lastModifiedSubText = computed(() => {
-    const auctionHouseLastModified = this.auctionHouseDetails()?.lastModified;
-    const commodityLastModified = this.commodityDetails()?.lastModified;
-    const auctionHouseText = this.formatLastModified(auctionHouseLastModified);
-    const commodityText = this.formatLastModified(commodityLastModified);
-    const lastModifiedText = $localize`:@@common.lastModified:Last modified` + ': ';
-
-    if (!auctionHouseText) return lastModifiedText + commodityText;
-    if (!commodityText) return lastModifiedText + auctionHouseText;
-    const lastModifiedTime = this.isSameTimeForRealmAndCommodity()
-      ? `${commodityText} - ${auctionHouseText}`
-      : auctionHouseText;
-
-    return lastModifiedText + lastModifiedTime;
+    if (!this.hasSelectedRealm()) return '';
+    const auctionHouseText = this.formatLastModified(this.auctionHouseDetails()?.lastModified);
+    const commodityText = this.formatLastModified(this.commodityDetails()?.lastModified);
+    const lastModifiedTime = this.lastModifiedTime(auctionHouseText, commodityText);
+    if (!lastModifiedTime) return '';
+    return $localize`:@@common.lastModified:Last modified` + ': ' + lastModifiedTime;
   });
 
   constructor() {
@@ -113,14 +104,14 @@ export class App {
     };
   });
 
-  protected readonly accountRouterLink = computed(() => '/profile');
+  protected readonly accountRouterLink = computed(() => (this.auth.user() ? '/profile' : '/login'));
 
   protected readonly accountQueryParams = computed(() => null);
 
   protected readonly accountLabel = computed(() =>
     this.auth.user()
       ? $localize`:@@app.account.openProfile:Open profile`
-      : $localize`:@@app.account.openProfile:Open profile`,
+      : $localize`:@@app.account.signIn:Sign in`,
   );
 
   protected toggleMobileNav(): void {
@@ -137,7 +128,14 @@ export class App {
     }
   }
 
+  private lastModifiedTime(auctionHouseText: string, commodityText: string): string {
+    if (!auctionHouseText || !commodityText || auctionHouseText === commodityText) {
+      return auctionHouseText || commodityText;
+    }
+    return $localize`:@@app.lastModified.realmAndCommodities:Realm ${auctionHouseText}:realmTime: · Commodities ${commodityText}:commoditiesTime:`;
+  }
+
   private formatLastModified(value: string | null | undefined): string {
-    return value ? formatDate(value, 'short', this.locale.formatLocale()) : '';
+    return formatLocaleDate(value, 'short', this.formatLocale());
   }
 }

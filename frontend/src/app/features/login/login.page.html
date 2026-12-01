@@ -54,13 +54,12 @@
       <ee-text-input
         [label]="passwordLabel()"
         type="password"
-        [autocomplete]="
-          mode() === 'signup' || mode() === 'reset' ? 'new-password' : 'current-password'
-        "
+        [autocomplete]="choosesNewPassword() ? 'new-password' : 'current-password'"
+        [hint]="choosesNewPassword() ? passwordRulesHint : ''"
         [formField]="loginForm.password"
       />
 
-      @if (mode() === 'signup' || mode() === 'reset') {
+      @if (choosesNewPassword()) {
         <ee-text-input
           [label]="confirmPasswordLabel()"
           type="password"

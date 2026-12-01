@@ -8,6 +8,9 @@ import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.time.LocalDate
 
+/** A cheapest output listing that stayed the cheapest for this many hours of snapshots has not been selling. */
+internal const val OUTPUT_NOT_SELLING_HOURS = 24
+
 @Repository
 class CraftingSearchRepository(
     private val jdbcTemplate: JdbcTemplate,
@@ -217,7 +220,8 @@ class CraftingSearchRepository(
                     a.buyout AS output_unit_price,
                     a.p25 AS output_p25_price,
                     a.p75 AS output_p75_price,
-                    a.quantity AS listing_quantity
+                    a.quantity AS listing_quantity,
+                    TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours
                 FROM recipe_outputs ro
                     INNER JOIN auction a
                         ON a.item_id = ro.crafted_item_id
@@ -236,7 +240,8 @@ class CraftingSearchRepository(
                     a.buyout AS output_unit_price,
                     a.p25 AS output_p25_price,
                     a.p75 AS output_p75_price,
-                    a.quantity AS listing_quantity
+                    a.quantity AS listing_quantity,
+                    TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours
                 FROM recipe_outputs ro
                     INNER JOIN auction a
                         ON a.item_id = ro.crafted_item_id
@@ -248,7 +253,8 @@ class CraftingSearchRepository(
                 SELECT * FROM realm_outputs
                 UNION ALL
                 SELECT c.recipe_id, c.crafted_item_id, c.crafted_qty, c.bonus_key, c.modifier_key, c.pet_species_id,
-                       c.output_unit_price, c.output_p25_price, c.output_p75_price, c.listing_quantity
+                       c.output_unit_price, c.output_p25_price, c.output_p75_price, c.listing_quantity,
+                       c.output_listing_age_hours
                 FROM com_outputs c
                 WHERE NOT EXISTS (
                     SELECT 1 FROM realm_outputs ro
@@ -272,7 +278,8 @@ class CraftingSearchRepository(
                     CAST(NULL AS UNSIGNED) AS output_unit_price,
                     CAST(NULL AS UNSIGNED) AS output_p25_price,
                     CAST(NULL AS UNSIGNED) AS output_p75_price,
-                    CAST(NULL AS SIGNED) AS listing_quantity
+                    CAST(NULL AS SIGNED) AS listing_quantity,
+                    CAST(NULL AS SIGNED) AS output_listing_age_hours
                 FROM recipe_outputs ro
                 WHERE ro.recipe_id NOT IN (SELECT recipe_id FROM recipes_with_listing)
             ),
@@ -359,6 +366,8 @@ class CraftingSearchRepository(
                     cc.output_unit_price,
                     cc.output_p25_price,
                     cc.output_p75_price,
+                    cc.output_listing_age_hours,
+                    CASE WHEN cc.output_listing_age_hours >= $OUTPUT_NOT_SELLING_HOURS THEN 1 ELSE 0 END AS output_not_selling,
                     rrc.reagent_cost,
                     rrc.reagents_fully_priced,
                     (cc.output_unit_price * cc.crafted_qty - rrc.reagent_cost) AS profit_copper,
@@ -450,11 +459,14 @@ class CraftingSearchRepository(
         val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
         val primary =
             when (request.sortBy) {
-                "reagentCost", "outputPrice", "profit", "listingQuantity" -> {
+                // Outputs whose cheapest listing has not sold for a day are joke prices: rank them after the rest.
+                "profit", "roiPercent" -> {
                     val col = sortColumns.getValue(request.sortBy)
-                    "((wrapped.$col) IS NULL) ASC, wrapped.$col $dir"
+                    "((wrapped.$col) IS NULL) ASC, wrapped.output_not_selling ASC, wrapped.$col $dir"
                 }
-                "roiPercent", "outputPriceChangePercent", "profitChangePercent", "saleRate", "soldPerDay" -> {
+                "reagentCost", "outputPrice", "listingQuantity",
+                "outputPriceChangePercent", "profitChangePercent", "saleRate", "soldPerDay",
+                -> {
                     val col = sortColumns.getValue(request.sortBy)
                     "((wrapped.$col) IS NULL) ASC, wrapped.$col $dir"
                 }

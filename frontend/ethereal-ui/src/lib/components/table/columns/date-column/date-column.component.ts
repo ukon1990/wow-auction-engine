@@ -1,12 +1,13 @@
 import { Component, computed } from '@angular/core';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
-import { DatePipe } from '@angular/common';
+
+import { LocaleDatePipe } from '../../../../pipes/locale-date.pipe';
 
 @Component({
   selector: 'ee-date-column',
-  imports: [DatePipe],
-  template: `{{ value() | date }}`,
+  imports: [LocaleDatePipe],
+  template: `{{ value() | eeDate }}`,
 })
 export class DateColumnComponent {
   protected readonly ctx = injectFlexRenderContext<CellContext<unknown, unknown>>();
@@ -17,8 +18,8 @@ export class DateColumnComponent {
 
 @Component({
   selector: 'ee-date-time-column',
-  imports: [DatePipe],
-  template: `{{ value() | date: 'short' }}`,
+  imports: [LocaleDatePipe],
+  template: `{{ value() | eeDate: 'short' }}`,
 })
 export class DateTimeColumnComponent {
   protected readonly ctx = injectFlexRenderContext<CellContext<unknown, unknown>>();

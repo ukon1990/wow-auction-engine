@@ -33,6 +33,8 @@ export type {
   EtherealColorToken,
 } from './chart.component';
 
+const MIN_POINTS_FOR_CHART = 2;
+
 @Component({
   selector: 'ee-chart-panel',
   imports: [ChartComponent, NgTemplateOutlet, SymbolIconComponent, TooltipCardComponent],
@@ -50,19 +52,28 @@ export type {
         <span class="ee-label text-outline">{{ rangeLabel() }}</span>
       </div>
 
-      <div class="relative w-full min-w-0 overflow-visible" [attr.aria-label]="chartAriaLabel()">
-        <div class="h-64 min-h-64 w-full min-w-0">
-          <ee-chart
-            [series]="effectiveSeries()"
-            [options]="options()"
-            [minHeightPx]="256"
-            [bandWidthFraction]="bandWidthFraction()"
-            (categoryHover)="onCategoryHover($event)"
-            (chartLeave)="onChartLeave()"
-            (chartInstance)="chartInstance.emit($event)"
-          />
+      @if (showEmptyState()) {
+        <p
+          class="flex h-64 min-h-64 w-full items-center justify-center rounded-md border border-dashed border-white/10 px-4 text-sm text-center text-outline"
+          role="status"
+        >
+          {{ emptyMessage() }}
+        </p>
+      } @else {
+        <div class="relative w-full min-w-0 overflow-visible" [attr.aria-label]="chartAriaLabel()">
+          <div class="h-64 min-h-64 w-full min-w-0">
+            <ee-chart
+              [series]="effectiveSeries()"
+              [options]="options()"
+              [minHeightPx]="256"
+              [bandWidthFraction]="bandWidthFraction()"
+              (categoryHover)="onCategoryHover($event)"
+              (chartLeave)="onChartLeave()"
+              (chartInstance)="chartInstance.emit($event)"
+            />
+          </div>
         </div>
-      </div>
+      }
 
       @if (overlay.active(); as position) {
         @if (hoverContext(); as ctx) {
@@ -109,6 +120,11 @@ export class ChartPanelComponent {
   readonly minChartWidthPx = input(320);
   readonly bandWidthFraction = input(0.65);
   readonly seriesLabels = input<Readonly<Record<string, string>>>({});
+  /**
+   * Shown instead of the chart when no series has at least two points (a single point draws no line).
+   * Leave empty to always render the chart.
+   */
+  readonly emptyMessage = input<string | null | undefined>(null);
   readonly tooltipTemplate = input<TemplateRef<{ $implicit: ChartCategoryHoverContext }> | null>(
     null,
   );
@@ -135,6 +151,12 @@ export class ChartPanelComponent {
     }
     return [];
   });
+
+  protected readonly showEmptyState = computed(
+    () =>
+      !!this.emptyMessage() &&
+      !this.effectiveSeries().some((series) => series.points.length >= MIN_POINTS_FOR_CHART),
+  );
 
   protected readonly chartAriaLabel = computed(() => {
     const desc = this.description();

@@ -9,8 +9,8 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-11-30 (anonymous realm select → auctions → item detail → crafting and the anonymous admin leak
-check; signed-in and admin steps not yet run against a live account)
+Last verified: 2026-11-30 (all areas on branch `fixes/various-fixes`: anonymous flows plus a live admin account;
+sign-up and password reset were not completed)
 
 The product of this skill is the **pain-point log**: every place where a user would hesitate, get stuck, see
 something wrong or need a workaround, with evidence. Fixing comes afterwards, and only if the user asks.
@@ -74,6 +74,12 @@ until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
   realm or auction lists right after start are expected; wait for the sync log lines before logging "no data".
 - Kill servers by port (`ss -ltnp | grep -E ':(8080|4200)'`), never with `pkill -f` on a pattern that matches your
   own shell command.
+- To test a branch next to a running stack, use other ports: `SERVER_PORT=8091 APP_SCHEDULING_ENABLED=false` for
+  the backend (schedulers off, so the branch schema keeps its cloned data) and
+  `BACKEND_ORIGIN=http://localhost:8091 bunx ng serve --port 4211` for the frontend. With schedulers off, data that
+  only fills from new snapshots (for example the crafting "Not selling" tag) stays empty.
+- Branch schemas copy only bounded auction data: items without a recent snapshot show no current listings. That
+  is a property of the copy, not a bug.
 - Never run backend or frontend test suites while the run is going; they compete for Docker and CPU.
 
 ### Accounts
@@ -110,8 +116,11 @@ until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
 - **`javascript_tool` is for inspection only** (read values, check `document.title`, list ARIA attributes), never to
   drive the UI.
 - **Small numbers:** zoom (`computer` → `zoom`) before logging a wrong price or count; gold/silver/copper icons are small.
-- **Expected console noise:** an anonymous visitor gets one `401` from `GET /auth/me` (session probe). Anything
-  else is worth a look.
+- **Expected console noise:** an anonymous visitor gets one `401` from `GET /auth/me` (session probe), and the
+  admin recipes page gets a `404` from `GET /api/admin/professions/sync/active` when no sync runs. Anything else
+  is worth a look.
+- **Header and titles:** the header shows the selected realm (desktop) and the logo links to realm select; page
+  titles read "<page> · The Ethereal Exchange". Check both after navigating.
 - **Every silent failure:** check `read_console_messages` (errors) and `read_network_requests` (status codes), then
   grep the backend log for the `correlationId` from the response header `X-Correlation-ID`. Cite the error and
   file:line in the log row.
@@ -128,10 +137,14 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 4. **Crafting** (`/en/:region/:realm/crafting`): recipe costs, profit, filters; legacy `crafting/:recipeId/:itemId`.
 5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
    complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).
-6. **Profile** (`/en/profile`, `/en/profile/professions`): characters and profession allocations save and reload;
-   leaving with unsaved changes triggers the pending-changes guard.
-7. **Admin** (`/en/admin/...`, admin account): status console, users, auction houses, expansions, items, recipes,
-   profession talent trees. Read-only checks unless the user approved changes; never run destructive SQL.
+6. **Profile** (`/en/profile`, `/en/profile/professions`): sign out from the **Session** card; add a character
+   with the region and realm selects and **Look up character** (Blizzard lookup; ask the user for a real
+   character name, an unknown name must show "No character with that name on this realm"), then **Add
+   character**; profession allocations save and reload; leaving with unsaved changes triggers the
+   pending-changes guard.
+7. **Admin** (`/en/admin/...`, admin account): status console (charts in local time), users, auction houses
+   (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items, recipes, profession
+   talent trees. Read-only checks unless the user approved changes; never run destructive SQL.
 8. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for
    untranslated fragments, overflow and truncated buttons.
 9. **Accessibility spot checks:** keyboard-only through one full flow, visible focus, dialog focus trap and return,
