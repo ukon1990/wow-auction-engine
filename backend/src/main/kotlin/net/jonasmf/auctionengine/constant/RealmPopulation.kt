@@ -7,4 +7,5 @@ enum class RealmPopulation {
     MEDIUM,
     LOW,
     RECOMMENDED,
+    OFFLINE,
 }
