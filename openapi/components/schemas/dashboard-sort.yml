@@ -1,0 +1,5 @@
+type: object
+required: [field, direction]
+properties:
+  field: { type: string, minLength: 1, maxLength: 64 }
+  direction: { type: string, enum: [asc, desc] }

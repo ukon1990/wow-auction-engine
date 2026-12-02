@@ -1,0 +1,8 @@
+type: object
+required: [rules]
+description: Rules in a group are joined by AND.
+properties:
+  rules:
+    type: array
+    maxItems: 10
+    items: { $ref: "../../openapi.yml#/components/schemas/DashboardRule" }

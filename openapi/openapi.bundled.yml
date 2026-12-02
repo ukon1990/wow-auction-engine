@@ -2393,6 +2393,20 @@ components:
       $ref: '#/components/schemas/crafting-profile-candidate'
     CraftingProfileFit:
       $ref: '#/components/schemas/crafting-profile-fit'
+    Dashboard:
+      $ref: '#/components/schemas/dashboard'
+    DashboardRequest:
+      $ref: '#/components/schemas/dashboard-request'
+    DashboardDefinition:
+      $ref: '#/components/schemas/dashboard-definition'
+    DashboardRuleGroup:
+      $ref: '#/components/schemas/dashboard-rule-group'
+    DashboardRule:
+      $ref: '#/components/schemas/dashboard-rule'
+    DashboardRuleTarget:
+      $ref: '#/components/schemas/dashboard-rule-target'
+    DashboardSort:
+      $ref: '#/components/schemas/dashboard-sort'
     MarketDataSource:
       $ref: '#/components/schemas/market-data-source'
     PageMetadata:
@@ -6560,3 +6574,182 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/auction-market-filter'
+    dashboard-rule-target:
+      type: object
+      description: Either a literal `value` (parsed by the field's type on the server) or another `field` scaled by `percent`.
+      properties:
+        value:
+          type: string
+          maxLength: 100
+        field:
+          type: string
+          minLength: 1
+          maxLength: 64
+        percent:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000
+          description: Defaults to 100.
+    dashboard-rule:
+      type: object
+      required:
+        - field
+        - condition
+        - target
+      properties:
+        field:
+          type: string
+          minLength: 1
+          maxLength: 64
+        condition:
+          type: string
+          enum:
+            - gt
+            - ge
+            - eq
+            - le
+            - lt
+            - ne
+            - contains
+            - notContains
+        target:
+          $ref: '#/components/schemas/dashboard-rule-target'
+    dashboard-rule-group:
+      type: object
+      required:
+        - rules
+      description: Rules in a group are joined by AND.
+      properties:
+        rules:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/dashboard-rule'
+    dashboard-sort:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          type: string
+          minLength: 1
+          maxLength: 64
+        direction:
+          type: string
+          enum:
+            - asc
+            - desc
+    dashboard-definition:
+      type: object
+      required:
+        - source
+        - ruleGroups
+        - columns
+      properties:
+        source:
+          type: string
+          enum:
+            - market
+            - crafting
+        ruleGroups:
+          type: array
+          maxItems: 5
+          description: Groups are joined by OR; an empty list matches every row of the source.
+          items:
+            $ref: '#/components/schemas/dashboard-rule-group'
+        columns:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        sort:
+          $ref: '#/components/schemas/dashboard-sort'
+    dashboard:
+      type: object
+      required:
+        - id
+        - kind
+        - title
+        - tags
+        - isPublic
+        - isHidden
+        - parentChanged
+        - position
+        - definition
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        kind:
+          type: string
+          enum:
+            - user
+            - default
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        isPublic:
+          type: boolean
+          description: 'User dashboards: public. Defaults: published.'
+        isHidden:
+          type: boolean
+        parentId:
+          type: integer
+          format: int64
+          nullable: true
+        parentChanged:
+          type: boolean
+          description: The parent was updated after this copy was made or last pulled.
+        position:
+          type: integer
+          format: int32
+        definition:
+          $ref: '#/components/schemas/dashboard-definition'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    dashboard-request:
+      type: object
+      required:
+        - title
+        - tags
+        - isPublic
+        - isHidden
+        - definition
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        tags:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        isPublic:
+          type: boolean
+        isHidden:
+          type: boolean
+        definition:
+          $ref: '#/components/schemas/dashboard-definition'

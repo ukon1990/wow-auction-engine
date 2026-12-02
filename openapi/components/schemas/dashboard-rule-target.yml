@@ -1,0 +1,6 @@
+type: object
+description: Either a literal `value` (parsed by the field's type on the server) or another `field` scaled by `percent`.
+properties:
+  value: { type: string, maxLength: 100 }
+  field: { type: string, minLength: 1, maxLength: 64 }
+  percent: { type: integer, format: int32, minimum: 1, maximum: 1000, description: Defaults to 100. }

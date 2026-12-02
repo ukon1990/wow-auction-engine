@@ -357,6 +357,20 @@ components:
       $ref: ./components/schemas/crafting-profile-candidate.yml
     CraftingProfileFit:
       $ref: ./components/schemas/crafting-profile-fit.yml
+    Dashboard:
+      $ref: ./components/schemas/dashboard.yml
+    DashboardRequest:
+      $ref: ./components/schemas/dashboard-request.yml
+    DashboardDefinition:
+      $ref: ./components/schemas/dashboard-definition.yml
+    DashboardRuleGroup:
+      $ref: ./components/schemas/dashboard-rule-group.yml
+    DashboardRule:
+      $ref: ./components/schemas/dashboard-rule.yml
+    DashboardRuleTarget:
+      $ref: ./components/schemas/dashboard-rule-target.yml
+    DashboardSort:
+      $ref: ./components/schemas/dashboard-sort.yml
     MarketDataSource:
       $ref: ./components/schemas/market-data-source.yml
     PageMetadata:

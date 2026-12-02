@@ -1,0 +1,6 @@
+type: object
+required: [field, condition, target]
+properties:
+  field: { type: string, minLength: 1, maxLength: 64 }
+  condition: { type: string, enum: [gt, ge, eq, le, lt, ne, contains, notContains] }
+  target: { $ref: "../../openapi.yml#/components/schemas/DashboardRuleTarget" }

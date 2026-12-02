@@ -1,0 +1,12 @@
+type: object
+required: [title, tags, isPublic, isHidden, definition]
+properties:
+  title: { type: string, minLength: 1, maxLength: 120 }
+  description: { type: string, nullable: true, maxLength: 1000 }
+  tags:
+    type: array
+    maxItems: 8
+    items: { type: string, minLength: 1, maxLength: 32 }
+  isPublic: { type: boolean }
+  isHidden: { type: boolean }
+  definition: { $ref: "../../openapi.yml#/components/schemas/DashboardDefinition" }
