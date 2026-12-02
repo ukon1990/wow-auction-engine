@@ -2,21 +2,20 @@ import { Directive, ElementRef, inject, input, OnDestroy } from '@angular/core';
 
 import { bonusKeyToWowheadBonusIds } from '@core/utils/bonus-key-to-wowhead-bonus-ids';
 import { WowheadTooltipService } from '@core/services/wowhead-tooltip';
-import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { isClassicRealm, isForeverRealm } from '@core/utils/forever-realm';
-import type { CurrencyAmount } from '@ui';
+import { TooltipLayerService, type CurrencyAmount } from '@ui';
 
 @Directive({
   selector: '[appWowheadItemTooltip]',
   host: {
     '(mouseenter)': 'onMouseEnter($event)',
+    '(mousemove)': 'tooltipLayer.move($event)',
     '(mouseleave)': 'onMouseLeave()',
   },
 })
 export class WowheadItemTooltipDirective implements OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly tooltipService = inject(WowheadTooltipService);
-  private readonly realmSelection = inject(RealmSelectionService);
+  protected readonly tooltipLayer = inject(TooltipLayerService);
 
   readonly itemId = input.required<number>();
   readonly linkType = input<string>('item');
@@ -40,8 +39,7 @@ export class WowheadItemTooltipDirective implements OnDestroy {
 
   private async requestTooltip(event: MouseEvent): Promise<void> {
     const id = this.itemId();
-    // Forever item ids collide with retail ones and Wowhead has no Forever tooltips.
-    if (!id || isForeverRealm(this.realmSelection.selected())) return;
+    if (!id) return;
 
     this.describedById = WowheadTooltipService.nextDescribedById();
     this.host.nativeElement.setAttribute('aria-describedby', this.describedById);
@@ -54,7 +52,6 @@ export class WowheadItemTooltipDirective implements OnDestroy {
         wowheadType: this.linkType(),
         id,
         bonusIds,
-        isClassic: isClassicRealm(this.realmSelection.selected()),
         currentBuyout: this.currentBuyout(),
         event,
         describedById: this.describedById,

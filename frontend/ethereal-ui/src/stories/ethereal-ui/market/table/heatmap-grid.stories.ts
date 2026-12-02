@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import { componentWrapperDecorator, type Meta, type StoryObj } from '@storybook/angular';
 
 import {
   HeatmapGridComponent,
@@ -31,3 +31,12 @@ export default meta;
 type Story = StoryObj<HeatmapGridComponent>;
 
 export const Default: Story = {};
+
+/** Cell tooltips render in the root tooltip layer, so a clipping, scrolling parent does not cut them off. */
+export const InsideClippingContainer: Story = {
+  decorators: [
+    componentWrapperDecorator(
+      (story) => `<div class="h-80 max-w-xl overflow-hidden rounded-lg">${story}</div>`,
+    ),
+  ],
+};

@@ -1356,12 +1356,15 @@ paths:
         - name: scope
           in: query
           required: false
+          description: |
+            Which auction house to load. `auto` (default) picks the commodity house when it has traded the item in the last 14 days, else the realm house. The chosen house is returned as `resolvedScope`.
           schema:
             type: string
             enum:
+              - auto
               - realm
               - commodity
-            default: realm
+            default: auto
         - name: preferredRecipeId
           in: query
           required: false
@@ -1373,6 +1376,19 @@ paths:
           required: false
           schema:
             type: string
+        - name: historyDays
+          in: query
+          required: false
+          description: |
+            Days of daily price history. The last 14 come from hourly stats, older days from the daily stats (kept for 90 days).
+          schema:
+            type: integer
+            format: int32
+            enum:
+              - 14
+              - 30
+              - 90
+            default: 14
       responses:
         '200':
           description: Item detail payload.
@@ -1653,6 +1669,13 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: reagentItemId
+          in: query
+          required: false
+          description: Only recipes that use this item as a reagent (base or ranked).
+          schema:
+            type: integer
+            format: int32
       responses:
         '200':
           description: Paginated crafting search results.
@@ -4563,6 +4586,7 @@ components:
         - listingKey
         - rollupListing
         - regionalMetricsRedundant
+        - resolvedScope
         - marketDataSources
         - selectedRealm
         - commodity
@@ -4588,6 +4612,12 @@ components:
           description: True when bonus/modifier/pet defaults mean item-wide rollup (no explicit variant in request).
         regionalMetricsRedundant:
           type: boolean
+        resolvedScope:
+          type: string
+          enum:
+            - realm
+            - commodity
+          description: The auction house the series, summary and listings were loaded from.
         marketDataSources:
           type: array
           items:

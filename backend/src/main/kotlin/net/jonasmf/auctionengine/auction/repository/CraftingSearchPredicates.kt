@@ -40,3 +40,17 @@ private fun appendCraftingRangePredicate(predicates: MutableList<String>, params
     predicates += "$column IS NOT NULL AND $column $operator ?"
     params += value
 }
+
+internal fun appendCraftingReagentPredicate(predicates: MutableList<String>, params: MutableList<Any?>, request: CraftingSearchRequest) {
+    val itemId = request.reagentItemId ?: return
+    predicates +=
+        """
+        c.recipe_id IN (
+            SELECT rr.recipe_id FROM v_recipe_reagent rr
+            LEFT JOIN recipe_reagent_rank rrk ON rrk.recipe_reagent_id = rr.internal_id
+            WHERE rr.game_version_id = ${request.gameVersion.id} AND (rr.item_id = ? OR rrk.item_id = ?)
+        )
+        """.trimIndent()
+    params += itemId
+    params += itemId
+}

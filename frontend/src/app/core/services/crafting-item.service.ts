@@ -131,6 +131,7 @@ export class CraftingItemService extends BaseSearchService<
         optionalValue(minOutputPriceChangePercent),
         optionalValue(maxOutputPriceChangePercent),
         optionalTrue(requireCompleteReagentPricing),
+        undefined,
         'body',
         false,
         { transferCache: false },

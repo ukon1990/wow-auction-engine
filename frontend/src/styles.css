@@ -143,3 +143,4 @@
 }
 
 @import '../ethereal-ui/src/lib/directives/skeleton.css' layer(components);
+@import './wowhead-tooltip.css';

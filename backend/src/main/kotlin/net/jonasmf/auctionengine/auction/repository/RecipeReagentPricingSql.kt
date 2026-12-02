@@ -167,6 +167,52 @@ internal object RecipeReagentPricingSql {
         )
         """.trimIndent()
 
+    /**
+     * Per-day (or per-day-and-hour when [hourly]) reagent cost of one recipe (bound as `?`) crafting [itemId],
+     * reading prices from a `reagent_price` CTE keyed by `stat_date` (and `hour_of_day`). Each reagent slot
+     * uses its cheapest rank at or above the output's target rank, the same choice as the crafting card.
+     */
+    fun analyticsReagentCostCte(
+        itemId: Int,
+        gameVersion: GameVersion,
+        hourly: Boolean,
+    ): String {
+        val hourSelect = if (hourly) "h.hour_of_day," else ""
+        val hourJoin = if (hourly) "CROSS JOIN hours_t h" else ""
+        val hourMatch = if (hourly) "AND rp.hour_of_day = h.hour_of_day" else ""
+        val hourGroup = if (hourly) ", h.hour_of_day" else ""
+        val hourOuter = if (hourly) "hour_of_day," else ""
+        val hourOuterGroup = if (hourly) ", hour_of_day" else ""
+        val targetRank =
+            craftingTargetRankExpr(recipeAlias = "r", recipeOutputAlias = "target_output", recipeOutputsCte = "v_recipe_crafted_output")
+        return """
+        reagent_slot_price AS (
+            SELECT ds.stat_date, $hourSelect rr.internal_id, rr.quantity, MIN(rp.price) AS price
+            FROM date_spine ds
+            $hourJoin
+            JOIN v_recipe r ON r.id = ? AND r.game_version_id = ${gameVersion.id}
+            JOIN v_recipe_crafted_output target_output
+                ON target_output.recipe_id = r.id AND target_output.game_version_id = r.game_version_id
+               AND target_output.crafted_item_id = $itemId
+            JOIN v_recipe_reagent rr ON rr.recipe_id = r.id AND rr.game_version_id = r.game_version_id
+            LEFT JOIN recipe_reagent_rank rrk
+                ON rrk.recipe_reagent_id = rr.internal_id
+               AND rrk.rank >= $targetRank
+            LEFT JOIN reagent_price rp
+                ON rp.stat_date = ds.stat_date $hourMatch
+               AND rp.item_id = COALESCE(rrk.item_id, rr.item_id)
+            GROUP BY ds.stat_date$hourGroup, rr.internal_id, rr.quantity
+        ),
+        reagent_cost AS (
+            SELECT stat_date, $hourOuter
+                   SUM(CASE WHEN price IS NULL THEN 1 ELSE 0 END) AS missing_reagents,
+                   SUM(COALESCE(price, 0) * quantity) AS partial_cost
+            FROM reagent_slot_price
+            GROUP BY stat_date$hourOuterGroup
+        )
+        """.trimIndent()
+    }
+
     private fun String?.toInClause(column: String): String = if (this == null) "" else "AND $column IN ($this)"
 
     private fun cheapestValidReagentLinesFromSeed(

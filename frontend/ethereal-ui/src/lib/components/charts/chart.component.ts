@@ -41,12 +41,15 @@ export type {
       (pointerleave)="onPointerLeave()"
       (pointermove)="onPointerMove($event)"
     >
-      <highcharts-chart
-        class="block h-full min-h-64 w-full"
-        [options]="adapterResult().options"
-        [oneToOne]="true"
-        (chartInstance)="onChartInstance($event)"
-      />
+      <!-- Rebuilt when the y-axes change: an in-place update does not add series to axes it lacked. -->
+      @for (key of [axisKey()]; track key) {
+        <highcharts-chart
+          class="block h-full min-h-64 w-full"
+          [options]="adapterResult().options"
+          [oneToOne]="true"
+          (chartInstance)="onChartInstance($event)"
+        />
+      }
     </div>
   `,
   host: {
@@ -77,6 +80,10 @@ export class ChartComponent {
       options: mergeHighchartsOptions(result.options, this.options()),
     };
   });
+
+  protected readonly axisKey = computed(() =>
+    [...new Set(this.series().map((chartSeries) => chartSeries.yScaleKey))].join('|'),
+  );
 
   protected onChartInstance(chart: Highcharts.Chart): void {
     this.chart.set(chart);

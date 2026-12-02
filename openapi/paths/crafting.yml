@@ -192,6 +192,13 @@ search:
         schema:
           type: boolean
           default: false
+      - name: reagentItemId
+        in: query
+        required: false
+        description: Only recipes that use this item as a reagent (base or ranked).
+        schema:
+          type: integer
+          format: int32
     responses:
       "200":
         description: Paginated crafting search results.

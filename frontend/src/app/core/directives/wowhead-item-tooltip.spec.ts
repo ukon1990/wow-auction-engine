@@ -72,16 +72,17 @@ describe('WowheadItemTooltipDirective', () => {
     httpMock.verify();
   });
 
-  it('does nothing on a Forever realm', () => {
+  it('asks Wowhead for the Forever tooltip on a Forever realm', () => {
     gameVersion = 'forever';
     const fixture = TestBed.createComponent(WowheadHostComponent);
+    const httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
 
     const span = (fixture.nativeElement as HTMLElement).querySelector('span')!;
     span.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
 
-    expect(span.hasAttribute('aria-describedby')).toBe(false);
-    TestBed.inject(HttpTestingController).verify();
+    httpMock.expectOne((request) => request.url.includes('/forever/tooltip/item/42'));
+    httpMock.verify();
   });
 
   it('appends bonus query from bonusKey when bonusIds empty', async () => {

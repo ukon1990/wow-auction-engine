@@ -79,6 +79,7 @@ class CraftingSearchService(
         minOutputPriceChangePercent: Double?,
         maxOutputPriceChangePercent: Double?,
         requireCompleteReagentPricing: Boolean,
+        reagentItemId: Int? = null,
         actorSubject: String? = null,
     ): CraftingMarketSearchPage {
         validateLongRange("profit", minProfit, maxProfit)
@@ -132,6 +133,7 @@ class CraftingSearchService(
                 minOutputPriceChangePercent = minOutputPriceChangePercent,
                 maxOutputPriceChangePercent = maxOutputPriceChangePercent,
                 requireCompleteReagentPricing = requireCompleteReagentPricing,
+                reagentItemId = reagentItemId,
             )
         val result = craftingSearchRepository.search(request)
         // Profiles and admin crafting rules are keyed by retail recipe/profession ids only.

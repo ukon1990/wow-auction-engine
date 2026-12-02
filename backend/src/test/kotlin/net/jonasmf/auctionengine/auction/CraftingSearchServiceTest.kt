@@ -529,10 +529,21 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
         assertEquals(0L, nonMatching.page.totalItems)
     }
 
+    @Test
+    fun `crafting search filtered by reagent lists only recipes that use it`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        AuctionSearchTestFixtures.addRecipeWithReagentPricedOnlyOnCommodityAh(jdbcTemplate)
+
+        assertEquals(listOf(7003), search(reagentItemId = 19052).items.map { it.recipeId })
+        assertEquals(listOf(7001), search(reagentItemId = 19050).items.map { it.recipeId })
+    }
+
     private fun search(
         actorSubject: String? = null,
         sortBy: String = "itemName",
         sortDirection: String = "asc",
+        reagentItemId: Int? = null,
     ) = craftingSearchService.search(
             regionCode = "eu",
             realmSlug = "argent-dawn",
@@ -556,6 +567,7 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
             minOutputPriceChangePercent = null,
             maxOutputPriceChangePercent = null,
             requireCompleteReagentPricing = false,
+            reagentItemId = reagentItemId,
             actorSubject = actorSubject,
         )
 

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { NavigationStart, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
@@ -14,16 +14,11 @@ import {
 import {
   formatCurrencyPart,
   hasCurrencyValue,
-  pointerOffsetFromEvent,
+  TooltipLayerService,
   type CurrencyAmount,
 } from '@ui';
 
-export interface WowheadTooltipOverlay {
-  readonly safeHtml: SafeHtml;
-  readonly leftPx: number;
-  readonly topPx: number;
-  readonly describedById: string;
-}
+const WOWHEAD_PANEL_CLASS = 'wowhead-tooltip-root overflow-hidden p-2 text-left ee-data';
 
 interface WowheadTooltipJson {
   readonly tooltip?: string;
@@ -42,6 +37,7 @@ export class WowheadTooltipService {
   private readonly realmSelection = inject(RealmSelectionService);
   private readonly localeService = inject(LocaleService);
   private readonly router = inject(Router);
+  private readonly tooltipLayer = inject(TooltipLayerService);
 
   private readonly cache = new Map<string, string>();
 
@@ -50,7 +46,11 @@ export class WowheadTooltipService {
   private autoDismissTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly loading = signal(false);
-  readonly active = signal<WowheadTooltipOverlay | null>(null);
+  /** The Wowhead tooltip currently shown in the root tooltip layer. */
+  readonly active = computed(() => {
+    const content = this.tooltipLayer.content();
+    return content?.owner === this ? content : null;
+  });
 
   constructor() {
     this.router.events
@@ -64,13 +64,11 @@ export class WowheadTooltipService {
       this.autoDismissTimer = null;
     }
     const tip = this.active();
-    if (tip?.describedById && typeof document !== 'undefined') {
-      document
-        .querySelector(`[aria-describedby="${tip.describedById}"]`)
-        ?.removeAttribute('aria-describedby');
+    if (tip?.id && typeof document !== 'undefined') {
+      document.querySelector(`[aria-describedby="${tip.id}"]`)?.removeAttribute('aria-describedby');
     }
     this.latestOverlayId++;
-    this.active.set(null);
+    this.tooltipLayer.hide(this);
   }
 
   /**
@@ -80,7 +78,6 @@ export class WowheadTooltipService {
     readonly wowheadType: WowheadTooltipType | string;
     readonly id: number;
     readonly bonusIds?: readonly number[];
-    readonly isClassic: boolean;
     readonly currentBuyout?: CurrencyAmount | null;
     readonly event: MouseEvent | FocusEvent;
     readonly describedById: string;
@@ -90,13 +87,18 @@ export class WowheadTooltipService {
     const locale = wowheadLocaleFromBlizzardLocale(
       this.localeService.apiLocaleOverride() ?? this.realmSelection.selected()?.locale,
     );
-    let url = getWowheadTooltipUrl(options.isClassic, options.id, options.wowheadType, locale);
+    let url = getWowheadTooltipUrl(
+      this.realmSelection.selected()?.gameVersion,
+      options.id,
+      options.wowheadType,
+      locale,
+    );
     const bonus = options.bonusIds?.filter((bonusId) => bonusId > 0) ?? [];
     if (bonus.length) {
       url += `&bonus=${bonus.join(':')}`;
     }
 
-    const { leftPx, topPx } = pointerOffsetFromEvent(options.event);
+    this.tooltipLayer.move(options.event);
     const composeTooltipHtml = (html: string): SafeHtml =>
       this.sanitizer.bypassSecurityTrustHtml(appendCurrentBuyout(html, options.currentBuyout));
 
@@ -106,11 +108,11 @@ export class WowheadTooltipService {
         clearTimeout(this.autoDismissTimer);
         this.autoDismissTimer = null;
       }
-      this.active.set({
-        safeHtml: composeTooltipHtml(rawHtml),
-        leftPx,
-        topPx,
-        describedById: options.describedById,
+      this.tooltipLayer.show({
+        owner: this,
+        html: composeTooltipHtml(rawHtml),
+        id: options.describedById,
+        panelClass: WOWHEAD_PANEL_CLASS,
       });
       this.autoDismissTimer = setTimeout(() => {
         this.autoDismissTimer = null;

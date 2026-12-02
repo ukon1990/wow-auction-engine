@@ -314,6 +314,7 @@ class CraftingSearchRepository(
             predicates.add("c.reagents_fully_priced = 1")
         }
         appendCraftingRangePredicates(predicates, params, request)
+        appendCraftingReagentPredicate(predicates, params, request)
         return if (predicates.isEmpty()) "" else "WHERE " + predicates.joinToString(" AND ")
     }
 

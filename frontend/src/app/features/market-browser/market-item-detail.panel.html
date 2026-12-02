@@ -5,495 +5,588 @@
     </ng-container>
   </div>
 } @else {
-  <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-    @if (detail(); as itemDetail) {
-      @if (showChartScopeToggle(itemDetail)) {
-        <div
-          class="inline-flex w-fit max-w-full rounded border border-white/10 bg-surface-container-high p-0.5 ee-label"
-          role="group"
-          aria-label="Chart data scope"
-          i18n-aria-label="@@itemDetail.chartDataScope"
-        >
-          <button
-            type="button"
-            class="rounded px-3 py-1.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            [class.bg-primary]="chartScope() === 'realm'"
-            [class.text-on-primary]="chartScope() === 'realm'"
-            [attr.aria-pressed]="chartScope() === 'realm'"
-            [disabled]="commodityLoading()"
-            (click)="onScopeSelected('realm')"
-          >
-            <ng-container i18n="@@itemDetail.realmScope">Realm</ng-container>
-          </button>
-          <button
-            type="button"
-            class="rounded px-3 py-1.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            [class.bg-primary]="chartScope() === 'commodity'"
-            [class.text-on-primary]="chartScope() === 'commodity'"
-            [attr.aria-pressed]="chartScope() === 'commodity'"
-            [disabled]="commodityLoading()"
-            (click)="onScopeSelected('commodity')"
-          >
-            <ng-container i18n="@@itemDetail.regionScope">Region</ng-container>
-          </button>
-        </div>
+  <ng-template #priceChartTip let-ctx>
+    <ee-tooltip-card
+      [title]="priceTooltipTitle(ctx.x)"
+      [rows]="priceTooltipRows(ctx.x)"
+      i18n-emptyMessage="@@itemDetail.noDayValues"
+      emptyMessage="No values for this day"
+      [compact]="true"
+    />
+  </ng-template>
+
+  <div class="flex flex-col gap-section-margin">
+    <!-- Header: what the item is and which market the numbers come from -->
+    <div class="flex flex-wrap items-center gap-3" [eeSkeleton]="contentLoading()">
+      @if (detail()?.item?.mediaUrl; as mediaUrl) {
+        <img
+          class="h-12 w-12 shrink-0 rounded-lg border"
+          [class]="qualityClass()"
+          [src]="mediaUrl"
+          alt=""
+        />
       }
-    }
-  </div>
-
-  <ng-template #dailyChartTip let-ctx>
-    @if (detail(); as itemDetail) {
-      @let rows = dailyTooltipRows(itemDetail, ctx.x);
-      <ee-tooltip-card
-        [title]="dailyTooltipTitle(itemDetail, ctx.x)"
-        [rows]="rows"
-        i18n-emptyMessage="@@itemDetail.noDayValues"
-        emptyMessage="No values for this day"
-        [compact]="true"
-      />
-    }
-  </ng-template>
-
-  <ng-template #hourlyChartTip let-ctx>
-    @if (detail(); as itemDetail) {
-      <ee-tooltip-card
-        [title]="hourlyTooltipTitle(itemDetail, ctx.x)"
-        [rows]="hourlyTooltipRows(itemDetail, ctx.x)"
-        i18n-emptyMessage="@@itemDetail.noHourValues"
-        emptyMessage="No values for this hour"
-        [compact]="true"
-      />
-    }
-  </ng-template>
-
-  <ng-template
-    #priceHeatmapTip
-    let-cell="cell"
-    let-rowLabel="rowLabel"
-    let-columnLabel="columnLabel"
-  >
-    <div class="ee-label text-outline">{{ rowLabel }} · {{ columnLabel }}:00</div>
-    <div class="font-space-mono">{{ cell.label }}</div>
-  </ng-template>
-
-  <ng-template #craftingBlock let-placement>
-    @if (detail(); as itemDetail) {
-      @if (itemDetail.craftings.length) {
-        <div
-          class="flex flex-col gap-4"
-          [class.mb-4]="placement === 'top'"
-          [class.mt-4]="placement === 'bottom'"
-        >
-          <section class="ee-glass rounded-lg p-inner-padding">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 class="ee-section-heading flex items-center gap-2 text-on-surface">
-                <ee-symbol-icon class="text-outline" name="handyman" />
-                <ng-container i18n="@@route.crafting">Crafting</ng-container>
-              </h2>
-              @if (analyticsLoading()) {
-                <span class="ee-label text-outline" i18n="@@itemDetail.loadingRecipeAnalytics">
-                  Loading recipe analytics...
-                </span>
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 ee-label">
+        @if (detail(); as itemDetail) {
+          @if (itemDetail.item.quality?.name; as quality) {
+            <span class="rounded-full border px-3 py-1" [class]="qualityClass()">{{
+              quality
+            }}</span>
+          }
+          @if (itemDetail.item.itemClass?.name; as itemClass) {
+            <span class="rounded-full border border-white/10 bg-surface-container px-3 py-1">
+              {{ itemClass }}
+              @if (itemDetail.item.itemSubclass?.name; as subclass) {
+                · {{ subclass }}
               }
-            </div>
+            </span>
+          }
+          @if (itemDetail.item.expansion?.name; as expansion) {
+            <span class="rounded-full border border-white/10 bg-surface-container px-3 py-1">{{
+              expansion
+            }}</span>
+          }
+          <span
+            class="inline-flex items-center gap-1 rounded-full border border-white/10 bg-surface-container px-3 py-1 text-on-surface"
+          >
+            <ee-symbol-icon
+              class="text-base text-outline"
+              name="travel_explore"
+              aria-hidden="true"
+            />
+            {{ marketLabel() }}
+          </span>
+        }
+      </div>
+      @if (wowheadUrl(); as url) {
+        <a
+          class="inline-flex items-center gap-1 rounded-full border border-white/10 bg-surface-container px-3 py-1.5 ee-label text-on-surface transition hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          [href]="url"
+          target="_blank"
+          rel="noopener"
+        >
+          Wowhead
+          <ee-symbol-icon class="text-base" name="open_in_new" aria-hidden="true" />
+        </a>
+      }
+    </div>
 
-            @if (itemDetail.craftings.length > 1) {
-              <div
-                class="mb-4 flex flex-wrap gap-2"
-                role="radiogroup"
-                aria-label="Recipes"
-                i18n-aria-label="@@itemDetail.recipes"
-                (keydown)="onRecipeRadioKeydown($event, itemDetail.craftings)"
-              >
-                @for (recipe of itemDetail.craftings; track recipe.recipeId; let i = $index) {
-                  <button
-                    type="button"
-                    role="radio"
-                    class="rounded border border-white/10 px-3 py-1.5 ee-label transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                    [class.bg-primary]="recipe.recipeId === selectedRecipeId()"
-                    [class.text-on-primary]="recipe.recipeId === selectedRecipeId()"
-                    [class.bg-surface-container-high]="recipe.recipeId !== selectedRecipeId()"
-                    [attr.aria-checked]="recipe.recipeId === selectedRecipeId()"
-                    [attr.tabindex]="recipe.recipeId === selectedRecipeId() ? 0 : -1"
-                    [attr.data-recipe-index]="i"
-                    (click)="selectRecipe(recipe.recipeId)"
-                  >
-                    {{ recipe.recipeName }}
-                    @if (recipe.recipeRank; as rank) {
-                      <span i18n="@@admin.recipes.form.rankNumber">Rank {{ rank }}</span>
-                    }
-                  </button>
-                }
-              </div>
-            }
+    <!-- Jump links to the sections that have data -->
+    @if (!contentLoading()) {
+      <nav
+        class="sticky top-0 z-10 flex flex-wrap gap-2 rounded-full border border-white/10 bg-surface-container/90 p-2 backdrop-blur"
+        aria-label="Sections"
+        i18n-aria-label="@@itemDetail.sections"
+      >
+        @for (section of sections(); track section.id) {
+          <button
+            type="button"
+            class="rounded-full px-3 py-1.5 ee-label text-on-surface-variant transition hover:bg-white/5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            (click)="scrollToSection(section.id)"
+          >
+            {{ section.label }}
+          </button>
+        }
+      </nav>
+    }
 
-            @if (selectedCrafting(); as crafting) {
-              <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
-                <div class="overflow-x-auto">
-                  <table class="w-full border-collapse ee-data text-left text-on-surface">
-                    <thead>
-                      <tr class="border-b border-white/10 ee-label text-outline">
-                        <th class="py-2 pr-4" i18n="@@itemDetail.reagent">Reagent</th>
-                        <th class="py-2 pr-4 text-right" i18n="@@itemDetail.quantityShort">Qty</th>
-                        <th class="py-2 pr-4 text-right" i18n="@@itemDetail.unitPrice">
-                          Unit price
-                        </th>
-                        <th class="py-2 text-right" i18n="@@itemDetail.lineTotal">Line total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (reagent of crafting.reagents; track $index) {
-                        <tr class="border-b border-white/5">
-                          <td class="py-3 pr-4 select-text">
-                            <div class="flex flex-col gap-0.5">
-                              <div class="flex items-center gap-2">
-                                @if (reagent.mediaUrl) {
-                                  <img class="h-6 w-6 rounded" [src]="reagent.mediaUrl" alt="" />
-                                }
-                                <app-item-link
-                                  [itemId]="reagent.itemId"
-                                  [name]="reagent.name"
-                                  [linkMode]="reagentLinkMode()"
-                                  [layoutClass]="reagentLinkLayoutClass"
-                                />
-                                @if (!reagent.priced) {
-                                  <span class="rounded bg-error/15 px-2 py-0.5 ee-label text-error"
-                                    ><ng-container i18n="@@itemDetail.missingPrice"
-                                      >missing price</ng-container
-                                    ></span
-                                  >
-                                }
-                              </div>
-                              @if (reagent.purchaseRank; as purchaseRank) {
-                                <span class="pl-8 text-xs text-outline"
-                                  >Purchase rank {{ purchaseRank }}</span
-                                >
-                              }
-                            </div>
-                          </td>
-                          <td class="py-3 pr-4 text-right tabular-nums select-text">
-                            {{ reagent.quantity }}
-                          </td>
-                          <td class="py-3 pr-4 text-right tabular-nums select-text">
-                            <ee-currency-amount
-                              class="inline-flex justify-end"
-                              [amount]="reagent.unitPrice | copperToCurrency"
-                            />
-                          </td>
-                          <td class="py-3 text-right tabular-nums select-text">
-                            <ee-currency-amount
-                              class="inline-flex justify-end"
-                              [amount]="reagent.lineTotal | copperToCurrency"
-                            />
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-
-                <div class="rounded border border-white/10 bg-surface-container-high/60 p-4">
-                  <div class="ee-label mb-3 text-outline">
-                    {{ crafting.recipeName }}
-                    @if (crafting.recipeRank; as rank) {
-                      <span i18n="@@admin.recipes.form.rankNumber">Rank {{ rank }}</span>
-                    }
-                  </div>
-                  <div class="space-y-2 ee-data text-on-surface">
-                    <div class="flex justify-between gap-4">
-                      <span i18n="@@itemDetail.craftedQty">Crafted qty</span
-                      ><span>{{ crafting.craftedQuantity }}</span>
-                    </div>
-                    <div class="flex justify-between gap-4">
-                      <span i18n="@@itemDetail.reagentCost">Reagent cost</span
-                      ><ee-currency-amount [amount]="crafting.reagentCost | copperToCurrency" />
-                    </div>
-                    <div class="flex justify-between gap-4">
-                      <span i18n="@@itemDetail.outputUnit">Output unit</span
-                      ><ee-currency-amount [amount]="crafting.outputUnitPrice | copperToCurrency" />
-                    </div>
-                    <div class="flex justify-between gap-4">
-                      <span i18n="@@crafting.column.profit">Profit</span
-                      ><ee-currency-amount [amount]="crafting.profit | copperToCurrency" />
-                    </div>
-                    <div class="flex justify-between gap-4">
-                      <span i18n="@@crafting.column.roi">ROI</span
-                      ><span>{{ formatRoi(crafting.roiPercent) }}</span>
-                    </div>
-                  </div>
-                  @if (!crafting.reagentsFullyPriced) {
-                    <p class="ee-label mt-3 text-error">
-                      <ng-container i18n="@@itemDetail.profitHidden">
-                        Profit hidden until all reagents have prices.
-                      </ng-container>
-                    </p>
-                  }
-                </div>
-              </div>
-            }
-          </section>
-
-          @if (analyticsLoading() || craftingAnalytics()) {
-            <ng-template
-              #craftingHeatmapTip
-              let-cell="cell"
-              let-rowLabel="rowLabel"
-              let-columnLabel="columnLabel"
-            >
-              <div class="ee-label text-outline">{{ rowLabel }} · {{ columnLabel }}:00</div>
-              <div class="font-space-mono">{{ cell.label }}</div>
-            </ng-template>
-            <div class="grid gap-4 xl:grid-cols-2">
-              <div class="min-w-0 max-w-full">
-                <ee-chart-panel
-                  [eeSkeleton]="analyticsLoading()"
-                  i18n-title="@@itemDetail.craftingProfitRoi"
-                  title="Crafting profit / ROI"
-                  i18n-rangeLabel="@@itemDetail.range14Days"
-                  rangeLabel="14 days"
-                  [series]="analyticsLoading() ? [] : craftingAnalyticsSeries()"
-                  [options]="analyticsLoading() ? null : craftingAnalyticsChartOptions()"
-                  [emptyMessage]="analyticsLoading() ? null : notEnoughHistoryMessage"
-                  i18n-description="@@itemDetail.craftingProfitDescription"
-                  description="Daily profit and ROI for selected recipe. Missing points mean incomplete pricing."
-                />
-              </div>
-              <div class="min-w-0 max-w-full">
-                <ee-heatmap-grid
-                  [eeSkeleton]="analyticsLoading()"
-                  i18n-title="@@itemDetail.craftingProfitHeatmap"
-                  title="Crafting profit heatmap"
-                  i18n-rangeLabel="@@itemDetail.range14Days"
-                  rangeLabel="14 days"
-                  i18n-description="@@itemDetail.craftingProfitHeatmapDescription"
-                  description="Average profit by day and hour for selected recipe."
-                  [rowLabels]="heatmapRowLabels"
-                  [columnLabels]="heatmapColumnLabels"
-                  [cells]="analyticsLoading() ? [] : craftingHeatmapCells()"
-                  [tooltipTemplate]="craftingHeatmapTip"
-                />
-              </div>
-            </div>
-          } @else if (analyticsError()) {
-            <div class="ee-glass rounded-lg border border-error/40 p-inner-padding text-error">
-              <ng-container i18n="@@itemDetail.craftingAnalyticsError">
-                Could not load crafting analytics.
-              </ng-container>
-            </div>
+    <!-- Overview -->
+    <section
+      [id]="sectionIdPrefix + '-overview'"
+      class="grid scroll-mt-20 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+    >
+      <ee-item-stat-card
+        [eeSkeleton]="contentLoading()"
+        i18n-label="@@itemDetail.lowestPrice"
+        label="Lowest price"
+        icon="payments"
+        [currency]="detail() ? (activePrice(detail()!) | copperToCurrency) : undefined"
+        [caption]="detail() ? activePriceCaption(detail()!) : ''"
+        tone="primary"
+      />
+      <ee-item-stat-card
+        [eeSkeleton]="contentLoading()"
+        i18n-label="@@itemDetail.onTheMarket"
+        label="On the market"
+        icon="inventory_2"
+        [value]="detail() ? quantityLabel(activeQuantity(detail()!)) : '—'"
+      />
+      @if (!withoutTsm()) {
+        <ee-item-stat-card
+          [eeSkeleton]="contentLoading()"
+          [label]="soldPerDayStatLabel"
+          icon="query_stats"
+          [value]="detail() ? soldPerDayLabel(detail()!.soldPerDay) : '—'"
+          [caption]="detail() ? saleRateCaption(detail()!.saleRate) : ''"
+        />
+      }
+      <section
+        class="ee-glass flex flex-col gap-2 rounded-lg p-inner-padding"
+        [eeSkeleton]="contentLoading()"
+      >
+        <span class="ee-label text-outline" i18n="@@itemDetail.priceSpread">Price spread</span>
+        <div class="flex flex-wrap items-center gap-2 ee-data text-on-surface">
+          @if (activeMetrics()?.p25Price != null && activeMetrics()?.p75Price != null) {
+            <ee-currency-amount [amount]="activeMetrics()!.p25Price | copperToCurrency" />
+            <span aria-hidden="true">–</span>
+            <ee-currency-amount [amount]="activeMetrics()!.p75Price | copperToCurrency" />
+          } @else {
+            —
           }
         </div>
+        <span class="text-xs text-outline" i18n="@@itemDetail.priceSpreadCaption"
+          >25th to 75th percentile of current listings</span
+        >
+      </section>
+      @if (selectedCrafting(); as crafting) {
+        <ee-item-stat-card
+          i18n-label="@@itemDetail.craftCost"
+          label="Craft cost"
+          icon="handyman"
+          [currency]="crafting.reagentCost | copperToCurrency"
+          [caption]="crafting.recipeName"
+        />
+        <ee-item-stat-card
+          i18n-label="@@itemDetail.profitPerCraft"
+          label="Profit per craft"
+          icon="show_chart"
+          [currency]="crafting.profit | copperToCurrency"
+          [caption]="'ROI ' + formatRoi(crafting.roiPercent)"
+          [tone]="profitTone(crafting.profit)"
+        />
+      } @else if (mostProfitableUse(); as use) {
+        <ee-item-stat-card
+          i18n-label="@@itemDetail.mostProfitableUse"
+          label="Most profitable use"
+          icon="show_chart"
+          [currency]="use.profitCopper | copperToCurrency"
+          [caption]="use.craftedItemName"
+          [tone]="profitTone(use.profitCopper)"
+        />
       }
-    }
-  </ng-template>
+    </section>
 
-  @if (recipeId() != null) {
-    <ng-container
-      [ngTemplateOutlet]="craftingBlock"
-      [ngTemplateOutletContext]="{ $implicit: 'top' }"
-    />
-  }
-
-  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
-    <div class="flex min-w-0 flex-col gap-4">
-      <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-        <ee-item-stat-card
-          [eeSkeleton]="contentLoading()"
-          [label]="activeScopePriceLabel()"
-          icon="payments"
-          [currency]="
-            detail() ? (activeScopePrice(detail()!.summary) | copperToCurrency) : undefined
-          "
-          [caption]="detail() ? activeScopePriceCaption(detail()!.summary) : ''"
-          tone="primary"
+    <!-- Price history and listings -->
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+      <div [id]="sectionIdPrefix + '-history'" class="flex min-w-0 scroll-mt-20 flex-col gap-3">
+        <ee-pill-toggle
+          class="self-end"
+          i18n-label="@@itemDetail.priceRange"
+          label="Price history range"
+          [options]="priceRangeOptions"
+          [value]="priceRange()"
+          (selected)="selectPriceRange($event)"
         />
-        <ee-item-stat-card
-          [eeSkeleton]="contentLoading()"
-          [label]="activeScopeQuantityLabel()"
-          icon="inventory_2"
-          [value]="detail() ? quantityLabel(activeScopeQuantity(detail()!.summary)) : '—'"
-          [caption]="''"
+        <ee-chart-panel
+          [eeSkeleton]="contentLoading() || historyLoading()"
+          i18n-title="@@itemDetail.priceHistory"
+          title="Price history"
+          [rangeLabel]="priceRangeLabel()"
+          [series]="contentLoading() ? [] : priceChartSeries()"
+          [options]="contentLoading() ? null : priceChartOptions()"
+          [tooltipTemplate]="priceChartTip"
+          [emptyMessage]="contentLoading() ? null : notEnoughHistoryMessage"
+          i18n-description="@@itemDetail.priceHistoryDescription"
+          description="Quantity as bars, prices as lines. Crafted items also show the craft cost per item."
         />
-        @if (!withoutTsm()) {
-          <ee-item-stat-card
-            [eeSkeleton]="contentLoading()"
-            [label]="saleRateStatLabel"
-            icon="show_chart"
-            [value]="detail() ? saleRateLabel(detail()!.saleRate) : '—'"
-            [caption]="''"
-          />
-          <ee-item-stat-card
-            [eeSkeleton]="contentLoading()"
-            [label]="soldPerDayStatLabel"
-            icon="query_stats"
-            [value]="detail() ? soldPerDayLabel(detail()!.soldPerDay) : '—'"
-            [caption]="''"
-          />
+        @if (!contentLoading()) {
+          <details class="ee-glass rounded-lg p-inner-padding">
+            <summary
+              class="cursor-pointer ee-label text-on-surface-variant"
+              i18n="@@itemDetail.whenSells"
+            >
+              Price by weekday and hour
+            </summary>
+            <ee-heatmap-grid
+              class="mt-3 block"
+              i18n-title="@@itemDetail.hourlyPriceHeatmap"
+              title="Hourly price heatmap"
+              i18n-rangeLabel="@@itemDetail.range14Days"
+              rangeLabel="14 days"
+              i18n-description="@@itemDetail.hourlyPriceHeatmapDescription"
+              description="Average market unit price by day and hour."
+              [rowLabels]="heatmapRowLabels"
+              [columnLabels]="heatmapColumnLabels"
+              [cells]="hourlyPriceHeatmapCells()"
+            />
+          </details>
         }
       </div>
 
-      <section class="ee-glass rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-        <h2 class="ee-section-heading mb-3 flex items-center gap-2 text-on-surface">
-          <ee-symbol-icon class="text-outline" name="stacked_line_chart" />
-          <ng-container i18n="@@itemDetail.priceSpread">Price spread</ng-container>
-        </h2>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="min-w-0">
-            <div class="ee-label text-outline" i18n="@@itemDetail.p25Price">p25</div>
-            <div class="mt-1">
-              @if (activeScopeP25(); as p25) {
-                <ee-currency-amount [amount]="p25 | copperToCurrency" />
-              } @else {
-                <span class="font-space-mono text-on-surface">—</span>
-              }
-            </div>
-          </div>
-          <div class="min-w-0">
-            <div class="ee-label text-outline" i18n="@@itemDetail.midPrice">mid</div>
-            <div class="mt-1">
-              @if (activeScopeMidPrice(); as mid) {
-                <ee-currency-amount [amount]="mid | copperToCurrency" />
-              } @else {
-                <span class="font-space-mono text-on-surface">—</span>
-              }
-            </div>
-          </div>
-          <div class="min-w-0">
-            <div class="ee-label text-outline" i18n="@@itemDetail.p75Price">p75</div>
-            <div class="mt-1">
-              @if (activeScopeP75(); as p75) {
-                <ee-currency-amount [amount]="p75 | copperToCurrency" />
-              } @else {
-                <span class="font-space-mono text-on-surface">—</span>
-              }
-            </div>
-          </div>
+      <section
+        [id]="sectionIdPrefix + '-listings'"
+        class="ee-glass min-w-0 scroll-mt-20 rounded-lg p-inner-padding lg:self-start"
+        [eeSkeleton]="contentLoading()"
+      >
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="ee-section-heading flex items-center gap-2 text-on-surface">
+            <ee-symbol-icon class="text-outline" name="receipt_long" />
+            <ng-container i18n="@@itemDetail.listings">Listings</ng-container>
+          </h2>
+          <span class="ee-label text-outline">
+            {{ detail()?.currentListings?.length ?? 0 }}
+            <ng-container i18n="@@itemDetail.listingsCount">listings</ng-container>
+          </span>
         </div>
-      </section>
 
-      <section class="ee-glass rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-        <h2 class="ee-section-heading mb-3 flex items-center gap-2 text-on-surface">
-          <ee-symbol-icon class="text-outline" name="info" />
-          <ng-container i18n="@@itemDetail.itemInfo">Item info</ng-container>
-        </h2>
-        <dl class="grid gap-2 ee-data text-on-surface sm:grid-cols-2">
-          @for (row of itemInfoRows(); track row.label) {
-            <div class="flex min-w-0 flex-col gap-0.5">
-              <dt class="ee-label text-outline">{{ row.label }}</dt>
-              <dd class="truncate">{{ row.value }}</dd>
-            </div>
-          }
-        </dl>
-      </section>
-    </div>
-
-    <section
-      class="ee-glass min-w-0 rounded-lg p-inner-padding lg:self-start"
-      [eeSkeleton]="contentLoading()"
-    >
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="ee-section-heading flex items-center gap-2 text-on-surface">
-          <ee-symbol-icon class="text-outline" name="receipt_long" />
-          <ng-container i18n="@@itemDetail.currentListings">Current listings</ng-container>
-        </h2>
-        <span class="ee-label text-outline">
-          {{ currentListingsForActiveScope().length }}
-          <ng-container i18n="@@itemDetail.listingsCount">listings</ng-container>
-        </span>
-      </div>
-
-      @if (!contentLoading() && currentListingsForActiveScope().length) {
-        <div class="overflow-x-auto">
-          <table class="w-full border-collapse ee-data text-left text-on-surface">
-            <thead>
-              <tr class="border-b border-white/10 ee-label text-outline">
-                <th class="py-2 pr-4 text-right" i18n="@@itemDetail.unitPrice">Unit price</th>
-                <th class="py-2 text-right" i18n="@@itemDetail.quantity">Quantity</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (listing of pagedCurrentListings(); track $index) {
-                <tr class="border-b border-white/5">
-                  <td class="py-3 pr-4 text-right tabular-nums select-text">
-                    <ee-currency-amount
-                      class="inline-flex justify-end"
-                      [amount]="listing.price | copperToCurrency"
-                    />
-                  </td>
-                  <td class="py-3 text-right tabular-nums select-text">
-                    {{ quantityLabel(listing.quantity) }}
-                  </td>
+        @if (!contentLoading() && detail()!.currentListings.length) {
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse ee-data text-left text-on-surface">
+              <thead>
+                <tr class="border-b border-white/10 ee-label text-outline">
+                  <th class="py-2 pr-4 text-right" i18n="@@itemDetail.unitPrice">Unit price</th>
+                  <th class="py-2 pr-4 text-right" i18n="@@itemDetail.quantityShort">Qty</th>
+                  <th class="py-2 text-right" i18n="@@itemDetail.cumulative">Buy up to</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (listing of pagedCurrentListings(); track $index) {
+                  <tr class="border-b border-white/5">
+                    <td class="py-3 pr-4 text-right tabular-nums select-text">
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="listing.price | copperToCurrency"
+                      />
+                    </td>
+                    <td class="py-3 pr-4 text-right tabular-nums select-text">
+                      {{ quantityLabel(listing.quantity) }}
+                    </td>
+                    <td class="py-3 text-right tabular-nums select-text">
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="listing.cumulative | copperToCurrency"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-2 text-xs text-outline" i18n="@@itemDetail.cumulativeHelp">
+            Buy up to: the cost of every listing at or below this price.
+          </p>
+          <ee-pagination
+            class="mt-4 ee-label text-outline"
+            [pageState]="currentListingsPagination()"
+            [rowLabel]="currentListingsRowLabel"
+            [emptySummary]="currentListingsEmptySummary"
+            (pageChange)="onCurrentListingsPageChange($event)"
+          />
+        } @else if (!contentLoading()) {
+          <p class="ee-data text-outline">{{ currentListingsEmptySummary }}</p>
+        }
+      </section>
+    </div>
+
+    <!-- Crafting: only for items a recipe makes -->
+    @if (selectedCrafting(); as crafting) {
+      <section
+        [id]="sectionIdPrefix + '-crafting'"
+        class="ee-glass flex scroll-mt-20 flex-col gap-4 rounded-lg p-inner-padding"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="ee-section-heading flex items-center gap-2 text-on-surface">
+            <ee-symbol-icon class="text-outline" name="handyman" />
+            <ng-container i18n="@@route.crafting">Crafting</ng-container>
+          </h2>
+          @if (recipeOptions().length > 1) {
+            <ee-pill-toggle
+              i18n-label="@@itemDetail.recipes"
+              label="Recipes"
+              [options]="recipeOptions()"
+              [value]="'' + crafting.recipeId"
+              (selected)="selectRecipe($event)"
+            />
+          }
         </div>
-        <ee-pagination
-          class="mt-4 ee-label text-outline"
-          [pageState]="currentListingsPagination()"
-          [rowLabel]="currentListingsRowLabel"
-          [emptySummary]="currentListingsEmptySummary"
-          (pageChange)="onCurrentListingsPageChange($event)"
-        />
-      } @else if (!contentLoading()) {
-        <p class="ee-data text-outline">{{ currentListingsEmptySummary }}</p>
-      }
-    </section>
+
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+          <div class="overflow-x-auto rounded-lg border border-white/10">
+            <table class="w-full border-collapse ee-data text-left text-on-surface">
+              <thead>
+                <tr
+                  class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
+                >
+                  <th class="px-4 py-2" i18n="@@itemDetail.reagent">Reagent</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemDetail.quantityShort">Qty</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemDetail.unitPrice">Unit price</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemDetail.lineTotal">Total</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemDetail.shareOfCost">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (reagent of crafting.reagents; track $index) {
+                  <tr class="border-b border-white/5">
+                    <td class="px-4 py-3 select-text">
+                      <div class="flex items-center gap-2">
+                        <div class="flex flex-col">
+                          <app-item-link
+                            [itemId]="reagent.itemId"
+                            [name]="reagent.name"
+                            [linkMode]="reagentLinkMode()"
+                            [iconUrl]="reagent.mediaUrl"
+                            [showIcon]="true"
+                            [buyoutCopper]="reagent.unitPrice"
+                          />
+                          @if (reagent.purchaseRank; as purchaseRank) {
+                            <span class="text-xs text-outline" i18n="@@itemDetail.purchaseRank"
+                              >Rank {{ purchaseRank }}</span
+                            >
+                          }
+                        </div>
+                        @if (!reagent.priced) {
+                          <span class="rounded bg-error/15 px-2 py-0.5 ee-label text-error"
+                            ><ng-container i18n="@@itemDetail.missingPrice"
+                              >missing price</ng-container
+                            ></span
+                          >
+                        }
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums">{{ reagent.quantity }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="reagent.unitPrice | copperToCurrency"
+                      />
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="reagent.lineTotal | copperToCurrency"
+                      />
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      {{ shareOfCost(reagent.lineTotal, crafting.reagentCost) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div
+            class="flex flex-col gap-2 rounded-lg border border-white/10 bg-surface-container p-4 ee-data text-on-surface"
+          >
+            <span class="ee-label mb-1 text-outline" i18n="@@itemDetail.perCraft"
+              >Per craft · makes {{ crafting.craftedQuantity }}</span
+            >
+            <div class="flex justify-between gap-4">
+              <span i18n="@@itemDetail.reagentCost">Reagent cost</span
+              ><ee-currency-amount [amount]="crafting.reagentCost | copperToCurrency" />
+            </div>
+            <div class="flex justify-between gap-4">
+              <span i18n="@@itemDetail.sellsFor">Sells for (each)</span
+              ><ee-currency-amount [amount]="crafting.outputUnitPrice | copperToCurrency" />
+            </div>
+            <div
+              class="flex justify-between gap-4 border-t border-white/10 pt-2 font-semibold"
+              [class.text-tertiary-container]="(crafting.profit ?? 0) >= 0"
+              [class.text-error]="(crafting.profit ?? 0) < 0"
+            >
+              <span i18n="@@crafting.column.profit">Profit</span>
+              <span class="inline-flex items-center gap-2">
+                <ee-currency-amount [amount]="crafting.profit | copperToCurrency" />
+                {{ formatRoi(crafting.roiPercent) }}
+              </span>
+            </div>
+            @if (!crafting.reagentsFullyPriced) {
+              <p class="ee-label text-error" i18n="@@itemDetail.profitHidden">
+                Profit hidden until all reagents have prices.
+              </p>
+            }
+            <p class="text-xs text-outline" i18n="@@itemDetail.reagentRankNote">
+              Each reagent uses its cheapest rank that still gives this rank.
+            </p>
+          </div>
+        </div>
+
+        @if (analyticsError()) {
+          <p class="ee-data text-error" i18n="@@itemDetail.craftingAnalyticsError">
+            Could not load crafting analytics.
+          </p>
+        } @else {
+          <ng-template #craftingChartTip let-ctx>
+            <ee-tooltip-card
+              [title]="craftingTooltipTitle(ctx.x)"
+              [rows]="craftingTooltipRows(ctx.x)"
+              i18n-emptyMessage="@@itemDetail.noDayValues"
+              emptyMessage="No values for this day"
+              [compact]="true"
+            />
+          </ng-template>
+          <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+            <ee-chart-panel
+              class="min-w-0"
+              [eeSkeleton]="analyticsLoading()"
+              i18n-title="@@itemDetail.craftingProfitRoi"
+              title="Crafting profit / ROI"
+              i18n-rangeLabel="@@itemDetail.range14Days"
+              rangeLabel="14 days"
+              [series]="analyticsLoading() ? [] : craftingAnalyticsSeries()"
+              [options]="analyticsLoading() ? null : craftingAnalyticsChartOptions()"
+              [tooltipTemplate]="craftingChartTip"
+              [emptyMessage]="analyticsLoading() ? null : notEnoughHistoryMessage"
+              i18n-description="@@itemDetail.craftingProfitDescription"
+              description="Daily profit and ROI for selected recipe. Missing points mean incomplete pricing."
+            />
+            <div
+              class="flex flex-col gap-2 rounded-lg border border-white/10 bg-surface-container-lowest p-4 ee-data"
+              [eeSkeleton]="analyticsLoading()"
+            >
+              <span class="ee-label text-outline" i18n="@@itemDetail.bestTimeToSell"
+                >Best time to sell</span
+              >
+              @for (time of bestTimes(); track time.label) {
+                <div
+                  class="flex justify-between gap-4"
+                  [class.text-tertiary-container]="time.profit >= 0"
+                  [class.text-error]="time.profit < 0"
+                >
+                  <span class="text-on-surface">{{ time.label }}</span>
+                  <ee-currency-amount [amount]="time.profit | copperToCurrency" />
+                </div>
+              } @empty {
+                <span class="text-outline">{{ notEnoughHistoryMessage }}</span>
+              }
+              @if (craftingHeatmapCells().length) {
+                <details>
+                  <summary
+                    class="cursor-pointer ee-label text-on-surface-variant"
+                    i18n="@@itemDetail.showHeatmap"
+                  >
+                    Weekday × hour heatmap
+                  </summary>
+                  <ee-heatmap-grid
+                    class="mt-3 block"
+                    i18n-title="@@itemDetail.craftingProfitHeatmap"
+                    title="Crafting profit heatmap"
+                    i18n-rangeLabel="@@itemDetail.range14Days"
+                    rangeLabel="14 days"
+                    i18n-description="@@itemDetail.craftingProfitHeatmapDescription"
+                    description="Average profit by day and hour for selected recipe."
+                    [rowLabels]="heatmapRowLabels"
+                    [columnLabels]="heatmapColumnLabels"
+                    [cells]="craftingHeatmapCells()"
+                  />
+                </details>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Used in: only for reagents -->
+    @if (detail()?.reagentInRecipeCount) {
+      <section
+        [id]="sectionIdPrefix + '-used-in'"
+        class="ee-glass flex scroll-mt-20 flex-col gap-4 rounded-lg p-inner-padding"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="ee-section-heading flex items-center gap-2 text-on-surface">
+            <ee-symbol-icon class="text-outline" name="schema" />
+            <ng-container i18n="@@itemDetail.usedIn">Used in</ng-container>
+          </h2>
+          @if (usedInProfessionOptions().length > 2) {
+            <ee-pill-toggle
+              i18n-label="@@itemDetail.profession"
+              label="Profession"
+              [options]="usedInProfessionOptions()"
+              [value]="usedInProfession()"
+              (selected)="usedInProfession.set($event)"
+            />
+          }
+        </div>
+        @if (usedInError()) {
+          <p class="ee-data text-error" i18n="@@itemDetail.usedInError">
+            Could not load the recipes that use this item.
+          </p>
+        } @else {
+          <div
+            class="overflow-x-auto rounded-lg border border-white/10"
+            [eeSkeleton]="usedIn() === null"
+          >
+            <table class="w-full border-collapse ee-data text-left text-on-surface">
+              <thead>
+                <tr
+                  class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
+                >
+                  <th class="px-4 py-2" i18n="@@itemDetail.makes">Makes</th>
+                  <th class="px-4 py-2" i18n="@@crafting.column.profession">Profession</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemDetail.craftCost">Craft cost</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemDetail.sellsFor">
+                    Sells for (each)
+                  </th>
+                  <th class="px-4 py-2 text-right" i18n="@@crafting.column.profit">Profit</th>
+                  <th class="px-4 py-2 text-right" i18n="@@crafting.column.roi">ROI</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of usedInRows(); track row.rowId) {
+                  <tr class="border-b border-white/5">
+                    <td class="px-4 py-3">
+                      <app-item-link
+                        [itemId]="row.craftedItemId"
+                        [name]="row.craftedItemName"
+                        [iconUrl]="row.iconUrl"
+                        [quality]="row.quality"
+                        [showIcon]="true"
+                        [recipeId]="row.recipeId"
+                        [buyoutCopper]="row.outputPriceCopper"
+                        [linkMode]="reagentLinkMode()"
+                      />
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">
+                      {{ row.professionName }}
+                      @if (row.recipeRank; as rank) {
+                        <span class="text-xs text-outline" i18n="@@admin.recipes.form.rankNumber"
+                          >Rank {{ rank }}</span
+                        >
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="row.reagentCostCopper | copperToCurrency"
+                      />
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="row.outputPriceCopper | copperToCurrency"
+                      />
+                    </td>
+                    <td
+                      class="px-4 py-3 text-right tabular-nums"
+                      [class.text-tertiary-container]="(row.profitCopper ?? 0) >= 0"
+                      [class.text-error]="(row.profitCopper ?? 0) < 0"
+                    >
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="row.profitCopper | copperToCurrency"
+                      />
+                    </td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      {{ formatRoi(row.roiPercent) }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="px-4 py-3 text-outline" i18n="@@itemDetail.usedInEmpty">
+                      None of the recipes that use this item have a crafted item on the market.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-outline" i18n="@@itemDetail.usedInHelp">
+            Profit uses current prices and the best reagent rank per recipe. Unpriced recipes sort
+            last.
+          </p>
+        }
+      </section>
+    }
   </div>
-
-  <div class="mt-4 grid gap-4 2xl:grid-cols-2">
-    <div class="min-w-0 max-w-full">
-      <ee-chart-panel
-        [eeSkeleton]="contentLoading()"
-        i18n-title="@@itemDetail.dailyMarket"
-        title="Daily market"
-        i18n-rangeLabel="@@itemDetail.range14Days"
-        rangeLabel="14 days"
-        [series]="contentLoading() ? [] : dailyChartSeries()"
-        [options]="contentLoading() ? null : dailyChartOptions()"
-        [tooltipTemplate]="dailyChartTip"
-        [emptyMessage]="contentLoading() ? null : notEnoughHistoryMessage"
-        i18n-description="@@itemDetail.dailyMarketDescription"
-        description="Average quantity per hour as bars; buyout spread and average as lines."
-      />
-    </div>
-
-    <div class="min-w-0 max-w-full">
-      <ee-chart-panel
-        [eeSkeleton]="contentLoading()"
-        i18n-title="@@itemDetail.hourlyMarket"
-        title="Hourly market"
-        i18n-rangeLabel="@@itemDetail.range14Days"
-        rangeLabel="14 days"
-        [series]="contentLoading() ? [] : hourlyChartSeries()"
-        [options]="contentLoading() ? null : hourlyChartOptions()"
-        [tooltipTemplate]="hourlyChartTip"
-        [emptyMessage]="contentLoading() ? null : notEnoughHistoryMessage"
-        i18n-description="@@itemDetail.hourlyMarketDescription"
-        description="Listed quantity per hour over 14 days as bars; buyout spread and average as lines."
-      />
-    </div>
-
-    <div class="min-w-0 max-w-full 2xl:col-span-2">
-      <ee-heatmap-grid
-        [eeSkeleton]="contentLoading()"
-        i18n-title="@@itemDetail.hourlyPriceHeatmap"
-        title="Hourly price heatmap"
-        i18n-rangeLabel="@@itemDetail.range14Days"
-        rangeLabel="14 days"
-        i18n-description="@@itemDetail.hourlyPriceHeatmapDescription"
-        description="Average market unit price by day and hour."
-        [rowLabels]="heatmapRowLabels"
-        [columnLabels]="heatmapColumnLabels"
-        [cells]="contentLoading() ? [] : hourlyPriceHeatmapCells()"
-        [tooltipTemplate]="priceHeatmapTip"
-      />
-    </div>
-  </div>
-
-  @if (recipeId() == null) {
-    <ng-container
-      [ngTemplateOutlet]="craftingBlock"
-      [ngTemplateOutletContext]="{ $implicit: 'bottom' }"
-    />
-  }
 }

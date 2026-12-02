@@ -82,3 +82,13 @@ internal fun AuctionItemDetailRepository.recipeProducesItem(recipeId: Int, itemI
         recipeId,
         itemId,
     ) == true
+
+/** True when the house has hourly stats for the item on or after [fromDate]. */
+internal fun AuctionItemDetailRepository.itemTradedInHouse(connectedRealmId: Int, itemId: Int, fromDate: LocalDate): Boolean =
+    jdbcTemplate.queryForObject(
+        "SELECT EXISTS (SELECT 1 FROM v_auction_house_prices WHERE connected_realm_id = ? AND item_id = ? AND date >= ?)",
+        Boolean::class.java,
+        connectedRealmId,
+        itemId,
+        Date.valueOf(fromDate),
+    ) == true

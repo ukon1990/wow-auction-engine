@@ -1091,38 +1091,6 @@
           <context context-type="linenumber">17,18</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="itemDetail.chartDataScope" datatype="html">
-        <source>Chart data scope</source>
-        <target>Chart data scope</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">65,66</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.realmScope" datatype="html">
-        <source>Realm</source>
-        <target>서버</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">77,79</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">558</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.regionScope" datatype="html">
-        <source>Region</source>
-        <target>지역</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">88,90</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">557</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="itemDetail.loadError" datatype="html">
         <source> Could not load this item. Try again from the market browser. </source>
         <target>Could not load this item. Try again from the market browser.</target>
@@ -1163,22 +1131,6 @@
           <context context-type="linenumber">195,198</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="itemDetail.noHourValues" datatype="html">
-        <source> No values for this hour </source>
-        <target>No values for this hour</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">219,221</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.dailyMarket" datatype="html">
-        <source>Daily market</source>
-        <target>Daily market</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">240,241</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="itemDetail.range14Days" datatype="html">
         <source>14 days</source>
         <target>14 days</target>
@@ -1203,30 +1155,6 @@
           <context context-type="linenumber">471</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="itemDetail.dailyMarketDescription" datatype="html">
-        <source>Average quantity per hour as bars; buyout spread and average as lines.</source>
-        <target>Average quantity per hour as bars; buyout spread and average as lines.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">246,250</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.hourlyMarket" datatype="html">
-        <source>Hourly market</source>
-        <target>Hourly market</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">253,254</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.hourlyMarketDescription" datatype="html">
-        <source>Listed quantity per hour over 14 days as bars; buyout spread and average as lines.</source>
-        <target>Listed quantity per hour over 14 days as bars; buyout spread and average as lines.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">259,263</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="itemDetail.hourlyPriceHeatmap" datatype="html">
         <source>Hourly price heatmap</source>
         <target>Hourly price heatmap</target>
@@ -1243,14 +1171,6 @@
           <context context-type="linenumber">270,272</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="itemDetail.loadingRecipeAnalytics" datatype="html">
-        <source> Loading recipe analytics... </source>
-        <target>Loading recipe analytics...</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">288,291</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="itemDetail.recipes" datatype="html">
         <source>Recipes</source>
         <target>제작법</target>
@@ -1259,17 +1179,9 @@
           <context context-type="linenumber">298</context>
         </context-group>
       </trans-unit>
-<trans-unit id="itemDetail.currentListings" datatype="html">
-  <source>Current listings</source>
-  <target>Current listings</target>
-</trans-unit>
 <trans-unit id="itemDetail.listingsCount" datatype="html">
   <source>listings</source>
   <target>listings</target>
-</trans-unit>
-<trans-unit id="itemDetail.quantity" datatype="html">
-  <source>Quantity</source>
-  <target>Quantity</target>
 </trans-unit>
 <trans-unit id="itemDetail.noCurrentListings" datatype="html">
   <source>No current listings for this item.</source>
@@ -1292,20 +1204,12 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.unitPrice" datatype="html">
-        <source> Unit price </source>
-        <target>Unit price</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">328,329</context>
-        </context-group>
+        <source>Unit price</source>
+        <target>개당 가격</target>
       </trans-unit>
       <trans-unit id="itemDetail.lineTotal" datatype="html">
-        <source>Line total</source>
-        <target>Line total</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">329,331</context>
-        </context-group>
+        <source>Total</source>
+        <target>합계</target>
       </trans-unit>
       <trans-unit id="itemDetail.missingPrice" datatype="html">
         <source>missing price</source>
@@ -1315,28 +1219,12 @@
           <context context-type="linenumber">343,344</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="itemDetail.craftedQty" datatype="html">
-        <source>Crafted qty</source>
-        <target>Crafted qty</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">373,374</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="itemDetail.reagentCost" datatype="html">
         <source>Reagent cost</source>
         <target>Reagent cost</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
           <context context-type="linenumber">377,378</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.outputUnit" datatype="html">
-        <source>Output unit</source>
-        <target>Output unit</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.html</context>
-          <context context-type="linenumber">381,382</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.profitHidden" datatype="html">
@@ -1395,30 +1283,6 @@
           <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="itemDetail.heatmapProfit" datatype="html">
-        <source>profit <x id="PH" equiv-text="formatCopperCurrency(cell.profit)"/></source>
-        <target>profit <x id="PH" equiv-text="formatCopperCurrency(cell.profit)"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">217</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.heatmapPrice" datatype="html">
-        <source>price <x id="PH" equiv-text="formatCopperCurrency(cell.outputUnitPrice)"/></source>
-        <target>price <x id="PH" equiv-text="formatCopperCurrency(cell.outputUnitPrice)"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">218</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.heatmapRoi" datatype="html">
-        <source>ROI <x id="PH" equiv-text="this.formatRoi(cell.roiPercent)"/></source>
-        <target>ROI <x id="PH" equiv-text="this.formatRoi(cell.roiPercent)"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">219</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="itemDetail.backToMarket" datatype="html">
         <source>Back to market</source>
         <target>Back to market</target>
@@ -1428,8 +1292,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.dayLabel" datatype="html">
-        <source>Day <x id="PH" equiv-text="Math.round(x) + 1"/></source>
-        <target>Day <x id="PH" equiv-text="Math.round(x) + 1"/></target>
+        <source>Day <x id="PH" equiv-text="Math.round(domainValue) + 1"/></source>
+        <target><x id="PH" equiv-text="Math.round(domainValue) + 1"/>일차</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
           <context context-type="linenumber">486</context>
@@ -1549,22 +1413,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
           <context context-type="linenumber">534</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.scopePrice" datatype="html">
-        <source><x id="PH" equiv-text="scope"/> price</source>
-        <target><x id="PH" equiv-text="scope"/> price</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">563</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="itemDetail.scopeQuantity" datatype="html">
-        <source><x id="PH" equiv-text="scope"/> quantity</source>
-        <target><x id="PH" equiv-text="scope"/> quantity</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
-          <context context-type="linenumber">568</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.eyebrow" datatype="html">
@@ -2598,46 +2446,6 @@
         <source>Price spread</source>
         <target>가격 분포</target>
       </trans-unit>
-      <trans-unit id="itemDetail.p25Price" datatype="html">
-        <source>p25</source>
-        <target>p25</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.midPrice" datatype="html">
-        <source>mid</source>
-        <target>중간</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.p75Price" datatype="html">
-        <source>p75</source>
-        <target>p75</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.itemInfo" datatype="html">
-        <source>Item info</source>
-        <target>아이템 정보</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.quality" datatype="html">
-        <source>Quality</source>
-        <target>품질</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.itemClass" datatype="html">
-        <source>Item class</source>
-        <target>아이템 종류</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.itemSubclass" datatype="html">
-        <source>Item subclass</source>
-        <target>아이템 하위종류</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.expansion" datatype="html">
-        <source>Expansion</source>
-        <target>확장팩</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.craftedByRecipes" datatype="html">
-        <source>Crafted by recipes</source>
-        <target>제작 레시피 수</target>
-      </trans-unit>
-      <trans-unit id="itemDetail.reagentInRecipes" datatype="html">
-        <source>Used as reagent</source>
-        <target>재료로 사용</target>
-      </trans-unit>
       <trans-unit id="admin.auction-house.title" datatype="html"><source>Auction houses</source><target>경매장</target></trans-unit>
       <trans-unit id="admin.auction-house.column.id" datatype="html"><source>ID</source><target>ID</target></trans-unit>
       <trans-unit id="admin.auction-house.column.region" datatype="html"><source>Region</source><target>지역</target></trans-unit>
@@ -2931,6 +2739,190 @@
       <trans-unit id="realmPicker.foreverEmpty" datatype="html">
         <source> No Forever auction houses are available yet. </source>
         <target> 아직 이용할 수 있는 Forever 경매장이 없습니다. </target>
+      </trans-unit>
+      <trans-unit id="itemDetail.bestTimeToSell" datatype="html">
+        <source>Best time to sell</source>
+        <target>최적 판매 시간</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.craftCost" datatype="html">
+        <source>Craft cost</source>
+        <target>제작 비용</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.cumulative" datatype="html">
+        <source>Buy up to</source>
+        <target>이 가격까지 구매</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.cumulativeHelp" datatype="html">
+        <source> Buy up to: the cost of every listing at or below this price. </source>
+        <target>이 가격까지 구매: 이 가격 이하인 모든 등록 물품의 비용입니다.</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.legend.craftCost" datatype="html">
+        <source>Craft cost per item</source>
+        <target>아이템당 제작 비용</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.listings" datatype="html">
+        <source>Listings</source>
+        <target>등록 물품</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.lowestPrice" datatype="html">
+        <source>Lowest price</source>
+        <target>최저가</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.makes" datatype="html">
+        <source>Makes</source>
+        <target>제작물</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.market.commodity" datatype="html">
+        <source>Commodity · <x id="region" equiv-text="region"/> region</source>
+        <target>일반 상품 · <x id="region" equiv-text="region"/> 지역</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.market.forever" datatype="html">
+        <source>Forever auction house</source>
+        <target>Forever 경매장</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.market.realm" datatype="html">
+        <source><x id="realm" equiv-text="realm"/> realm</source>
+        <target><x id="realm" equiv-text="realm"/> 서버</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.mostProfitableUse" datatype="html">
+        <source>Most profitable use</source>
+        <target>가장 수익성 높은 용도</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.onTheMarket" datatype="html">
+        <source>On the market</source>
+        <target>시장 수량</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.perCraft" datatype="html">
+        <source>Per craft · makes <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/></source>
+        <target>제작당 · <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/>개 생산</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.priceHistory" datatype="html">
+        <source>Price history</source>
+        <target>가격 기록</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.priceHistoryDescription" datatype="html">
+        <source>Quantity as bars, prices as lines. Crafted items also show the craft cost per item.</source>
+        <target>수량은 막대, 가격은 선으로 표시합니다. 제작 아이템은 아이템당 제작 비용도 표시합니다.</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.priceRange" datatype="html">
+        <source>Price history range</source>
+        <target>가격 기록 기간</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.priceSpreadCaption" datatype="html">
+        <source>25th to 75th percentile of current listings</source>
+        <target>현재 등록 물품의 25~75 백분위</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.profession" datatype="html">
+        <source>Profession</source>
+        <target>전문 기술</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.profitPerCraft" datatype="html">
+        <source>Profit per craft</source>
+        <target>제작당 이익</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.purchaseRank" datatype="html">
+        <source>Rank <x id="INTERPOLATION" equiv-text="{{ purchaseRank }}"/></source>
+        <target><x id="INTERPOLATION" equiv-text="{{ purchaseRank }}"/>등급</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.range30Days" datatype="html">
+        <source>30 days</source>
+        <target>30일</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.range48Hours" datatype="html">
+        <source>Hourly</source>
+        <target>시간별</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.range90Days" datatype="html">
+        <source>90 days</source>
+        <target>90일</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.reagentRankNote" datatype="html">
+        <source> Each reagent uses its cheapest rank that still gives this rank. </source>
+        <target>각 재료는 이 등급을 여전히 얻을 수 있는 가장 저렴한 등급을 사용합니다.</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.recipeWithRank" datatype="html">
+        <source><x id="name" equiv-text="crafting.recipeName"/> · Rank <x id="rank" equiv-text="crafting.recipeRank"/></source>
+        <target><x id="name" equiv-text="crafting.recipeName"/> · <x id="rank" equiv-text="crafting.recipeRank"/>등급</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.crafting" datatype="html">
+        <source>Crafting · <x id="count" equiv-text="count"/></source>
+        <target>제작 · <x id="count" equiv-text="count"/></target>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.history" datatype="html">
+        <source>Price history</source>
+        <target>가격 기록</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.listings" datatype="html">
+        <source>Listings · <x id="count" equiv-text="listings"/></source>
+        <target>등록 물품 · <x id="count" equiv-text="listings"/></target>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.overview" datatype="html">
+        <source>Overview</source>
+        <target>개요</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.usedIn" datatype="html">
+        <source>Used in · <x id="count" equiv-text="count"/></source>
+        <target>사용처 · <x id="count" equiv-text="count"/></target>
+      </trans-unit>
+      <trans-unit id="itemDetail.sections" datatype="html">
+        <source>Sections</source>
+        <target>섹션</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.sellsFor" datatype="html">
+        <source>Sells for (each)</source>
+        <target>판매가 (개당)</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.shareOfCost" datatype="html">
+        <source>Share</source>
+        <target>비중</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.showHeatmap" datatype="html">
+        <source> Weekday × hour heatmap </source>
+        <target>요일 × 시간 히트맵</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.soldPerDay" datatype="html">
+        <source>Sold per day</source>
+        <target>일일 판매량</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.tooltip.avgListed" datatype="html">
+        <source>avg listed</source>
+        <target>평균 등록 수량</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.tooltip.price" datatype="html">
+        <source>price</source>
+        <target>가격</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.tooltip.samples" datatype="html">
+        <source>samples</source>
+        <target>표본</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.tooltip.vsAverage" datatype="html">
+        <source>vs 14-day average</source>
+        <target>14일 평균 대비</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.usedIn" datatype="html">
+        <source>Used in</source>
+        <target>사용처</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.usedIn.all" datatype="html">
+        <source>All · <x id="count" equiv-text="rows.length"/></source>
+        <target>전체 · <x id="count" equiv-text="rows.length"/></target>
+      </trans-unit>
+      <trans-unit id="itemDetail.usedInEmpty" datatype="html">
+        <source> None of the recipes that use this item have a crafted item on the market. </source>
+        <target>이 아이템을 사용하는 제조법 중 제작물이 시장에 있는 것이 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.usedInError" datatype="html">
+        <source> Could not load the recipes that use this item. </source>
+        <target>이 아이템을 사용하는 제조법을 불러오지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.usedInHelp" datatype="html">
+        <source> Profit uses current prices and the best reagent rank per recipe. Unpriced recipes sort last. </source>
+        <target>이익은 현재 가격과 제조법별 최적 재료 등급을 기준으로 합니다. 가격이 없는 제조법은 마지막에 표시됩니다.</target>
+      </trans-unit>
+      <trans-unit id="itemDetail.whenSells" datatype="html">
+        <source> Price by weekday and hour </source>
+        <target>요일 및 시간대별 가격</target>
       </trans-unit>
     </body>
   </file>

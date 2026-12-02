@@ -2,7 +2,6 @@ import type Highcharts from 'highcharts/esm/highcharts';
 import type {
   AuctionMarketItemCurrentListing,
   AuctionMarketItemDetailPoint,
-  AuctionMarketItemDetailResponse,
   AuctionMarketItemDetailSummary,
   AuctionMarketItemHourlyPoint,
 } from '@api/generated';
@@ -15,11 +14,9 @@ import {
   currentListingsPagination,
   dailyTooltipRows,
   hourlyTooltipRows,
-  itemInfoRows,
   marketDetailChartOptions,
   marketDetailPanelContextsEqual,
   pagedCurrentListings,
-  type ItemInfoLabels,
   type MarketDetailPanelContext,
 } from './market-item-detail-panel.helpers';
 
@@ -129,23 +126,6 @@ describe('market item detail panel helpers', () => {
     expect(hourlyRows[0].value).toBe('05:00');
     expect(hourlyRows[2].value).toBe('number:12');
   });
-
-  it('builds placeholder and populated item information rows', () => {
-    const labels = itemInfoLabels();
-    expect(itemInfoRows(null, labels, String)).toEqual(
-      Object.values(labels).map((label) => ({ label, value: '—' })),
-    );
-
-    const rows = itemInfoRows(itemDetail(), labels, (value) => `count:${value ?? 'none'}`);
-    expect(rows).toEqual([
-      { label: 'Quality', value: 'Epic' },
-      { label: 'Class', value: 'Armor' },
-      { label: 'Subclass', value: 'Plate' },
-      { label: 'Expansion', value: 'Khaz Algar' },
-      { label: 'Crafted by', value: 'count:3' },
-      { label: 'Reagent in', value: 'count:7' },
-    ]);
-  });
 });
 
 function panelContext(overrides: Partial<MarketDetailPanelContext> = {}): MarketDetailPanelContext {
@@ -202,30 +182,4 @@ function hourlyPoint(): AuctionMarketItemHourlyPoint {
     maxPrice: 14_000,
     totalQuantity: 12,
   };
-}
-
-function itemInfoLabels(): ItemInfoLabels {
-  return {
-    quality: 'Quality',
-    itemClass: 'Class',
-    itemSubclass: 'Subclass',
-    expansion: 'Expansion',
-    craftedBy: 'Crafted by',
-    reagentIn: 'Reagent in',
-  };
-}
-
-function itemDetail(): AuctionMarketItemDetailResponse {
-  return {
-    item: {
-      id: 123,
-      name: 'Item',
-      quality: { id: 4, name: ' Epic ' },
-      itemClass: { id: 2, name: ' Armor ' },
-      itemSubclass: { id: 3, name: ' Plate ' },
-      expansion: { id: 11, name: ' Khaz Algar ' },
-    },
-    craftedByRecipeCount: 3,
-    reagentInRecipeCount: 7,
-  } as unknown as AuctionMarketItemDetailResponse;
 }

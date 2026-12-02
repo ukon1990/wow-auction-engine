@@ -21,15 +21,9 @@ export class ItemDetailModalService {
       bonusKey: params.bonusKey ?? '',
       modifierKey: params.modifierKey ?? '',
       petSpeciesId: params.petSpeciesId ?? 0,
-      scope: params.scope ?? 'realm',
+      scope: params.scope ?? 'auto',
       recipeId: params.recipeId ?? null,
     });
-  }
-
-  updateScope(scope: ItemDetailScope): void {
-    const current = this.stateSignal();
-    if (!current) return;
-    this.stateSignal.set({ ...current, scope });
   }
 
   close(): void {

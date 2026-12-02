@@ -5,67 +5,9 @@ import {
   hourOfDayLabel,
   hourlyPriceHeatmapCellsFromPoints,
   quantityAxisLabel,
-  shouldFallbackToCommodityFetch,
-  shouldUseCommodityScopeByDefault,
 } from './market-item-detail.helpers';
 
 describe('market-item-detail helpers', () => {
-  it('falls back to commodity fetch when both scopes are empty', () => {
-    const detail = {
-      regionalMetricsRedundant: false,
-      summary: {
-        selectedRealmPrice: null,
-        selectedRealmQuantity: null,
-        commodityPrice: null,
-        commodityQuantity: null,
-      },
-    } as never;
-
-    expect(shouldFallbackToCommodityFetch(detail)).toBe(true);
-  });
-
-  it('defaults to commodity scope when realm metrics are redundant', () => {
-    const detail = {
-      regionalMetricsRedundant: true,
-      summary: {
-        selectedRealmPrice: 55,
-        selectedRealmQuantity: 100,
-        commodityPrice: 55,
-        commodityQuantity: 100,
-      },
-    } as never;
-
-    expect(shouldUseCommodityScopeByDefault(detail)).toBe(true);
-  });
-
-  it('defaults to commodity scope when realm metrics are missing', () => {
-    const detail = {
-      regionalMetricsRedundant: false,
-      summary: {
-        selectedRealmPrice: null,
-        selectedRealmQuantity: null,
-        commodityPrice: 55,
-        commodityQuantity: 100,
-      },
-    } as never;
-
-    expect(shouldUseCommodityScopeByDefault(detail)).toBe(true);
-  });
-
-  it('keeps realm scope when realm metrics exist and are not redundant', () => {
-    const detail = {
-      regionalMetricsRedundant: false,
-      summary: {
-        selectedRealmPrice: 40,
-        selectedRealmQuantity: 10,
-        commodityPrice: 55,
-        commodityQuantity: 100,
-      },
-    } as never;
-
-    expect(shouldUseCommodityScopeByDefault(detail)).toBe(false);
-  });
-
   it('does not duplicate overlapping daily price lines', () => {
     const day = {
       avgQuantity: 10,
@@ -117,6 +59,10 @@ describe('market-item-detail helpers', () => {
     const mondayTen = cells.find((cell) => cell.row === 0 && cell.col === 10);
     expect(mondayTen?.value).toBe(150);
     expect(cells.length).toBe(2);
+    expect(mondayTen?.rows?.find((row) => row.label === 'vs 14-day average')?.value).toBe('-25.0%');
+    expect(mondayTen?.rows?.find((row) => row.label === 'max price')?.amount).toMatchObject({
+      silver: 2,
+    });
   });
 
   it('maps UTC sunday to row 6', () => {

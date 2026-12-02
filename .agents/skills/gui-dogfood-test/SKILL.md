@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-02 (Forever and MoP Classic realm-select and admin game-version steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-02 (item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -133,8 +133,8 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 1. **Realm select** (`/en`): choose region and realm; deep link to a guarded route without a realm redirects sensibly.
    Switch the **Retail | MoP Classic | Forever** toggle: the list shows only Forever houses as "Ruleset · Faction"
    (Blackwater = neutral note), the header chip shows "Forever · Ruleset · Faction", and on a Forever house the market browser,
-   crafting and item detail show no TSM sale-rate/sold-per-day columns, sort options or stat cards and no Wowhead
-   tooltips. Reload `/en` with a Forever house selected: the toggle starts on Forever.
+   crafting and item detail show no TSM sale-rate/sold-per-day columns, sort options or stat cards, and Wowhead
+   links and tooltips use Wowhead's `/forever` section. Reload `/en` with a Forever house selected: the toggle starts on Forever.
    On **MoP Classic** the list shows Classic realms by name and the header chip "MoP Classic · Realm"
    (`/en/eu/classic-everlook`):
    auctions show the expansion filter (Vanilla–MoP), no TSM columns, MoP Classic Wowhead tooltips, no Crafting nav
@@ -142,8 +142,11 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 2. **Auctions / market browser** (`/en/:region/:realm/auctions`): search, filters, sorting, paging, empty results,
    one row per item variant (same name, different variant label and price),
    query params survive reload and back/forward.
-3. **Item detail** (`/en/:region/:realm/item/:itemId`): price history charts render, ranges switch, legacy
-   `auctions/item/:itemId` link still lands correctly.
+3. **Item detail** (`/en/:region/:realm/item/:itemId`): one detail request per item (no Realm/Region toggle; the
+   header names the market), section links scroll, price history switches between Hourly, 14, 30 and 90 days,
+   a crafted item shows Crafting (reagents link to their pages, profit/ROI chart with a dated tooltip, best time to
+   sell) and a reagent shows "Used in". Hover item icons and names, chart points and heatmap cells: the tooltip sits
+   above every panel and stays on screen near the edges. Legacy `auctions/item/:itemId` link still lands correctly.
 4. **Crafting** (`/en/:region/:realm/crafting`): recipe costs, profit, filters; legacy `crafting/:recipeId/:itemId`.
 5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
    complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).

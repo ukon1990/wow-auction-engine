@@ -4,6 +4,7 @@ required:
     - listingKey
     - rollupListing
     - regionalMetricsRedundant
+    - resolvedScope
     - marketDataSources
     - selectedRealm
     - commodity
@@ -29,6 +30,10 @@ properties:
         description: True when bonus/modifier/pet defaults mean item-wide rollup (no explicit variant in request).
     regionalMetricsRedundant:
         type: boolean
+    resolvedScope:
+        type: string
+        enum: [realm, commodity]
+        description: The auction house the series, summary and listings were loaded from.
     marketDataSources:
         type: array
         items:

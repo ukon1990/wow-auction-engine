@@ -265,10 +265,13 @@ getAuctionItemDetail:
       - name: scope
         in: query
         required: false
+        description: >
+          Which auction house to load. `auto` (default) picks the commodity house when it has traded the
+          item in the last 14 days, else the realm house. The chosen house is returned as `resolvedScope`.
         schema:
           type: string
-          enum: [realm, commodity]
-          default: realm
+          enum: [auto, realm, commodity]
+          default: auto
       - name: preferredRecipeId
         in: query
         required: false
@@ -280,6 +283,17 @@ getAuctionItemDetail:
         required: false
         schema:
           type: string
+      - name: historyDays
+        in: query
+        required: false
+        description: >
+          Days of daily price history. The last 14 come from hourly stats, older days from the daily stats
+          (kept for 90 days).
+        schema:
+          type: integer
+          format: int32
+          enum: [14, 30, 90]
+          default: 14
     responses:
       "200":
         description: Item detail payload.

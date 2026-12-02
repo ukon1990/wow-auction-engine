@@ -2,13 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
+  DestroyRef,
   TemplateRef,
   computed,
   inject,
   input,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import type Highcharts from 'highcharts/esm/highcharts';
@@ -20,7 +19,7 @@ import {
   type ChartSeries,
   type EtherealColorToken,
 } from './chart.component';
-import { TooltipOverlayService } from '../../services/tooltip-overlay.service';
+import { TooltipLayerService } from '../../services/tooltip-layer.service';
 import { TooltipCardComponent, type TooltipRow } from '../primitives/tooltip-card.component';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
 
@@ -39,11 +38,7 @@ const MIN_POINTS_FOR_CHART = 2;
   selector: 'ee-chart-panel',
   imports: [ChartComponent, NgTemplateOutlet, SymbolIconComponent, TooltipCardComponent],
   template: `
-    <section
-      #panelRoot
-      class="ee-glass relative w-full min-w-0 overflow-visible rounded-lg p-inner-padding"
-      [style.z-index]="overlay.active() ? 500 : 0"
-    >
+    <section class="ee-glass relative w-full min-w-0 overflow-visible rounded-lg p-inner-padding">
       <div class="mb-6 flex items-center justify-between gap-4">
         <h2 class="ee-section-heading flex items-center gap-2 text-on-surface">
           <ee-symbol-icon class="text-outline" name="show_chart" />
@@ -74,41 +69,30 @@ const MIN_POINTS_FOR_CHART = 2;
           </div>
         </div>
       }
-
-      @if (overlay.active(); as position) {
-        @if (hoverContext(); as ctx) {
-          <div
-            class="pointer-events-none absolute z-[1000] max-w-[min(18rem,85vw)]"
-            [style.left.px]="position.leftPx"
-            [style.top.px]="position.topPx"
-          >
-            @if (tooltipTemplate(); as tpl) {
-              <ng-container
-                [ngTemplateOutlet]="tpl"
-                [ngTemplateOutletContext]="{ $implicit: ctx }"
-              />
-            } @else {
-              <ee-tooltip-card
-                [title]="defaultTooltipTitle(ctx)"
-                [rows]="defaultTooltipRows(ctx)"
-                emptyMessage="No values for this category"
-                [compact]="true"
-              />
-            }
-          </div>
-        }
-      }
     </section>
+
+    <ng-template #tooltipContent let-ctx>
+      @if (tooltipTemplate(); as tpl) {
+        <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: ctx }" />
+      } @else {
+        <ee-tooltip-card
+          [title]="defaultTooltipTitle(ctx)"
+          [rows]="defaultTooltipRows(ctx)"
+          emptyMessage="No values for this category"
+          [compact]="true"
+        />
+      }
+    </ng-template>
   `,
   host: {
     class: 'relative block',
-    '[style.z-index]': 'overlay.active() ? 1000 : 0',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChartPanelComponent {
-  private readonly panelRoot = viewChild.required<ElementRef<HTMLElement>>('panelRoot');
-  protected readonly overlay = inject(TooltipOverlayService);
+  private readonly tooltipLayer = inject(TooltipLayerService);
+  private readonly tooltipContent =
+    viewChild.required<TemplateRef<{ $implicit: ChartCategoryHoverContext }>>('tooltipContent');
 
   readonly title = input.required<string>();
   readonly rangeLabel = input('14 days');
@@ -130,7 +114,9 @@ export class ChartPanelComponent {
   );
   readonly chartInstance = output<Highcharts.Chart>();
 
-  protected readonly hoverContext = signal<ChartCategoryHoverContext | null>(null);
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.tooltipLayer.hide(this));
+  }
 
   protected readonly effectiveSeries = computed(() => {
     const series = this.series();
@@ -171,21 +157,19 @@ export class ChartPanelComponent {
   });
 
   protected onCategoryHover(ctx: ChartCategoryHoverContext): void {
-    this.hoverContext.set(ctx);
-    if (!ctx.event) {
-      return;
-    }
-    this.overlay.showAtPointer(ctx.event, {
-      mode: 'absolute',
-      anchor: this.panelRoot().nativeElement,
-      mouseOffsetX: 14,
-      mouseOffsetY: 14,
-    });
+    this.tooltipLayer.show(
+      {
+        owner: this,
+        template: this.tooltipContent(),
+        context: { $implicit: ctx },
+        panelClass: 'max-w-[min(18rem,85vw)]',
+      },
+      ctx.event,
+    );
   }
 
   protected onChartLeave(): void {
-    this.hoverContext.set(null);
-    this.overlay.clear();
+    this.tooltipLayer.hide(this);
   }
 
   protected defaultTooltipTitle(ctx: ChartCategoryHoverContext): string {

@@ -16,7 +16,10 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no TSM
   columns or Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
 - **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params.
-- **Item detail** (`/:region/:realm/item/:itemId`): price history charts (Highcharts) and auction stats.
+- **Item detail** (`/:region/:realm/item/:itemId`, also a modal): one page with section links. The server picks the
+  market (commodity or realm house, `resolvedScope`); price history (hourly, 14, 30 or 90 days), listings, crafting
+  (recipe cost, profit chart, best time to sell) when a recipe makes the item, and "Used in" (crafting search with
+  `reagentItemId`) when it is a reagent. Wowhead links and tooltips follow the realm's game version.
 - **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices. Hidden for MoP Classic
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's

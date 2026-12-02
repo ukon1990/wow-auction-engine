@@ -1,3 +1,5 @@
+/* Wowhead item tooltip HTML, rendered in the root tooltip layer (TooltipLayerService). */
+
 .wowhead-tooltip-root {
   min-width: 13rem;
   max-width: min(24rem, calc(100vw - 1.5rem));
@@ -18,112 +20,112 @@
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.95);
 }
 
-:host ::ng-deep .wowhead-tooltip-root table {
+.wowhead-tooltip-root table {
   width: 100%;
   border-collapse: collapse;
 }
 
-:host ::ng-deep .wowhead-tooltip-root table + table {
+.wowhead-tooltip-root table + table {
   margin-top: 0.45rem;
   padding-top: 0.45rem;
   border-top: 1px solid color-mix(in srgb, var(--color-outline-variant, #4e4633) 70%, transparent);
 }
 
-:host ::ng-deep .wowhead-tooltip-root td {
+.wowhead-tooltip-root td {
   padding: 0;
   vertical-align: top;
 }
 
-:host ::ng-deep .wowhead-tooltip-root a {
+.wowhead-tooltip-root a {
   color: var(--color-primary, #ffd773);
   text-decoration: none;
 }
 
-:host ::ng-deep .wowhead-tooltip-root a:hover {
+.wowhead-tooltip-root a:hover {
   color: color-mix(in srgb, var(--color-primary, #ffd773) 72%, #ffffff);
 }
 
-:host ::ng-deep .wowhead-tooltip-root b {
+.wowhead-tooltip-root b {
   font-weight: 700;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q,
-:host ::ng-deep .wowhead-tooltip-root .q0 {
+.wowhead-tooltip-root .q,
+.wowhead-tooltip-root .q0 {
   color: var(--color-on-surface-variant, #d2c5ac);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q1 {
+.wowhead-tooltip-root .q1 {
   color: var(--color-on-surface, #ebe1d1);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q2 {
+.wowhead-tooltip-root .q2 {
   color: #70d66b;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q3 {
+.wowhead-tooltip-root .q3 {
   color: #6aa7ff;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q4 {
+.wowhead-tooltip-root .q4 {
   color: color-mix(in srgb, var(--color-secondary, #e0b6ff) 82%, #ffffff);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q5 {
+.wowhead-tooltip-root .q5 {
   color: color-mix(in srgb, var(--color-primary, #ffd773) 90%, #ffffff);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q6,
-:host ::ng-deep .wowhead-tooltip-root .q7 {
+.wowhead-tooltip-root .q6,
+.wowhead-tooltip-root .q7 {
   color: color-mix(in srgb, var(--color-tertiary, #b3e2ff) 84%, #ffffff);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q8 {
+.wowhead-tooltip-root .q8 {
   color: color-mix(in srgb, var(--color-primary-container, #ecb913) 78%, #ffffff);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .q10,
-:host ::ng-deep .wowhead-tooltip-root .q13 {
+.wowhead-tooltip-root .q10,
+.wowhead-tooltip-root .q13 {
   color: var(--color-error, #ffb4ab);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .whtt-sellprice {
+.wowhead-tooltip-root .whtt-sellprice {
   color: var(--color-on-surface-variant, #d2c5ac);
   white-space: nowrap;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .whtt-app-market {
+.wowhead-tooltip-root .whtt-app-market {
   color: var(--color-on-surface-variant, #d2c5ac);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .whtt-current-buyout {
+.wowhead-tooltip-root .whtt-current-buyout {
   color: var(--color-on-surface, #ebe1d1);
   white-space: nowrap;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneygold,
-:host ::ng-deep .wowhead-tooltip-root .moneysilver,
-:host ::ng-deep .wowhead-tooltip-root .moneycopper {
+.wowhead-tooltip-root .moneygold,
+.wowhead-tooltip-root .moneysilver,
+.wowhead-tooltip-root .moneycopper {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   font-weight: 700;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneygold {
+.wowhead-tooltip-root .moneygold {
   color: var(--color-primary, #ffd773);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneysilver {
+.wowhead-tooltip-root .moneysilver {
   color: #d8dde7;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneycopper {
+.wowhead-tooltip-root .moneycopper {
   color: #d9945c;
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneygold::after,
-:host ::ng-deep .wowhead-tooltip-root .moneysilver::after,
-:host ::ng-deep .wowhead-tooltip-root .moneycopper::after {
+.wowhead-tooltip-root .moneygold::after,
+.wowhead-tooltip-root .moneysilver::after,
+.wowhead-tooltip-root .moneycopper::after {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 9999px;
@@ -134,14 +136,14 @@
   content: '';
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneygold::after {
+.wowhead-tooltip-root .moneygold::after {
   background: linear-gradient(135deg, #fff4a8, #d99a12 58%, #7f4b00);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneysilver::after {
+.wowhead-tooltip-root .moneysilver::after {
   background: linear-gradient(135deg, #ffffff, #aab4c2 58%, #58606d);
 }
 
-:host ::ng-deep .wowhead-tooltip-root .moneycopper::after {
+.wowhead-tooltip-root .moneycopper::after {
   background: linear-gradient(135deg, #ffc08a, #b75d27 58%, #6e2f12);
 }

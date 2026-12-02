@@ -18,6 +18,8 @@ import type {
   ItemDetailVariantParams,
 } from '@core/services/market-item-detail.service';
 
+export type MarketScope = AuctionMarketItemDetailResponse['resolvedScope'];
+
 import {
   priceChangeCaptionStatic,
   quantityAxisLabel,
@@ -50,21 +52,21 @@ export function marketDetailPanelContextsEqual(
 
 export function activeScopePrice(
   summary: AuctionMarketItemDetailSummary,
-  scope: ItemDetailScope,
+  scope: MarketScope,
 ): number | null | undefined {
   return scope === 'commodity' ? summary.commodityPrice : summary.selectedRealmPrice;
 }
 
 export function activeScopeQuantity(
   summary: AuctionMarketItemDetailSummary,
-  scope: ItemDetailScope,
+  scope: MarketScope,
 ): number | null | undefined {
   return scope === 'commodity' ? summary.commodityQuantity : summary.selectedRealmQuantity;
 }
 
 export function activeScopePriceCaption(
   summary: AuctionMarketItemDetailSummary,
-  scope: ItemDetailScope,
+  scope: MarketScope,
 ): string {
   const changePercent =
     scope === 'commodity'
@@ -87,10 +89,10 @@ export function currentListingsPagination(
   };
 }
 
-export function pagedCurrentListings(
-  listings: readonly AuctionMarketItemCurrentListing[],
+export function pagedCurrentListings<T extends AuctionMarketItemCurrentListing>(
+  listings: readonly T[],
   pagination: PaginationState,
-): readonly AuctionMarketItemCurrentListing[] {
+): readonly T[] {
   const start = pagination.page * pagination.pageSize;
   return listings.slice(start, start + pagination.pageSize);
 }
@@ -137,6 +139,8 @@ export function chartSeriesLegendLabel(seriesId: string): string {
       return $localize`:@@itemDetail.legend.avgPrice:Average price`;
     case 'high':
       return $localize`:@@itemDetail.legend.highPrice:High price`;
+    case 'craftCost':
+      return $localize`:@@itemDetail.legend.craftCost:Craft cost per item`;
     case 'profit':
       return $localize`:@@itemDetail.legend.profit:Profit`;
     case 'roi':
@@ -244,33 +248,5 @@ export function hourlyTooltipRows(
       label: $localize`:@@itemDetail.tooltip.maxPrice:max price`,
       amount: copperToCurrencyAmount(point.maxPrice),
     },
-  ];
-}
-
-export interface ItemInfoLabels {
-  readonly quality: string;
-  readonly itemClass: string;
-  readonly itemSubclass: string;
-  readonly expansion: string;
-  readonly craftedBy: string;
-  readonly reagentIn: string;
-}
-
-export function itemInfoRows(
-  detail: AuctionMarketItemDetailResponse | null,
-  labels: ItemInfoLabels,
-  numberDisplay: (value: number | null | undefined) => string,
-): ReadonlyArray<{ label: string; value: string }> {
-  if (!detail) {
-    return Object.values(labels).map((label) => ({ label, value: '—' }));
-  }
-  const item = detail.item;
-  return [
-    { label: labels.quality, value: item.quality?.name?.trim() || '—' },
-    { label: labels.itemClass, value: item.itemClass?.name?.trim() || '—' },
-    { label: labels.itemSubclass, value: item.itemSubclass?.name?.trim() || '—' },
-    { label: labels.expansion, value: item.expansion?.name?.trim() || '—' },
-    { label: labels.craftedBy, value: numberDisplay(detail.craftedByRecipeCount) },
-    { label: labels.reagentIn, value: numberDisplay(detail.reagentInRecipeCount) },
   ];
 }

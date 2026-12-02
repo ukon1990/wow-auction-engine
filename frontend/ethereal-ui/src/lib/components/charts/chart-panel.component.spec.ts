@@ -1,7 +1,8 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
-import { ChartComponent } from './chart.component';
+import { ChartComponent, type ChartCategoryHoverContext } from './chart.component';
 import { ChartPanelComponent, type ChartSeries } from './chart-panel.component';
 
 @Component({ selector: 'ee-chart', template: '' })
@@ -10,6 +11,8 @@ class ChartStubComponent {
   readonly options = input<unknown>(null);
   readonly minHeightPx = input(256);
   readonly bandWidthFraction = input(0.65);
+  readonly categoryHover = output<ChartCategoryHoverContext>();
+  readonly chartLeave = output<void>();
 }
 
 describe('ChartPanelComponent', () => {
@@ -53,6 +56,41 @@ describe('ChartPanelComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('ee-chart')).not.toBeNull();
+  });
+});
+
+describe('ChartPanelComponent tooltip', () => {
+  it('renders the hover tooltip in the root tooltip layer, outside the panel', async () => {
+    await TestBed.configureTestingModule({ imports: [ChartPanelComponent] })
+      .overrideComponent(ChartPanelComponent, {
+        remove: { imports: [ChartComponent] },
+        add: { imports: [ChartStubComponent] },
+      })
+      .compileComponents();
+    const fixture = TestBed.createComponent(ChartPanelComponent);
+    fixture.componentRef.setInput('title', 'Daily market');
+    fixture.componentRef.setInput('series', [series(2)]);
+    fixture.componentRef.setInput('seriesLabels', { 'series-2': 'Average price' });
+    fixture.detectChanges();
+    const chart = fixture.debugElement.query(By.directive(ChartStubComponent))
+      .componentInstance as ChartStubComponent;
+
+    chart.categoryHover.emit({
+      categoryIndex: 1,
+      x: 2,
+      valuesBySeriesId: { 'series-2': 2 },
+      event: new MouseEvent('pointermove', { clientX: 20, clientY: 30 }) as PointerEvent,
+    });
+    await fixture.whenStable();
+
+    const layer = document.body.querySelector('ee-tooltip-layer');
+    expect(layer?.textContent).toContain('Daily market · 2');
+    expect(layer?.textContent).toContain('Average price');
+    expect(fixture.nativeElement.querySelector('ee-tooltip-card')).toBeNull();
+
+    chart.chartLeave.emit();
+    await fixture.whenStable();
+    expect(layer?.querySelector('ee-tooltip-card')).toBeNull();
   });
 });
 

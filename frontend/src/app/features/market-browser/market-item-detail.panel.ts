@@ -1,8 +1,9 @@
-import { DecimalPipe, NgTemplateOutlet, PercentPipe } from '@angular/common';
+import { DecimalPipe, PercentPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  DOCUMENT,
   computed,
   inject,
   input,
@@ -12,13 +13,16 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   ChartPanelComponent,
+  copperToCurrencyAmount,
   CopperToCurrencyPipe,
   CurrencyAmountComponent,
-  formatCopperCurrency,
   HeatmapGridComponent,
   type HeatmapCell,
   ItemStatCardComponent,
   PaginationComponent,
+  PillToggleComponent,
+  type PillToggleOption,
+  qualityToneClasses,
   SkeletonDirective,
   SymbolIconComponent,
   TooltipCardComponent,
@@ -27,34 +31,34 @@ import {
 import {
   AuctionMarketItemCraftingAnalyticsResponse,
   AuctionMarketItemCraftingDetail,
-  AuctionMarketItemCurrentListing,
   AuctionMarketItemDetailPoint,
   AuctionMarketItemDetailResponse,
-  AuctionMarketItemDetailSummary,
   AuctionMarketItemHourlyPoint,
 } from '@api/generated';
 import { catchError, distinctUntilChanged, finalize, of, switchMap } from 'rxjs';
 import type Highcharts from 'highcharts/esm/highcharts';
-import { ItemDetailModalService } from '@core/services/item-detail-modal.service';
 import {
+  type HistoryDays,
   ItemDetailScope,
   ItemDetailVariantParams,
   MarketItemDetailService,
 } from '@core/services/market-item-detail.service';
 import { LocaleService } from '@core/services/locale.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { toQuality } from '@core/utils/filter';
+import { getWowheadPageUrl } from '@core/utils/wowhead-tooltip-url';
+import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 import { ItemLinkComponent, type ItemLinkMode } from '@shared/item-link/item-link.component';
 import {
+  bestAndWorstProfitCells,
+  craftCostSeries,
   craftingAnalyticsToChartSeries,
   dailyPointsToChartSeries,
   dayOfMonthLabel,
+  formatRealmLabel,
   hourOfDayLabel,
   hourlyPointsToChartSeries,
   hourlyPriceHeatmapCellsFromPoints,
-  mergeCommodityScope,
-  shouldFallbackToCommodityFetch,
-  shouldUseCommodityScopeByDefault,
-  showChartScopeToggleFn,
   sortHourlyPoints,
   type RegionCode,
 } from './market-item-detail.helpers';
@@ -65,23 +69,26 @@ import {
   currentListingsPagination,
   dailyTooltipRows,
   hourlyTooltipRows,
-  itemInfoRows,
   marketDetailChartOptions,
   marketDetailPanelContextsEqual,
   pagedCurrentListings,
 } from './market-item-detail-panel.helpers';
 
+type PriceRange = 'hourly' | '14' | '30' | '90';
+
+let nextPanelId = 0;
+
 @Component({
   selector: 'app-market-item-detail-panel',
   imports: [
     ChartPanelComponent,
-    NgTemplateOutlet,
     CopperToCurrencyPipe,
     HeatmapGridComponent,
     CurrencyAmountComponent,
     ItemStatCardComponent,
     ItemLinkComponent,
     PaginationComponent,
+    PillToggleComponent,
     SkeletonDirective,
     SymbolIconComponent,
     TooltipCardComponent,
@@ -98,39 +105,44 @@ export class MarketItemDetailPanelComponent {
     modifierKey: '',
     petSpeciesId: 0,
   });
-  readonly initialScope = input<ItemDetailScope>('realm');
+  /** A hint from the link (the market list knows commodities); `auto` lets the server decide. */
+  readonly initialScope = input<ItemDetailScope>('auto');
   readonly recipeId = input<number | null>(null);
   readonly linkMode = input<ItemLinkMode>('modal');
 
   readonly titleChange = output<string>();
-  readonly scopeChange = output<ItemDetailScope>();
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   private readonly detailService = inject(MarketItemDetailService);
-  private readonly modal = inject(ItemDetailModalService);
   private readonly locale = inject(LocaleService);
   private readonly decimalPipe = new DecimalPipe(this.locale.formatLocale());
   private readonly percentPipe = new PercentPipe(this.locale.formatLocale());
 
+  protected readonly sectionIdPrefix = `item-detail-${nextPanelId++}`;
   protected readonly saleRateStatLabel = $localize`:@@market.column.saleRate:Sale rate`;
-  protected readonly soldPerDayStatLabel = $localize`:@@market.column.soldPerDay:Avg sold/day`;
-  protected readonly reagentLinkLayoutClass =
-    'inline rounded no-underline text-inherit outline-none transition hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60';
+  protected readonly soldPerDayStatLabel = $localize`:@@itemDetail.soldPerDay:Sold per day`;
 
   protected readonly loading = signal(true);
-  protected readonly commodityLoading = signal(false);
   protected readonly error = signal(false);
   protected readonly detail = signal<AuctionMarketItemDetailResponse | null>(null);
-  protected readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
+  private readonly realmSelection = inject(RealmSelectionService);
+  protected readonly isForever = this.realmSelection.isForever;
+  protected readonly withoutTsm = this.realmSelection.withoutTsm;
   protected readonly contentLoading = computed(() => this.loading() || !this.detail());
-  protected readonly realmCurrentListings = signal<readonly AuctionMarketItemCurrentListing[]>([]);
-  protected readonly commodityCurrentListings = signal<readonly AuctionMarketItemCurrentListing[]>(
-    [],
-  );
   protected readonly currentListingsPage = signal(0);
   protected readonly currentListingsPageSize = 10;
-  protected readonly commodityLoaded = signal(false);
-  protected readonly chartScope = signal<ItemDetailScope>('realm');
+  protected readonly priceRange = signal<PriceRange>('14');
+  protected readonly historyLoading = signal(false);
+  protected readonly priceRangeOptions: readonly PillToggleOption[] = [
+    { id: 'hourly', label: $localize`:@@itemDetail.range48Hours:Hourly` },
+    { id: '14', label: $localize`:@@itemDetail.range14Days:14 days` },
+    { id: '30', label: $localize`:@@itemDetail.range30Days:30 days` },
+    { id: '90', label: $localize`:@@itemDetail.range90Days:90 days` },
+  ];
+  protected readonly priceRangeLabel = computed(
+    () => this.priceRangeOptions.find((option) => option.id === this.priceRange())?.label ?? '',
+  );
   protected readonly selectedRecipeId = signal<number | null>(null);
   protected readonly craftingAnalytics = signal<AuctionMarketItemCraftingAnalyticsResponse | null>(
     null,
@@ -138,6 +150,9 @@ export class MarketItemDetailPanelComponent {
   protected readonly analyticsLoading = signal(false);
   protected readonly analyticsError = signal(false);
   private analyticsRequestId = 0;
+  protected readonly usedIn = signal<readonly CraftingTableRow[] | null>(null);
+  protected readonly usedInError = signal(false);
+  protected readonly usedInProfession = signal('all');
   protected readonly heatmapRowLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
   protected readonly heatmapColumnLabels = Array.from({ length: 24 }, (_, hour) =>
     String(hour).padStart(2, '0'),
@@ -159,28 +174,26 @@ export class MarketItemDetailPanelComponent {
     this.linkMode() === 'page' ? 'page' : 'modal',
   );
 
-  protected readonly dailyChartSeries = computed(() => {
-    return dailyPointsToChartSeries(this.dailyPointsForActiveScope());
+  protected readonly scope = computed(() => this.detail()?.resolvedScope ?? 'realm');
+
+  protected readonly marketLabel = computed(() => {
+    if (this.isForever()) return $localize`:@@itemDetail.market.forever:Forever auction house`;
+    if (this.scope() === 'commodity') {
+      const region = this.region().toUpperCase();
+      return $localize`:@@itemDetail.market.commodity:Commodity · ${region}:region: region`;
+    }
+    const realm = formatRealmLabel(this.realmSlug());
+    return $localize`:@@itemDetail.market.realm:${realm}:realm: realm`;
   });
 
-  protected readonly hourlyChartSeries = computed(() => {
-    const points = this.hourlyPointsForActiveScope();
-    return hourlyPointsToChartSeries(points);
+  protected readonly qualityClass = computed(() => {
+    const quality = this.detail()?.item.quality;
+    return qualityToneClasses(toQuality(quality?.type ?? quality?.name));
   });
 
-  protected readonly dailyChartOptions = computed<Highcharts.Options>(() => {
-    const points = this.dailyPointsForActiveScope();
-    return this.chartOptionsForSeries(this.dailyChartSeries(), {
-      xLabelAt: (index) => dayOfMonthLabel(points[index]?.statDate),
-    });
-  });
-
-  protected readonly hourlyChartOptions = computed<Highcharts.Options>(() => {
-    const points = this.hourlyPointsForActiveScope();
-    return this.chartOptionsForSeries(this.hourlyChartSeries(), {
-      xLabelAt: (index) => hourOfDayLabel(points[index]?.hourOfDay),
-    });
-  });
+  protected readonly wowheadUrl = computed(() =>
+    getWowheadPageUrl(this.realmSelection.selected()?.gameVersion, this.itemId()),
+  );
 
   protected readonly selectedCrafting = computed<AuctionMarketItemCraftingDetail | null>(() => {
     const craftings = this.detail()?.craftings ?? [];
@@ -190,56 +203,197 @@ export class MarketItemDetailPanelComponent {
     );
   });
 
-  protected readonly craftingAnalyticsSeries = computed(() => {
-    const analytics = this.craftingAnalytics();
-    if (!analytics) return [];
-    return craftingAnalyticsToChartSeries(analytics);
-  });
-
-  protected readonly craftingAnalyticsChartOptions = computed<Highcharts.Options>(() =>
-    this.chartOptionsForSeries(this.craftingAnalyticsSeries()),
-  );
-
-  protected readonly craftingHeatmapCells = computed<HeatmapCell[]>(() =>
-    (this.craftingAnalytics()?.heatmap ?? []).map((cell) => ({
-      row: cell.dayOfWeek,
-      col: cell.hourOfDay,
-      value: cell.profit,
-      label: [
-        $localize`:@@itemDetail.heatmapProfit:profit ${formatCopperCurrency(cell.profit)}`,
-        $localize`:@@itemDetail.heatmapPrice:price ${formatCopperCurrency(cell.outputUnitPrice)}`,
-        $localize`:@@itemDetail.heatmapRoi:ROI ${this.formatRoi(cell.roiPercent)}`,
-        `n=${cell.sampleCount}`,
-      ].join(' · '),
+  protected readonly recipeOptions = computed<readonly PillToggleOption[]>(() =>
+    (this.detail()?.craftings ?? []).map((crafting) => ({
+      id: String(crafting.recipeId),
+      label: crafting.recipeRank
+        ? $localize`:@@itemDetail.recipeWithRank:${crafting.recipeName}:name: · Rank ${crafting.recipeRank}:rank:`
+        : crafting.recipeName,
     })),
   );
 
-  protected readonly hourlyPriceHeatmapCells = computed<HeatmapCell[]>(() => {
-    const points = this.hourlyPointsForActiveScope();
-    return hourlyPriceHeatmapCellsFromPoints(points);
+  protected readonly sections = computed(() => {
+    const detail = this.detail();
+    const sections = [
+      { id: 'overview', label: $localize`:@@itemDetail.section.overview:Overview` },
+      { id: 'history', label: $localize`:@@itemDetail.section.history:Price history` },
+    ];
+    if (detail?.craftings.length) {
+      const count = detail.craftings.length;
+      sections.push({
+        id: 'crafting',
+        label: $localize`:@@itemDetail.section.crafting:Crafting · ${count}:count:`,
+      });
+    }
+    if (detail?.reagentInRecipeCount) {
+      const count = detail.reagentInRecipeCount;
+      sections.push({
+        id: 'used-in',
+        label: $localize`:@@itemDetail.section.usedIn:Used in · ${count}:count:`,
+      });
+    }
+    const listings = detail?.currentListings.length ?? 0;
+    sections.push({
+      id: 'listings',
+      label: $localize`:@@itemDetail.section.listings:Listings · ${listings}:count:`,
+    });
+    return sections;
   });
 
-  protected readonly currentListingsForActiveScope = computed(() => {
-    if (this.chartScope() === 'commodity') {
-      return this.commodityCurrentListings();
-    }
-    return this.realmCurrentListings();
+  private readonly dailyPoints = computed<readonly AuctionMarketItemDetailPoint[]>(() => {
+    const detail = this.detail();
+    if (!detail) return [];
+    return this.scope() === 'commodity' ? detail.dailySeriesCommodity : detail.dailySeriesRealm;
   });
+
+  private readonly hourlyPoints = computed<AuctionMarketItemHourlyPoint[]>(() => {
+    const detail = this.detail();
+    if (!detail) return [];
+    return sortHourlyPoints(
+      this.scope() === 'commodity' ? detail.hourlySeriesCommodity : detail.hourlySeriesRealm,
+    );
+  });
+
+  protected readonly priceChartSeries = computed(() => {
+    if (this.priceRange() === 'hourly') return hourlyPointsToChartSeries(this.hourlyPoints());
+    const series = dailyPointsToChartSeries(this.dailyPoints());
+    const crafting = this.selectedCrafting();
+    const analytics = this.craftingAnalytics();
+    if (!series.length || !crafting || !analytics) return series;
+    return [...series, ...craftCostSeries(this.dailyPoints(), analytics, crafting.craftedQuantity)];
+  });
+
+  protected readonly priceChartOptions = computed<Highcharts.Options>(() => {
+    if (this.priceRange() === 'hourly') {
+      const points = this.hourlyPoints();
+      return this.chartOptionsForSeries(this.priceChartSeries(), {
+        xLabelAt: (index) => hourOfDayLabel(points[index]?.hourOfDay),
+      });
+    }
+    const points = this.dailyPoints();
+    return this.chartOptionsForSeries(this.priceChartSeries(), {
+      xLabelAt: (index) => dayOfMonthLabel(points[index]?.statDate),
+    });
+  });
+
+  protected readonly craftingAnalyticsSeries = computed(() => {
+    const analytics = this.craftingAnalytics();
+    return analytics ? craftingAnalyticsToChartSeries(analytics) : [];
+  });
+
+  protected readonly craftingAnalyticsChartOptions = computed<Highcharts.Options>(() => {
+    const points = this.craftingAnalytics()?.dailySeries ?? [];
+    return this.chartOptionsForSeries(this.craftingAnalyticsSeries(), {
+      xLabelAt: (index) => dayOfMonthLabel(points[index]?.statDate),
+    });
+  });
+
+  protected craftingTooltipTitle(domainValue: number): string {
+    return this.craftingAnalytics()?.dailySeries[Math.round(domainValue)]?.statDate ?? '';
+  }
+
+  protected craftingTooltipRows(domainValue: number): TooltipRow[] {
+    const point = this.craftingAnalytics()?.dailySeries[Math.round(domainValue)];
+    if (!point) return [];
+    return [
+      {
+        label: $localize`:@@itemDetail.legend.profit:Profit`,
+        amount: copperToCurrencyAmount(point.profit),
+      },
+      { label: $localize`:@@itemDetail.legend.roi:ROI`, value: this.formatRoi(point.roiPercent) },
+      {
+        label: $localize`:@@itemDetail.reagentCost:Reagent cost`,
+        amount: copperToCurrencyAmount(point.reagentCost),
+      },
+      {
+        label: $localize`:@@itemDetail.sellsFor:Sells for (each)`,
+        amount: copperToCurrencyAmount(point.outputUnitPrice),
+      },
+    ];
+  }
+
+  protected readonly craftingHeatmapCells = computed<HeatmapCell[]>(() =>
+    (this.craftingAnalytics()?.heatmap ?? []).map((cell) =>
+      this.withCellTitle({
+        row: cell.dayOfWeek,
+        col: cell.hourOfDay,
+        value: cell.profit,
+        rows: [
+          {
+            label: $localize`:@@itemDetail.legend.profit:Profit`,
+            amount: copperToCurrencyAmount(cell.profit),
+          },
+          {
+            label: $localize`:@@itemDetail.tooltip.price:price`,
+            amount: copperToCurrencyAmount(cell.outputUnitPrice),
+          },
+          {
+            label: $localize`:@@itemDetail.legend.roi:ROI`,
+            value: this.formatRoi(cell.roiPercent),
+          },
+          { label: $localize`:@@itemDetail.tooltip.samples:samples`, value: cell.sampleCount },
+        ],
+      }),
+    ),
+  );
+
+  protected readonly bestTimes = computed(() =>
+    bestAndWorstProfitCells(this.craftingAnalytics()?.heatmap ?? []).map((cell) => ({
+      label: `${this.heatmapRowLabels[cell.dayOfWeek]} ${this.heatmapColumnLabels[cell.hourOfDay]}:00`,
+      profit: cell.profit,
+    })),
+  );
+
+  protected readonly hourlyPriceHeatmapCells = computed<HeatmapCell[]>(() =>
+    hourlyPriceHeatmapCellsFromPoints(this.hourlyPoints()).map((cell) => this.withCellTitle(cell)),
+  );
+
+  /** "Mon · 17:00": the grid's column labels are bare hours to keep the axis readable. */
+  private withCellTitle(cell: HeatmapCell): HeatmapCell {
+    return {
+      ...cell,
+      title: `${this.heatmapRowLabels[cell.row]} · ${this.heatmapColumnLabels[cell.col]}:00`,
+    };
+  }
 
   protected readonly currentListingsPagination = computed(() =>
     currentListingsPagination(
-      this.currentListingsForActiveScope().length,
+      this.detail()?.currentListings.length ?? 0,
       this.currentListingsPage(),
       this.currentListingsPageSize,
     ),
   );
 
+  /** Each listing with the cost of buying it and every cheaper listing. */
   protected readonly pagedCurrentListings = computed(() => {
-    return pagedCurrentListings(
-      this.currentListingsForActiveScope(),
-      this.currentListingsPagination(),
-    );
+    let cumulative = 0;
+    const withCumulative = (this.detail()?.currentListings ?? []).map((listing) => {
+      cumulative += listing.price * listing.quantity;
+      return { ...listing, cumulative };
+    });
+    return pagedCurrentListings(withCumulative, this.currentListingsPagination());
   });
+
+  protected readonly usedInProfessionOptions = computed<readonly PillToggleOption[]>(() => {
+    const rows = this.usedIn() ?? [];
+    const counts = new Map<string, number>();
+    for (const row of rows)
+      counts.set(row.professionName, (counts.get(row.professionName) ?? 0) + 1);
+    return [
+      { id: 'all', label: $localize`:@@itemDetail.usedIn.all:All · ${rows.length}:count:` },
+      ...[...counts].map(([name, count]) => ({ id: name, label: `${name} · ${count}` })),
+    ];
+  });
+
+  protected readonly usedInRows = computed(() => {
+    const profession = this.usedInProfession();
+    const rows = this.usedIn() ?? [];
+    return profession === 'all' ? rows : rows.filter((row) => row.professionName === profession);
+  });
+
+  protected readonly mostProfitableUse = computed(
+    () => this.usedIn()?.find((row) => row.profitCopper != null) ?? null,
+  );
 
   constructor() {
     toObservable(this.panelCtx)
@@ -254,14 +408,14 @@ export class MarketItemDetailPanelComponent {
           }
           this.loading.set(true);
           this.error.set(false);
-          this.commodityLoaded.set(false);
-          this.realmCurrentListings.set([]);
-          this.commodityCurrentListings.set([]);
           this.currentListingsPage.set(0);
           this.craftingAnalytics.set(null);
           this.analyticsError.set(false);
           this.selectedRecipeId.set(null);
-          this.chartScope.set(ctx.initialScope);
+          this.usedIn.set(null);
+          this.usedInError.set(false);
+          this.usedInProfession.set('all');
+          this.priceRange.set('14');
           const preferredRecipeId =
             ctx.recipeId != null && Number.isFinite(ctx.recipeId) ? ctx.recipeId : undefined;
           return this.detailService
@@ -286,87 +440,74 @@ export class MarketItemDetailPanelComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((response) => {
-        if (response) {
-          this.detail.set(response);
-          this.titleChange.emit(response.item.name);
-          this.selectedRecipeId.set(response.craftings[0]?.recipeId ?? null);
-          this.loadSelectedRecipeAnalytics();
-          if (shouldFallbackToCommodityFetch(response)) {
-            this.storeCurrentListings(response.currentListings, this.chartScope());
-            this.onScopeSelected('commodity');
-            return;
-          }
-          const scope: ItemDetailScope = shouldUseCommodityScopeByDefault(response)
-            ? 'commodity'
-            : 'realm';
-          this.chartScope.set(scope);
-          this.storeCurrentListings(response.currentListings, scope);
-          if (scope === 'commodity' && response.regionalMetricsRedundant) {
-            this.commodityLoaded.set(true);
-          }
-        }
+        if (!response) return;
+        this.detail.set(response);
+        this.titleChange.emit(response.item.name);
+        this.selectedRecipeId.set(response.craftings[0]?.recipeId ?? null);
+        this.loadSelectedRecipeAnalytics();
+        if (response.reagentInRecipeCount > 0) this.loadUsedIn();
       });
   }
 
-  private storeCurrentListings(
-    listings: readonly AuctionMarketItemCurrentListing[],
-    scope: ItemDetailScope,
-  ): void {
-    if (scope === 'commodity') {
-      this.commodityCurrentListings.set(listings);
-    } else {
-      this.realmCurrentListings.set(listings);
-    }
-  }
-
-  protected selectRecipe(recipeId: number): void {
-    if (this.selectedRecipeId() === recipeId) return;
-    this.selectedRecipeId.set(recipeId);
+  protected selectRecipe(recipeId: string): void {
+    const id = Number(recipeId);
+    if (this.selectedRecipeId() === id) return;
+    this.selectedRecipeId.set(id);
     this.loadSelectedRecipeAnalytics();
   }
 
-  protected onRecipeRadioKeydown(
-    event: KeyboardEvent,
-    craftings: readonly { recipeId: number }[],
-  ): void {
-    const ARROW_KEYS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'] as const;
-    if (!ARROW_KEYS.includes(event.key as (typeof ARROW_KEYS)[number])) return;
-    if (craftings.length === 0) return;
-
-    const current = this.selectedRecipeId();
-    const currentIndex = Math.max(
-      0,
-      craftings.findIndex((crafting) => crafting.recipeId === current),
-    );
-    let nextIndex = currentIndex;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        nextIndex = (currentIndex + 1) % craftings.length;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        nextIndex = (currentIndex - 1 + craftings.length) % craftings.length;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = craftings.length - 1;
-        break;
-    }
-    if (nextIndex === currentIndex) return;
-    event.preventDefault();
-    const nextRecipe = craftings[nextIndex];
-    this.selectRecipe(nextRecipe.recipeId);
-
-    queueMicrotask(() => {
-      const target = event.currentTarget as HTMLElement | null;
-      const next = target?.querySelector<HTMLElement>(
-        `[role="radio"][data-recipe-index="${nextIndex}"]`,
+  /** Hourly and 14 days are in the first response; 30 and 90 days fetch the longer daily history. */
+  protected selectPriceRange(range: string): void {
+    const detail = this.detail();
+    if (!detail || !this.priceRangeOptions.some((option) => option.id === range)) return;
+    this.priceRange.set(range as PriceRange);
+    if (range === 'hourly') return;
+    this.historyLoading.set(true);
+    this.detailService
+      .loadItemDetail(
+        this.region(),
+        this.realmSlug(),
+        this.itemId(),
+        this.variant(),
+        detail.resolvedScope,
+        undefined,
+        this.recipeId() ?? undefined,
+        Number(range) as HistoryDays,
+      )
+      .pipe(
+        finalize(() => this.historyLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((longer) =>
+        this.detail.update((current) =>
+          current && current.item.id === longer.item.id
+            ? {
+                ...current,
+                dailySeriesRealm: longer.dailySeriesRealm,
+                dailySeriesCommodity: longer.dailySeriesCommodity,
+              }
+            : current,
+        ),
       );
-      next?.focus();
-    });
+  }
+
+  protected scrollToSection(id: string): void {
+    this.document
+      .getElementById(`${this.sectionIdPrefix}-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private loadUsedIn(): void {
+    const itemId = this.itemId();
+    this.detailService
+      .loadUsedIn(this.region(), this.realmSlug(), itemId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => {
+          if (this.itemId() === itemId) this.usedIn.set(rows);
+        },
+        error: () => this.usedInError.set(true),
+      });
   }
 
   private loadSelectedRecipeAnalytics(): void {
@@ -404,61 +545,10 @@ export class MarketItemDetailPanelComponent {
       });
   }
 
-  protected onScopeSelected(scope: ItemDetailScope): void {
-    if (scope === 'realm') {
-      this.chartScope.set('realm');
-      this.currentListingsPage.set(0);
-      this.emitScopeChange('realm');
-      return;
-    }
-    if (this.commodityLoaded()) {
-      this.chartScope.set('commodity');
-      this.currentListingsPage.set(0);
-      this.emitScopeChange('commodity');
-      return;
-    }
-    this.commodityLoading.set(true);
-    const preferredRecipeId = this.recipeId();
-    this.detailService
-      .loadItemDetail(
-        this.region(),
-        this.realmSlug(),
-        this.itemId(),
-        this.variant(),
-        'commodity',
-        undefined,
-        preferredRecipeId ?? undefined,
-      )
-      .pipe(
-        finalize(() => this.commodityLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (commodityRes) => {
-          this.detail.update((existing) => mergeCommodityScope(existing, commodityRes));
-          this.commodityCurrentListings.set(commodityRes.currentListings);
-          this.commodityLoaded.set(true);
-          this.chartScope.set('commodity');
-          this.currentListingsPage.set(0);
-          this.emitScopeChange('commodity');
-        },
-        error: () => {
-          this.error.set(true);
-        },
-      });
-  }
-
-  private emitScopeChange(scope: ItemDetailScope): void {
-    if (this.linkMode() === 'page') {
-      this.scopeChange.emit(scope);
-      return;
-    }
-    this.modal.updateScope(scope);
-  }
-
   protected formatRoi(pct: number | null | undefined): string {
     if (pct == null || !Number.isFinite(pct)) return '—';
-    return `${this.formatDecimal(pct, '1.1-1')}%`;
+    const sign = pct > 0 ? '+' : '';
+    return `${sign}${this.formatDecimal(pct, '1.1-1')}%`;
   }
 
   protected quantityLabel(quantity: number | null | undefined): string {
@@ -466,140 +556,66 @@ export class MarketItemDetailPanelComponent {
     return this.formatDecimal(Math.round(quantity), '1.0-0');
   }
 
-  protected saleRateLabel(rate: number | null | undefined): string {
-    if (rate == null || !Number.isFinite(rate)) return '—';
-    return this.percentPipe.transform(rate, '1.0-1', this.locale.formatLocale()) ?? '—';
+  protected saleRateCaption(rate: number | null | undefined): string {
+    if (rate == null || !Number.isFinite(rate)) return '';
+    const percent = this.percentPipe.transform(rate, '1.0-1', this.locale.formatLocale()) ?? '';
+    return `${this.saleRateStatLabel} ${percent}`;
   }
 
   protected soldPerDayLabel(value: number | null | undefined): string {
     if (value == null || !Number.isFinite(value)) return '—';
-    return this.formatDecimal(value, '1.0-2');
+    return this.formatDecimal(value, '1.0-0');
+  }
+
+  protected profitTone(value: number | null | undefined): 'good' | 'bad' | 'default' {
+    if (value == null) return 'default';
+    return value >= 0 ? 'good' : 'bad';
+  }
+
+  protected shareOfCost(lineTotal: number | null | undefined, total: number | null | undefined) {
+    if (lineTotal == null || !total) return '—';
+    return `${Math.round((100 * lineTotal) / total)}%`;
   }
 
   protected onCurrentListingsPageChange(page: number): void {
     this.currentListingsPage.set(page);
   }
 
-  protected dailyTooltipTitle(
-    detail: AuctionMarketItemDetailResponse,
-    domainValue: number,
-  ): string {
-    const point = this.dailyTooltipPoint(detail, domainValue);
-    return point?.statDate
-      ? point.statDate
-      : $localize`:@@itemDetail.dayLabel:Day ${Math.round(domainValue) + 1}`;
+  protected priceTooltipTitle(domainValue: number): string {
+    if (this.priceRange() === 'hourly') {
+      const point = this.hourlyTooltipPoint(domainValue);
+      const prefix = `${String(point?.hourOfDay ?? 0).padStart(2, '0')}:00`;
+      return point?.timestamp ? `${point.timestamp} · ${prefix}` : prefix;
+    }
+    const point = this.dailyPoints()[Math.round(domainValue)];
+    return point?.statDate ?? $localize`:@@itemDetail.dayLabel:Day ${Math.round(domainValue) + 1}`;
   }
 
-  protected dailyTooltipRows(
-    detail: AuctionMarketItemDetailResponse,
-    domainValue: number,
-  ): TooltipRow[] {
-    return dailyTooltipRows(this.dailyTooltipPoint(detail, domainValue), (value) =>
-      this.numberDisplay(value),
-    );
+  protected priceTooltipRows(domainValue: number): TooltipRow[] {
+    const display = (value: number | null | undefined) => this.numberDisplay(value);
+    if (this.priceRange() === 'hourly') {
+      return hourlyTooltipRows(this.hourlyTooltipPoint(domainValue), display);
+    }
+    return dailyTooltipRows(this.dailyPoints()[Math.round(domainValue)], display);
   }
 
-  protected hourlyTooltipTitle(
-    detail: AuctionMarketItemDetailResponse,
-    domainValue: number,
-  ): string {
-    const point = this.hourlyTooltipPoint(detail, domainValue);
-    const hour = point?.hourOfDay ?? 0;
-    const prefix = `${String(hour).padStart(2, '0')}:00`;
-    return point?.timestamp ? `${point.timestamp} · ${prefix}` : prefix;
+  protected activePrice(detail: AuctionMarketItemDetailResponse) {
+    return activeScopePrice(detail.summary, this.scope());
   }
 
-  protected hourlyTooltipRows(
-    detail: AuctionMarketItemDetailResponse,
-    domainValue: number,
-  ): TooltipRow[] {
-    return hourlyTooltipRows(this.hourlyTooltipPoint(detail, domainValue), (value) =>
-      this.numberDisplay(value),
-    );
+  protected activeQuantity(detail: AuctionMarketItemDetailResponse) {
+    return activeScopeQuantity(detail.summary, this.scope());
   }
 
-  protected showChartScopeToggle(detail: AuctionMarketItemDetailResponse): boolean {
-    return showChartScopeToggleFn(detail);
+  protected activePriceCaption(detail: AuctionMarketItemDetailResponse): string {
+    return activeScopePriceCaption(detail.summary, this.scope());
   }
 
-  protected activeScopeLabel(): string {
-    return this.chartScope() === 'commodity' || this.detail()?.regionalMetricsRedundant
-      ? $localize`:@@itemDetail.regionScope:Region`
-      : $localize`:@@itemDetail.realmScope:Realm`;
-  }
-
-  protected activeScopePriceLabel(): string {
-    const scope = this.activeScopeLabel();
-    return $localize`:@@itemDetail.scopePrice:${scope} price`;
-  }
-
-  protected activeScopeQuantityLabel(): string {
-    const scope = this.activeScopeLabel();
-    return $localize`:@@itemDetail.scopeQuantity:${scope} quantity`;
-  }
-
-  protected activeScopePrice(summary: AuctionMarketItemDetailSummary): number | null | undefined {
-    return activeScopePrice(summary, this.chartScope());
-  }
-
-  protected activeScopeQuantity(
-    summary: AuctionMarketItemDetailSummary,
-  ): number | null | undefined {
-    return activeScopeQuantity(summary, this.chartScope());
-  }
-
-  protected activeScopePriceCaption(summary: AuctionMarketItemDetailSummary): string {
-    return activeScopePriceCaption(summary, this.chartScope());
-  }
-
-  protected readonly activeScopeMidPrice = computed(() => {
+  protected readonly activeMetrics = computed(() => {
     const detail = this.detail();
     if (!detail) return null;
-    const price = this.activeScopePrice(detail.summary);
-    return price != null && Number.isFinite(price) ? price : null;
+    return this.scope() === 'commodity' ? detail.commodity : detail.selectedRealm;
   });
-
-  protected readonly activeScopeP25 = computed(() => {
-    const metrics = this.activeScopeMetrics();
-    const price = metrics?.p25Price;
-    return price != null && Number.isFinite(price) ? price : null;
-  });
-
-  protected readonly activeScopeP75 = computed(() => {
-    const metrics = this.activeScopeMetrics();
-    const price = metrics?.p75Price;
-    return price != null && Number.isFinite(price) ? price : null;
-  });
-
-  protected readonly itemInfoRows = computed(() => {
-    return itemInfoRows(
-      this.detail(),
-      {
-        quality: this.qualityLabel,
-        itemClass: this.itemClassLabel,
-        itemSubclass: this.itemSubclassLabel,
-        expansion: this.expansionLabel,
-        craftedBy: this.craftedByLabel,
-        reagentIn: this.reagentInLabel,
-      },
-      (value) => this.numberDisplay(value),
-    );
-  });
-
-  protected readonly qualityLabel = $localize`:@@itemDetail.quality:Quality`;
-  protected readonly itemClassLabel = $localize`:@@itemDetail.itemClass:Item class`;
-  protected readonly itemSubclassLabel = $localize`:@@itemDetail.itemSubclass:Item subclass`;
-  protected readonly expansionLabel = $localize`:@@itemDetail.expansion:Expansion`;
-  protected readonly craftedByLabel = $localize`:@@itemDetail.craftedByRecipes:Crafted by recipes`;
-  protected readonly reagentInLabel = $localize`:@@itemDetail.reagentInRecipes:Used as reagent`;
-
-  private activeScopeMetrics() {
-    const detail = this.detail();
-    if (!detail) return null;
-    return detail.regionalMetricsRedundant || this.chartScope() === 'realm'
-      ? detail.selectedRealm
-      : detail.commodity;
-  }
 
   private chartOptionsForSeries(
     series: Parameters<typeof marketDetailChartOptions>[0],
@@ -608,40 +624,10 @@ export class MarketItemDetailPanelComponent {
     return marketDetailChartOptions(series, this.locale.formatLocale(), labels);
   }
 
-  private dailyTooltipPoint(
-    detail: AuctionMarketItemDetailResponse,
-    domainValue: number,
-  ): AuctionMarketItemDetailPoint | undefined {
-    return this.dailyPointsForActiveScope(detail)[Math.round(domainValue)];
-  }
-
-  private hourlyTooltipPoint(
-    _detail: AuctionMarketItemDetailResponse,
-    domainValue: number,
-  ): AuctionMarketItemHourlyPoint | undefined {
-    const points = this.hourlyPointsForActiveScope();
+  private hourlyTooltipPoint(domainValue: number): AuctionMarketItemHourlyPoint | undefined {
+    const points = this.hourlyPoints();
     if (points.length === 0) return undefined;
-    const index = Math.max(0, Math.min(points.length - 1, Math.round(domainValue)));
-    return points[index];
-  }
-
-  private hourlyPointsForActiveScope(): AuctionMarketItemHourlyPoint[] {
-    const detail = this.detail();
-    if (!detail) return [];
-    const points =
-      detail.regionalMetricsRedundant || this.chartScope() === 'realm'
-        ? detail.hourlySeriesRealm
-        : detail.hourlySeriesCommodity;
-    return sortHourlyPoints(points);
-  }
-
-  private dailyPointsForActiveScope(
-    detail: AuctionMarketItemDetailResponse | null = this.detail(),
-  ): readonly AuctionMarketItemDetailPoint[] {
-    if (!detail) return [];
-    return detail.regionalMetricsRedundant || this.chartScope() === 'realm'
-      ? detail.dailySeriesRealm
-      : detail.dailySeriesCommodity;
+    return points[Math.max(0, Math.min(points.length - 1, Math.round(domainValue)))];
   }
 
   private numberDisplay(value: number | null | undefined): string {

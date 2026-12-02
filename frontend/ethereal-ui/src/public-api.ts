@@ -13,4 +13,4 @@ export * from './lib/helpers/quality';
 export * from './lib/models/ui-models';
 export * from './lib/pipes';
 export * from './lib/directives';
-export * from './lib/services/tooltip-overlay.service';
+export * from './lib/services/tooltip-layer.service';

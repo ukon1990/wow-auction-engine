@@ -1,31 +1,47 @@
-import { pointerOffsetFromEvent } from './tooltip-position';
+import { placeTooltip, tooltipPointFromEvent } from './tooltip-position';
+
+const viewport = { width: 1000, height: 800 };
+const tooltip = { width: 200, height: 100 };
 
 describe('tooltip position', () => {
-  it('offsets mouse events in fixed viewport coordinates', () => {
+  it('reads the pointer from mouse events', () => {
     const event = new MouseEvent('mousemove', { clientX: 10, clientY: 20 });
 
-    expect(pointerOffsetFromEvent(event)).toEqual({
-      leftPx: 40,
-      topPx: 20,
-      mode: 'fixed',
+    expect(tooltipPointFromEvent(event)).toEqual({ x: 10, y: 20 });
+  });
+
+  it('places the tooltip below-right of the pointer', () => {
+    expect(placeTooltip({ x: 100, y: 100 }, tooltip, viewport)).toEqual({
+      leftPx: 116,
+      topPx: 116,
     });
   });
 
-  it('offsets mouse events relative to an absolute anchor', () => {
-    const event = new MouseEvent('mousemove', { clientX: 50, clientY: 80 });
-    const anchor = new DOMRect(10, 20, 100, 100);
+  it('flips to the left near the right edge', () => {
+    expect(placeTooltip({ x: 900, y: 100 }, tooltip, viewport)).toEqual({
+      leftPx: 684,
+      topPx: 116,
+    });
+  });
 
-    expect(
-      pointerOffsetFromEvent(event, {
-        mode: 'absolute',
-        anchor,
-        mouseOffsetX: 5,
-        mouseOffsetY: 7,
-      }),
-    ).toEqual({
-      leftPx: 45,
-      topPx: 67,
-      mode: 'absolute',
+  it('flips above near the bottom edge', () => {
+    expect(placeTooltip({ x: 100, y: 750 }, tooltip, viewport)).toEqual({
+      leftPx: 116,
+      topPx: 634,
+    });
+  });
+
+  it('clamps into the viewport when flipping is not enough', () => {
+    expect(placeTooltip({ x: 500, y: 100 }, { width: 900, height: 100 }, viewport)).toEqual({
+      leftPx: 8,
+      topPx: 116,
+    });
+  });
+
+  it('keeps the start edge visible when the tooltip is larger than the viewport', () => {
+    expect(placeTooltip({ x: 500, y: 400 }, { width: 1200, height: 900 }, viewport)).toEqual({
+      leftPx: 8,
+      topPx: 8,
     });
   });
 });

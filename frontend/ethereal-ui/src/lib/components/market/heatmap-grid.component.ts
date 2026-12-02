@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   TemplateRef,
   computed,
@@ -12,7 +13,7 @@ import {
 } from '@angular/core';
 import type Highcharts from 'highcharts/esm/highcharts';
 
-import { TooltipOverlayService } from '../../services/tooltip-overlay.service';
+import { TooltipLayerService } from '../../services/tooltip-layer.service';
 import { ChartComponent } from '../charts/chart.component';
 import { TooltipCardComponent, type TooltipRow } from '../primitives/tooltip-card.component';
 
@@ -21,6 +22,10 @@ export interface HeatmapCell {
   readonly col: number;
   readonly value: number | null | undefined;
   readonly label?: string;
+  /** Tooltip title; defaults to "row · column". */
+  readonly title?: string;
+  /** Tooltip rows; without them the tooltip shows `label` or the value. */
+  readonly rows?: readonly TooltipRow[];
 }
 
 export interface HeatmapTooltipContext {
@@ -37,11 +42,7 @@ export interface HeatmapTooltipTemplateContext extends HeatmapTooltipContext {
   selector: 'ee-heatmap-grid',
   imports: [ChartComponent, NgTemplateOutlet, TooltipCardComponent],
   template: `
-    <div
-      #panelRoot
-      class="ee-glass relative overflow-visible rounded-lg p-inner-padding"
-      [style.z-index]="overlay.active() ? 500 : 0"
-    >
+    <div class="ee-glass relative overflow-visible rounded-lg p-inner-padding">
       <div class="mb-4 flex items-center justify-between gap-4">
         <h2 class="ee-section-heading text-on-surface">{{ title() }}</h2>
         @if (rangeLabel()) {
@@ -64,34 +65,6 @@ export interface HeatmapTooltipTemplateContext extends HeatmapTooltipContext {
           />
         </div>
       </div>
-      @if (overlay.active(); as position) {
-        @if (hoverContext(); as ctx) {
-          <div
-            class="pointer-events-none absolute z-[1000] max-w-[min(18rem,85vw)]"
-            [style.left.px]="position.leftPx"
-            [style.top.px]="position.topPx"
-          >
-            @if (tooltipTemplate(); as tpl) {
-              <ng-container
-                [ngTemplateOutlet]="tpl"
-                [ngTemplateOutletContext]="{
-                  $implicit: ctx,
-                  cell: ctx.cell,
-                  rowLabel: ctx.rowLabel,
-                  columnLabel: ctx.columnLabel,
-                }"
-              />
-            } @else {
-              <ee-tooltip-card
-                [title]="defaultTooltipTitle(ctx)"
-                [rows]="defaultTooltipRows(ctx)"
-                emptyMessage="No values for this cell"
-                [compact]="true"
-              />
-            }
-          </div>
-        }
-      }
       @if (description()) {
         <p class="ee-label mt-3 text-outline">{{ description() }}</p>
       }
@@ -108,17 +81,38 @@ export interface HeatmapTooltipTemplateContext extends HeatmapTooltipContext {
         }
       </div>
     </div>
+
+    <ng-template #tooltipContent let-ctx>
+      @if (tooltipTemplate(); as tpl) {
+        <ng-container
+          [ngTemplateOutlet]="tpl"
+          [ngTemplateOutletContext]="{
+            $implicit: ctx,
+            cell: ctx.cell,
+            rowLabel: ctx.rowLabel,
+            columnLabel: ctx.columnLabel,
+          }"
+        />
+      } @else {
+        <ee-tooltip-card
+          [title]="defaultTooltipTitle(ctx)"
+          [rows]="defaultTooltipRows(ctx)"
+          emptyMessage="No values for this cell"
+          [compact]="true"
+        />
+      }
+    </ng-template>
   `,
   host: {
     class: 'relative block min-w-0 max-w-full',
-    '[style.z-index]': 'overlay.active() ? 1000 : 0',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeatmapGridComponent {
-  private readonly panelRoot = viewChild.required<ElementRef<HTMLElement>>('panelRoot');
   private readonly chartRoot = viewChild.required<ElementRef<HTMLElement>>('chartRoot');
-  protected readonly overlay = inject(TooltipOverlayService);
+  private readonly tooltipContent =
+    viewChild.required<TemplateRef<{ $implicit: HeatmapTooltipContext }>>('tooltipContent');
+  private readonly tooltipLayer = inject(TooltipLayerService);
 
   readonly title = input('Heatmap');
   readonly rangeLabel = input('');
@@ -131,7 +125,10 @@ export class HeatmapGridComponent {
   readonly tooltipTemplate = input<TemplateRef<HeatmapTooltipTemplateContext> | null>(null);
 
   protected readonly chart = signal<Highcharts.Chart | null>(null);
-  protected readonly hoverContext = signal<HeatmapTooltipContext | null>(null);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.tooltipLayer.hide(this));
+  }
 
   protected readonly gridRows = computed(() => {
     const byKey = new Map(this.cells().map((cell) => [`${cell.row}:${cell.col}`, cell]));
@@ -243,11 +240,11 @@ export class HeatmapGridComponent {
   }
 
   protected defaultTooltipTitle(ctx: HeatmapTooltipContext): string {
-    return `${this.title()} · ${ctx.rowLabel} · ${ctx.columnLabel}`;
+    return ctx.cell.title ?? `${ctx.rowLabel} · ${ctx.columnLabel}`;
   }
 
   protected defaultTooltipRows(ctx: HeatmapTooltipContext): readonly TooltipRow[] {
-    return [{ label: ctx.cell.label ?? this.valueLabel(ctx.cell.value) }];
+    return ctx.cell.rows ?? [{ label: ctx.cell.label ?? this.valueLabel(ctx.cell.value) }];
   }
 
   protected onPointerMove(event: PointerEvent): void {
@@ -269,19 +266,19 @@ export class HeatmapGridComponent {
       return;
     }
 
-    const rowLabel = rowModel.label;
-    this.hoverContext.set({ cell, rowLabel, columnLabel });
-    this.overlay.showAtPointer(event, {
-      mode: 'absolute',
-      anchor: this.panelRoot().nativeElement,
-      mouseOffsetX: 14,
-      mouseOffsetY: 14,
-    });
+    this.tooltipLayer.show(
+      {
+        owner: this,
+        template: this.tooltipContent(),
+        context: { $implicit: { cell, rowLabel: rowModel.label, columnLabel } },
+        panelClass: 'max-w-[min(18rem,85vw)]',
+      },
+      event,
+    );
   }
 
   protected onChartLeave(): void {
-    this.hoverContext.set(null);
-    this.overlay.clear();
+    this.tooltipLayer.hide(this);
   }
 
   private validValue(value: number | null | undefined): value is number {

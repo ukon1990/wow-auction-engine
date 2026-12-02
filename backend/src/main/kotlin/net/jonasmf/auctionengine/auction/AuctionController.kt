@@ -89,6 +89,7 @@ class AuctionController(
         scope: String,
         preferredRecipeId: Int?,
         locale: String?,
+        historyDays: Int,
     ): ResponseEntity<AuctionMarketItemDetailResponse> =
         ResponseEntity.ok(
             auctionItemDetailService.itemDetail(
@@ -98,9 +99,10 @@ class AuctionController(
                 bonusKey = bonusKey,
                 modifierKey = modifierKey,
                 petSpeciesId = petSpeciesId,
-                scope = scope.ifBlank { "realm" },
+                scope = scope.ifBlank { "auto" },
                 localeOverride = locale,
                 preferredRecipeId = preferredRecipeId,
+                historyDays = historyDays,
             ),
         )
 

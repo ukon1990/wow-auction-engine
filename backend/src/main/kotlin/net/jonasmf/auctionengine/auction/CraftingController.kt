@@ -53,6 +53,7 @@ class CraftingController(
         minOutputPriceChangePercent: Double?,
         maxOutputPriceChangePercent: Double?,
         requireCompleteReagentPricing: Boolean,
+        reagentItemId: Int?,
     ): ResponseEntity<CraftingMarketSearchPage> =
         ResponseEntity.ok(
             craftingSearchService.search(
@@ -82,6 +83,7 @@ class CraftingController(
                 minOutputPriceChangePercent = minOutputPriceChangePercent,
                 maxOutputPriceChangePercent = maxOutputPriceChangePercent,
                 requireCompleteReagentPricing = requireCompleteReagentPricing,
+                reagentItemId = reagentItemId,
                 actorSubject = authenticatedSubject(),
             ),
         )

@@ -38,6 +38,7 @@ data class CraftingSearchRequest(
     val minOutputPriceChangePercent: Double?,
     val maxOutputPriceChangePercent: Double?,
     val requireCompleteReagentPricing: Boolean,
+    val reagentItemId: Int? = null,
 )
 
 data class CraftingSearchResult(

@@ -1,11 +1,14 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, of, tap } from 'rxjs';
+import { map, Observable, of, tap } from 'rxjs';
 
 import {
   AuctionMarketApiService,
   AuctionMarketItemCraftingAnalyticsResponse,
   AuctionMarketItemDetailResponse,
+  CraftingMarketApiService,
 } from '@api/generated';
+import { toCraftingRow } from '@core/mappers/crafting-mapper';
+import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 
 import { MarketBrowserCache } from './market-browser.cache';
 import { RealmSelectionService } from './realm-selection.service';
@@ -16,13 +19,37 @@ export interface ItemDetailVariantParams {
   readonly modifierKey: string;
   readonly petSpeciesId: number;
 }
-export type ItemDetailScope = 'realm' | 'commodity';
+const noCraftingFilters = Array.from({ length: 19 }, () => undefined) as [
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+];
+
+export type HistoryDays = 14 | 30 | 90;
+export type ItemDetailScope = 'auto' | 'realm' | 'commodity';
 
 @Injectable({
   providedIn: 'root',
 })
 export class MarketItemDetailService {
   private readonly auctionMarketApi = inject(AuctionMarketApiService);
+  private readonly craftingMarketApi = inject(CraftingMarketApiService);
   private readonly marketBrowserCache = inject(MarketBrowserCache);
   private readonly realmSelection = inject(RealmSelectionService);
   private readonly locale = inject(LocaleService);
@@ -35,13 +62,14 @@ export class MarketItemDetailService {
     scope: ItemDetailScope,
     locale?: string,
     preferredRecipeId?: number,
+    historyDays: HistoryDays = 14,
   ): Observable<AuctionMarketItemDetailResponse> {
     const effectiveLocale = locale ?? this.locale.apiLocaleOverride();
     const localeCacheKey = locale ?? this.locale.dataLocaleCacheKey();
     const routeKey = `${region}:${realmSlug.toLowerCase()}`;
     const variantKey = `${variant.bonusKey}|${variant.modifierKey}|${variant.petSpeciesId}`;
     const localeKey = localeCacheKey.trim() ? `:${localeCacheKey.trim()}` : '';
-    const recipeKey = preferredRecipeId ? `:recipe:${preferredRecipeId}` : '';
+    const recipeKey = `${preferredRecipeId ? `:recipe:${preferredRecipeId}` : ''}:days:${historyDays}`;
     const detailKey = `${routeKey}:item:${itemId}:v:${variantKey}:scope:${scope}${localeKey}${recipeKey}`;
     const version = this.realmSelection.marketDataVersion();
 
@@ -61,6 +89,7 @@ export class MarketItemDetailService {
         scope,
         preferredRecipeId,
         effectiveLocale,
+        historyDays,
         'body',
         false,
         { transferCache: false },
@@ -118,5 +147,30 @@ export class MarketItemDetailService {
           }
         }),
       );
+  }
+
+  /** Recipes that use the item as a reagent, most profitable first (the crafting search, filtered). */
+  loadUsedIn(
+    region: 'us' | 'eu' | 'kr' | 'tw',
+    realmSlug: string,
+    itemId: number,
+  ): Observable<CraftingTableRow[]> {
+    return this.craftingMarketApi
+      .search(
+        region,
+        realmSlug,
+        this.locale.apiLocaleOverride(),
+        0,
+        100,
+        'profit',
+        'desc',
+        // query, profession/expansion/quality ids, the 14 range bounds, requireCompleteReagentPricing
+        ...noCraftingFilters,
+        itemId,
+        'body',
+        false,
+        { transferCache: false },
+      )
+      .pipe(map((page) => page.items.map(toCraftingRow)));
   }
 }

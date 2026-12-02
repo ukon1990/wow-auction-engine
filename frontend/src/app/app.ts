@@ -9,7 +9,6 @@ import {
 import { RouterOutlet } from '@angular/router';
 import { CharacterSummary, EE_FORMAT_LOCALE, formatLocaleDate, TopNavComponent } from '@ui';
 
-import { WowheadTooltipLayer } from '@core/components/wowhead-tooltip-layer/wowhead-tooltip-layer';
 import { AuthService } from '@core/services/auth.service';
 import { MenuService } from '@core/services/menu.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
@@ -29,16 +28,9 @@ const FALLBACK_CHARACTER: CharacterSummary = {
 
 @Component({
   selector: 'app-root',
-  imports: [
-    RouterOutlet,
-    TopNavComponent,
-    WowheadTooltipLayer,
-    ToastRegion,
-    ItemDetailModalHostComponent,
-  ],
+  imports: [RouterOutlet, TopNavComponent, ToastRegion, ItemDetailModalHostComponent],
   template: `
     <div class="flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
-      <app-wowhead-tooltip-layer />
       <app-toast-region />
       <app-item-detail-modal-host />
       <a

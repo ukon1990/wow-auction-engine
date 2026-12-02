@@ -85,6 +85,7 @@ class ChartPanelDashboardStoryComponent {
   };
 }
 
+/** Hover tooltips render in the root tooltip layer, above neighbouring panels, and flip near the viewport edges. */
 export const DashboardVisuals: StoryObj<ChartPanelDashboardStoryComponent> = {
   render: () => ({
     template: '<story-chart-panel-dashboard />',

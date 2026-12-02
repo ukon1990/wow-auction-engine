@@ -1,73 +1,61 @@
-export type TooltipOverlayMode = 'fixed' | 'absolute';
-
-export interface TooltipPointerOffsetOptions {
-  readonly mode?: TooltipOverlayMode;
-  readonly anchor?: HTMLElement | DOMRect | null;
-  readonly mouseOffsetX?: number;
-  readonly mouseOffsetY?: number;
-  readonly focusOffsetX?: number;
-  readonly focusOffsetY?: number;
+export interface TooltipPoint {
+  readonly x: number;
+  readonly y: number;
 }
 
-export interface TooltipPointerPosition {
+export interface TooltipSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface TooltipPlacementOptions {
+  /** Gap between the pointer and the tooltip. */
+  readonly offsetPx?: number;
+  /** Minimum distance kept to the viewport edges. */
+  readonly marginPx?: number;
+}
+
+export interface TooltipPlacement {
   readonly leftPx: number;
   readonly topPx: number;
-  readonly mode: TooltipOverlayMode;
 }
 
-export function pointerOffsetFromEvent(
-  event: MouseEvent | PointerEvent | FocusEvent,
-  options: TooltipPointerOffsetOptions = {},
-): TooltipPointerPosition {
-  const mode = options.mode ?? 'fixed';
-  const mouseOffsetX = options.mouseOffsetX ?? 30;
-  const mouseOffsetY = options.mouseOffsetY ?? 0;
-  const focusOffsetX = options.focusOffsetX ?? 12;
-  const focusOffsetY = options.focusOffsetY ?? 0;
-  const anchorRect = resolveAnchorRect(options.anchor);
-
+/** Viewport point a tooltip follows: the pointer for mouse events, the right edge of the target for focus. */
+export function tooltipPointFromEvent(event: MouseEvent | FocusEvent): TooltipPoint {
   if (event instanceof MouseEvent) {
-    return relativeToMode(
-      event.clientX + mouseOffsetX,
-      event.clientY + mouseOffsetY,
-      mode,
-      anchorRect,
-    );
+    return { x: event.clientX, y: event.clientY };
   }
-
-  const el = event.target;
-  if (el instanceof HTMLElement) {
-    const targetRect = el.getBoundingClientRect();
-    return relativeToMode(
-      targetRect.left + targetRect.width + focusOffsetX,
-      targetRect.top + focusOffsetY,
-      mode,
-      anchorRect,
-    );
+  if (event.target instanceof Element) {
+    const rect = event.target.getBoundingClientRect();
+    return { x: rect.right, y: rect.top };
   }
-
-  return relativeToMode(0, 0, mode, anchorRect);
+  return { x: 0, y: 0 };
 }
 
-function resolveAnchorRect(anchor: HTMLElement | DOMRect | null | undefined): DOMRect | null {
-  if (!anchor) {
-    return null;
-  }
-  return anchor instanceof HTMLElement ? anchor.getBoundingClientRect() : anchor;
+/**
+ * Places a tooltip of the given size below-right of the point, flips it to the left or above when it would
+ * overflow the viewport, and finally clamps it inside the viewport.
+ */
+export function placeTooltip(
+  point: TooltipPoint,
+  size: TooltipSize,
+  viewport: TooltipSize,
+  { offsetPx = 16, marginPx = 8 }: TooltipPlacementOptions = {},
+): TooltipPlacement {
+  return {
+    leftPx: placeOnAxis(point.x, size.width, viewport.width, offsetPx, marginPx),
+    topPx: placeOnAxis(point.y, size.height, viewport.height, offsetPx, marginPx),
+  };
 }
 
-function relativeToMode(
-  viewportLeftPx: number,
-  viewportTopPx: number,
-  mode: TooltipOverlayMode,
-  anchorRect: DOMRect | null,
-): TooltipPointerPosition {
-  if (mode === 'absolute' && anchorRect) {
-    return {
-      leftPx: viewportLeftPx - anchorRect.left,
-      topPx: viewportTopPx - anchorRect.top,
-      mode,
-    };
-  }
-  return { leftPx: viewportLeftPx, topPx: viewportTopPx, mode };
+function placeOnAxis(
+  pointer: number,
+  size: number,
+  viewport: number,
+  offset: number,
+  margin: number,
+): number {
+  const after = pointer + offset;
+  const preferred = after + size > viewport - margin ? pointer - offset - size : after;
+  return Math.max(margin, Math.min(preferred, viewport - margin - size));
 }

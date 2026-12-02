@@ -274,21 +274,7 @@ class AuctionItemDetailRepository(
                 LEFT JOIN reagent_sel rs ON rs.stat_date = ds.stat_date AND rs.item_id = ri.item_id
                 LEFT JOIN reagent_com rc ON rc.stat_date = ds.stat_date AND rc.item_id = ri.item_id
             ),
-            reagent_cost AS (
-                SELECT ds.stat_date,
-                       SUM(CASE WHEN rp.price IS NULL THEN 1 ELSE 0 END) AS missing_reagents,
-                       SUM(COALESCE(rp.price, 0) * rr.quantity) AS partial_cost
-                FROM date_spine ds
-                JOIN v_recipe r ON r.id = ? AND r.game_version_id = ${gameVersion.id}
-                JOIN v_recipe_reagent rr ON rr.recipe_id = r.id AND rr.game_version_id = r.game_version_id
-                LEFT JOIN recipe_reagent_rank rrk
-                    ON rrk.recipe_reagent_id = rr.internal_id
-                   AND rrk.rank = COALESCE(NULLIF(r.rank, 0), 1)
-                LEFT JOIN reagent_price rp
-                    ON rp.stat_date = ds.stat_date
-                   AND rp.item_id = COALESCE(rrk.item_id, rr.item_id)
-                GROUP BY ds.stat_date
-            ),
+            ${RecipeReagentPricingSql.analyticsReagentCostCte(itemId, gameVersion, hourly = false)},
             output_sel_base AS (
                 SELECT ds.stat_date, ash.price$hourSuffix AS output_unit_price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
                 FROM date_spine ds
@@ -472,23 +458,7 @@ class AuctionItemDetailRepository(
                 LEFT JOIN reagent_com rc
                        ON rc.stat_date = ds.stat_date AND rc.hour_of_day = h.hour_of_day AND rc.item_id = ri.item_id
             ),
-            reagent_cost AS (
-                SELECT ds.stat_date, h.hour_of_day,
-                       SUM(CASE WHEN rp.price IS NULL THEN 1 ELSE 0 END) AS missing_reagents,
-                       SUM(COALESCE(rp.price, 0) * rr.quantity) AS partial_cost
-                FROM date_spine ds
-                CROSS JOIN hours_t h
-                JOIN v_recipe r ON r.id = ? AND r.game_version_id = ${gameVersion.id}
-                JOIN v_recipe_reagent rr ON rr.recipe_id = r.id AND rr.game_version_id = r.game_version_id
-                LEFT JOIN recipe_reagent_rank rrk
-                    ON rrk.recipe_reagent_id = rr.internal_id
-                   AND rrk.rank = COALESCE(NULLIF(r.rank, 0), 1)
-                LEFT JOIN reagent_price rp
-                       ON rp.stat_date = ds.stat_date
-                      AND rp.hour_of_day = h.hour_of_day
-                      AND rp.item_id = COALESCE(rrk.item_id, rr.item_id)
-                GROUP BY ds.stat_date, h.hour_of_day
-            ),
+            ${RecipeReagentPricingSql.analyticsReagentCostCte(itemId, gameVersion, hourly = true)},
             output_sel_priced AS (
                 SELECT STRAIGHT_JOIN ds.stat_date, h.hour_of_day,
                        ash.bonus_key, ash.modifier_key, ash.pet_species_id,

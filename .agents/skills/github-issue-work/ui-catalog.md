@@ -55,6 +55,7 @@ touched (or the form submitted); errors and hints are linked through `aria-descr
 | `GlassPanelComponent`  | `primitives/glass-panel`      | Glass-style containers           |
 | `CopyButtonComponent`  | `primitives/copy-button`      | Copy-to-clipboard                |
 | `TooltipCardComponent` | `primitives/tooltip-card`     | Tooltip overlays                 |
+| `TooltipLayerService`  | `services/tooltip-layer.service` | Show any tooltip (template or sanitised HTML) in the fixed root layer; follows the pointer, stays on screen |
 | `SymbolIconComponent`  | `primitives/symbol-icon`      | Material symbol icons; names are typed as `SymbolIconName` (`SYMBOL_ICON_NAMES`), so add the SVG case before using a new name |
 
 ## Market & tables

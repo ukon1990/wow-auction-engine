@@ -1,10 +1,15 @@
 import { ActivatedRoute, ParamMap } from '@angular/router';
-import { formatCopperCurrency, type ChartPoint, type ChartSeries, type HeatmapCell } from '@ui';
+import {
+  copperToCurrencyAmount,
+  formatCopperCurrency,
+  type ChartPoint,
+  type ChartSeries,
+  type HeatmapCell,
+} from '@ui';
 import type {
   AuctionMarketItemCraftingAnalyticsResponse,
+  AuctionMarketItemCraftingHeatmapCell,
   AuctionMarketItemDetailPoint,
-  AuctionMarketItemDetailResponse,
-  AuctionMarketItemDetailSummary,
   AuctionMarketItemHourlyPoint,
 } from '@api/generated';
 import type {
@@ -46,7 +51,8 @@ export function variantEqual(
 }
 
 export function scopeFromQuery(queryParameters: ParamMap): ItemDetailScope {
-  return queryParameters.get('scope') === 'commodity' ? 'commodity' : 'realm';
+  const scope = queryParameters.get('scope');
+  return scope === 'commodity' || scope === 'realm' ? scope : 'auto';
 }
 
 export function isRegion(value: string | null | undefined): value is RegionCode {
@@ -56,40 +62,6 @@ export function isRegion(value: string | null | undefined): value is RegionCode 
 export function formatRealmLabel(slug: string): string {
   const label = slug.replace(/-/g, ' ');
   return label.length ? label.charAt(0).toUpperCase() + label.slice(1) : slug;
-}
-
-export function showChartScopeToggleFn(detail: AuctionMarketItemDetailResponse): boolean {
-  return !detail.regionalMetricsRedundant && hasRealmScopeMetrics(detail.summary);
-}
-
-export function shouldUseCommodityScopeByDefault(detail: AuctionMarketItemDetailResponse): boolean {
-  return detail.regionalMetricsRedundant || !hasRealmScopeMetrics(detail.summary);
-}
-
-export function shouldFallbackToCommodityFetch(detail: AuctionMarketItemDetailResponse): boolean {
-  return (
-    !detail.regionalMetricsRedundant &&
-    !hasRealmScopeMetrics(detail.summary) &&
-    !hasCommodityScopeMetrics(detail.summary)
-  );
-}
-
-export function hasRealmScopeMetrics(summary: AuctionMarketItemDetailSummary): boolean {
-  const realmPrice = summary.selectedRealmPrice;
-  const realmQty = summary.selectedRealmQuantity;
-  return (
-    (realmPrice != null && Number.isFinite(realmPrice)) ||
-    (realmQty != null && Number.isFinite(realmQty))
-  );
-}
-
-export function hasCommodityScopeMetrics(summary: AuctionMarketItemDetailSummary): boolean {
-  const commodityPrice = summary.commodityPrice;
-  const commodityQty = summary.commodityQuantity;
-  return (
-    (commodityPrice != null && Number.isFinite(commodityPrice)) ||
-    (commodityQty != null && Number.isFinite(commodityQty))
-  );
 }
 
 export function priceChangeCaptionStatic(pct: number | null | undefined): string {
@@ -120,33 +92,6 @@ export function quantityAxisLabel(value: number | null | undefined, locale = 'en
     maximumFractionDigits: notation === 'compact' || !Number.isInteger(value) ? 1 : 0,
     notation,
   }).format(value);
-}
-
-export function mergeCommodityScope(
-  existing: AuctionMarketItemDetailResponse | null,
-  commodity: AuctionMarketItemDetailResponse,
-): AuctionMarketItemDetailResponse {
-  if (!existing) return commodity;
-  return {
-    ...existing,
-    regionalMetricsRedundant: commodity.regionalMetricsRedundant,
-    commodity: commodity.commodity,
-    summary: {
-      ...existing.summary,
-      commodityPrice: commodity.summary.commodityPrice,
-      commodityQuantity: commodity.summary.commodityQuantity,
-      commodityPriceChangePercent: commodity.summary.commodityPriceChangePercent,
-      realmVsCommodityPricePercent: commodity.summary.realmVsCommodityPricePercent,
-    },
-    dailySeriesCommodity: commodity.dailySeriesCommodity,
-    hourlySeriesCommodity: commodity.hourlySeriesCommodity,
-    quantityPieCommodity: commodity.quantityPieCommodity,
-    currentListings: commodity.currentListings,
-    marketDataSources:
-      commodity.marketDataSources.length > 0
-        ? commodity.marketDataSources
-        : existing.marketDataSources,
-  };
 }
 
 export function dailyPointsToChartSeries(
@@ -357,38 +302,75 @@ export function hourlyPointsToChartSeries(
   return series;
 }
 
+/**
+ * Weekday × hour cells of the hourly series. Each cell's tooltip says how that hour compares with the whole
+ * window, its price range and how much was listed.
+ */
 export function hourlyPriceHeatmapCellsFromPoints(
   points: readonly AuctionMarketItemHourlyPoint[],
 ): HeatmapCell[] {
-  type Bucket = { sum: number; count: number };
+  type Bucket = { sum: number; count: number; min: number; max: number; quantity: number };
   const buckets = new Map<string, Bucket>();
+  let windowSum = 0;
+  let windowCount = 0;
   for (const point of points) {
     if (point.avgPrice == null || !Number.isFinite(point.avgPrice)) continue;
     const dayOfWeek = dayOfWeekFromTimestamp(point.timestamp);
-    if (dayOfWeek == null) continue;
     const hour = point.hourOfDay;
-    if (!Number.isFinite(hour) || hour < 0 || hour > 23) continue;
+    if (dayOfWeek == null || !Number.isFinite(hour) || hour < 0 || hour > 23) continue;
     const key = `${dayOfWeek}-${hour}`;
-    const current = buckets.get(key) ?? { sum: 0, count: 0 };
-    current.sum += point.avgPrice;
-    current.count += 1;
-    buckets.set(key, current);
+    const bucket = buckets.get(key) ?? {
+      sum: 0,
+      count: 0,
+      min: Infinity,
+      max: -Infinity,
+      quantity: 0,
+    };
+    bucket.sum += point.avgPrice;
+    bucket.count += 1;
+    bucket.min = Math.min(bucket.min, point.minPrice ?? point.avgPrice);
+    bucket.max = Math.max(bucket.max, point.maxPrice ?? point.avgPrice);
+    bucket.quantity += point.totalQuantity ?? 0;
+    buckets.set(key, bucket);
+    windowSum += point.avgPrice;
+    windowCount += 1;
   }
-  const cells: HeatmapCell[] = [];
-  for (const [key, bucket] of buckets.entries()) {
-    const [rowRaw, colRaw] = key.split('-');
-    const row = Number(rowRaw);
-    const col = Number(colRaw);
-    if (!Number.isFinite(row) || !Number.isFinite(col) || bucket.count <= 0) continue;
+  const windowAvg = windowCount ? windowSum / windowCount : 0;
+  return [...buckets].map(([key, bucket]) => {
+    const [row, col] = key.split('-').map(Number) as [number, number];
     const avgPrice = bucket.sum / bucket.count;
-    cells.push({
+    const vsAverage = windowAvg ? (100 * (avgPrice - windowAvg)) / windowAvg : 0;
+    const sign = vsAverage > 0 ? '+' : '';
+    return {
       row,
       col,
       value: avgPrice,
       label: $localize`:@@itemDetail.heatmapAvgPrice:avg price ${formatCopperCurrency(avgPrice)} · n=${bucket.count}`,
-    });
-  }
-  return cells;
+      rows: [
+        {
+          label: $localize`:@@itemDetail.tooltip.avgPrice:avg price`,
+          amount: copperToCurrencyAmount(avgPrice),
+        },
+        {
+          label: $localize`:@@itemDetail.tooltip.vsAverage:vs 14-day average`,
+          value: `${sign}${vsAverage.toFixed(1)}%`,
+        },
+        {
+          label: $localize`:@@itemDetail.tooltip.minPrice:min price`,
+          amount: copperToCurrencyAmount(bucket.min),
+        },
+        {
+          label: $localize`:@@itemDetail.tooltip.maxPrice:max price`,
+          amount: copperToCurrencyAmount(bucket.max),
+        },
+        {
+          label: $localize`:@@itemDetail.tooltip.avgListed:avg listed`,
+          value: Math.round(bucket.quantity / bucket.count).toLocaleString(),
+        },
+        { label: $localize`:@@itemDetail.tooltip.samples:samples`, value: bucket.count },
+      ],
+    };
+  });
 }
 
 export function dayOfWeekFromTimestamp(timestamp: string | null | undefined): number | null {
@@ -396,4 +378,36 @@ export function dayOfWeekFromTimestamp(timestamp: string | null | undefined): nu
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return null;
   return (date.getUTCDay() + 6) % 7;
+}
+
+/** Reagent cost per crafted item on each day of [points], dashed against the market price. */
+export function craftCostSeries(
+  points: readonly AuctionMarketItemDetailPoint[],
+  analytics: AuctionMarketItemCraftingAnalyticsResponse,
+  craftedQuantity: number,
+): ChartSeries[] {
+  const costByDate = new Map(
+    analytics.dailySeries.map((point) => [point.statDate, point.reagentCost]),
+  );
+  const perItem = Math.max(1, craftedQuantity);
+  const costPoints = points.flatMap((point, index) => {
+    const cost = costByDate.get(point.statDate);
+    return cost != null && Number.isFinite(cost) ? [{ x: index, y: cost / perItem }] : [];
+  });
+  return costPoints.length
+    ? [{ id: 'craftCost', kind: 'line', yScaleKey: 'price', color: 'tertiary', points: costPoints }]
+    : [];
+}
+
+/** The two most profitable weekday hours and the least profitable one, from the crafting heatmap. */
+export function bestAndWorstProfitCells(
+  cells: readonly AuctionMarketItemCraftingHeatmapCell[],
+): (AuctionMarketItemCraftingHeatmapCell & { profit: number })[] {
+  const priced = cells
+    .filter(
+      (cell): cell is AuctionMarketItemCraftingHeatmapCell & { profit: number } =>
+        cell.profit != null && Number.isFinite(cell.profit),
+    )
+    .sort((first, second) => second.profit - first.profit);
+  return priced.length > 2 ? [priced[0]!, priced[1]!, priced[priced.length - 1]!] : priced;
 }

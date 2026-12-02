@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { TooltipLayerService } from '@ui';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,7 +54,6 @@ describe('WowheadTooltipService', () => {
     const promise = service.show({
       wowheadType: 'item',
       id: 1,
-      isClassic: false,
       event: new MouseEvent('mouseenter', { clientX: 10, clientY: 20 }),
       describedById: 'tip-1',
     });
@@ -66,10 +67,30 @@ describe('WowheadTooltipService', () => {
 
     await promise;
 
-    const active = service.active();
-    expect(active?.describedById).toBe('tip-1');
-    expect(active?.leftPx).toBe(40);
-    expect(active?.topPx).toBe(20);
+    expect(service.active()?.id).toBe('tip-1');
+    expect(TestBed.inject(TooltipLayerService).point()).toEqual({ x: 10, y: 20 });
+  });
+
+  it('renders the tooltip with the current buyout in the root tooltip layer', async () => {
+    const promise = service.show({
+      wowheadType: 'item',
+      id: 7,
+      currentBuyout: { gold: 1234, silver: 56, copper: 78 },
+      event: new MouseEvent('mouseenter', { clientX: 1, clientY: 2 }),
+      describedById: 'tid',
+    });
+    httpMock
+      .expectOne((request) => request.url.includes('/tooltip/item/7'))
+      .flush({ tooltip: '<b>x</b>' });
+    await promise;
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const tooltip = document.body.querySelector('ee-tooltip-layer [role="tooltip"]');
+    expect(tooltip?.id).toBe('tid');
+    expect(tooltip?.textContent).toContain('Current Buyout: 1,2345678');
+    expect(tooltip?.querySelector('.whtt-current-buyout .moneygold')?.textContent).toBe('1,234');
+    expect(tooltip?.querySelector('.whtt-current-buyout .moneysilver')?.textContent).toBe('56');
+    expect(tooltip?.querySelector('.whtt-current-buyout .moneycopper')?.textContent).toBe('78');
   });
 
   it('reuses cache for the same URL', async () => {
@@ -78,7 +99,6 @@ describe('WowheadTooltipService', () => {
     const first = service.show({
       wowheadType: 'item',
       id: 99,
-      isClassic: false,
       event,
       describedById: 'a',
     });
@@ -92,20 +112,18 @@ describe('WowheadTooltipService', () => {
     await service.show({
       wowheadType: 'item',
       id: 99,
-      isClassic: false,
       event,
       describedById: 'b',
     });
 
     expect(httpMock.match(() => true).length).toBe(0);
-    expect(service.active()?.describedById).toBe('b');
+    expect(service.active()?.id).toBe('b');
   });
 
   it('does not resurrect the overlay after clear while the request is in flight', async () => {
     const promise = service.show({
       wowheadType: 'item',
       id: 1,
-      isClassic: false,
       event: new MouseEvent('mouseenter', { clientX: 10, clientY: 20 }),
       describedById: 'tip-1',
     });
@@ -127,7 +145,6 @@ describe('WowheadTooltipService', () => {
       const promise = service.show({
         wowheadType: 'item',
         id: 1,
-        isClassic: false,
         event: new MouseEvent('mouseenter', { clientX: 10, clientY: 20 }),
         describedById: 'tip-1',
       });

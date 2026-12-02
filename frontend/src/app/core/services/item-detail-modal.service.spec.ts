@@ -29,9 +29,8 @@ describe('ItemDetailModalService', () => {
     expect(service.state()).toBeNull();
   });
 
-  it('updates scope while open', () => {
+  it('lets the server pick the market when no scope is given', () => {
     service.open({ itemId: 1 });
-    service.updateScope('commodity');
-    expect(service.state()?.scope).toBe('commodity');
+    expect(service.state()?.scope).toBe('auto');
   });
 });

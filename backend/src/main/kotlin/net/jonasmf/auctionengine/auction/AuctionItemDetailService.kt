@@ -33,8 +33,10 @@ import net.jonasmf.auctionengine.auction.repository.AuctionItemCraftingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemCurrentListingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemHeaderRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemSnapshotRow
+import net.jonasmf.auctionengine.auction.repository.itemTradedInHouse
 import net.jonasmf.auctionengine.auction.repository.loadItemHeader
 import net.jonasmf.auctionengine.auction.repository.loadSnapshotMetrics
+import net.jonasmf.auctionengine.auction.repository.loadStoredDailySeries
 import net.jonasmf.auctionengine.auction.repository.recipeProducesItem
 import org.slf4j.MDC
 import org.springframework.http.HttpStatus
@@ -67,6 +69,9 @@ private data class PriceSeriesRows(
     val pieCommodity: List<AuctionItemDetailPieRow>,
 )
 
+private const val HOURLY_HISTORY_DAYS = 14
+private const val MAX_HISTORY_DAYS = 90
+
 private data class DetailLoadParameters(
     val context: AuctionContext,
     val itemId: Int,
@@ -76,6 +81,7 @@ private data class DetailLoadParameters(
     val petSpeciesId: Int,
     val loadCommodity: Boolean,
     val preferredRecipeId: Int?,
+    val historyDays: Int,
     val mdcSnapshot: Map<String, String>?,
 )
 
@@ -94,6 +100,7 @@ class AuctionItemDetailService(
         scope: String,
         localeOverride: String?,
         preferredRecipeId: Int? = null,
+        historyDays: Int = HOURLY_HISTORY_DAYS,
     ): AuctionMarketItemDetailResponse {
         val context = auctionContextService.resolve(regionCode, realmSlug, localeOverride)
         // Both 0 and -1 are used in our data flows to mean "no pet species" for non-pet items.
@@ -106,19 +113,15 @@ class AuctionItemDetailService(
         val listingKey = AuctionListingKey(bonusKey, modifierKey, petSpeciesId)
         val redundant =
             context.selectedSnapshot.connectedRealmId == context.commoditySnapshot.connectedRealmId
-        val commodityScopeRequested = scope.equals("commodity", ignoreCase = true)
-        val loadCommodity = commodityScopeRequested && !redundant
+        val loadCommodity = !redundant && resolveCommodityScope(scope, context, itemId)
 
-        val realmFrom = context.selectedSnapshot.date.minusDays(13)
-        val realmTo = context.selectedSnapshot.date
-        val commodityFrom = context.commoditySnapshot.date.minusDays(13)
-        val commodityTo = context.commoditySnapshot.date
 
         val repositoryRows =
             loadRepositoryRows(
                 DetailLoadParameters(
                     context, itemId, variant, bonusKey, modifierKey, petSpeciesId, loadCommodity,
-                    preferredRecipeId, MDC.getCopyOfContextMap(),
+                    preferredRecipeId, historyDays.coerceIn(HOURLY_HISTORY_DAYS, MAX_HISTORY_DAYS),
+                    MDC.getCopyOfContextMap(),
                 ),
             )
 
@@ -169,6 +172,12 @@ class AuctionItemDetailService(
             listingKey = listingKey,
             rollupListing = rollupListing,
             regionalMetricsRedundant = redundant,
+            resolvedScope =
+                if (loadCommodity) {
+                    AuctionMarketItemDetailResponse.ResolvedScope.COMMODITY
+                } else {
+                    AuctionMarketItemDetailResponse.ResolvedScope.REALM
+                },
             marketDataSources = marketDataSources(context, redundant, loadCommodity),
             selectedRealm = selectedMetrics,
             commodity = commodityMetrics,
@@ -188,6 +197,22 @@ class AuctionItemDetailService(
             reagentInRecipeCount = header.reagentInRecipeCount,
         )
     }
+
+    private fun resolveCommodityScope(
+        scope: String,
+        context: AuctionContext,
+        itemId: Int,
+    ): Boolean =
+        when (scope.lowercase()) {
+            "commodity" -> true
+            "realm" -> false
+            else ->
+                detailRepository.itemTradedInHouse(
+                    context.commoditySnapshot.connectedRealmId,
+                    itemId,
+                    context.commoditySnapshot.date.minusDays(13),
+                )
+        }
 
     private fun loadRepositoryRows(parameters: DetailLoadParameters): AuctionItemDetailRepositoryRows =
         runBlocking {
@@ -236,8 +261,13 @@ class AuctionItemDetailService(
             }
         }
 
+    /** The last 14 days come from hourly stats; older days, up to [DetailLoadParameters.historyDays], from daily stats. */
     private fun loadDailySeries(parameters: DetailLoadParameters, connectedRealmId: Int, fromDate: java.time.LocalDate, toDate: java.time.LocalDate) =
-        detailRepository.loadDailySeries(connectedRealmId, parameters.itemId, fromDate, toDate, parameters.variant, parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId)
+        detailRepository.loadStoredDailySeries(
+            connectedRealmId, parameters.itemId, toDate.minusDays(parameters.historyDays - 1L), fromDate.minusDays(1),
+            parameters.variant, parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId,
+        ) +
+            detailRepository.loadDailySeries(connectedRealmId, parameters.itemId, fromDate, toDate, parameters.variant, parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId)
 
     private fun loadHourlySeries(parameters: DetailLoadParameters, connectedRealmId: Int, fromDate: java.time.LocalDate, toDate: java.time.LocalDate) =
         detailRepository.loadHourlySeries(connectedRealmId, parameters.itemId, fromDate, toDate, parameters.variant, parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId)

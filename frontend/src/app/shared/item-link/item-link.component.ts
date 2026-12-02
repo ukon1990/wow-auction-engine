@@ -23,7 +23,16 @@ export type ItemLinkMode = 'modal' | 'page';
   selector: 'app-item-link',
   imports: [SymbolIconComponent, WowheadItemTooltipDirective],
   template: `
-    <a [href]="canonicalHref()" [class]="linkClass()" (click)="onActivate($event)">
+    <a
+      [href]="canonicalHref()"
+      [class]="linkClass()"
+      appWowheadItemTooltip
+      [itemId]="tooltipId()"
+      [linkType]="wowheadType()"
+      [bonusKey]="bonusKey()"
+      [currentBuyout]="currentBuyout()"
+      (click)="onActivate($event)"
+    >
       @if (stacked()) {
         <div class="flex min-w-0 items-center gap-3">
           @if (showIcon()) {
@@ -35,15 +44,7 @@ export type ItemLinkMode = 'modal' | 'page';
               }
             </div>
           }
-          <span
-            appWowheadItemTooltip
-            [itemId]="itemId()"
-            linkType="item"
-            [bonusKey]="bonusKey()"
-            [currentBuyout]="currentBuyout()"
-            [class]="nameClass()"
-            >{{ name() }}</span
-          >
+          <span [class]="nameClass()">{{ name() }}</span>
         </div>
         <ng-content />
       } @else {
@@ -57,15 +58,7 @@ export type ItemLinkMode = 'modal' | 'page';
           </div>
         }
         <span class="flex min-w-0 flex-col">
-          <span
-            appWowheadItemTooltip
-            [itemId]="itemId()"
-            linkType="item"
-            [bonusKey]="bonusKey()"
-            [currentBuyout]="currentBuyout()"
-            [class]="nameClass()"
-            >{{ name() }}</span
-          >
+          <span [class]="nameClass()">{{ name() }}</span>
           <ng-content />
         </span>
       }
@@ -86,6 +79,11 @@ export class ItemLinkComponent {
   readonly buyoutCopper = input<number | null | undefined>(undefined);
   readonly buyout = input<CurrencyAmount | null | undefined>(undefined);
   readonly linkMode = input<ItemLinkMode>('modal');
+  /** What the Wowhead tooltip describes: the item, a recipe spell or an NPC. */
+  readonly wowheadType = input<'item' | 'spell' | 'npc'>('item');
+  /** Id for the tooltip when it differs from the linked item (a recipe's spell id). */
+  readonly wowheadId = input<number | null>(null);
+  protected readonly tooltipId = computed(() => this.wowheadId() ?? this.itemId());
   readonly showIcon = input(false);
   readonly stacked = input(false);
   readonly layoutClass = input(

@@ -7,11 +7,10 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PageFrameComponent, SkeletonDirective } from '@ui';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 
-import { itemDetailQueryParams } from '@core/services/item-detail-url.helpers';
 import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import type { ItemDetailScope } from '@core/services/market-item-detail.service';
 import { MarketItemDetailPanelComponent } from './market-item-detail.panel';
@@ -69,7 +68,6 @@ import {
           [recipeId]="ctx.recipeId"
           linkMode="page"
           (titleChange)="onTitleChange($event)"
-          (scopeChange)="onScopeChange($event)"
         />
       }
     </ee-page-frame>
@@ -78,7 +76,6 @@ import {
 })
 export class MarketItemDetailPage {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pageTitleStrategy = inject(PageTitleStrategy);
 
@@ -160,21 +157,5 @@ export class MarketItemDetailPage {
   protected onTitleChange(title: string): void {
     this.itemTitle.set(title);
     this.pageTitleStrategy.setPageTitle(title);
-  }
-
-  protected onScopeChange(scope: ItemDetailScope): void {
-    const ctx = this.routeCtx();
-    if (!ctx) return;
-    void this.router.navigate(['/', ctx.region, ctx.realmSlug, 'item', ctx.itemId], {
-      queryParams: itemDetailQueryParams({
-        itemId: ctx.itemId,
-        bonusKey: ctx.variant.bonusKey,
-        modifierKey: ctx.variant.modifierKey,
-        petSpeciesId: ctx.variant.petSpeciesId,
-        scope,
-        recipeId: ctx.recipeId,
-      }),
-      replaceUrl: true,
-    });
   }
 }

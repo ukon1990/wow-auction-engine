@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.auction
 
 import net.jonasmf.auctionengine.config.IntegrationTestBase
+import net.jonasmf.auctionengine.generated.model.AuctionMarketItemDetailResponse
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.web.server.ResponseStatusException
+import java.time.LocalDate
 
 class AuctionItemDetailServiceTest : IntegrationTestBase() {
     @Autowired
@@ -464,6 +466,96 @@ class AuctionItemDetailServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `auto scope loads the commodity house when it trades the item`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+
+        val detail = itemDetail19019(scope = "auto")
+
+        assertEquals(AuctionMarketItemDetailResponse.ResolvedScope.COMMODITY, detail.resolvedScope)
+        assertEquals(listOf(880L, 930L), detail.currentListings.map { it.price })
+    }
+
+    @Test
+    fun `auto scope loads the realm house when the commodity house never traded the item`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        AuctionSearchTestFixtures.addRecipeWithReagentPricedOnlyOnCommodityAh(jdbcTemplate)
+
+        val detail =
+            service.itemDetail(
+                regionCode = "eu",
+                realmSlug = "argent-dawn",
+                itemId = 19100,
+                bonusKey = "",
+                modifierKey = "",
+                petSpeciesId = 0,
+                scope = "auto",
+                localeOverride = null,
+            )
+
+        assertEquals(AuctionMarketItemDetailResponse.ResolvedScope.REALM, detail.resolvedScope)
+        assertEquals(1000L, detail.summary.selectedRealmPrice)
+    }
+
+    @Test
+    fun `crafting analytics price reagents with the same rank choice as the crafting card`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        addSecondRecipeForHealingPotion()
+        addRankTwoReagentVariantPricing()
+        addCheaperRankThreeReagentVariant()
+
+        val card = itemDetail19019(scope = "realm").craftings.single { it.recipeId == 7004 }
+        val analytics =
+            service.craftingAnalytics(
+                regionCode = "eu",
+                realmSlug = "argent-dawn",
+                itemId = 19019,
+                recipeId = 7004,
+                bonusKey = "",
+                modifierKey = "",
+                petSpeciesId = 0,
+                localeOverride = null,
+            )
+
+        assertEquals(150L, card.reagentCost)
+        assertEquals(card.reagentCost, analytics.dailySeries.last().reagentCost)
+        assertEquals(card.profit, analytics.dailySeries.last().profit)
+    }
+
+    @Test
+    fun `longer history adds older days from the daily stats`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_daily (
+                connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, min11, avg11, max11, avg_quantity11
+            ) VALUES (1084, 19019, '2026-04-11', -1, '', '', 700, 750, 800, 6)
+            """.trimIndent(),
+        )
+
+        val detail =
+            service.itemDetail(
+                regionCode = "eu",
+                realmSlug = "argent-dawn",
+                itemId = 19019,
+                bonusKey = "",
+                modifierKey = "",
+                petSpeciesId = 0,
+                scope = "realm",
+                localeOverride = null,
+                historyDays = 30,
+            )
+
+        assertEquals(30, detail.dailySeriesRealm.size)
+        val older = detail.dailySeriesRealm.single { it.statDate.toString() == "2026-04-11" }
+        assertEquals(700L, older.minPrice)
+        assertEquals(750.0, older.avgPrice!!, 0.01)
+        assertEquals(800L, older.maxPrice)
+        assertEquals(LocalDate.parse("2026-05-01"), detail.dailySeriesRealm.last().statDate)
+    }
+
+    @Test
     fun `item detail includes fixed daily and hourly spines even when data window is sparse`() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
 
@@ -566,6 +658,25 @@ class AuctionItemDetailServiceTest : IntegrationTestBase() {
             recipeName,
         )
         jdbcTemplate.update("INSERT INTO recipe_reagent (item_id, quantity, recipe_id) VALUES (19050, 1, 7004)")
+    }
+
+    private fun addCheaperRankThreeReagentVariant() {
+        val reagentId =
+            jdbcTemplate.queryForObject(
+                "SELECT internal_id FROM recipe_reagent WHERE recipe_id = 7004 AND item_id = 19050",
+                Long::class.java,
+            )!!
+        jdbcTemplate.update(
+            "INSERT INTO recipe_reagent_rank (recipe_reagent_id, rank, is_override, item_id, skill_points) VALUES (?, 3, FALSE, 19054, NULL)",
+            reagentId,
+        )
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_hourly (
+                connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, price11, quantity11
+            ) VALUES (1084, 19054, '2026-05-01', -1, '', '', 150, 10)
+            """.trimIndent(),
+        )
     }
 
     private fun addRankTwoReagentVariantPricing() {
