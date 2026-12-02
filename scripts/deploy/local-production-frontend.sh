@@ -182,6 +182,11 @@ for index in $(seq 0 $((region_count - 1))); do
     --stack-name "$stack_name" \
     --query "Stacks[0].Outputs[?OutputKey=='AppBaseUrl'].OutputValue" \
     --output text)"
+  trust_proxy_hops="$(aws cloudformation describe-stacks \
+    --region "$aws_region" \
+    --stack-name "$stack_name" \
+    --query "Stacks[0].Outputs[?OutputKey=='TrustProxyHops'].OutputValue" \
+    --output text)"
 
   if [[ -z "$instance_id" || "$instance_id" == "None" ]]; then
     echo "Could not resolve AppInstanceId from ${stack_name} in ${aws_region}" >&2
@@ -202,6 +207,7 @@ for index in $(seq 0 $((region_count - 1))); do
   export ENVIRONMENT="$ENVIRONMENT"
   export RUN_BACKEND_ROLLOUT="false"
   export RUN_FRONTEND_ROLLOUT="true"
+  export TRUST_PROXY_HOPS="$trust_proxy_hops"
 
   python3 - <<'PY' > /tmp/wae-local-frontend-ssm-commands.json
 import json
@@ -231,6 +237,7 @@ commands = [
     "HOST_PORT=80 "
     f"NETWORK_NAME={network_name} "
     f"BACKEND_ORIGIN=http://{backend_name}:{container_port} "
+    f"TRUST_PROXY_HOPS={'0' if os.environ.get('TRUST_PROXY_HOPS') == '0' else '1'} "
     f"LOG_GROUP=/aws/ec2/{app_name}/{environment}/{aws_region} "
     f"/opt/{app_name}/bin/restart-container.sh",
 ]

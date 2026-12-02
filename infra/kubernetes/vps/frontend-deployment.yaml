@@ -27,6 +27,9 @@ spec:
           env:
             - name: PORT
               value: "4000"
+            # Traefik is the one proxy in front; use "2" with a CDN in front of it.
+            - name: TRUST_PROXY_HOPS
+              value: "1"
           envFrom:
             - configMapRef:
                 name: wow-auction-engine-config

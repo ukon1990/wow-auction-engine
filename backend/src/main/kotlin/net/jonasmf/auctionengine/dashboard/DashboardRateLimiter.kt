@@ -15,10 +15,10 @@ private const val OVERFLOW_KEY = "overflow"
 
 /**
  * Fixed one-minute windows per signed-in subject, else per client address, with separate budgets for previews and
- * saved dashboard rows. Only the SSR server reaches the
- * backend; it sets `X-Forwarded-For` to the address it saw, so the right-most hop is the one to trust. Counts are
- * kept in memory per backend instance and dropped when the minute changes; once [MAX_KEYS] callers are counted in
- * a minute, further new callers share one bucket.
+ * saved dashboard rows. Only the SSR server reaches the backend; it sets `X-Forwarded-For` to the client address
+ * express resolved with `TRUST_PROXY_HOPS`, so the right-most hop is the one to trust. Counts are kept in memory per
+ * backend instance and dropped when the minute changes; once [MAX_KEYS] caller/budget pairs are counted in a minute,
+ * further new callers share one overflow bucket per budget.
  */
 @Component
 class DashboardRateLimiter(

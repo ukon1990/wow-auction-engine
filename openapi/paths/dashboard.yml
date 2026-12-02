@@ -41,7 +41,7 @@ preview:
       - Dashboard
     operationId: previewDashboard
     summary: Rows of an unsaved dashboard definition
-    description: Public and rate limited per signed-in user or client address (shared with saved dashboard rows).
+    description: Public. Rate limited per signed-in user or client address (own budget).
     requestBody:
       required: true
       content:
@@ -60,14 +60,14 @@ preview:
       "404":
         description: Realm was not found.
       "429":
-        description: Too many previews; try again in a minute.
+        description: Too many requests.
 rows:
   get:
     tags:
       - Dashboard
     operationId: getDashboardRows
     summary: Rows of a saved dashboard the caller may see
-    description: Own dashboards, public user dashboards and published defaults. Others answer 404. Rate limited like the preview.
+    description: Own dashboards, public user dashboards and published defaults. Others answer 404. Rate limited per signed-in user or client address (separate budget from previews).
     parameters:
       - name: id
         in: path
@@ -112,4 +112,4 @@ rows:
       "404":
         description: Dashboard or realm was not found.
       "429":
-        description: Too many requests; try again in a minute.
+        description: Too many requests.

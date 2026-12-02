@@ -38,7 +38,8 @@ const hopByHopHeaders = new Set([
 
 const app = express();
 // Proxies in front of this server (ALB/ingress); per-client limits in the backend rely on it.
-app.set('trust proxy', Number(process.env['TRUST_PROXY_HOPS'] || 1));
+const trustProxyHops = Number.parseInt(process.env['TRUST_PROXY_HOPS'] ?? '', 10);
+app.set('trust proxy', Number.isNaN(trustProxyHops) ? 1 : trustProxyHops);
 const angularApp = new AngularNodeAppEngine();
 const authConfig = readAuthConfig();
 

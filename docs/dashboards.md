@@ -112,8 +112,8 @@ A dashboard "works on" the game versions all its fields share.
   Only the SSR server reaches the backend, and it sets `X-Forwarded-For` to the address express resolved with
   `TRUST_PROXY_HOPS` (default 1), so the backend keys on the right-most hop. The client address is right only when
   exactly that many proxies stand in front of the SSR server. Counts are in memory per backend instance; past 10 000
-  callers in a minute, new callers share one bucket. SSR-side API calls carry no client address, so the dashboards UI
-  (#136) loads rows and previews in the browser only, never during SSR.
+  caller/budget pairs in a minute, new callers share one overflow bucket per budget. SSR-side API calls carry no
+  client address, so the dashboards UI (#136) loads rows and previews in the browser only, never during SSR.
 
 ## API
 

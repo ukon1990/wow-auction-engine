@@ -287,217 +287,211 @@ Resources:
       SubnetId: !Ref SubnetId
       SecurityGroupIds: [!Ref AppSecurityGroup]
       UserData:
-        Fn::Base64: !Sub
-          - |
-            #!/bin/bash
-            set -euxo pipefail
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
 
-            dnf update -y
-            dnf install -y docker awscli amazon-cloudwatch-agent
-            systemctl enable --now docker
-            usermod -a -G docker ec2-user
+          dnf update -y
+          dnf install -y docker awscli amazon-cloudwatch-agent
+          systemctl enable --now docker
+          usermod -a -G docker ec2-user
 
-            install -d -m 755 /opt/${AppName}/bin /opt/${AppName}/config
+          install -d -m 755 /opt/${AppName}/bin /opt/${AppName}/config
 
-            cat > /opt/${AppName}/bin/write-env-file.sh <<'EOF'
-            #!/bin/bash
-            set -euo pipefail
+          cat > /opt/${AppName}/bin/write-env-file.sh <<'EOF'
+          #!/bin/bash
+          set -euo pipefail
 
-            PARAMETER_PREFIX="${ParameterPathPrefix}"
-            OUTPUT_FILE="/opt/${AppName}/config/app.env"
-            TMP_FILE="$(mktemp)"
+          PARAMETER_PREFIX="${ParameterPathPrefix}"
+          OUTPUT_FILE="/opt/${AppName}/config/app.env"
+          TMP_FILE="$(mktemp)"
 
-            fetch_param() {
-              local name="$1"
-              local with_decryption="$2"
-              if [[ "$with_decryption" == "true" ]]; then
-                aws ssm get-parameter --region "${AWS::Region}" --name "$PARAMETER_PREFIX/$name" --with-decryption --query 'Parameter.Value' --output text 2>/dev/null || true
-              else
-                aws ssm get-parameter --region "${AWS::Region}" --name "$PARAMETER_PREFIX/$name" --query 'Parameter.Value' --output text 2>/dev/null || true
-              fi
-            }
-
-            write_line() {
-              local key="$1"
-              local value="$2"
-              if [[ -n "$value" && "$value" != "None" ]]; then
-                printf '%s=%s\n' "$key" "$value" >> "$TMP_FILE"
-              fi
-            }
-
-            : > "$TMP_FILE"
-            write_line "SPRING_PROFILES_ACTIVE" "$(fetch_param SPRING_PROFILES_ACTIVE false)"
-            write_line "WAE_AWS_REGION" "$(fetch_param WAE_AWS_REGION false)"
-            write_line "WAE_BLIZZARD_REGIONS" "$(fetch_param WAE_BLIZZARD_REGIONS false)"
-            write_line "WAE_BLIZZARD_REGION" "$(fetch_param WAE_BLIZZARD_REGION false)"
-            write_line "AUCTION_ENGINE_DB_URL" "$(fetch_param AUCTION_ENGINE_DB_URL false)"
-            write_line "AUCTION_ENGINE_DB_USERNAME" "$(fetch_param AUCTION_ENGINE_DB_USERNAME true)"
-            write_line "AUCTION_ENGINE_DB_PASSWORD" "$(fetch_param AUCTION_ENGINE_DB_PASSWORD true)"
-            write_line "BLIZZARD_CLIENT_ID" "$(fetch_param BLIZZARD_CLIENT_ID true)"
-            write_line "BLIZZARD_CLIENT_SECRET" "$(fetch_param BLIZZARD_CLIENT_SECRET true)"
-            write_line "AWS_ACCESS_KEY" "$(fetch_param AWS_ACCESS_KEY true)"
-            write_line "AWS_SECRET_KEY" "$(fetch_param AWS_SECRET_KEY true)"
-            write_line "WAE_DYNAMODB_ENDPOINT" "$(fetch_param WAE_DYNAMODB_ENDPOINT false)"
-            write_line "WAE_S3_ENDPOINT" "$(fetch_param WAE_S3_ENDPOINT false)"
-            write_line "WAE_COGNITO_ISSUER_URI" "$(fetch_param WAE_COGNITO_ISSUER_URI false)"
-            write_line "WAE_COGNITO_CLIENT_ID" "$(fetch_param WAE_COGNITO_CLIENT_ID false)"
-            write_line "WAE_COGNITO_HOSTED_UI_BASE_URL" "$(fetch_param WAE_COGNITO_HOSTED_UI_BASE_URL false)"
-            write_line "WAE_AUTH_SESSION_SECRET" "$(fetch_param WAE_AUTH_SESSION_SECRET true)"
-            write_line "JAVA_TOOL_OPTIONS" "$(fetch_param JAVA_TOOL_OPTIONS false)"
-            write_line "JVM_MAX_RAM_PERCENTAGE" "$(fetch_param JVM_MAX_RAM_PERCENTAGE false)"
-            mv "$TMP_FILE" "$OUTPUT_FILE"
-            chmod 600 "$OUTPUT_FILE"
-            EOF
-
-            chmod +x /opt/${AppName}/bin/write-env-file.sh
-            cat > /opt/${AppName}/bin/restart-container.sh <<'EOF'
-            #!/bin/bash
-            set -euo pipefail
-
-            require_env() {
-              local var_name="$1"
-              if [[ -z "$(printenv "$var_name" || true)" ]]; then
-                echo "Missing required environment variable: $var_name" >&2
-                exit 1
-              fi
-            }
-
-            require_env APP_NAME
-            require_env AWS_REGION
-            require_env IMAGE_URI
-            require_env CONTAINER_PORT
-
-            resolved_log_group="$(printenv LOG_GROUP || true)"
-            if [[ -n "$resolved_log_group" ]]; then
-              LOG_GROUP="$resolved_log_group"
+          fetch_param() {
+            local name="$1"
+            local with_decryption="$2"
+            if [[ "$with_decryption" == "true" ]]; then
+              aws ssm get-parameter --region "${AWS::Region}" --name "$PARAMETER_PREFIX/$name" --with-decryption --query 'Parameter.Value' --output text 2>/dev/null || true
             else
-              LOG_GROUP="/aws/ec2/$APP_NAME"
+              aws ssm get-parameter --region "${AWS::Region}" --name "$PARAMETER_PREFIX/$name" --query 'Parameter.Value' --output text 2>/dev/null || true
             fi
+          }
 
-            resolved_host_port="$(printenv HOST_PORT || true)"
-            if [[ -n "$resolved_host_port" ]]; then
-              HOST_PORT="$resolved_host_port"
-            else
-              HOST_PORT=""
+          write_line() {
+            local key="$1"
+            local value="$2"
+            if [[ -n "$value" && "$value" != "None" ]]; then
+              printf '%s=%s\n' "$key" "$value" >> "$TMP_FILE"
             fi
+          }
 
-            REGISTRY="$(printf '%s\n' "$IMAGE_URI" | cut -d/ -f1)"
-            NETWORK_NAME="$(printenv NETWORK_NAME || true)"
-            CPU_LIMIT="$(printenv CPU_LIMIT || true)"
-            MEM_LIMIT="$(printenv MEM_LIMIT || true)"
-            MEM_RESERVATION="$(printenv MEM_RESERVATION || true)"
-            PIDS_LIMIT="$(printenv PIDS_LIMIT || true)"
+          : > "$TMP_FILE"
+          write_line "SPRING_PROFILES_ACTIVE" "$(fetch_param SPRING_PROFILES_ACTIVE false)"
+          write_line "WAE_AWS_REGION" "$(fetch_param WAE_AWS_REGION false)"
+          write_line "WAE_BLIZZARD_REGIONS" "$(fetch_param WAE_BLIZZARD_REGIONS false)"
+          write_line "WAE_BLIZZARD_REGION" "$(fetch_param WAE_BLIZZARD_REGION false)"
+          write_line "AUCTION_ENGINE_DB_URL" "$(fetch_param AUCTION_ENGINE_DB_URL false)"
+          write_line "AUCTION_ENGINE_DB_USERNAME" "$(fetch_param AUCTION_ENGINE_DB_USERNAME true)"
+          write_line "AUCTION_ENGINE_DB_PASSWORD" "$(fetch_param AUCTION_ENGINE_DB_PASSWORD true)"
+          write_line "BLIZZARD_CLIENT_ID" "$(fetch_param BLIZZARD_CLIENT_ID true)"
+          write_line "BLIZZARD_CLIENT_SECRET" "$(fetch_param BLIZZARD_CLIENT_SECRET true)"
+          write_line "AWS_ACCESS_KEY" "$(fetch_param AWS_ACCESS_KEY true)"
+          write_line "AWS_SECRET_KEY" "$(fetch_param AWS_SECRET_KEY true)"
+          write_line "WAE_DYNAMODB_ENDPOINT" "$(fetch_param WAE_DYNAMODB_ENDPOINT false)"
+          write_line "WAE_S3_ENDPOINT" "$(fetch_param WAE_S3_ENDPOINT false)"
+          write_line "WAE_COGNITO_ISSUER_URI" "$(fetch_param WAE_COGNITO_ISSUER_URI false)"
+          write_line "WAE_COGNITO_CLIENT_ID" "$(fetch_param WAE_COGNITO_CLIENT_ID false)"
+          write_line "WAE_COGNITO_HOSTED_UI_BASE_URL" "$(fetch_param WAE_COGNITO_HOSTED_UI_BASE_URL false)"
+          write_line "WAE_AUTH_SESSION_SECRET" "$(fetch_param WAE_AUTH_SESSION_SECRET true)"
+          write_line "JAVA_TOOL_OPTIONS" "$(fetch_param JAVA_TOOL_OPTIONS false)"
+          write_line "JVM_MAX_RAM_PERCENTAGE" "$(fetch_param JVM_MAX_RAM_PERCENTAGE false)"
+          mv "$TMP_FILE" "$OUTPUT_FILE"
+          chmod 600 "$OUTPUT_FILE"
+          EOF
 
-            aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+          chmod +x /opt/${AppName}/bin/write-env-file.sh
+          cat > /opt/${AppName}/bin/restart-container.sh <<'EOF'
+          #!/bin/bash
+          set -euo pipefail
 
-            docker pull "$IMAGE_URI"
-            docker rm -f "$APP_NAME" >/dev/null 2>&1 || true
+          require_env() {
+            local var_name="$1"
+            if [[ -z "$(printenv "$var_name" || true)" ]]; then
+              echo "Missing required environment variable: $var_name" >&2
+              exit 1
+            fi
+          }
 
-            if [[ -z "$(printenv NG_ALLOWED_HOSTS || true)" ]]; then
-              imds="http://169.254.169.254"
-              if token="$(curl -fsS --max-time 1 -X PUT "$imds/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60" 2>/dev/null)"; then
-                pub="$(curl -fsS --max-time 1 -H "X-aws-ec2-metadata-token: $token" "$imds/latest/meta-data/public-ipv4" 2>/dev/null)" || true
-                if [[ -n "$pub" ]]; then
-                  export NG_ALLOWED_HOSTS="$pub"
-                fi
+          require_env APP_NAME
+          require_env AWS_REGION
+          require_env IMAGE_URI
+          require_env CONTAINER_PORT
+
+          resolved_log_group="$(printenv LOG_GROUP || true)"
+          if [[ -n "$resolved_log_group" ]]; then
+            LOG_GROUP="$resolved_log_group"
+          else
+            LOG_GROUP="/aws/ec2/$APP_NAME"
+          fi
+
+          resolved_host_port="$(printenv HOST_PORT || true)"
+          if [[ -n "$resolved_host_port" ]]; then
+            HOST_PORT="$resolved_host_port"
+          else
+            HOST_PORT=""
+          fi
+
+          REGISTRY="$(printf '%s\n' "$IMAGE_URI" | cut -d/ -f1)"
+          NETWORK_NAME="$(printenv NETWORK_NAME || true)"
+          CPU_LIMIT="$(printenv CPU_LIMIT || true)"
+          MEM_LIMIT="$(printenv MEM_LIMIT || true)"
+          MEM_RESERVATION="$(printenv MEM_RESERVATION || true)"
+          PIDS_LIMIT="$(printenv PIDS_LIMIT || true)"
+
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+
+          docker pull "$IMAGE_URI"
+          docker rm -f "$APP_NAME" >/dev/null 2>&1 || true
+
+          if [[ -z "$(printenv NG_ALLOWED_HOSTS || true)" ]]; then
+            imds="http://169.254.169.254"
+            if token="$(curl -fsS --max-time 1 -X PUT "$imds/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60" 2>/dev/null)"; then
+              pub="$(curl -fsS --max-time 1 -H "X-aws-ec2-metadata-token: $token" "$imds/latest/meta-data/public-ipv4" 2>/dev/null)" || true
+              if [[ -n "$pub" ]]; then
+                export NG_ALLOWED_HOSTS="$pub"
               fi
             fi
+          fi
 
-            set -- -d --name "$APP_NAME" --restart unless-stopped \
-              --log-driver awslogs \
-              --log-opt awslogs-region="$AWS_REGION" \
-              --log-opt awslogs-group="$LOG_GROUP" \
-              --log-opt awslogs-stream="$APP_NAME"
+          set -- -d --name "$APP_NAME" --restart unless-stopped \
+            --log-driver awslogs \
+            --log-opt awslogs-region="$AWS_REGION" \
+            --log-opt awslogs-group="$LOG_GROUP" \
+            --log-opt awslogs-stream="$APP_NAME"
 
-            if [[ -n "$HOST_PORT" ]]; then
-              set -- "$@" -p "$HOST_PORT:$CONTAINER_PORT"
-            fi
+          if [[ -n "$HOST_PORT" ]]; then
+            set -- "$@" -p "$HOST_PORT:$CONTAINER_PORT"
+          fi
 
-            if [[ -n "$(printenv ENV_FILE_PATH || true)" ]]; then
-              set -- "$@" --env-file "$ENV_FILE_PATH"
-            fi
+          if [[ -n "$(printenv ENV_FILE_PATH || true)" ]]; then
+            set -- "$@" --env-file "$ENV_FILE_PATH"
+          fi
 
-            if [[ -n "$NETWORK_NAME" ]]; then
-              docker network create "$NETWORK_NAME" >/dev/null 2>&1 || true
-              set -- "$@" --network "$NETWORK_NAME"
-            fi
+          if [[ -n "$NETWORK_NAME" ]]; then
+            docker network create "$NETWORK_NAME" >/dev/null 2>&1 || true
+            set -- "$@" --network "$NETWORK_NAME"
+          fi
 
-            if [[ -n "$CPU_LIMIT" ]]; then
-              set -- "$@" --cpus "$CPU_LIMIT"
-            fi
+          if [[ -n "$CPU_LIMIT" ]]; then
+            set -- "$@" --cpus "$CPU_LIMIT"
+          fi
 
-            if [[ -n "$MEM_LIMIT" ]]; then
-              set -- "$@" --memory "$MEM_LIMIT"
-            fi
+          if [[ -n "$MEM_LIMIT" ]]; then
+            set -- "$@" --memory "$MEM_LIMIT"
+          fi
 
-            if [[ -n "$MEM_RESERVATION" ]]; then
-              set -- "$@" --memory-reservation "$MEM_RESERVATION"
-            fi
+          if [[ -n "$MEM_RESERVATION" ]]; then
+            set -- "$@" --memory-reservation "$MEM_RESERVATION"
+          fi
 
-            if [[ -n "$PIDS_LIMIT" ]]; then
-              set -- "$@" --pids-limit "$PIDS_LIMIT"
-            fi
+          if [[ -n "$PIDS_LIMIT" ]]; then
+            set -- "$@" --pids-limit "$PIDS_LIMIT"
+          fi
 
-            if [[ -n "$(printenv BACKEND_ORIGIN || true)" ]]; then
-              set -- "$@" -e "BACKEND_ORIGIN=$BACKEND_ORIGIN"
-            fi
+          if [[ -n "$(printenv BACKEND_ORIGIN || true)" ]]; then
+            set -- "$@" -e "BACKEND_ORIGIN=$BACKEND_ORIGIN"
+          fi
 
-            if [[ -n "$(printenv NG_ALLOWED_HOSTS || true)" ]]; then
-              set -- "$@" -e "NG_ALLOWED_HOSTS=$NG_ALLOWED_HOSTS"
-            fi
+          if [[ -n "$(printenv NG_ALLOWED_HOSTS || true)" ]]; then
+            set -- "$@" -e "NG_ALLOWED_HOSTS=$NG_ALLOWED_HOSTS"
+          fi
 
-            if [[ -n "$(printenv TRUST_PROXY_HOPS || true)" ]]; then
-              set -- "$@" -e "TRUST_PROXY_HOPS=$TRUST_PROXY_HOPS"
-            fi
+          docker run "$@" "$IMAGE_URI"
+          EOF
 
-            docker run "$@" "$IMAGE_URI"
-            EOF
+          chmod +x /opt/${AppName}/bin/restart-container.sh
 
-            chmod +x /opt/${AppName}/bin/restart-container.sh
+          docker network create ${AppName}-network >/dev/null 2>&1 || true
 
-            docker network create ${AppName}-network >/dev/null 2>&1 || true
+          cat > /etc/systemd/system/${AppName}-backend.service <<'EOF'
+          [Unit]
+          Description=${AppName} backend container bootstrap
+          Wants=network-online.target docker.service
+          After=network-online.target docker.service
 
-            cat > /etc/systemd/system/${AppName}-backend.service <<'EOF'
-            [Unit]
-            Description=${AppName} backend container bootstrap
-            Wants=network-online.target docker.service
-            After=network-online.target docker.service
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/bin/bash -lc '/opt/${AppName}/bin/write-env-file.sh && APP_NAME=${AppName}-backend AWS_REGION=${AWS::Region} IMAGE_URI=${AppRepository.RepositoryUri}:master ENV_FILE_PATH=/opt/${AppName}/config/app.env CONTAINER_PORT=${ContainerPort} NETWORK_NAME=${AppName}-network LOG_GROUP=/aws/ec2/${AppName}/${Environment}/${RegionCode} CPU_LIMIT=1.0 MEM_LIMIT=1024m MEM_RESERVATION=768m PIDS_LIMIT=512 /opt/${AppName}/bin/restart-container.sh'
+          Restart=on-failure
+          RestartSec=30
 
-            [Service]
-            Type=oneshot
-            RemainAfterExit=yes
-            ExecStart=/bin/bash -lc '/opt/${AppName}/bin/write-env-file.sh && APP_NAME=${AppName}-backend AWS_REGION=${AWS::Region} IMAGE_URI=${AppRepository.RepositoryUri}:master ENV_FILE_PATH=/opt/${AppName}/config/app.env CONTAINER_PORT=${ContainerPort} NETWORK_NAME=${AppName}-network LOG_GROUP=/aws/ec2/${AppName}/${Environment}/${RegionCode} CPU_LIMIT=1.0 MEM_LIMIT=1024m MEM_RESERVATION=768m PIDS_LIMIT=512 /opt/${AppName}/bin/restart-container.sh'
-            Restart=on-failure
-            RestartSec=30
+          [Install]
+          WantedBy=multi-user.target
+          EOF
 
-            [Install]
-            WantedBy=multi-user.target
-            EOF
+          cat > /etc/systemd/system/${AppName}-frontend.service <<'EOF'
+          [Unit]
+          Description=${AppName} frontend container bootstrap
+          Wants=network-online.target docker.service
+          After=network-online.target docker.service ${AppName}-backend.service
 
-            cat > /etc/systemd/system/${AppName}-frontend.service <<'EOF'
-            [Unit]
-            Description=${AppName} frontend container bootstrap
-            Wants=network-online.target docker.service
-            After=network-online.target docker.service ${AppName}-backend.service
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/bin/bash -lc 'APP_NAME=${AppName}-frontend AWS_REGION=${AWS::Region} IMAGE_URI=${FrontendRepository.RepositoryUri}:master CONTAINER_PORT=${FrontendContainerPort} HOST_PORT=${FrontendHostPort} NETWORK_NAME=${AppName}-network BACKEND_ORIGIN=http://${AppName}-backend:${ContainerPort} NG_ALLOWED_HOSTS=${AppElasticIp} LOG_GROUP=/aws/ec2/${AppName}/${Environment}/${RegionCode} CPU_LIMIT=0.75 MEM_LIMIT=512m MEM_RESERVATION=256m PIDS_LIMIT=256 /opt/${AppName}/bin/restart-container.sh'
+          Restart=on-failure
+          RestartSec=30
 
-            [Service]
-            Type=oneshot
-            RemainAfterExit=yes
-            ExecStart=/bin/bash -lc 'APP_NAME=${AppName}-frontend AWS_REGION=${AWS::Region} IMAGE_URI=${FrontendRepository.RepositoryUri}:master CONTAINER_PORT=${FrontendContainerPort} HOST_PORT=${FrontendHostPort} NETWORK_NAME=${AppName}-network BACKEND_ORIGIN=http://${AppName}-backend:${ContainerPort} NG_ALLOWED_HOSTS=${AppElasticIp} TRUST_PROXY_HOPS=${TrustProxyHops} LOG_GROUP=/aws/ec2/${AppName}/${Environment}/${RegionCode} CPU_LIMIT=0.75 MEM_LIMIT=512m MEM_RESERVATION=256m PIDS_LIMIT=256 /opt/${AppName}/bin/restart-container.sh'
-            Restart=on-failure
-            RestartSec=30
+          [Install]
+          WantedBy=multi-user.target
+          EOF
 
-            [Install]
-            WantedBy=multi-user.target
-            EOF
-
-            systemctl daemon-reload
-            systemctl enable ${AppName}-backend.service
-            systemctl enable ${AppName}-frontend.service
-            /opt/${AppName}/bin/write-env-file.sh
-            systemctl start ${AppName}-backend.service || true
-            systemctl start ${AppName}-frontend.service || true
-          - TrustProxyHops: !If [UseDirectFrontendIngress, "0", "1"]
+          systemctl daemon-reload
+          systemctl enable ${AppName}-backend.service
+          systemctl enable ${AppName}-frontend.service
+          /opt/${AppName}/bin/write-env-file.sh
+          systemctl start ${AppName}-backend.service || true
+          systemctl start ${AppName}-frontend.service || true
       Tags:
         - Key: Name
           Value: !Sub "${AppName}-${Environment}-${RegionCode}"
