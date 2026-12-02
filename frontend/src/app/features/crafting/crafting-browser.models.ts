@@ -29,8 +29,8 @@ export interface CraftingTableRow {
   readonly listingQuantityChangePercent: number | null;
   readonly minBuyoutCopper: number | null;
   readonly profileFit: CraftingProfileFit | null;
-  /** TSM regional sale rate as a fraction in [0, 1]; null when no metric. */
+  /** Sale rate (TSM, else our snapshot estimate) as a fraction in [0, 1]; null when unknown. */
   readonly saleRate: number | null;
-  /** TSM regional average units sold per day; null when no metric. */
+  /** Average units sold per day (TSM, else our snapshot estimate); null when unknown. */
   readonly soldPerDay: number | null;
 }

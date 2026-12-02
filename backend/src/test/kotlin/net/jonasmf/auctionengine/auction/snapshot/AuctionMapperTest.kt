@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
+import net.jonasmf.auctionengine.constant.AuctionTimeLeft
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
@@ -15,7 +16,7 @@ class AuctionMapperTest {
         val history = ConnectedRealmUpdateHistory(auctionCount = 1, connectedRealm = realm)
         val hash = AuctionVariantKeyUtility.variantHash(id, 19019, "", "", null, null, null, null, null)
 
-        val auctionId = FlatAuction(hash, 1L, 19019, buyout = 100, bid = null, quantity = 1).toDBO(realm, history).id
+        val auctionId = FlatAuction(hash, 1L, 19019, buyout = 100, bid = null, quantity = 1, timeLeft = AuctionTimeLeft.LONG).toDBO(realm, history).id
 
         assertEquals("-4000125-${hash.take(61)}", auctionId)
         assertEquals(70, auctionId?.length)

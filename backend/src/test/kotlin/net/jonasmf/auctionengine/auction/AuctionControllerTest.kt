@@ -49,22 +49,26 @@ class AuctionControllerTest : MVCIntegrationTest() {
     }
 
     @Test
-    fun `serves a forever house from its own catalogue, commodity house and without TSM data`() {
+    fun `serves a forever house from its own catalogue, commodity house and snapshot sale estimate`() {
         AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)
+        // TSM is retail-only: Forever shows the estimate, 28 of 40 ended units sold in 14 days.
+        AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 28, unsold = 12)
         val forever = "region=eu&realmSlug=forever-normal-alliance"
 
         mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.page.totalItems").value(2))
             .andExpect(jsonPath("$.items[0].item.name").value("Forever Draught"))
-            .andExpect(jsonPath("$.items[0].saleRate").doesNotExist())
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.7))
+            .andExpect(jsonPath("$.items[0].soldPerDay").value(2.0))
             .andExpect(jsonPath("$.items[1].item.name").value("Forever Herb"))
             .andExpect(jsonPath("$.items[1].listingPrice").value(100))
         mvcGet("/api/auctions/items/detail?$forever&itemId=19019", actor = null)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.item.name").value("Forever Draught"))
-            .andExpect(jsonPath("$.saleRate").doesNotExist())
+            .andExpect(jsonPath("$.saleRate").value(0.7))
+            .andExpect(jsonPath("$.soldPerDay").value(2.0))
             .andExpect(jsonPath("$.craftings[0].recipeName").value("Recipe: Forever Draught"))
             .andExpect(jsonPath("$.craftings[0].profit").value(2_800))
         mvcGet("/api/crafting/search?$forever&page=0&pageSize=10", actor = null)
@@ -72,25 +76,31 @@ class AuctionControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.page.totalItems").value(1))
             .andExpect(jsonPath("$.items[0].item.name").value("Forever Draught"))
             .andExpect(jsonPath("$.items[0].profitCopper").value(2_800))
-            .andExpect(jsonPath("$.items[0].saleRate").doesNotExist())
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.7))
         // Profiles and crafting rules are retail-only, so a signed-in user gets no profile fit here.
         mvcGet("/api/crafting/search?$forever&page=0&pageSize=10", user)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.items[0].profileFit").doesNotExist())
-        // A leftover TSM filter in the URL is ignored instead of emptying the results.
-        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&minSoldPerDay=1&minSaleRatePercent=1", actor = null)
+        // The sale filters work on the estimate.
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&minSoldPerDay=2&minSaleRatePercent=70", actor = null)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.page.totalItems").value(2))
-        mvcGet("/api/crafting/search?$forever&page=0&pageSize=10&minSoldPerDay=1&maxSaleRatePercent=1", actor = null)
+        mvcGet("/api/crafting/search?$forever&page=0&pageSize=10&minSoldPerDay=2&maxSaleRatePercent=69", actor = null)
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.page.totalItems").value(1))
-        // Forever has no TSM metrics and no expansion data, so those filters are left out even when retail has them.
+            .andExpect(jsonPath("$.page.totalItems").value(0))
+        // Too few ended units to show a sale rate; sold per day stays.
+        jdbcTemplate.update("UPDATE auction_sale_daily SET sold_quantity = 7, cancelled_quantity = 2")
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
+            .andExpect(jsonPath("$.items[0].saleRate").doesNotExist())
+            .andExpect(jsonPath("$.items[0].soldPerDay").value(0.5))
+        // Forever has no expansion data, so that filter is left out even when retail has it.
         jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = 19019 AND game_version_id = 1")
         for (path in listOf("auctions/search", "crafting")) {
             mvcGet("/api/$path/filters?$forever", actor = null)
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.filters[?(@.id == 'qualityIds')]").exists())
-                .andExpect(jsonPath("$.filters[?(@.id in ['expansionIds', 'saleRatePercent', 'soldPerDay'])]").isEmpty)
+                .andExpect(jsonPath("$.filters[?(@.id == 'saleRatePercent')]").exists())
+                .andExpect(jsonPath("$.filters[?(@.id == 'expansionIds')]").isEmpty)
         }
     }
 

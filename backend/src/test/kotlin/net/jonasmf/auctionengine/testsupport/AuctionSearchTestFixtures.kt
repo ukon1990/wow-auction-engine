@@ -716,6 +716,22 @@ object AuctionSearchTestFixtures {
         return id
     }
 
+    /** Our own sale estimate, dated today, for every stored variant row. */
+    fun seedSales(
+        jdbcTemplate: JdbcTemplate,
+        sold: Int,
+        unsold: Int,
+    ) {
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_sale_daily (auction_id, `date`, sold_quantity, cancelled_quantity)
+            SELECT id, CURRENT_DATE, ?, ? FROM auction
+            """.trimIndent(),
+            sold,
+            unsold,
+        )
+    }
+
     fun seedTsmItemMetric(
         jdbcTemplate: JdbcTemplate,
         region: String = "Europe",

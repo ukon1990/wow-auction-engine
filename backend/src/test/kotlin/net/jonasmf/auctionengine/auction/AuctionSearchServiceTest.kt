@@ -418,6 +418,18 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `search uses the snapshot sale estimate for items without a TSM metric`() {
+        seedAuctionData()
+        AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19019, saleRate = "0.25000000", soldPerDay = "1.50000000")
+        // 28 of 40 ended units sold in 14 days: sale rate 0.7 and 2 sold per day, used for item 19020 only.
+        AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 28, unsold = 12)
+
+        assertEquals(listOf(19020, 19019, 19019), searchItemIdsSortedBy("saleRate", "desc"))
+        assertEquals(listOf(19020, 19019, 19019), searchItemIdsSortedBy("soldPerDay", "desc"))
+    }
+
+    @Test
     fun `search sorted by sale rate keeps items without TSM metrics last`() {
         seedAuctionData()
         AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)

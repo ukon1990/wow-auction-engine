@@ -2,11 +2,14 @@ package net.jonasmf.auctionengine.auction.cleanup
 
 import net.jonasmf.auctionengine.config.DeletedAuctionCleanupProperties
 import net.jonasmf.auctionengine.auction.repository.AuctionHouseRepository
+import net.jonasmf.auctionengine.auction.repository.AuctionSaleRepository
 import net.jonasmf.auctionengine.auction.repository.DeletedAuctionCleanupRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 enum class DeletedAuctionCleanupType(
     val tableName: String,
@@ -28,6 +31,7 @@ class DeletedAuctionCleanupService(
     private val properties: DeletedAuctionCleanupProperties,
     private val cleanupRepository: DeletedAuctionCleanupRepository,
     private val auctionHouseRepository: AuctionHouseRepository,
+    private val auctionSaleRepository: AuctionSaleRepository,
     private val clock: Clock = Clock.systemUTC(),
 ) {
     private val logger = LoggerFactory.getLogger(DeletedAuctionCleanupService::class.java)
@@ -58,6 +62,19 @@ class DeletedAuctionCleanupService(
             deleteAction = cleanupRepository::deletePriceForRealmBeforeOrEqualToCutoff,
             updateMarker = auctionHouseRepository::updateLastAuctionPriceDeleteEvent,
         )
+
+    /** Deletes sale rows past their retention, in batches so no single delete holds its locks for long. */
+    fun cleanupSales(): Int {
+        if (!properties.enabled) return 0
+        val cutoff = LocalDate.ofInstant(clock.instant().minus(properties.saleRetention), ZoneOffset.UTC)
+        var deletedRows = 0
+        do {
+            val batch = auctionSaleRepository.deleteBefore(cutoff, SALE_CLEANUP_BATCH_SIZE)
+            deletedRows += batch
+        } while (batch == SALE_CLEANUP_BATCH_SIZE)
+        logger.info("Completed auction sale cleanup. Deleted rows={}, cutoff={}", deletedRows, cutoff)
+        return deletedRows
+    }
 
     private fun cleanup(
         type: DeletedAuctionCleanupType,
@@ -181,3 +198,5 @@ class DeletedAuctionCleanupService(
         cutoff: Instant,
     ) = DeletedAuctionCleanupRunResult(type, null, cutoff, 0)
 }
+
+private const val SALE_CLEANUP_BATCH_SIZE = 10_000

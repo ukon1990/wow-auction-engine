@@ -16,6 +16,7 @@ import net.jonasmf.auctionengine.locale.toDBO
 import net.jonasmf.auctionengine.profession.toDBO
 import net.jonasmf.auctionengine.auction.snapshot.toFlatObject
 import net.jonasmf.auctionengine.auction.repository.AuctionJDBCRepository
+import net.jonasmf.auctionengine.auction.repository.AuctionSaleRepository
 import net.jonasmf.auctionengine.health.JvmRuntimeDiagnostics
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -24,6 +25,7 @@ import tools.jackson.core.JsonParser
 import tools.jackson.core.JsonToken
 import tools.jackson.databind.ObjectMapper
 import java.nio.file.Path
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.collections.mutableListOf
 import kotlin.math.roundToInt
@@ -39,6 +41,7 @@ data class AuctionSnapshotPersistenceSummary(
 class AuctionSnapshotPersistenceService(
     private val auctionJdbcRepository: AuctionJDBCRepository,
     private val updateHistoryService: ConnectedRealmUpdateHistoryService,
+    private val auctionSaleRepository: AuctionSaleRepository,
 ) {
     private val logger: Logger = LoggerFactory.getLogger(AuctionSnapshotPersistenceService::class.java)
 
@@ -129,6 +132,7 @@ class AuctionSnapshotPersistenceService(
                 updateHistory = updateHistory,
             )
         auctionJdbcRepository.upsertAuctions(groupedResult.first)
+        recordSales(groupedFlatAuctions.first, connectedRealm, updateHistory.id, lastModified)
         auctionJdbcRepository.upsertAuctionPrices(groupedResult.second, updateHistory)
         logger.info(
             "Grouped auctions into {} items for realm {} {}",
@@ -152,6 +156,32 @@ class AuctionSnapshotPersistenceService(
             groupedResult = groupedResult,
             updateHistory = updateHistory,
         )
+    }
+
+    /**
+     * Estimates what sold since the previous snapshot. It reads that snapshot's stored listings, so it has to run
+     * before the price upsert overwrites them, and after the auction upsert its rows reference.
+     */
+    private fun recordSales(
+        auctions: Map<String, List<FlatAuction>>,
+        connectedRealm: ConnectedRealm,
+        updateHistoryId: Long,
+        lastModified: ZonedDateTime,
+    ) {
+        val previousHistoryId = auctionSaleRepository.findComparableSnapshotId(updateHistoryId) ?: return
+        val currentByAuctionId = auctions.mapKeys { auctionRowId(connectedRealm.id, it.key) }
+        val sales = HashMap<String, SaleCounts>()
+        auctionSaleRepository.forEachVariant(previousHistoryId) { auctionId, previous ->
+            val counts =
+                classifyEndedListings(
+                    previous = previous,
+                    current = currentByAuctionId[auctionId].orEmpty(),
+                    // Commodity houses have negative ids; a commodity purchase always takes the cheapest units.
+                    cheapestFirst = connectedRealm.id < 0,
+                )
+            if (!counts.isEmpty) sales[auctionId] = counts
+        }
+        auctionSaleRepository.addSales(lastModified.withZoneSameInstant(ZoneOffset.UTC).toLocalDate(), sales)
     }
 
     // TODO: Split into smaller pieces pre merge

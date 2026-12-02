@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import net.jonasmf.auctionengine.constant.AuctionTimeLeft
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealmUpdateHistory
 import java.time.Instant
@@ -29,6 +30,8 @@ data class AuctionPrice(
     var bid: Long?,
     var quantity: Int,
     var lastModified: Instant? = null,
+    /** Blizzard's remaining-time bucket at the latest sighting, stored as its ordinal. */
+    var timeLeft: AuctionTimeLeft? = null,
 ) {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "auction_id", nullable = false)

@@ -6,7 +6,6 @@ import {
   realmDisplayName,
   realmFactionNote,
   realmListName,
-  withoutTsmFields,
 } from './forever-realm';
 
 function realm(overrides: Partial<Realm> = {}): Realm {
@@ -60,17 +59,5 @@ describe('forever-realm', () => {
   it('has expansion data only outside Forever', () => {
     expect(hasExpansions('retail')).toBe(true);
     expect(hasExpansions('forever')).toBe(false);
-  });
-
-  it('drops TSM fields only for Forever', () => {
-    const columns = [
-      { id: 'itemName' },
-      { id: 'saleRate' },
-      { id: 'saleRatePercent' },
-      { id: 'soldPerDay' },
-    ];
-
-    expect(withoutTsmFields(columns, false)).toEqual(columns);
-    expect(withoutTsmFields(columns, true)).toEqual([{ id: 'itemName' }]);
   });
 });

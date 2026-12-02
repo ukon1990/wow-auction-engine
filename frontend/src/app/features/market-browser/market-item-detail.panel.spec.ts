@@ -28,12 +28,8 @@ describe('MarketItemDetailPanelComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('shows the TSM stat cards on a retail realm', () => {
-    expect(renderPanel('stormrage').textContent).toContain('Sold per day');
-  });
-
-  it('hides the TSM stat cards on a Forever realm', () => {
-    expect(renderPanel('forever-normal-horde').textContent).not.toContain('Sold per day');
+  it.each(['stormrage', 'forever-normal-horde'])('shows the sale stat card on %s', (realmSlug) => {
+    expect(renderPanel(realmSlug).textContent).toContain('Sold per day');
   });
 
   it('loads once with an automatic scope and names the market it came from', () => {

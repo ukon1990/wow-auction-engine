@@ -111,15 +111,13 @@
         icon="inventory_2"
         [value]="detail() ? quantityLabel(activeQuantity(detail()!)) : '—'"
       />
-      @if (!withoutTsm()) {
-        <ee-item-stat-card
-          [eeSkeleton]="contentLoading()"
-          [label]="soldPerDayStatLabel"
-          icon="query_stats"
-          [value]="detail() ? soldPerDayLabel(detail()!.soldPerDay) : '—'"
-          [caption]="detail() ? saleRateCaption(detail()!.saleRate) : ''"
-        />
-      }
+      <ee-item-stat-card
+        [eeSkeleton]="contentLoading()"
+        [label]="soldPerDayStatLabel"
+        icon="query_stats"
+        [value]="detail() ? soldPerDayLabel(detail()!.soldPerDay) : '—'"
+        [caption]="detail() ? saleRateCaption(detail()!.saleRate) : ''"
+      />
       <section
         class="ee-glass flex flex-col gap-2 rounded-lg p-inner-padding"
         [eeSkeleton]="contentLoading()"

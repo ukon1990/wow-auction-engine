@@ -13,12 +13,14 @@ reference for agents. Frontend conventions: [`frontend/AGENTS.md`](frontend/AGEN
 Feature areas. This list is also the coverage checklist for the manual-testing skills.
 
 - **Realm select** (`/`): pick region and realm; a Retail/MoP Classic/Forever toggle switches game version.
-  MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no TSM columns, no Crafting); WoW
-  Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no TSM
-  columns or Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
+  MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no Crafting); WoW
+  Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no
+  Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
 - **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params,
   24h price and quantity changes, filter dropdowns beside the search with active-filter chips, compact cards below
-  900 px.
+  900 px. Sale rate and sold per day come from TSM where it has the item, else from an estimate over the house's
+  own snapshots ([`docs/auction-snapshot-storage.md`](docs/auction-snapshot-storage.md)); crafting and item detail
+  too.
 - **Item detail** (`/:region/:realm/item/:itemId`, also a modal, or a pane beside the auctions and crafting tables
   from 1680 px): one page with section links. The server picks the
   market (commodity or realm house, `resolvedScope`); price history (hourly, 14, 30 or 90 days), listings, crafting

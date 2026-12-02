@@ -166,6 +166,24 @@ class DeletedAuctionCleanupServiceTest : IntegrationTestBase() {
     }
 
     @Nested
+    inner class SaleCleanup {
+        @Test
+        fun `deletes sale rows past the retention`() {
+            seedConnectedRealm(1)
+            insertAuction(1, "auction-sales", insertUpdateHistory(1, hoursAgo(1)))
+            listOf(40L, 1L).forEach { daysAgo ->
+                jdbcTemplate.update(
+                    "INSERT INTO auction_sale_daily (auction_id, `date`, sold_quantity) VALUES ('auction-sales', ?, 1)",
+                    Date.valueOf(LocalDate.now(ZoneOffset.UTC).minusDays(daysAgo)),
+                )
+            }
+
+            assertThat(service.cleanupSales()).isEqualTo(1)
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM auction_sale_daily", Int::class.java)).isEqualTo(1)
+        }
+    }
+
+    @Nested
     inner class PriceHistoryCleanup {
         @Test
         fun `deletes prices via old update history`() {

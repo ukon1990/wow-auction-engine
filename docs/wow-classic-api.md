@@ -40,7 +40,8 @@ probing the live API (December 2026). Only MoP Classic is supported; see the end
 - **Expansions:** Classic has no items that did not exist in retail, so the retail item-id ranges are reused. The
   admin "apply ranges" action tags retail items and Classic items up to `GameVersion.maxExpansionId` (5, Mists of
   Pandaria). Like retail, new items get their expansion when an admin applies the ranges.
-- TSM data, crafting rules and profile fit stay retail-only.
+- TSM data, crafting rules and profile fit stay retail-only; sale rate and sold per day come from the snapshot
+  estimate ([`auction-snapshot-storage.md`](auction-snapshot-storage.md)).
 - Wowhead tooltips use `https://nether.wowhead.com/mop-classic/tooltip/…?dataEnv=15`.
 - Fixtures under `backend/src/test/resources/blizzard/classic/` are hand-trimmed probes of connected realm 4440
   (Everlook, EU); `bun run refresh:fixtures` does not regenerate them.

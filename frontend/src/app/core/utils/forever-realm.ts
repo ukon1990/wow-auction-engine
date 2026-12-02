@@ -1,8 +1,5 @@
 import { Realm } from '@api/generated';
 
-/** Column, sort and filter ids backed by TSM data, which only retail realms have. */
-const TSM_FIELD_IDS: ReadonlySet<string> = new Set(['saleRate', 'saleRatePercent', 'soldPerDay']);
-
 export type GameVersion = Realm.GameVersionEnum;
 
 export const gameVersionOptions = (): { readonly id: GameVersion; readonly label: string }[] => [
@@ -40,13 +37,6 @@ export function isClassicRealm(realm: Realm | null | undefined): boolean {
 /** Blizzard publishes no profession or recipe data for MoP Classic. */
 export function hasCrafting(realm: Realm | null | undefined): boolean {
   return !isClassicRealm(realm);
-}
-
-export function withoutTsmFields<T extends { readonly id?: string }>(
-  items: readonly T[],
-  withoutTsm: boolean,
-): T[] {
-  return items.filter((item) => !withoutTsm || !TSM_FIELD_IDS.has(item.id ?? ''));
 }
 
 /** Retail: the realm name. MoP Classic: "MoP Classic · Everlook". Forever: "Forever · Normal · Horde". */

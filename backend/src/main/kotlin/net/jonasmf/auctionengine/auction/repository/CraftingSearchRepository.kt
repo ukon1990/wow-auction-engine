@@ -161,6 +161,7 @@ class CraftingSearchRepository(
                         a.p25 AS output_p25_price,
                         a.p75 AS output_p75_price,
                         a.quantity AS listing_quantity,
+                        a.id AS output_auction_id,
                         TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours,
                         CASE lh.connected_realm_id WHEN $sel THEN ash.$priceSel ELSE ash.$priceCom END AS prev_unit_price,
                         CASE lh.connected_realm_id WHEN $sel THEN ash.$quantitySel ELSE ash.$quantityCom END AS prev_quantity,
@@ -259,8 +260,8 @@ class CraftingSearchRepository(
                     d.item_subclass_id,
                     COALESCE(d.item_subclass_name_$loc, d.item_subclass_name_en_gb, d.item_subclass_name_en_us) AS item_subclass_name,
                     d.expansion_id,
-                    tsm.sale_rate,
-                    tsm.sold_per_day
+                    ${SaleMetricSql.saleRate("s.auction_id = cc.output_auction_id")} AS sale_rate,
+                    ${SaleMetricSql.soldPerDay("s.auction_id = cc.output_auction_id")} AS sold_per_day
                 FROM crafted_current cc
                     LEFT JOIN recipe_reagent_cost rrc
                         ON rrc.recipe_id = cc.recipe_id

@@ -130,7 +130,6 @@ export class MarketItemDetailPanelComponent {
   protected readonly detail = signal<AuctionMarketItemDetailResponse | null>(null);
   private readonly realmSelection = inject(RealmSelectionService);
   protected readonly isForever = this.realmSelection.isForever;
-  protected readonly withoutTsm = this.realmSelection.withoutTsm;
   protected readonly contentLoading = computed(() => this.loading() || !this.detail());
   protected readonly currentListingsPage = signal(0);
   protected readonly currentListingsPageSize = 10;

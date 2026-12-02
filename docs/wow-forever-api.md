@@ -71,13 +71,13 @@ The map lives in `auction/snapshot/ForeverHouses.kt`.
   had no retail media at all (404), and some shared ids show a different icon (for example item 19228: retail file
   351042, Forever 134493; 1 of 150 Classic ids differed too). `modified_crafting_slot.recipe_id` has no foreign key any more (V28).
 - Admin items, recipes and auction houses take a `gameVersion` query param (`retail` default, `forever`); the pages
-  pre-select the selected realm's version. Retail-only: admin expansions, TSM metrics, crafting profile fit and admin
+  pre-select the selected realm's version. Retail-only: admin expansions, TSM metrics (sale figures fall back to the
+  snapshot estimate, see [`auction-snapshot-storage.md`](auction-snapshot-storage.md)), crafting profile fit and admin
   crafting rules. For the admin selector, a new game version needs its `GameVersion` entry
   and the enum value in `openapi/components/parameters/game-version.yml` and the `Realm.gameVersion` schema.
 - Blizzard's Forever item API answers 404 for many items that are listed on Forever houses (they exist in the Classic
   Era namespaces). They stay in `item_fetch_failure`; the market list and item detail show them as `Item #<id>`.
-- Market filter definitions follow the realm's data: no TSM filters without TSM data, no expansion filter when the
-  version's items have no expansion; leftover TSM query params are ignored there.
+- Market filter definitions follow the realm's data: no expansion filter when the version's items have no expansion.
 - The Forever loop does not drive the stalled-update health check (`RuntimeHealthTracker`); only retail does.
 
 ## Rollout and follow-ups

@@ -9,6 +9,8 @@ data class DeletedAuctionCleanupProperties(
     val hourlyRetention: Duration = Duration.ofDays(14),
     val dailyRetention: Duration = Duration.ofDays(90),
     val priceRetention: Duration = Duration.ofHours(48),
+    /** `auction_sale_daily`; the sale figures read the last 14 days. */
+    val saleRetention: Duration = Duration.ofDays(30),
 ) {
     init {
         require(!hourlyRetention.isNegative && !hourlyRetention.isZero) {
@@ -19,6 +21,9 @@ data class DeletedAuctionCleanupProperties(
         }
         require(!priceRetention.isNegative && !priceRetention.isZero) {
             "Price cleanup retention must be positive"
+        }
+        require(!saleRetention.isNegative && !saleRetention.isZero) {
+            "Sale cleanup retention must be positive"
         }
     }
 }

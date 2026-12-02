@@ -1297,28 +1297,28 @@ paths:
         - name: minSaleRatePercent
           in: query
           required: false
-          description: Minimum TSM sale rate as a percent (25 means 25%). Bound as fraction against tsm.sale_rate.
+          description: Minimum sale rate as a percent (25 means 25%).
           schema:
             type: number
             format: double
         - name: maxSaleRatePercent
           in: query
           required: false
-          description: Maximum TSM sale rate as a percent (25 means 25%). Bound as fraction against tsm.sale_rate.
+          description: Maximum sale rate as a percent (25 means 25%).
           schema:
             type: number
             format: double
         - name: minSoldPerDay
           in: query
           required: false
-          description: Minimum TSM average sold per day.
+          description: Minimum average sold per day.
           schema:
             type: number
             format: double
         - name: maxSoldPerDay
           in: query
           required: false
-          description: Maximum TSM average sold per day.
+          description: Maximum average sold per day.
           schema:
             type: number
             format: double
@@ -1671,28 +1671,28 @@ paths:
         - name: minSaleRatePercent
           in: query
           required: false
-          description: Minimum TSM sale rate as a percent (25 means 25%). Bound as fraction against c.sale_rate.
+          description: Minimum sale rate as a percent (25 means 25%).
           schema:
             type: number
             format: double
         - name: maxSaleRatePercent
           in: query
           required: false
-          description: Maximum TSM sale rate as a percent (25 means 25%). Bound as fraction against c.sale_rate.
+          description: Maximum sale rate as a percent (25 means 25%).
           schema:
             type: number
             format: double
         - name: minSoldPerDay
           in: query
           required: false
-          description: Minimum TSM average sold per day.
+          description: Minimum average sold per day.
           schema:
             type: number
             format: double
         - name: maxSoldPerDay
           in: query
           required: false
-          description: Maximum TSM average sold per day.
+          description: Maximum average sold per day.
           schema:
             type: number
             format: double
@@ -4819,15 +4819,15 @@ components:
           format: double
           nullable: true
           description: |
-            TSM regional sale rate for this item in the request region, as a fraction in [0, 1]
-            (e.g. 0.25 means 25%). Null when no TSM metric row exists for the region/item.
+            Share of ended listings of this item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
+            regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
         soldPerDay:
           type: number
           format: double
           nullable: true
           description: |
-            TSM regional average units sold per day for this item in the request region.
-            Null when no TSM metric row exists for the region/item.
+            Average units of this item sold per day: the TSM regional metric where one exists, else the estimate
+            from the house's own snapshots (14 days, a lower bound). Null without either.
         priceChangePercent:
           type: number
           format: double
@@ -5282,15 +5282,15 @@ components:
           format: double
           nullable: true
           description: |
-            TSM regional sale rate for this item in the request region, as a fraction in [0, 1]
-            (e.g. 0.25 means 25%). Null when no TSM metric row exists for the region/item.
+            Share of ended listings of this item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
+            regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
         soldPerDay:
           type: number
           format: double
           nullable: true
           description: |
-            TSM regional average units sold per day for this item in the request region.
-            Null when no TSM metric row exists for the region/item.
+            Average units of this item sold per day: the TSM regional metric where one exists, else the estimate
+            from the house's own snapshots (14 days, a lower bound). Null without either.
         craftedByRecipeCount:
           type: integer
           minimum: 0
@@ -5561,15 +5561,15 @@ components:
           format: double
           nullable: true
           description: |
-            TSM regional sale rate for the crafted item in the request region, as a fraction in [0, 1]
-            (e.g. 0.25 means 25%). Null when no TSM metric row exists for the region/item.
+            Share of ended listings of the crafted item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
+            regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
         soldPerDay:
           type: number
           format: double
           nullable: true
           description: |
-            TSM regional average units sold per day for the crafted item in the request region.
-            Null when no TSM metric row exists for the region/item.
+            Average units of the crafted item sold per day: the TSM regional metric where one exists, else the estimate
+            from the house's own snapshots (14 days, a lower bound). Null without either.
     crafting-market-search-page:
       type: object
       required:

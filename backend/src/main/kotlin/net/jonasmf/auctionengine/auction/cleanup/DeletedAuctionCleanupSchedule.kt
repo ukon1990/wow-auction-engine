@@ -78,6 +78,7 @@ class DeletedAuctionCleanupSchedule(
             val startTime = Clock.System.now().toEpochMilliseconds()
             logger.info("Starting {} auction price history cleanup.", trigger)
             cleanupService.cleanupPriceHistory()
+            cleanupService.cleanupSales()
             val endTime = Clock.System.now().toEpochMilliseconds()
             logger.info("Completed {} auction price history cleanup in {} ms", trigger, endTime - startTime)
         }

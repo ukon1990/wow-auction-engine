@@ -242,10 +242,15 @@ class AuctionItemDetailService(
             }
         }
 
-    private fun loadHeader(parameters: DetailLoadParameters): AuctionItemHeaderRow? =
-        detailRepository.loadItemHeader(
+    private fun loadHeader(parameters: DetailLoadParameters): AuctionItemHeaderRow? {
+        val snapshot = if (parameters.loadCommodity) parameters.context.commoditySnapshot else parameters.context.selectedSnapshot
+        return detailRepository.loadItemHeader(
             parameters.itemId, parameters.context.localeColumnSuffix, parameters.context.gameVersion, parameters.context.tsmRegion,
+            connectedRealmId = snapshot.connectedRealmId,
+            variantKeys =
+                if (parameters.variant) listOf(parameters.bonusKey, parameters.modifierKey, parameters.petSpeciesId) else emptyList(),
         )
+    }
 
     private suspend fun loadPriceSeries(parameters: DetailLoadParameters): PriceSeriesRows =
         coroutineScope {

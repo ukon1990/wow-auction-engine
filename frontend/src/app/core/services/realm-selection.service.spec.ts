@@ -109,13 +109,12 @@ describe('RealmSelectionService', () => {
     });
   });
 
-  it('infers a MoP Classic placeholder from a classic- slug and hides TSM data', () => {
+  it('infers a MoP Classic placeholder from a classic- slug', () => {
     const service = createService({});
 
     service.selectPlaceholderFromUrl('eu', 'classic-everlook');
 
     expect(service.selected()?.gameVersion).toBe('classic');
-    expect(service.withoutTsm()).toBe(true);
   });
 
   it('replaces the placeholder selection with the full realm once the catalog loads', async () => {

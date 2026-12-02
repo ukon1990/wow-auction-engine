@@ -123,10 +123,10 @@ class CraftingSearchService(
                 maxProfit = maxProfit,
                 minRoiPercent = minRoiPercent,
                 maxRoiPercent = maxRoiPercent,
-                minSaleRatePercent = context.tsmFilter(minSaleRatePercent),
-                maxSaleRatePercent = context.tsmFilter(maxSaleRatePercent),
-                minSoldPerDay = context.tsmFilter(minSoldPerDay),
-                maxSoldPerDay = context.tsmFilter(maxSoldPerDay),
+                minSaleRatePercent = minSaleRatePercent,
+                maxSaleRatePercent = maxSaleRatePercent,
+                minSoldPerDay = minSoldPerDay,
+                maxSoldPerDay = maxSoldPerDay,
                 minReagentCost = minReagentCost,
                 maxReagentCost = maxReagentCost,
                 minOutputPrice = minOutputPrice,
@@ -435,7 +435,7 @@ class CraftingSearchService(
                         label = "Include recipes without a listing",
                         type = AuctionMarketFilter.Type.BOOLEAN,
                     ),
-                ).availableIn(context),
+                ).withOptions(),
         )
     }
 

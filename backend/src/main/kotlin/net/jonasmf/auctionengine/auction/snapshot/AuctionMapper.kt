@@ -6,6 +6,7 @@ import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealmUpdateHistory
 import net.jonasmf.auctionengine.auction.dto.AuctionDTO
 import net.jonasmf.auctionengine.auction.snapshot.AuctionVariantKeyUtility
+import net.jonasmf.auctionengine.constant.AuctionTimeLeft
 import java.time.Instant
 
 /**
@@ -25,7 +26,14 @@ class FlatAuction(
     var buyout: Long?,
     var bid: Long?,
     var quantity: Int,
+    val timeLeft: AuctionTimeLeft,
 )
+
+/** `auction.id` is VARCHAR(70); long synthetic (Forever) realm ids shorten the hash, retail ids never reach it. */
+fun auctionRowId(
+    connectedRealmId: Int,
+    variantHash: String,
+): String = "$connectedRealmId-$variantHash".take(70)
 
 fun AuctionDTO.toFlatObject(connectedRealmId: Int) =
     FlatAuction(
@@ -53,6 +61,7 @@ fun AuctionDTO.toFlatObject(connectedRealmId: Int) =
         buyout = buyout ?: unit_price,
         bid = bid,
         quantity = quantity,
+        timeLeft = time_left,
     )
 
 fun FlatAuction.toDBO(
@@ -60,8 +69,7 @@ fun FlatAuction.toDBO(
     updateHistory: ConnectedRealmUpdateHistory,
 ): Auction =
     Auction(
-        // auction.id is VARCHAR(70); long synthetic (Forever) realm ids shorten the hash, retail ids never reach it.
-        id = "${connectedRealm.id}-$id".take(70),
+        id = auctionRowId(connectedRealm.id, id),
         connectedRealm = connectedRealm,
         itemId = itemId,
         context = context,
@@ -92,6 +100,7 @@ fun FlatAuction.toAuctionPriceDBO(lastModified: Instant?): AuctionPrice =
         bid = bid,
         quantity = quantity,
         lastModified = lastModified,
+        timeLeft = timeLeft,
     )
 
 /**

@@ -5,7 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 
 import { Realm, RealmApiService, RealmDetail } from '@api/generated';
-import { gameVersionOf, isForeverRealm } from '@core/utils/forever-realm';
+import { isForeverRealm } from '@core/utils/forever-realm';
 
 const STORAGE_KEY = 'wae.selectedRealm';
 
@@ -48,10 +48,6 @@ export class RealmSelectionService {
   private readonly selectedSignal = signal<Realm | null>(null);
   readonly selected = this.selectedSignal.asReadonly();
   readonly isForever = computed(() => isForeverRealm(this.selectedSignal()));
-  /** TSM data exists for retail realms only. */
-  readonly withoutTsm = computed(
-    () => gameVersionOf(this.selectedSignal()) !== Realm.GameVersionEnum.Retail,
-  );
   /** Composed from selected-realm and commodity `lastModified`; null until `getRealm` succeeds in the browser. */
   private readonly marketDataVersionSignal = signal<string | null>(null);
   /** When set, market browser may serve cached search/filter responses for this snapshot. */

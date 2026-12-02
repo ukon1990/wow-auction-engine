@@ -30,8 +30,6 @@ import {
   marketBrowserSkeletonRowClass,
 } from './market-browser-table.columns';
 import { AuctionItemService } from '@core/services/auction-item.service';
-import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { withoutTsmFields } from '@core/utils/forever-realm';
 import { FilterLayoutComponent } from '@shared/filter-layout/filter-layout.component';
 import { FormControl } from '@angular/forms';
 
@@ -51,29 +49,22 @@ const CARD_VIEW_MAX_WIDTH = 899;
 export class MarketBrowserPage {
   readonly searchField = new FormControl();
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
-  private readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly marketColumns = createMarketBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
-  protected readonly marketTableColumns = computed(() =>
-    withoutTsmFields(this.marketColumns, this.withoutTsm()),
-  );
   protected readonly marketRowGridTemplate = computed(() =>
-    marketBrowserRowGridTemplateColumns(this.marketTableColumns()),
+    marketBrowserRowGridTemplateColumns(this.marketColumns),
   );
   protected readonly marketRowClass = marketBrowserRowClass;
   protected readonly marketTableMinWidth = 'min-w-0 w-full';
   protected readonly marketTableHeaderRow = marketBrowserHeaderRowClass();
   protected readonly marketSkeletonRowClass = marketBrowserSkeletonRowClass();
-  private readonly allMarketSortOptions = [
+  protected readonly marketMobileSortOptions = [
     { id: 'itemName', label: $localize`:@@market.column.item:Item` },
     { id: 'selectedPrice', label: $localize`:@@market.column.price:Price` },
     { id: 'selectedQuantity', label: $localize`:@@market.column.quantity:Quantity` },
     { id: 'saleRate', label: $localize`:@@market.column.saleRate:Sale rate` },
     { id: 'soldPerDay', label: $localize`:@@market.column.soldPerDay:Avg sold/day` },
   ];
-  protected readonly marketMobileSortOptions = computed(() =>
-    withoutTsmFields(this.allMarketSortOptions, this.withoutTsm()),
-  );
   private readonly auctionService = inject(AuctionItemService);
   protected readonly marketTableSorting = computed<SortingState>(() => {
     const params = this.auctionService.queryParams();

@@ -281,6 +281,69 @@ class AuctionSnapshotPersistenceServiceTest : IntegrationTestBase() {
             )!!
     }
 
+    @Nested
+    inner class Sales {
+        private val firstSnapshot = ZonedDateTime.of(2026, 5, 25, 5, 0, 0, 0, ZoneOffset.UTC)
+        private val listings = listOf(listing(61, price = 100, quantity = 50), listing(62, price = 150, quantity = 5))
+
+        @Test
+        fun `records what left a commodity house since the previous snapshot`() {
+            val realm = createRealm(-9_994)
+            saveSnapshot(realm, firstSnapshot, listings + listing(63, price = 90, quantity = 4, timeLeft = AuctionTimeLeft.SHORT))
+            // 20 units of the cheapest listing were bought, the pricier listing 62 was cancelled, 63 expired.
+            saveSnapshot(realm, firstSnapshot.plusHours(1), listOf(listing(61, price = 100, quantity = 30)))
+            // The rest of listing 61 sells an hour later, on the same day.
+            saveSnapshot(realm, firstSnapshot.plusHours(2), emptyList())
+
+            assertEquals(listOf(SaleCounts(sold = 50, expired = 4, cancelled = 5, soldValue = 5_000)), sales(realm.id))
+        }
+
+        @Test
+        fun `records nothing when the previous snapshot is too old to compare`() {
+            val realm = createRealm(-9_993)
+            saveSnapshot(realm, firstSnapshot, listings)
+            saveSnapshot(realm, firstSnapshot.plusHours(3), emptyList())
+
+            assertEquals(emptyList<SaleCounts>(), sales(realm.id))
+        }
+
+        @Test
+        fun `saving the same snapshot again does not count its sales twice`() {
+            val realm = createRealm(-9_992)
+            saveSnapshot(realm, firstSnapshot, listings)
+            repeat(2) { saveSnapshot(realm, firstSnapshot.plusHours(1), listOf(listing(62, price = 150, quantity = 5))) }
+
+            assertEquals(listOf(SaleCounts(sold = 50, soldValue = 5_000)), sales(realm.id))
+        }
+
+        private fun listing(
+            id: Long,
+            price: Long,
+            quantity: Int,
+            timeLeft: AuctionTimeLeft = AuctionTimeLeft.LONG,
+        ) = AuctionDTO(id, AuctionItemDTO(id = 82800), quantity, unit_price = price, buyout = null, time_left = timeLeft)
+
+        private fun saveSnapshot(
+            realm: ConnectedRealm,
+            lastModified: ZonedDateTime,
+            auctions: List<AuctionDTO>,
+        ) {
+            val file = requireNotNull(createFileForAuctions(auctions, "sales-${realm.id}-${lastModified.hour}"))
+            service.saveSnapshot(file.toAbsolutePath(), realm, lastModified)
+        }
+
+        private fun sales(connectedRealmId: Int): List<SaleCounts> =
+            jdbcTemplate.query(
+                """
+                SELECT s.sold_quantity, s.expired_quantity, s.cancelled_quantity, s.sold_value
+                FROM auction_sale_daily s JOIN auction a ON a.id = s.auction_id
+                WHERE a.connected_realm_id = ? AND s.`date` = '2026-05-25'
+                """.trimIndent(),
+                { rs, _ -> SaleCounts(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getLong(4)) },
+                connectedRealmId,
+            )
+    }
+
     private fun createFileForAuctions(
         auctions: List<AuctionDTO>,
         fileName: String = "auctions",

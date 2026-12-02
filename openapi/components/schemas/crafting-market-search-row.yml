@@ -114,12 +114,12 @@ properties:
     format: double
     nullable: true
     description: |
-      TSM regional sale rate for the crafted item in the request region, as a fraction in [0, 1]
-      (e.g. 0.25 means 25%). Null when no TSM metric row exists for the region/item.
+      Share of ended listings of the crafted item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
+      regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
   soldPerDay:
     type: number
     format: double
     nullable: true
     description: |
-      TSM regional average units sold per day for the crafted item in the request region.
-      Null when no TSM metric row exists for the region/item.
+      Average units of the crafted item sold per day: the TSM regional metric where one exists, else the estimate
+      from the house's own snapshots (14 days, a lower bound). Null without either.

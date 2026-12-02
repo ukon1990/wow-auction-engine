@@ -164,8 +164,8 @@ class AuctionSearchRepository(
                 a.quantity,
                 ${previous("price")} AS previous_price,
                 ${previous("quantity")} AS previous_quantity,
-                tsm.sale_rate,
-                tsm.sold_per_day,
+                $SALE_RATE AS sale_rate,
+                $SOLD_PER_DAY AS sold_per_day,
                 page.total_items
             FROM (
                 SELECT k.*, COUNT(*) OVER () AS total_items
@@ -279,7 +279,7 @@ class AuctionSearchRepository(
             """.trimIndent()
     }
 
-    /** MariaDB has no NULLS LAST; `IS NULL` as the first sort key puts items without a TSM metric last. */
+    /** MariaDB has no NULLS LAST; `IS NULL` as the first sort key puts items without a sale figure last. */
     private fun buildOrderBySql(
         request: AuctionSearchRequest,
         alias: String,
@@ -347,10 +347,10 @@ class AuctionSearchRepository(
         add("a.buyout <= ?", request.maxPrice)
         add("a.quantity >= ?", request.minQuantity)
         add("a.quantity <= ?", request.maxQuantity)
-        add("tsm.sale_rate >= ?", request.minSaleRatePercent?.div(100.0))
-        add("tsm.sale_rate <= ?", request.maxSaleRatePercent?.div(100.0))
-        add("tsm.sold_per_day >= ?", request.minSoldPerDay)
-        add("tsm.sold_per_day <= ?", request.maxSoldPerDay)
+        add("$SALE_RATE >= ?", request.minSaleRatePercent?.div(100.0))
+        add("$SALE_RATE <= ?", request.maxSaleRatePercent?.div(100.0))
+        add("$SOLD_PER_DAY >= ?", request.minSoldPerDay)
+        add("$SOLD_PER_DAY <= ?", request.maxSoldPerDay)
     }
 
     private fun hourSuffix(hour: Int): String {
@@ -413,18 +413,22 @@ class AuctionSearchRepository(
         )
 }
 
-/** Sort keys answered from the auction row or its TSM metric alone, mapped to their SQL column. */
+/** Sale figures of the variant row `a`; they need the `tsm` join. */
+private val SALE_RATE = SaleMetricSql.saleRate("s.auction_id = a.id")
+private val SOLD_PER_DAY = SaleMetricSql.soldPerDay("s.auction_id = a.id")
+
+/** Sort keys answered from the auction row or its sale figures alone, mapped to their SQL expression. */
 private val MARKET_SORT_COLUMNS =
     mapOf(
         "selectedPrice" to "a.buyout",
         "commodityPrice" to "a.buyout",
         "selectedQuantity" to "a.quantity",
         "commodityQuantity" to "a.quantity",
-        "saleRate" to "tsm.sale_rate",
-        "soldPerDay" to "tsm.sold_per_day",
+        "saleRate" to SALE_RATE,
+        "soldPerDay" to SOLD_PER_DAY,
     )
 
-private val TSM_COLUMNS = setOf("tsm.sale_rate", "tsm.sold_per_day")
+private val TSM_COLUMNS = setOf(SALE_RATE, SOLD_PER_DAY)
 
 /** Sort keys that are a localized name column prefix of `v_auction_market_item_details`. */
 private val DIMENSION_SORT_COLUMNS =

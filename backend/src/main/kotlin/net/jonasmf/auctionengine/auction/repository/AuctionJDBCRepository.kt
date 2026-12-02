@@ -106,7 +106,7 @@ class AuctionJDBCRepository(
     ): Int {
         if (auctions.isEmpty()) return 0
         var totalRows = 0
-        val columnCount = 7
+        val columnCount = 8
         auctions
             .sortedWith(compareBy(AuctionPrice::id, AuctionPrice::id))
             .chunked(maxRowsPerStatement(columnCount))
@@ -120,14 +120,16 @@ class AuctionJDBCRepository(
                         bid,
                         quantity,
                         last_modified,
-                        update_history_id
+                        update_history_id,
+                        time_left
                     ) VALUES ${rowPlaceholders(chunk.size, columnCount)}
                     ON DUPLICATE KEY UPDATE
                         buyout = VALUES(buyout),
                         bid = VALUES(bid),
                         quantity = VALUES(quantity),
                         last_modified = VALUES(last_modified),
-                        update_history_id = VALUES(update_history_id)
+                        update_history_id = VALUES(update_history_id),
+                        time_left = VALUES(time_left)
                     """.trimIndent()
                 val params =
                     ArrayList<Any?>(chunk.size * columnCount).apply {
@@ -139,6 +141,7 @@ class AuctionJDBCRepository(
                             add(auction.quantity)
                             add(auction.lastModified)
                             add(updateHistory.id)
+                            add(auction.timeLeft?.ordinal)
                         }
                     }
                 totalRows += jdbcTemplate.update(sql, *params.toTypedArray())

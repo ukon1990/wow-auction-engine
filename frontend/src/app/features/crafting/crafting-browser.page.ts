@@ -17,8 +17,6 @@ import { FilterRangeChanged, PageFrameComponent, SortingState, TableComponent } 
 
 import { CraftingItemService } from '@core/services/crafting-item.service';
 import { ItemDetailModalService } from '@core/services/item-detail-modal.service';
-import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { withoutTsmFields } from '@core/utils/forever-realm';
 import { FilterLayoutComponent } from '@shared/filter-layout/filter-layout.component';
 
 import type { CraftingTableRow } from './crafting-browser.models';
@@ -47,7 +45,6 @@ const CARD_VIEW_MAX_WIDTH = 899;
 export class CraftingBrowserPage {
   readonly searchField = new FormControl();
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
-  private readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly allColumns = createCraftingBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
   private readonly itemDetail = inject(ItemDetailModalService);
@@ -58,7 +55,7 @@ export class CraftingBrowserPage {
     return this.allColumns.filter((column) => active.has(String(column.id ?? '')));
   });
   protected readonly tableColumns = computed(() =>
-    withoutTsmFields(this.cardView() ? this.allColumns : this.activeColumns(), this.withoutTsm()),
+    this.cardView() ? this.allColumns : this.activeColumns(),
   );
   protected readonly rowGridTemplate = computed(() =>
     craftingBrowserRowGridTemplateColumns(this.tableColumns()),
@@ -67,7 +64,7 @@ export class CraftingBrowserPage {
   protected readonly tableMinWidth = 'min-w-0 w-full';
   protected readonly headerRowClass = craftingBrowserHeaderRowClass();
   protected readonly skeletonRowClass = craftingBrowserSkeletonRowClass();
-  private readonly allSortOptions = [
+  protected readonly mobileSortOptions = [
     { id: 'itemName', label: $localize`:@@crafting.column.item:Item` },
     { id: 'outputPrice', label: $localize`:@@crafting.column.buyout:Buyout` },
     { id: 'profit', label: $localize`:@@crafting.column.profit:Profit` },
@@ -79,9 +76,6 @@ export class CraftingBrowserPage {
     { id: 'listingQuantity', label: $localize`:@@market.column.quantity:Quantity` },
     { id: 'professionName', label: $localize`:@@crafting.column.profession:Profession` },
   ];
-  protected readonly mobileSortOptions = computed(() =>
-    withoutTsmFields(this.allSortOptions, this.withoutTsm()),
-  );
   private readonly craftingService = inject(CraftingItemService);
   protected readonly tableSorting = computed<SortingState>(() => {
     const params = this.craftingService.queryParams();

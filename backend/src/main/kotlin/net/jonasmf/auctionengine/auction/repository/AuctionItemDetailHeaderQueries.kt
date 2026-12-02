@@ -4,8 +4,16 @@ import net.jonasmf.auctionengine.constant.GameVersion
 import java.sql.Date
 import java.time.LocalDate
 
-internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColumnSuffix: String, gameVersion: GameVersion, tsmRegion: String?): AuctionItemHeaderRow? =
-    jdbcTemplate.query(
+/** [variantKeys] (bonus key, modifier key, pet species id) narrows the sale estimate of [connectedRealmId] to one variant. */
+internal fun AuctionItemDetailRepository.loadItemHeader(
+    itemId: Int, localeColumnSuffix: String, gameVersion: GameVersion, tsmRegion: String?,
+    connectedRealmId: Int, variantKeys: List<Any?>,
+): AuctionItemHeaderRow? {
+    val variantWhere =
+        if (variantKeys.isEmpty()) "" else "AND sa.bonus_key <=> ? AND sa.modifier_key <=> ? AND COALESCE(sa.pet_species_id, -1) = ?"
+    val saleScope =
+        "s.auction_id IN (SELECT sa.id FROM auction sa WHERE sa.connected_realm_id = $connectedRealmId AND sa.item_id = d.item_id $variantWhere)"
+    return jdbcTemplate.query(
         """
         SELECT d.item_id,
                COALESCE(d.item_name_$localeColumnSuffix, d.item_name_en_gb, d.item_name_en_us) AS item_name,
@@ -18,7 +26,9 @@ internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColum
                d.expansion_id, COALESCE(e_l.$localeColumnSuffix, e_l.en_gb, e_l.en_us, e.slug) AS expansion_name,
                d.recipe_id, d.recipe_rank,
                COALESCE(d.recipe_name_$localeColumnSuffix, d.recipe_name_en_gb, d.recipe_name_en_us) AS recipe_name,
-               d.recipe_media_url, tsm.sale_rate, tsm.sold_per_day,
+               d.recipe_media_url,
+               ${SaleMetricSql.saleRate(saleScope)} AS sale_rate,
+               ${SaleMetricSql.soldPerDay(saleScope)} AS sold_per_day,
                (SELECT COUNT(DISTINCT output.recipe_id) FROM v_recipe_crafted_output output
                 WHERE output.crafted_item_id = d.item_id AND output.game_version_id = d.game_version_id) AS crafted_by_recipe_count,
                (SELECT COUNT(DISTINCT rr.recipe_id) FROM v_recipe_reagent rr
@@ -32,9 +42,9 @@ internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColum
         LIMIT 1
         """.trimIndent(),
         AuctionItemDetailRowMappers.headerRowMapper,
-        tsmRegion,
-        itemId,
+        *(variantKeys + variantKeys + listOf(tsmRegion, itemId)).toTypedArray(),
     ).firstOrNull()
+}
 
 /**
  * Price and quantity come from the hourly stats of the snapshot hour. The percentiles come from the latest auction
