@@ -1,0 +1,16 @@
+type: object
+required: [uptimeMs, warnings, thresholds]
+properties:
+    uptimeMs:
+        type: integer
+        format: int64
+    latest:
+        nullable: true
+        allOf:
+            - $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceSample"
+    warnings:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceWarning"
+    thresholds:
+        $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceThresholds"

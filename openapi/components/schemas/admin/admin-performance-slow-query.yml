@@ -1,0 +1,20 @@
+type: object
+required: [at, sql, durationMs, route]
+properties:
+    at:
+        type: string
+        format: date-time
+    sql:
+        type: string
+        description: SQL with values masked as ?.
+    fullSql:
+        type: string
+        nullable: true
+        description: >-
+            The statement with its real values, for slow SELECT and WITH statements outside user requests (profile,
+            auth), so it can be explained. Null otherwise.
+    route:
+        type: string
+    durationMs:
+        type: integer
+        format: int64

@@ -18,7 +18,6 @@ const statusFixture: AdminStatus = {
     systemCpuLoad: 40,
   },
   runningQueries: [],
-  tableSizes: [],
 };
 const runningQueryFixture = {
   id: 10,
@@ -49,7 +48,6 @@ describe('AdminStatusService', () => {
   });
 
   afterEach(() => {
-    service.setBackgroundUpdates(false);
     vitest.useRealTimers();
   });
 
@@ -61,15 +59,6 @@ describe('AdminStatusService', () => {
     expect(service.error()).toBeNull();
     expect(service.loading()).toBe(false);
     expect(service.lastUpdated()).toBeInstanceOf(Date);
-    expect(service.history()).toHaveLength(1);
-    expect(service.history()[0]).toMatchObject({
-      threadsConnected: 2,
-      maxUsedConnections: 4,
-      usedMemoryMb: 128,
-      maxMemoryMb: 512,
-      processCpuLoad: 12.5,
-      systemCpuLoad: 40,
-    });
   });
 
   it('stores an error when the API request fails', () => {
@@ -127,30 +116,5 @@ describe('AdminStatusService', () => {
     await vitest.advanceTimersByTimeAsync(1000);
 
     expect(api.getAdminStatus).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps polling after page release when background updates are enabled', async () => {
-    const stopPolling = service.startPagePolling();
-    service.setBackgroundUpdates(true);
-
-    await vitest.advanceTimersByTimeAsync(0);
-    expect(api.getAdminStatus).toHaveBeenCalledTimes(1);
-
-    stopPolling();
-    await vitest.advanceTimersByTimeAsync(1000);
-
-    expect(api.getAdminStatus).toHaveBeenCalledTimes(2);
-  });
-
-  it('stops background polling when background updates are disabled', async () => {
-    service.setBackgroundUpdates(true);
-
-    await vitest.advanceTimersByTimeAsync(0);
-    expect(api.getAdminStatus).toHaveBeenCalledTimes(1);
-
-    service.setBackgroundUpdates(false);
-    await vitest.advanceTimersByTimeAsync(1000);
-
-    expect(api.getAdminStatus).toHaveBeenCalledTimes(1);
   });
 });

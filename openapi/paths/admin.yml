@@ -128,6 +128,76 @@ getStatus:
                     application/json:
                         schema:
                             $ref: "../openapi.yml#/components/schemas/AdminStatus"
+getPerformanceReport:
+    get:
+        tags:
+            - Admin
+        operationId: getAdminPerformanceReport
+        summary: Gets the server-side performance history and statistics
+        description: Samples are taken on the server at a fixed interval and kept in memory, so the history is available without the client polling.
+        parameters:
+            -   name: since
+                in: query
+                required: false
+                description: >-
+                    Only return samples, or buckets, starting at or after this instant. Clients send the start of the
+                    last point they hold and replace it, because the newest bucket is still filling.
+                schema:
+                    type: string
+                    format: date-time
+            -   name: range
+                in: query
+                required: false
+                description: >-
+                    How far back the samples go. Longer ranges are averaged per bucket (see `bucketMs`) so a response
+                    never holds more than about 720 points.
+                schema:
+                    type: string
+                    enum: [1h, 6h, 24h]
+                    default: 1h
+        responses:
+            "200":
+                description: Performance report
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminPerformanceReport"
+getPerformanceSummary:
+    get:
+        tags:
+            - Admin
+        operationId: getAdminPerformanceSummary
+        summary: Gets the latest performance sample and warnings
+        responses:
+            "200":
+                description: Performance summary
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminPerformanceSummary"
+resetPerformance:
+    post:
+        tags:
+            - Admin
+        operationId: resetAdminPerformance
+        summary: Clears the route and SQL statistics
+        description: The sample history is kept.
+        responses:
+            "204":
+                description: Statistics cleared
+getDatabaseStats:
+    get:
+        tags:
+            - Admin
+        operationId: getAdminDatabaseStats
+        summary: Gets database storage, buffer pool and server counters
+        responses:
+            "200":
+                description: Database statistics
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminDatabaseStats"
 executeAdminSql:
     post:
         tags:

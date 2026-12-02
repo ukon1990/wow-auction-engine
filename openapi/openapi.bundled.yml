@@ -183,6 +183,75 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/admin-status'
+  /admin/performance:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminPerformanceReport
+      summary: Gets the server-side performance history and statistics
+      description: Samples are taken on the server at a fixed interval and kept in memory, so the history is available without the client polling.
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: Only return samples, or buckets, starting at or after this instant. Clients send the start of the last point they hold and replace it, because the newest bucket is still filling.
+          schema:
+            type: string
+            format: date-time
+        - name: range
+          in: query
+          required: false
+          description: How far back the samples go. Longer ranges are averaged per bucket (see `bucketMs`) so a response never holds more than about 720 points.
+          schema:
+            type: string
+            enum:
+              - 1h
+              - 6h
+              - 24h
+            default: 1h
+      responses:
+        '200':
+          description: Performance report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-performance-report'
+  /admin/performance/summary:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminPerformanceSummary
+      summary: Gets the latest performance sample and warnings
+      responses:
+        '200':
+          description: Performance summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-performance-summary'
+  /admin/performance/reset:
+    post:
+      tags:
+        - Admin
+      operationId: resetAdminPerformance
+      summary: Clears the route and SQL statistics
+      description: The sample history is kept.
+      responses:
+        '204':
+          description: Statistics cleared
+  /admin/performance/database:
+    get:
+      tags:
+        - Admin
+      operationId: getAdminDatabaseStats
+      summary: Gets database storage, buffer pool and server counters
+      responses:
+        '200':
+          description: Database statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-database-stats'
   /admin/sql/execute:
     post:
       tags:
@@ -2070,8 +2139,30 @@ components:
       $ref: '#/components/schemas/admin-server-status'
     AdminRunningQuery:
       $ref: '#/components/schemas/admin-running-query'
-    AdminTableSize:
-      $ref: '#/components/schemas/admin-table-size'
+    AdminPerformanceSample:
+      $ref: '#/components/schemas/admin-performance-sample'
+    AdminPerformanceThresholds:
+      $ref: '#/components/schemas/admin-performance-thresholds'
+    AdminPerformanceWarning:
+      $ref: '#/components/schemas/admin-performance-warning'
+    AdminPerformanceSummary:
+      $ref: '#/components/schemas/admin-performance-summary'
+    AdminPerformanceReport:
+      $ref: '#/components/schemas/admin-performance-report'
+    AdminPerformanceRoute:
+      $ref: '#/components/schemas/admin-performance-route'
+    AdminPerformanceSlowRequest:
+      $ref: '#/components/schemas/admin-performance-slow-request'
+    AdminPerformanceQuery:
+      $ref: '#/components/schemas/admin-performance-query'
+    AdminPerformanceSlowQuery:
+      $ref: '#/components/schemas/admin-performance-slow-query'
+    AdminDatabaseStats:
+      $ref: '#/components/schemas/admin-database-stats'
+    AdminDatabaseTable:
+      $ref: '#/components/schemas/admin-database-table'
+    AdminDatabaseIndex:
+      $ref: '#/components/schemas/admin-database-index'
     AdminSqlExecuteRequest:
       $ref: '#/components/schemas/admin-sql-execute-request'
     AdminSqlResult:
@@ -2543,44 +2634,12 @@ components:
           type: integer
           format: int64
           nullable: true
-    admin-table-size:
-      type: object
-      required:
-        - name
-        - rows
-        - tableSizeInMb
-        - indexSizeInMb
-        - sizeInMb
-        - freeTableSizeInMb
-        - allocatedTableSize
-      properties:
-        name:
-          type: string
-        rows:
-          type: integer
-          format: int64
-        tableSizeInMb:
-          type: integer
-          format: int64
-        indexSizeInMb:
-          type: integer
-          format: int64
-        sizeInMb:
-          type: integer
-          format: int64
-        freeTableSizeInMb:
-          type: integer
-          format: int64
-        allocatedTableSize:
-          type: integer
-          format: int64
     admin-status:
       type: object
       required:
         - connections
         - server
         - runningQueries
-        - tableSizes
       properties:
         connections:
           $ref: '#/components/schemas/admin-connection-status'
@@ -2590,10 +2649,542 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/admin-running-query'
-        tableSizes:
+    admin-performance-thresholds:
+      type: object
+      required:
+        - slowRequestMs
+        - slowQueryMs
+        - sampleIntervalMs
+        - historySize
+      properties:
+        slowRequestMs:
+          type: integer
+          format: int64
+        slowQueryMs:
+          type: integer
+          format: int64
+        sampleIntervalMs:
+          type: integer
+          format: int64
+        historySize:
+          type: integer
+          format: int64
+    admin-performance-warning:
+      type: string
+      enum:
+        - heap_high
+        - cpu_high
+        - pool_saturated
+        - slow_requests
+        - server_errors
+    admin-performance-sample:
+      type: object
+      description: One server-side sample. Request, query and GC figures cover the interval since the previous sample. Database figures are null when the database could not be read.
+      required:
+        - at
+        - intervalMs
+        - heapUsedMb
+        - heapCommittedMb
+        - heapMaxMb
+        - nonHeapUsedMb
+        - threads
+        - gcCount
+        - gcTimeMs
+        - poolActive
+        - poolIdle
+        - poolTotal
+        - poolPending
+        - poolMax
+        - requestCount
+        - requestServerErrors
+        - requestP50Ms
+        - requestP95Ms
+        - requestMaxMs
+        - queryCount
+        - queryP95Ms
+        - queryMaxMs
+      properties:
+        at:
+          type: string
+          format: date-time
+        intervalMs:
+          type: integer
+          format: int64
+        heapUsedMb:
+          type: integer
+          format: int64
+        heapCommittedMb:
+          type: integer
+          format: int64
+        heapMaxMb:
+          type: integer
+          format: int64
+        nonHeapUsedMb:
+          type: integer
+          format: int64
+        threads:
+          type: integer
+          format: int64
+        gcCount:
+          type: integer
+          format: int64
+        gcTimeMs:
+          type: integer
+          format: int64
+        poolActive:
+          type: integer
+          format: int64
+        poolIdle:
+          type: integer
+          format: int64
+        poolTotal:
+          type: integer
+          format: int64
+        poolPending:
+          type: integer
+          format: int64
+        poolMax:
+          type: integer
+          format: int64
+        requestCount:
+          type: integer
+          format: int64
+        requestServerErrors:
+          type: integer
+          format: int64
+        requestP50Ms:
+          type: integer
+          format: int64
+        requestP95Ms:
+          type: integer
+          format: int64
+        requestMaxMs:
+          type: integer
+          format: int64
+        queryCount:
+          type: integer
+          format: int64
+        queryP95Ms:
+          type: integer
+          format: int64
+        queryMaxMs:
+          type: integer
+          format: int64
+        processCpuPercent:
+          type: number
+          format: double
+          nullable: true
+        systemCpuPercent:
+          type: number
+          format: double
+          nullable: true
+        dbQueriesPerSecond:
+          type: number
+          format: double
+          nullable: true
+        dbBufferPoolHitPercent:
+          type: number
+          format: double
+          nullable: true
+        dbThreadsConnected:
+          type: integer
+          format: int64
+          nullable: true
+        dbThreadsRunning:
+          type: integer
+          format: int64
+          nullable: true
+    admin-performance-route:
+      type: object
+      required:
+        - method
+        - route
+        - count
+        - errorCount
+        - totalMs
+        - averageMs
+        - p50Ms
+        - p95Ms
+        - maxMs
+      properties:
+        method:
+          type: string
+        route:
+          type: string
+        count:
+          type: integer
+          format: int64
+        errorCount:
+          type: integer
+          format: int64
+        totalMs:
+          type: integer
+          format: int64
+        averageMs:
+          type: integer
+          format: int64
+        p50Ms:
+          type: integer
+          format: int64
+        p95Ms:
+          type: integer
+          format: int64
+        maxMs:
+          type: integer
+          format: int64
+    admin-performance-slow-request:
+      type: object
+      required:
+        - at
+        - method
+        - route
+        - status
+        - durationMs
+      properties:
+        at:
+          type: string
+          format: date-time
+        method:
+          type: string
+        route:
+          type: string
+        status:
+          type: integer
+          format: int64
+        durationMs:
+          type: integer
+          format: int64
+        correlationId:
+          type: string
+          nullable: true
+    admin-performance-query:
+      type: object
+      description: SQL with literals masked; bind values are never recorded.
+      required:
+        - sql
+        - count
+        - totalMs
+        - averageMs
+        - maxMs
+        - p95Ms
+        - slowCount
+        - errorCount
+        - lastSeen
+        - lastRoute
+      properties:
+        sql:
+          type: string
+        count:
+          type: integer
+          format: int64
+        p95Ms:
+          type: integer
+          format: int64
+        slowCount:
+          type: integer
+          format: int64
+        errorCount:
+          type: integer
+          format: int64
+        totalMs:
+          type: number
+          format: double
+        averageMs:
+          type: number
+          format: double
+        maxMs:
+          type: number
+          format: double
+        lastSeen:
+          type: string
+          format: date-time
+        lastRoute:
+          type: string
+    admin-performance-slow-query:
+      type: object
+      required:
+        - at
+        - sql
+        - durationMs
+        - route
+      properties:
+        at:
+          type: string
+          format: date-time
+        sql:
+          type: string
+          description: SQL with values masked as ?.
+        fullSql:
+          type: string
+          nullable: true
+          description: The statement with its real values, for slow SELECT and WITH statements outside user requests (profile, auth), so it can be explained. Null otherwise.
+        route:
+          type: string
+        durationMs:
+          type: integer
+          format: int64
+    admin-performance-report:
+      type: object
+      required:
+        - uptimeMs
+        - bucketMs
+        - statsSince
+        - thresholds
+        - warnings
+        - samples
+        - routes
+        - slowRequests
+        - queries
+        - recentSlowQueries
+      properties:
+        uptimeMs:
+          type: integer
+          format: int64
+        bucketMs:
+          type: integer
+          format: int64
+          description: Length of each point in `samples`. Equal to the sample interval for raw samples; for longer ranges each point averages a bucket (counts summed, maxima and p95 the highest in the bucket).
+        statsSince:
+          type: string
+          format: date-time
+        thresholds:
+          $ref: '#/components/schemas/admin-performance-thresholds'
+        warnings:
           type: array
           items:
-            $ref: '#/components/schemas/admin-table-size'
+            $ref: '#/components/schemas/admin-performance-warning'
+        samples:
+          type: array
+          description: Oldest first; `at` is the start of the bucket.
+          items:
+            $ref: '#/components/schemas/admin-performance-sample'
+        routes:
+          type: array
+          description: Request latency per route pattern since the last reset, slowest total first.
+          items:
+            $ref: '#/components/schemas/admin-performance-route'
+        slowRequests:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/admin-performance-slow-request'
+        queries:
+          type: array
+          description: Every SQL statement fingerprint since the last reset, highest total time first.
+          items:
+            $ref: '#/components/schemas/admin-performance-query'
+        recentSlowQueries:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/admin-performance-slow-query'
+    admin-performance-summary:
+      type: object
+      required:
+        - uptimeMs
+        - warnings
+        - thresholds
+      properties:
+        uptimeMs:
+          type: integer
+          format: int64
+        latest:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/admin-performance-sample'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-performance-warning'
+        thresholds:
+          $ref: '#/components/schemas/admin-performance-thresholds'
+    admin-database-table:
+      type: object
+      required:
+        - name
+        - engine
+        - rows
+        - dataBytes
+        - indexBytes
+        - freeBytes
+        - averageRowBytes
+        - partitions
+        - fragmentationPercent
+      properties:
+        name:
+          type: string
+        engine:
+          type: string
+        rows:
+          type: integer
+          format: int64
+        dataBytes:
+          type: integer
+          format: int64
+        indexBytes:
+          type: integer
+          format: int64
+        freeBytes:
+          type: integer
+          format: int64
+        averageRowBytes:
+          type: integer
+          format: int64
+        partitions:
+          type: integer
+          format: int64
+        fragmentationPercent:
+          type: number
+          format: double
+        autoIncrement:
+          type: integer
+          format: int64
+          nullable: true
+        rowsRead:
+          type: integer
+          format: int64
+          nullable: true
+        rowsWritten:
+          type: integer
+          format: int64
+          nullable: true
+        ioWaitMs:
+          type: number
+          format: double
+          nullable: true
+    admin-database-index:
+      type: object
+      required:
+        - table
+        - name
+        - sizeBytes
+      properties:
+        table:
+          type: string
+        name:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+    admin-database-stats:
+      type: object
+      description: MariaDB storage and server counters. Counters are totals since the database started.
+      required:
+        - version
+        - schema
+        - uptimeSeconds
+        - tableCount
+        - totalRows
+        - dataBytes
+        - indexBytes
+        - freeBytes
+        - threadsConnected
+        - threadsRunning
+        - maxUsedConnections
+        - maxConnections
+        - abortedConnects
+        - bufferPoolSizeBytes
+        - bufferPoolDataBytes
+        - bufferPoolDirtyBytes
+        - slowQueries
+        - questions
+        - tmpTables
+        - tmpDiskTables
+        - rowLockWaits
+        - rowLockTimeMs
+        - deadlocks
+        - bytesReceived
+        - bytesSent
+        - tables
+        - indexes
+      properties:
+        version:
+          type: string
+        schema:
+          type: string
+        uptimeSeconds:
+          type: integer
+          format: int64
+        tableCount:
+          type: integer
+          format: int64
+        totalRows:
+          type: integer
+          format: int64
+        dataBytes:
+          type: integer
+          format: int64
+        indexBytes:
+          type: integer
+          format: int64
+        freeBytes:
+          type: integer
+          format: int64
+        threadsConnected:
+          type: integer
+          format: int64
+        threadsRunning:
+          type: integer
+          format: int64
+        maxUsedConnections:
+          type: integer
+          format: int64
+        maxConnections:
+          type: integer
+          format: int64
+        abortedConnects:
+          type: integer
+          format: int64
+        bufferPoolSizeBytes:
+          type: integer
+          format: int64
+        bufferPoolDataBytes:
+          type: integer
+          format: int64
+        bufferPoolDirtyBytes:
+          type: integer
+          format: int64
+        slowQueries:
+          type: integer
+          format: int64
+        questions:
+          type: integer
+          format: int64
+        tmpTables:
+          type: integer
+          format: int64
+        tmpDiskTables:
+          type: integer
+          format: int64
+        rowLockWaits:
+          type: integer
+          format: int64
+        rowLockTimeMs:
+          type: integer
+          format: int64
+        deadlocks:
+          type: integer
+          format: int64
+        bytesReceived:
+          type: integer
+          format: int64
+        bytesSent:
+          type: integer
+          format: int64
+        bufferPoolHitPercent:
+          type: number
+          format: double
+          nullable: true
+        tables:
+          type: array
+          description: Largest first.
+          items:
+            $ref: '#/components/schemas/admin-database-table'
+        indexes:
+          type: array
+          description: The largest indexes, largest first.
+          items:
+            $ref: '#/components/schemas/admin-database-index'
     admin-sql-execute-request:
       type: object
       required:

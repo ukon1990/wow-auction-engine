@@ -1,7 +1,13 @@
 package net.jonasmf.auctionengine.admin
 
+import net.jonasmf.auctionengine.admin.monitoring.DatabaseStatsReader
+import net.jonasmf.auctionengine.admin.monitoring.PerformanceMonitorService
+import net.jonasmf.auctionengine.admin.monitoring.performanceRange
 import net.jonasmf.auctionengine.generated.api.AdminApi
+import net.jonasmf.auctionengine.generated.model.AdminDatabaseStats
 import net.jonasmf.auctionengine.generated.model.AdminJob
+import net.jonasmf.auctionengine.generated.model.AdminPerformanceReport
+import net.jonasmf.auctionengine.generated.model.AdminPerformanceSummary
 import net.jonasmf.auctionengine.generated.model.AdminSqlExecuteRequest
 import net.jonasmf.auctionengine.generated.model.AdminSqlMetadata
 import net.jonasmf.auctionengine.generated.model.AdminSqlResult
@@ -11,6 +17,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.bind.annotation.RestController
+import java.time.OffsetDateTime
 
 @RestController
 class AdminController(
@@ -18,10 +25,33 @@ class AdminController(
     private val adminStatusService: AdminStatusService,
     private val adminSqlService: AdminSqlService,
     private val adminJobService: AdminJobService,
+    private val performanceMonitor: PerformanceMonitorService,
+    private val databaseStats: DatabaseStatsReader,
 ) : AdminApi {
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun getAdminStatus(): ResponseEntity<AdminStatus> =
         ResponseEntity.ok(adminStatusService.getStatus())
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminPerformanceReport(
+        since: OffsetDateTime?,
+        range: String,
+    ): ResponseEntity<AdminPerformanceReport> =
+        ResponseEntity.ok(performanceMonitor.report(since?.toInstant(), performanceRange(range)))
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminPerformanceSummary(): ResponseEntity<AdminPerformanceSummary> =
+        ResponseEntity.ok(performanceMonitor.summary())
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun resetAdminPerformance(): ResponseEntity<Unit> {
+        performanceMonitor.reset()
+        return ResponseEntity.noContent().build()
+    }
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminDatabaseStats(): ResponseEntity<AdminDatabaseStats> =
+        ResponseEntity.ok(databaseStats.read())
 
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun executeAdminSql(body: AdminSqlExecuteRequest): ResponseEntity<AdminSqlResult> =

@@ -1,0 +1,44 @@
+type: object
+required: [name, engine, rows, dataBytes, indexBytes, freeBytes, averageRowBytes, partitions, fragmentationPercent]
+properties:
+    name:
+        type: string
+    engine:
+        type: string
+    rows:
+        type: integer
+        format: int64
+    dataBytes:
+        type: integer
+        format: int64
+    indexBytes:
+        type: integer
+        format: int64
+    freeBytes:
+        type: integer
+        format: int64
+    averageRowBytes:
+        type: integer
+        format: int64
+    partitions:
+        type: integer
+        format: int64
+    fragmentationPercent:
+        type: number
+        format: double
+    autoIncrement:
+        type: integer
+        format: int64
+        nullable: true
+    rowsRead:
+        type: integer
+        format: int64
+        nullable: true
+    rowsWritten:
+        type: integer
+        format: int64
+        nullable: true
+    ioWaitMs:
+        type: number
+        format: double
+        nullable: true

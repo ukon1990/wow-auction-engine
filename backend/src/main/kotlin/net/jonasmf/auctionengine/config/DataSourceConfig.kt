@@ -1,5 +1,8 @@
 package net.jonasmf.auctionengine.config
 
+import net.jonasmf.auctionengine.admin.monitoring.MonitoringProperties
+import net.jonasmf.auctionengine.admin.monitoring.QueryMetrics
+import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -9,6 +12,18 @@ import javax.sql.DataSource
 class DataSourceConfig {
     @Bean
     fun dataSource(
+        dataSourceProperties: DataSourceProperties,
+        selectedDatabase: SelectedDatabase,
+        branchDatabaseCloner: BranchDatabaseCloner,
+        monitoring: MonitoringProperties,
+        queryMetrics: QueryMetrics,
+    ): DataSource {
+        val pool = createPool(dataSourceProperties, selectedDatabase, branchDatabaseCloner)
+        if (!monitoring.enabled) return pool
+        return ProxyDataSourceBuilder.create(pool).name("auction-engine").listener(queryMetrics).build()
+    }
+
+    private fun createPool(
         dataSourceProperties: DataSourceProperties,
         selectedDatabase: SelectedDatabase,
         branchDatabaseCloner: BranchDatabaseCloner,

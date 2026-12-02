@@ -51,7 +51,7 @@ class AdminControllerTest : MVCIntegrationTest() {
         mvcGet("/api/admin/status", admin)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.connections.threadsConnected").isNumber)
-            .andExpect(jsonPath("$.tableSizes").isArray)
+            .andExpect(jsonPath("$.runningQueries").isArray)
     }
 
     @Test

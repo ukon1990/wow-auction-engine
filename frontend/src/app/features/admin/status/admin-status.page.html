@@ -11,19 +11,11 @@
         <input
           type="checkbox"
           class="h-4 w-4 rounded border-white/20 bg-surface-container text-primary accent-primary"
-          [checked]="backgroundUpdates()"
-          (change)="updateBackgroundUpdates($event)"
+          [checked]="monitorWidget.enabled()"
+          (change)="updateMonitorWidget($event)"
         />
-        Update in the background
+        Mini monitor on every page
       </label>
-      <button
-        type="button"
-        class="h-10 rounded-md border border-white/10 px-4 font-semibold text-on-surface transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
-        [disabled]="loading()"
-        (click)="refresh()"
-      >
-        Refresh
-      </button>
     </div>
   </div>
 
@@ -32,202 +24,95 @@
       {{ error() }}
     </p>
   } @else {
-    <section
-      class="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
-      aria-label="Status metrics"
-      [eeSkeleton]="contentLoading()"
+    <app-admin-tabs
+      label="Status sections"
+      idPrefix="admin-status-tab"
+      [tabs]="tabs"
+      [selected]="tab()"
+      (selectedChange)="selectTab($event)"
+    />
+    <div
+      role="tabpanel"
+      id="admin-status-tab-panel"
+      class="grid gap-6"
+      [attr.aria-labelledby]="'admin-status-tab-' + tab()"
     >
-      <ee-item-stat-card
-        label="Threads connected"
-        icon="settings"
-        [value]="status()?.connections?.threadsConnected ?? 0"
-        [caption]="'Max used: ' + (status()?.connections?.maxUsedConnections ?? '—')"
-      />
-      <ee-item-stat-card
-        label="Database uptime"
-        icon="query_stats"
-        [value]="status() ? uptimeLabel(status()!.connections.uptimeSeconds) : '—'"
-        caption="From MariaDB global status"
-      />
-      <ee-item-stat-card
-        label="JVM memory"
-        icon="schema"
-        [value]="status()?.server?.usedMemoryMb ?? 0"
-        unit="MB"
-        [caption]="
-          status()?.server
-            ? 'Total: ' +
-              status()!.server.totalMemoryMb +
-              ' MB / Max: ' +
-              status()!.server.maxMemoryMb +
-              ' MB'
-            : 'Total: — MB / Max: — MB'
-        "
-      />
-      <ee-item-stat-card
-        label="CPU"
-        icon="show_chart"
-        [value]="status()?.server ? percentLabel(status()!.server.processCpuLoad) : '—'"
-        [caption]="
-          'System: ' + (status()?.server ? percentLabel(status()!.server.systemCpuLoad) : '—')
-        "
-      />
-    </section>
+      @switch (tab()) {
+        @case ('requests') {
+          <app-admin-performance-tables />
+        }
+        @case ('database') {
+          <app-admin-database-panel />
+        }
+        @default {
+          <section
+            class="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+            aria-label="Status metrics"
+            [eeSkeleton]="contentLoading()"
+          >
+            <ee-item-stat-card
+              label="Threads connected"
+              icon="settings"
+              [value]="status()?.connections?.threadsConnected ?? 0"
+              [caption]="'Max used: ' + (status()?.connections?.maxUsedConnections ?? '—')"
+            />
+            <ee-item-stat-card
+              label="Database uptime"
+              icon="query_stats"
+              [value]="status() ? uptimeLabel(status()!.connections.uptimeSeconds) : '—'"
+              caption="From MariaDB global status"
+            />
+            <ee-item-stat-card
+              label="JVM memory"
+              icon="schema"
+              [value]="status()?.server?.usedMemoryMb ?? 0"
+              unit="MB"
+              [caption]="
+                status()?.server
+                  ? 'Total: ' +
+                    status()!.server.totalMemoryMb +
+                    ' MB / Max: ' +
+                    status()!.server.maxMemoryMb +
+                    ' MB'
+                  : 'Total: — MB / Max: — MB'
+              "
+            />
+            <ee-item-stat-card
+              label="CPU"
+              icon="show_chart"
+              [value]="status()?.server ? percentLabel(status()!.server.processCpuLoad) : '—'"
+              [caption]="
+                'System: ' + (status()?.server ? percentLabel(status()!.server.systemCpuLoad) : '—')
+              "
+            />
+          </section>
 
-    <section class="grid gap-4" aria-label="Status history">
-      <header>
-        <h2 class="font-cinzel text-xl font-bold text-primary-container">Status history</h2>
-        <p class="ee-data text-outline">
-          {{ history().length }} samples from this browser session.
-        </p>
-      </header>
+          <section class="grid gap-4" aria-label="Current load">
+            <header>
+              <h2 class="font-cinzel text-xl font-bold text-primary-container">Current load</h2>
+            </header>
 
-      <div class="grid gap-4 xl:grid-cols-2">
-        <div class="ee-glass min-w-0 rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-          <h3 class="ee-label mb-3 text-on-surface">Memory usage</h3>
-          <ee-chart [options]="memoryGaugeOptions()" [minHeightPx]="260"></ee-chart>
-        </div>
-        <div class="ee-glass min-w-0 rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-          <h3 class="ee-label mb-3 text-on-surface">Threads connected</h3>
-          <ee-chart [options]="threadsGaugeOptions()" [minHeightPx]="260"></ee-chart>
-        </div>
-      </div>
+            <div class="grid gap-4 xl:grid-cols-2">
+              <div
+                class="ee-glass min-w-0 rounded-lg p-inner-padding"
+                [eeSkeleton]="contentLoading()"
+              >
+                <h3 class="ee-label mb-3 text-on-surface">Memory usage</h3>
+                <ee-chart [options]="memoryGaugeOptions()" [minHeightPx]="260"></ee-chart>
+              </div>
+              <div
+                class="ee-glass min-w-0 rounded-lg p-inner-padding"
+                [eeSkeleton]="contentLoading()"
+              >
+                <h3 class="ee-label mb-3 text-on-surface">Threads connected</h3>
+                <ee-chart [options]="threadsGaugeOptions()" [minHeightPx]="260"></ee-chart>
+              </div>
+            </div>
+          </section>
 
-      <div class="grid gap-4 xl:grid-cols-3">
-        <div class="ee-glass min-w-0 rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-          <h3 class="ee-label mb-3 text-on-surface">CPU over time</h3>
-          <ee-chart [options]="cpuHistoryOptions()" [minHeightPx]="280"></ee-chart>
-        </div>
-        <div class="ee-glass min-w-0 rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-          <h3 class="ee-label mb-3 text-on-surface">Memory over time</h3>
-          <ee-chart [options]="memoryHistoryOptions()" [minHeightPx]="280"></ee-chart>
-        </div>
-        <div class="ee-glass min-w-0 rounded-lg p-inner-padding" [eeSkeleton]="contentLoading()">
-          <h3 class="ee-label mb-3 text-on-surface">Threads over time</h3>
-          <ee-chart [options]="threadsHistoryOptions()" [minHeightPx]="280"></ee-chart>
-        </div>
-      </div>
-    </section>
-
-    <div [eeSkeleton]="contentLoading()">
-      <app-admin-sql-editor />
+          <app-admin-performance-panel />
+        }
+      }
     </div>
-
-    <section class="flex min-h-[22rem] flex-col gap-3">
-      <header class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="font-cinzel text-xl font-bold text-primary-container">Running queries</h2>
-        <label class="min-w-[16rem] max-w-full">
-          <span class="sr-only">Search running queries</span>
-          <input
-            type="search"
-            class="h-10 w-full rounded-md border border-white/10 bg-surface-container px-3 text-sm text-on-surface outline-none transition placeholder:text-outline focus:border-primary-container focus:ring-2 focus:ring-primary-container/40"
-            placeholder="Search running queries"
-            [value]="runningQuerySearch()"
-            (input)="updateRunningQuerySearch($event)"
-          />
-        </label>
-      </header>
-      <section
-        class="ee-glass flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg"
-        aria-label="Running queries"
-      >
-        <div class="overflow-x-auto">
-          <div class="min-w-[72rem]">
-            <div
-              class="grid grid-cols-[7rem_5.5rem_6.5rem_5.5rem_5.5rem_1fr] gap-4 border-b border-white/10 bg-surface-container-high px-container-padding py-4 ee-label text-outline"
-              role="row"
-            >
-              <div role="columnheader">Started</div>
-              <div role="columnheader">Command</div>
-              <div role="columnheader">State</div>
-              <div class="text-right" role="columnheader">Duration</div>
-              <div class="text-right" role="columnheader">Memory</div>
-              <div role="columnheader">SQL</div>
-            </div>
-
-            <div
-              class="max-h-[28rem] overflow-y-auto divide-y divide-white/5"
-              [eeSkeleton]="runningQueriesLoading()"
-            >
-              @if (runningQueriesLoading()) {
-                @for (row of runningQuerySkeletonRows; track row) {
-                  <div
-                    class="grid grid-cols-[7rem_5.5rem_6.5rem_5.5rem_5.5rem_1fr] items-start gap-4 px-container-padding py-3 text-sm text-on-surface"
-                    role="row"
-                  >
-                    <div class="ee-data text-outline">00:00:00</div>
-                    <div class="truncate">Query</div>
-                    <div class="truncate">Sending data</div>
-                    <div class="text-right ee-data">0 ms</div>
-                    <div class="text-right ee-data">—</div>
-                    <div class="min-w-0">
-                      <code class="block max-w-full truncate font-mono text-xs text-on-surface">
-                        SELECT column_name FROM table_name WHERE id = 1
-                      </code>
-                    </div>
-                  </div>
-                }
-              } @else {
-                @for (query of filteredRunningQueries(); track query.id + '-' + query.queryId) {
-                  <div
-                    class="grid grid-cols-[7rem_5.5rem_6.5rem_5.5rem_5.5rem_1fr] items-start gap-4 px-container-padding py-3 text-sm text-on-surface transition hover:bg-white/5"
-                    role="row"
-                  >
-                    <div class="ee-data text-outline">{{ startedAtLabel(query.startedAt) }}</div>
-                    <div class="truncate">{{ query.command }}</div>
-                    <div class="truncate">{{ nullableLabel(query.state) }}</div>
-                    <div class="text-right ee-data">{{ durationLabel(query.timeMs) }}</div>
-                    <div class="text-right ee-data">
-                      {{ nullableNumberLabel(query.memoryUsed) }}
-                    </div>
-                    <div class="min-w-0">
-                      <code class="block max-w-full truncate font-mono text-xs text-on-surface">
-                        {{ queryPreview(query) }}
-                      </code>
-                      <button
-                        type="button"
-                        class="mt-2 rounded border border-white/10 px-2 py-1 ee-label text-primary-container transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
-                        (click)="showQuery(query)"
-                      >
-                        Show more
-                      </button>
-                    </div>
-                  </div>
-                } @empty {
-                  <div class="p-8 text-center text-on-surface-variant">
-                    {{
-                      runningQuerySearch().trim()
-                        ? 'No running queries match the search.'
-                        : 'No running queries.'
-                    }}
-                  </div>
-                }
-              }
-            </div>
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <section class="grid min-h-[28rem] gap-3">
-      <header>
-        <h2 class="font-cinzel text-xl font-bold text-primary-container">Table and index sizes</h2>
-      </header>
-      <ee-table
-        [columns]="tableSizeColumns()"
-        [data]="status()?.tableSizes ?? []"
-        [loading]="contentLoading() || (loading() && (status()?.tableSizes?.length ?? 0) === 0)"
-        [skeletonRowCount]="10"
-        emptyMessage="No table size metrics available."
-        sectionAriaLabel="Table and index sizes"
-      />
-    </section>
   }
-
-  <app-admin-query-dialog
-    [query]="selectedQuery()"
-    [startedAtLabel]="startedAtLabel.bind(this)"
-    [durationLabel]="durationLabel.bind(this)"
-    (closed)="closeQuery()"
-  />
 </ee-page-frame>

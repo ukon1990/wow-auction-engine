@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { AdminRunningQuery, AdminSqlExecuteRequest, AdminSqlResult } from '@api/generated';
-import { AdminQueryDialogComponent } from './admin-query-dialog.component';
+import { AdminSqlExecuteRequest, AdminSqlResult } from '@api/generated';
+import { AdminQueryDialogComponent, AdminSqlDetail } from './admin-query-dialog.component';
 import { AdminSqlService } from './admin-sql.service';
 
 const resultFixture: AdminSqlResult = {
@@ -29,8 +29,6 @@ describe('AdminQueryDialogComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminQueryDialogComponent);
-    fixture.componentRef.setInput('startedAtLabel', () => '06:00:00');
-    fixture.componentRef.setInput('durationLabel', () => '1.0 s');
   });
 
   it('explains captured select query', () => {
@@ -75,6 +73,14 @@ describe('AdminQueryDialogComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Copy');
   });
 
+  it('does not explain masked statistics SQL', () => {
+    fixture.componentRef.setInput('query', queryFixture('SELECT id FROM item WHERE id = ?', true));
+    fixture.detectChanges();
+
+    expect(button('Explain').disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Values are recorded as ?');
+  });
+
   function button(label: string): HTMLButtonElement {
     return [...fixture.nativeElement.querySelectorAll('button')].find(
       (candidate: HTMLButtonElement) => candidate.textContent?.includes(label),
@@ -87,16 +93,6 @@ describe('AdminQueryDialogComponent', () => {
   }
 });
 
-function queryFixture(info: string): AdminRunningQuery {
-  return {
-    id: 1,
-    queryId: 2,
-    tid: 3,
-    command: 'Query',
-    state: 'Running',
-    time: 1,
-    timeMs: 1000,
-    startedAt: '2026-06-23T06:00:00Z',
-    info,
-  };
+function queryFixture(sql: string, masked = false): AdminSqlDetail {
+  return { sql, subtitle: 'Started 06:00:00 · 1.0 s', masked };
 }

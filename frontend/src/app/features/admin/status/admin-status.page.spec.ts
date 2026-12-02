@@ -1,11 +1,14 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { provideHighchartsTheme } from '@ui';
 import { AdminStatus } from '@api/generated';
-import type { AdminStatusHistoryPoint } from './admin-status.service';
 import type Highcharts from 'highcharts/esm/highcharts';
-import { AdminStatusPage, browserTimeZone } from './admin-status.page';
+import { AdminStatusPage } from './admin-status.page';
+import { AdminMonitorWidgetState } from './admin-monitor-widget.component';
+import { AdminPerformanceService } from './admin-performance.service';
+import { databaseStatsFixture, performanceReport } from './admin-performance-test-fixtures';
 import { AdminStatusService } from './admin-status.service';
 import { AdminSqlService } from './admin-sql.service';
 
@@ -49,38 +52,7 @@ const statusFixture: AdminStatus = {
       info: 'UPDATE mailbox SET unread = 0 WHERE user_id = 42',
     },
   ],
-  tableSizes: [
-    {
-      name: 'auction',
-      rows: 100,
-      tableSizeInMb: 10,
-      indexSizeInMb: 5,
-      sizeInMb: 15,
-      freeTableSizeInMb: 1,
-      allocatedTableSize: 16,
-    },
-  ],
 };
-const historyFixture: AdminStatusHistoryPoint[] = [
-  {
-    timestamp: new Date('2026-06-23T06:00:00Z').getTime(),
-    threadsConnected: 2,
-    maxUsedConnections: 6,
-    usedMemoryMb: 80,
-    maxMemoryMb: 500,
-    processCpuLoad: 10,
-    systemCpuLoad: 30,
-  },
-  {
-    timestamp: new Date('2026-06-23T06:00:01Z').getTime(),
-    threadsConnected: 3,
-    maxUsedConnections: 8,
-    usedMemoryMb: 100,
-    maxMemoryMb: 500,
-    processCpuLoad: 11.2,
-    systemCpuLoad: 33.3,
-  },
-];
 
 describe('AdminStatusPage', () => {
   let fixture: ComponentFixture<AdminStatusPage>;
@@ -89,11 +61,7 @@ describe('AdminStatusPage', () => {
     status: ReturnType<typeof signal<AdminStatus | null>>;
     error: ReturnType<typeof signal<string | null>>;
     lastUpdated: ReturnType<typeof signal<Date | null>>;
-    backgroundUpdates: ReturnType<typeof signal<boolean>>;
-    history: ReturnType<typeof signal<readonly AdminStatusHistoryPoint[]>>;
-    refresh: ReturnType<typeof vitest.fn>;
     startPagePolling: ReturnType<typeof vitest.fn>;
-    setBackgroundUpdates: ReturnType<typeof vitest.fn>;
   };
 
   beforeEach(async () => {
@@ -102,18 +70,30 @@ describe('AdminStatusPage', () => {
       status: signal(statusFixture),
       error: signal(null),
       lastUpdated: signal(new Date('2026-06-23T06:00:00Z')),
-      backgroundUpdates: signal(false),
-      history: signal(historyFixture),
-      refresh: vitest.fn().mockReturnValue(of(statusFixture)),
       startPagePolling: vitest.fn().mockReturnValue(vitest.fn()),
-      setBackgroundUpdates: vitest.fn(),
     };
 
     await TestBed.configureTestingModule({
       imports: [AdminStatusPage],
       providers: [
         provideHighchartsTheme(),
+        provideRouter([]),
         { provide: AdminStatusService, useValue: serviceStub },
+        {
+          provide: AdminPerformanceService,
+          useValue: {
+            report: signal(performanceReport()),
+            samples: signal(performanceReport().samples),
+            database: signal(databaseStatsFixture),
+            databaseLoading: signal(false),
+            error: signal(null),
+            range: signal('1h'),
+            setRange: vitest.fn(),
+            start: vitest.fn().mockReturnValue(vitest.fn()),
+            loadDatabase: vitest.fn().mockReturnValue(of(databaseStatsFixture)),
+            reset: vitest.fn().mockReturnValue(of(null)),
+          },
+        },
         { provide: AdminSqlService, useValue: { execute: vitest.fn() } },
       ],
     }).compileComponents();
@@ -122,6 +102,20 @@ describe('AdminStatusPage', () => {
   afterEach(() => {
     fixture?.destroy();
   });
+
+  function clickTab(id: string): void {
+    (fixture.nativeElement.querySelector('#' + id) as HTMLButtonElement).click();
+    fixture.detectChanges();
+  }
+
+  async function openTab(tab: string): Promise<string> {
+    await TestBed.inject(Router).navigate([], { queryParams: { tab } });
+    fixture = TestBed.createComponent(AdminStatusPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement.textContent as string;
+  }
 
   it('starts service-managed page polling', () => {
     fixture = TestBed.createComponent(AdminStatusPage);
@@ -139,7 +133,7 @@ describe('AdminStatusPage', () => {
     expect(stopPolling).toHaveBeenCalledOnce();
   });
 
-  it('renders stat cards and tables', () => {
+  it('shows stat cards, gauges and server-side performance on the overview tab', () => {
     fixture = TestBed.createComponent(AdminStatusPage);
     fixture.detectChanges();
 
@@ -147,18 +141,69 @@ describe('AdminStatusPage', () => {
     expect(text).toContain('Threads connected');
     expect(text).toContain('Database uptime');
     expect(text).toContain('JVM memory');
-    expect(text).toContain('Status history');
-    expect(text).toContain('CPU over time');
-    expect(text).toContain('Memory over time');
-    expect(text).toContain('Threads over time');
-    expect(text).toContain('SQL editor');
-    expect(text).toContain('Running queries');
-    expect(text).toContain('Show more');
-    expect(text).toContain('Table and index sizes');
-    expect(text).toContain('auction');
+    expect(text).toContain('Current load');
+    expect(text).toContain('Request latency');
+    expect(text).not.toContain('Running queries');
+    expect(text).not.toContain('Refresh');
   });
 
-  it('plots history in the browser time zone and keeps the threads gauge neutral at its peak', () => {
+  it('shows live running queries first on the requests and SQL tab, statistics as sub-tabs', async () => {
+    const text = await openTab('requests');
+
+    expect(text).toContain('Open SQL editor');
+    expect(text).toContain('Running queries (2)');
+    expect(text).toContain('UPDATE mailbox');
+    expect(text).toContain('SQL statements (1)');
+
+    clickTab('admin-stats-tab-routes');
+    expect(fixture.nativeElement.textContent).toContain('/realms');
+  });
+
+  it('searches every requests and SQL list at once', async () => {
+    await openTab('requests');
+    const input = fixture.nativeElement.querySelector(
+      'input[placeholder="Search requests and SQL"]',
+    ) as HTMLInputElement;
+    input.value = 'mailbox';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Running queries (1 of 2)');
+    expect(text).toContain('SQL statements (0 of 1)');
+    expect(text).toContain('UPDATE mailbox');
+    expect(text).not.toContain('SELECT column_name');
+  });
+
+  it('opens the full SQL with explain tools when a running query is clicked', async () => {
+    await openTab('requests');
+    const row = [...fixture.nativeElement.querySelectorAll('button')].find(
+      (candidate: HTMLButtonElement) => candidate.textContent?.includes('SELECT column_name'),
+    ) as HTMLButtonElement;
+    row.click();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('SQL query');
+    expect(text).toContain('Explain');
+  });
+
+  it('shows database storage with tables and indexes as sub-tabs', async () => {
+    const text = await openTab('database');
+    expect(text).toContain('MariaDB 11.8.2-MariaDB');
+    expect(text).toContain('Allocated storage');
+
+    const tablesTab = fixture.nativeElement.querySelector(
+      '#admin-db-tab-tables',
+    ) as HTMLButtonElement;
+    tablesTab.click();
+    fixture.detectChanges();
+
+    expect(tablesTab.getAttribute('aria-selected')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain('InnoDB');
+  });
+
+  it('keeps the threads gauge neutral at its peak', () => {
     serviceStub.status.set({
       ...statusFixture,
       connections: { ...statusFixture.connections, threadsConnected: 8 },
@@ -166,56 +211,14 @@ describe('AdminStatusPage', () => {
     fixture = TestBed.createComponent(AdminStatusPage);
     const page = fixture.componentInstance as unknown as {
       threadsGaugeOptions: () => Highcharts.Options;
-      threadsHistoryOptions: () => Highcharts.Options;
     };
 
-    expect(page.threadsHistoryOptions().time?.timezone).toBe(browserTimeZone());
     const gauge = page.threadsGaugeOptions().series?.[0] as Highcharts.SeriesPieOptions;
     const used = gauge.data?.[0] as Highcharts.PointOptionsObject;
     expect(used.color).toBe('var(--color-primary)');
   });
 
-  it('opens a modal with the full SQL for truncated queries', () => {
-    fixture = TestBed.createComponent(AdminStatusPage);
-    fixture.detectChanges();
-
-    const button = [...fixture.nativeElement.querySelectorAll('button')].find(
-      (candidate: HTMLButtonElement) => candidate.textContent?.includes('Show more'),
-    ) as HTMLButtonElement;
-    button.click();
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('SQL query');
-    expect(text).toContain(longQuery);
-  });
-
-  it('filters running queries across table values', () => {
-    fixture = TestBed.createComponent(AdminStatusPage);
-    fixture.detectChanges();
-
-    const input = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
-    input.value = 'mailbox';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('UPDATE mailbox');
-    expect(text).not.toContain(longQuery);
-  });
-
-  it('refreshes manually', () => {
-    fixture = TestBed.createComponent(AdminStatusPage);
-    fixture.detectChanges();
-    serviceStub.refresh.mockClear();
-
-    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    button.click();
-
-    expect(serviceStub.refresh).toHaveBeenCalledWith(true);
-  });
-
-  it('toggles background updates', () => {
+  it('toggles the mini monitor', () => {
     fixture = TestBed.createComponent(AdminStatusPage);
     fixture.detectChanges();
 
@@ -225,7 +228,7 @@ describe('AdminStatusPage', () => {
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
 
-    expect(serviceStub.setBackgroundUpdates).toHaveBeenCalledWith(true);
+    expect(TestBed.inject(AdminMonitorWidgetState).enabled()).toBe(true);
   });
 
   it('shows skeleton on stat section while initial load has no status', () => {

@@ -1,0 +1,2 @@
+type: string
+enum: [heap_high, cpu_high, pool_saturated, slow_requests, server_errors]

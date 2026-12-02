@@ -4,7 +4,6 @@ import net.jonasmf.auctionengine.generated.model.AdminConnectionStatus
 import net.jonasmf.auctionengine.generated.model.AdminRunningQuery
 import net.jonasmf.auctionengine.generated.model.AdminServerStatus
 import net.jonasmf.auctionengine.generated.model.AdminStatus
-import net.jonasmf.auctionengine.generated.model.AdminTableSize
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import java.lang.management.ManagementFactory
@@ -24,7 +23,6 @@ class AdminStatusService(
             connections = getConnectionStatus(),
             server = getServerStatus(),
             runningQueries = getRunningQueries(),
-            tableSizes = getTableSizes(),
         )
 
     fun getConnectionStatus(): AdminConnectionStatus {
@@ -91,34 +89,6 @@ class AdminStatusService(
                 progress = rs.getNullableDouble("progress"),
                 memoryUsed = rs.getNullableLong("memoryUsed"),
                 examinedRows = rs.getNullableLong("examinedRows"),
-            )
-        }
-
-    fun getTableSizes(): List<AdminTableSize> =
-        jdbcTemplate.query(
-            """
-            SELECT TABLE_NAME AS name,
-                   TABLE_ROWS AS tableRows,
-                   ROUND((DATA_LENGTH) / 1024 / 1024) AS tableSizeInMb,
-                   ROUND((INDEX_LENGTH) / 1024 / 1024) AS indexSizeInMb,
-                   ROUND((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024) AS sizeInMb,
-                   ROUND((DATA_FREE) / 1024 / 1024) AS freeTableSizeInMb,
-                   ROUND((DATA_FREE + DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024) AS allocatedTableSize
-            FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-               OR TABLE_SCHEMA LIKE '%wow%'
-               OR TABLE_SCHEMA = 'dbo'
-            ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC
-            """.trimIndent(),
-        ) { rs, _ ->
-            AdminTableSize(
-                name = rs.getString("name"),
-                rows = rs.getLong("tableRows"),
-                tableSizeInMb = rs.getLong("tableSizeInMb"),
-                indexSizeInMb = rs.getLong("indexSizeInMb"),
-                sizeInMb = rs.getLong("sizeInMb"),
-                freeTableSizeInMb = rs.getLong("freeTableSizeInMb"),
-                allocatedTableSize = rs.getLong("allocatedTableSize"),
             )
         }
 

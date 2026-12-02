@@ -1,0 +1,94 @@
+type: object
+description: One server-side sample. Request, query and GC figures cover the interval since the previous sample. Database figures are null when the database could not be read.
+required: [at, intervalMs, heapUsedMb, heapCommittedMb, heapMaxMb, nonHeapUsedMb, threads, gcCount, gcTimeMs, poolActive, poolIdle, poolTotal, poolPending, poolMax, requestCount, requestServerErrors, requestP50Ms, requestP95Ms, requestMaxMs, queryCount, queryP95Ms, queryMaxMs]
+properties:
+    at:
+        type: string
+        format: date-time
+    intervalMs:
+        type: integer
+        format: int64
+    heapUsedMb:
+        type: integer
+        format: int64
+    heapCommittedMb:
+        type: integer
+        format: int64
+    heapMaxMb:
+        type: integer
+        format: int64
+    nonHeapUsedMb:
+        type: integer
+        format: int64
+    threads:
+        type: integer
+        format: int64
+    gcCount:
+        type: integer
+        format: int64
+    gcTimeMs:
+        type: integer
+        format: int64
+    poolActive:
+        type: integer
+        format: int64
+    poolIdle:
+        type: integer
+        format: int64
+    poolTotal:
+        type: integer
+        format: int64
+    poolPending:
+        type: integer
+        format: int64
+    poolMax:
+        type: integer
+        format: int64
+    requestCount:
+        type: integer
+        format: int64
+    requestServerErrors:
+        type: integer
+        format: int64
+    requestP50Ms:
+        type: integer
+        format: int64
+    requestP95Ms:
+        type: integer
+        format: int64
+    requestMaxMs:
+        type: integer
+        format: int64
+    queryCount:
+        type: integer
+        format: int64
+    queryP95Ms:
+        type: integer
+        format: int64
+    queryMaxMs:
+        type: integer
+        format: int64
+    processCpuPercent:
+        type: number
+        format: double
+        nullable: true
+    systemCpuPercent:
+        type: number
+        format: double
+        nullable: true
+    dbQueriesPerSecond:
+        type: number
+        format: double
+        nullable: true
+    dbBufferPoolHitPercent:
+        type: number
+        format: double
+        nullable: true
+    dbThreadsConnected:
+        type: integer
+        format: int64
+        nullable: true
+    dbThreadsRunning:
+        type: integer
+        format: int64
+        nullable: true

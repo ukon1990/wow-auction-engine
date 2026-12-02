@@ -1,12 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import {
   ChartComponent,
   EE_FORMAT_LOCALE,
@@ -14,27 +9,32 @@ import {
   ItemStatCardComponent,
   PageFrameComponent,
   SkeletonDirective,
-  TableComponent,
 } from '@ui';
-import { AdminRunningQuery } from '@api/generated';
 import type Highcharts from 'highcharts/esm/highcharts';
-import { AdminQueryDialogComponent } from './admin-query-dialog.component';
-import { AdminSqlEditorComponent } from './admin-sql-editor.component';
+import { AdminDatabasePanelComponent } from './admin-database-panel.component';
+import { AdminPerformancePanelComponent } from './admin-performance-panel.component';
+import { AdminPerformanceTablesComponent } from './admin-performance-tables.component';
+import { AdminTab, AdminTabsComponent } from './admin-tabs.component';
+import { AdminMonitorWidgetState } from './admin-monitor-widget.component';
 import { AdminStatusService } from './admin-status.service';
-import { createTableSizeColumns } from './admin-status-table.columns';
 
-const QUERY_PREVIEW_LIMIT = 220;
+const TABS: readonly AdminTab[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'requests', label: 'Requests & SQL' },
+  { id: 'database', label: 'Database' },
+];
 
 @Component({
   selector: 'app-admin-status-page',
   imports: [
-    AdminQueryDialogComponent,
-    AdminSqlEditorComponent,
+    AdminDatabasePanelComponent,
+    AdminPerformancePanelComponent,
+    AdminPerformanceTablesComponent,
+    AdminTabsComponent,
     ChartComponent,
     ItemStatCardComponent,
     PageFrameComponent,
     SkeletonDirective,
-    TableComponent,
   ],
   templateUrl: './admin-status.page.html',
   host: {
@@ -46,29 +46,27 @@ export class AdminStatusPage {
   private readonly service = inject(AdminStatusService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
+  protected readonly monitorWidget = inject(AdminMonitorWidgetState);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly tabs = TABS;
+  /** The open section, kept in `?tab=` so reloads and links keep it. */
+  protected readonly tab = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => {
+        const tab = params.get('tab');
+        return TABS.some((candidate) => candidate.id === tab) ? tab! : 'overview';
+      }),
+    ),
+    { initialValue: 'overview' },
+  );
 
   protected readonly loading = this.service.loading.asReadonly();
   protected readonly status = this.service.status.asReadonly();
   protected readonly error = this.service.error.asReadonly();
   protected readonly lastUpdated = this.service.lastUpdated.asReadonly();
-  protected readonly backgroundUpdates = this.service.backgroundUpdates.asReadonly();
-  protected readonly history = this.service.history.asReadonly();
-  protected readonly tableSizeColumns = signal(createTableSizeColumns());
-  protected readonly selectedQuery = signal<AdminRunningQuery | null>(null);
-  protected readonly runningQuerySearch = signal('');
-  protected readonly filteredRunningQueries = computed(() => {
-    const queries = this.status()?.runningQueries ?? [];
-    const needle = this.runningQuerySearch().trim().toLowerCase();
-    if (!needle) {
-      return queries;
-    }
-    return queries.filter((query) => this.runningQuerySearchText(query).includes(needle));
-  });
   protected readonly contentLoading = computed(() => this.loading() && !this.status());
-  protected readonly runningQueriesLoading = computed(
-    () => this.loading() && this.filteredRunningQueries().length === 0,
-  );
-  protected readonly runningQuerySkeletonRows = [0, 1, 2, 3, 4] as const;
   protected readonly memoryGaugeOptions = computed<Highcharts.Options>(() => {
     const status = this.status();
     return this.gaugeOptions({
@@ -91,84 +89,22 @@ export class AdminStatusPage {
       neutralColor: true,
     });
   });
-  protected readonly cpuHistoryOptions = computed<Highcharts.Options>(() => {
-    const points = this.history();
-    return this.lineOptions({
-      suffix: '%',
-      series: [
-        {
-          name: 'Process CPU',
-          data: points.map((point) => [
-            point.timestamp,
-            point.processCpuLoad === null ? null : Number(point.processCpuLoad.toFixed(1)),
-          ]),
-          color: 'var(--color-primary-container)',
-        },
-        {
-          name: 'System CPU',
-          data: points.map((point) => [
-            point.timestamp,
-            point.systemCpuLoad === null ? null : Number(point.systemCpuLoad.toFixed(1)),
-          ]),
-          color: 'var(--color-secondary-container)',
-        },
-      ],
-    });
-  });
-  protected readonly memoryHistoryOptions = computed<Highcharts.Options>(() => {
-    const points = this.history();
-    return this.lineOptions({
-      suffix: ' MB',
-      series: [
-        {
-          name: 'Used memory',
-          data: points.map((point) => [point.timestamp, point.usedMemoryMb]),
-          color: 'var(--color-primary)',
-        },
-        {
-          name: 'Max memory',
-          data: points.map((point) => [point.timestamp, point.maxMemoryMb]),
-          color: 'var(--color-outline)',
-        },
-      ],
-    });
-  });
-  protected readonly threadsHistoryOptions = computed<Highcharts.Options>(() => {
-    const points = this.history();
-    return this.lineOptions({
-      suffix: '',
-      series: [
-        {
-          name: 'Connected threads',
-          data: points.map((point) => [point.timestamp, point.threadsConnected]),
-          color: 'var(--color-tertiary-container)',
-        },
-        {
-          name: 'Max used connections',
-          data: points.map((point) => [point.timestamp, point.maxUsedConnections]),
-          color: 'var(--color-outline)',
-        },
-      ],
-    });
-  });
-
   constructor() {
     const stopPolling = this.service.startPagePolling();
     this.destroyRef.onDestroy(stopPolling);
   }
 
-  protected refresh(): void {
-    this.service.refresh(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  protected selectTab(tab: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'overview' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
-  protected updateBackgroundUpdates(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.service.setBackgroundUpdates(input.checked);
-  }
-
-  protected updateRunningQuerySearch(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.runningQuerySearch.set(input.value);
+  protected updateMonitorWidget(event: Event): void {
+    this.monitorWidget.set((event.target as HTMLInputElement).checked);
   }
 
   protected uptimeLabel(seconds: number | undefined): string {
@@ -266,130 +202,9 @@ export class AdminStatusPage {
       ],
     };
   }
-
-  private lineOptions(config: {
-    readonly suffix: string;
-    readonly series: readonly {
-      readonly name: string;
-      readonly data: readonly (readonly [number, number | null])[];
-      readonly color: string;
-    }[];
-  }): Highcharts.Options {
-    return {
-      chart: { type: 'line' },
-      // Highcharts plots in UTC by default; use the browser's zone like "Last updated".
-      time: { timezone: browserTimeZone() },
-      legend: {
-        enabled: true,
-        itemStyle: { color: 'var(--color-outline)' },
-        itemHoverStyle: { color: 'var(--color-on-surface)' },
-      },
-      tooltip: {
-        enabled: true,
-        shared: true,
-        valueSuffix: config.suffix,
-        xDateFormat: '%H:%M',
-      },
-      xAxis: {
-        type: 'datetime',
-        labels: {
-          format: '{value:%H:%M}',
-          style: { color: 'var(--color-outline)' },
-        },
-      },
-      yAxis: {
-        min: 0,
-        title: { text: undefined },
-        labels: {
-          format: `{value}${config.suffix}`,
-          style: { color: 'var(--color-outline)' },
-        },
-      },
-      series: config.series.map((series) => ({
-        type: 'line',
-        name: series.name,
-        data: series.data.map(([timestamp, value]) => [timestamp, value]),
-        color: series.color,
-        connectNulls: false,
-      })),
-    };
-  }
-
-  protected startedAtLabel(value: string): string {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? '-'
-      : formatLocaleDate(date, 'mediumTime', this.formatLocale());
-  }
-
-  protected durationLabel(timeMs: number): string {
-    if (timeMs >= 1000) {
-      return `${(timeMs / 1000).toFixed(1)} s`;
-    }
-    return `${Math.round(timeMs)} ms`;
-  }
-
-  protected queryPreview(query: AdminRunningQuery): string {
-    const sql = query.info?.trim() || '-';
-    if (sql.length <= QUERY_PREVIEW_LIMIT) {
-      return sql;
-    }
-    return `${sql.slice(0, QUERY_PREVIEW_LIMIT).trimEnd()}...`;
-  }
-
-  protected isQueryTruncated(query: AdminRunningQuery): boolean {
-    return (query.info?.trim().length ?? 0) > QUERY_PREVIEW_LIMIT;
-  }
-
-  protected nullableLabel(value: string | null | undefined): string {
-    return value?.trim() || '-';
-  }
-
-  protected nullableNumberLabel(value: number | null | undefined): string {
-    return value === null || value === undefined ? '-' : new Intl.NumberFormat().format(value);
-  }
-
-  protected showQuery(query: AdminRunningQuery): void {
-    this.selectedQuery.set(query);
-  }
-
-  protected closeQuery(): void {
-    this.selectedQuery.set(null);
-  }
-
-  private runningQuerySearchText(query: AdminRunningQuery): string {
-    return [
-      query.id,
-      query.queryId,
-      query.tid,
-      query.command,
-      query.state,
-      query.time,
-      query.timeMs,
-      this.startedAtLabel(query.startedAt),
-      this.durationLabel(query.timeMs),
-      query.info,
-      query.stage,
-      query.maxStage,
-      query.progress,
-      query.memoryUsed,
-      query.examinedRows,
-    ]
-      .filter((value) => value !== null && value !== undefined)
-      .join(' ')
-      .toLowerCase();
-  }
 }
 
 const NEUTRAL_GAUGE_COLOR = 'var(--color-primary)';
-
-export function browserTimeZone(): string | undefined {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function gaugeColor(fraction: number): string {
   if (fraction >= 0.9) {

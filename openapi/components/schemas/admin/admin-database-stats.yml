@@ -1,0 +1,91 @@
+type: object
+description: MariaDB storage and server counters. Counters are totals since the database started.
+required: [version, schema, uptimeSeconds, tableCount, totalRows, dataBytes, indexBytes, freeBytes, threadsConnected, threadsRunning, maxUsedConnections, maxConnections, abortedConnects, bufferPoolSizeBytes, bufferPoolDataBytes, bufferPoolDirtyBytes, slowQueries, questions, tmpTables, tmpDiskTables, rowLockWaits, rowLockTimeMs, deadlocks, bytesReceived, bytesSent, tables, indexes]
+properties:
+    version:
+        type: string
+    schema:
+        type: string
+    uptimeSeconds:
+        type: integer
+        format: int64
+    tableCount:
+        type: integer
+        format: int64
+    totalRows:
+        type: integer
+        format: int64
+    dataBytes:
+        type: integer
+        format: int64
+    indexBytes:
+        type: integer
+        format: int64
+    freeBytes:
+        type: integer
+        format: int64
+    threadsConnected:
+        type: integer
+        format: int64
+    threadsRunning:
+        type: integer
+        format: int64
+    maxUsedConnections:
+        type: integer
+        format: int64
+    maxConnections:
+        type: integer
+        format: int64
+    abortedConnects:
+        type: integer
+        format: int64
+    bufferPoolSizeBytes:
+        type: integer
+        format: int64
+    bufferPoolDataBytes:
+        type: integer
+        format: int64
+    bufferPoolDirtyBytes:
+        type: integer
+        format: int64
+    slowQueries:
+        type: integer
+        format: int64
+    questions:
+        type: integer
+        format: int64
+    tmpTables:
+        type: integer
+        format: int64
+    tmpDiskTables:
+        type: integer
+        format: int64
+    rowLockWaits:
+        type: integer
+        format: int64
+    rowLockTimeMs:
+        type: integer
+        format: int64
+    deadlocks:
+        type: integer
+        format: int64
+    bytesReceived:
+        type: integer
+        format: int64
+    bytesSent:
+        type: integer
+        format: int64
+    bufferPoolHitPercent:
+        type: number
+        format: double
+        nullable: true
+    tables:
+        type: array
+        description: Largest first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminDatabaseTable"
+    indexes:
+        type: array
+        description: The largest indexes, largest first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminDatabaseIndex"

@@ -9,6 +9,8 @@ Index of project documentation. Agents start at [`../AGENTS.md`](../AGENTS.md); 
 - [WoW Classic API reference](wow-classic-api.md): MoP Classic namespaces, retail-shaped auctions, commodity house, no professions, expansion ranges
 - [WoW Forever API reference](wow-forever-api.md): namespaces, ruleset and house ids, synthetic house ids, catalogue keys, retail-only areas, rollout
 - [Flyway reset/bootstrap runbook](flyway-reset-bootstrap-runbook.md)
+- [Admin performance and database monitoring](admin-monitoring.md): server-side sampling, request and SQL timing,
+  database storage view, mini monitor
 - [Production memory footprint and cost action criteria](production-memory-footprint.md)
 - [Search database performance](performance/search-database-performance.md): profiling of auction, crafting and
   item detail queries, gaps and proposed fixes

@@ -89,6 +89,14 @@ app:
   health:
     stuck-update-threshold: PT20M
 
+  # In-memory performance history for /admin/status (17 280 x 5 s = 24 hours, about 8 MB); lost on restart.
+  monitoring:
+    enabled: ${WAE_MONITORING_ENABLED:true}
+    sample-interval-ms: ${WAE_MONITORING_SAMPLE_INTERVAL_MS:5000}
+    history-size: 17280
+    slow-request-ms: 1000
+    slow-query-ms: 250
+
   media-backfill:
     # Limit parallel Blizzard media API calls (each row may perform metadata + asset download).
     concurrency: 3

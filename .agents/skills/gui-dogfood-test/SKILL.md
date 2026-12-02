@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-02 (item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-02 (item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -155,7 +155,10 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    character name, an unknown name must show "No character with that name on this realm"), then **Add
    character**; profession allocations save and reload; leaving with unsaved changes triggers the
    pending-changes guard.
-7. **Admin** (`/en/admin/...`, admin account): status console (charts in local time), users, auction houses
+7. **Admin** (`/en/admin/...`, admin account): status console (charts in local time; performance charts show the
+   chosen range (1 h / 6 h / 24 h) straight after a reload; route and SQL tables fill while other pages are used; Reset statistics empties
+   them but keeps the charts; Database and storage section; the mini monitor toggle shows a corner widget on every
+   page), users, auction houses
    (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items, recipes, profession
    talent trees. On items, recipes and auction houses, the Retail/Forever selector defaults to the selected realm and switches the
    list. Read-only checks unless the user approved changes; never run destructive SQL.

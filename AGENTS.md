@@ -29,6 +29,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Items, recipes and auction houses have a
   game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
+  The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),
+  database storage and counters, and an optional floating mini monitor on every page
+  ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)).
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup
   (`schedules/`, `auction/`), health at `GET /api/health`. WoW Forever and MoP Classic houses update in their own
   loops; item catalogues sync once per game version, profession/recipe catalogues for retail and Forever

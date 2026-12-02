@@ -1,6 +1,8 @@
 package net.jonasmf.auctionengine.config
 
 import io.mockk.mockk
+import net.jonasmf.auctionengine.admin.monitoring.MonitoringProperties
+import net.jonasmf.auctionengine.admin.monitoring.QueryMetrics
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -29,6 +31,8 @@ class DataSourceConfigTest {
             dataSourceProperties = dataSourceProperties,
             selectedDatabase = selectedDatabase,
             branchDatabaseCloner = branchDatabaseCloner,
+            monitoring = MonitoringProperties(),
+            queryMetrics = QueryMetrics(MonitoringProperties()),
         )
 
         assertEquals("jdbc:mariadb://localhost:12345/test", dataSourceProperties.url)

@@ -9,7 +9,7 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-12-02 (Forever and MoP Classic steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-02 (Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
@@ -80,7 +80,8 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
    the change shows on a Forever house only.
 3. **Deep links:** anonymous and user open `/en/admin/status` and `/en/profile` directly. Expect redirect to
    `/login?returnTo=…` (anonymous) or a forbidden state (user on admin), with no admin data flashed during SSR.
-4. **API leak checks:** anonymous and user run read-only `fetch('/api/admin/status')` and the admin endpoints the
+4. **API leak checks:** anonymous and user run read-only `fetch('/api/admin/status')`, `/api/admin/performance`,
+   `/api/admin/performance/database` and the admin endpoints the
    change touched; expect `401`/`403`, never data. User and user2 check that each other's profile characters answer
    `404`.
 5. **Sessions:** user signs out from the profile page's **Session** card; the tab can no longer reach `/en/profile`. Admin's session in the other origin is

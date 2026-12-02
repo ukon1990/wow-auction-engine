@@ -1,0 +1,32 @@
+type: object
+description: SQL with literals masked; bind values are never recorded.
+required: [sql, count, totalMs, averageMs, maxMs, p95Ms, slowCount, errorCount, lastSeen, lastRoute]
+properties:
+    sql:
+        type: string
+    count:
+        type: integer
+        format: int64
+    p95Ms:
+        type: integer
+        format: int64
+    slowCount:
+        type: integer
+        format: int64
+    errorCount:
+        type: integer
+        format: int64
+    totalMs:
+        type: number
+        format: double
+    averageMs:
+        type: number
+        format: double
+    maxMs:
+        type: number
+        format: double
+    lastSeen:
+        type: string
+        format: date-time
+    lastRoute:
+        type: string

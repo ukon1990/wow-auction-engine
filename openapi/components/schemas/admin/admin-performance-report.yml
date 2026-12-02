@@ -1,0 +1,46 @@
+type: object
+required: [uptimeMs, bucketMs, statsSince, thresholds, warnings, samples, routes, slowRequests, queries, recentSlowQueries]
+properties:
+    uptimeMs:
+        type: integer
+        format: int64
+    bucketMs:
+        type: integer
+        format: int64
+        description: >-
+            Length of each point in `samples`. Equal to the sample interval for raw samples; for longer ranges each
+            point averages a bucket (counts summed, maxima and p95 the highest in the bucket).
+    statsSince:
+        type: string
+        format: date-time
+    thresholds:
+        $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceThresholds"
+    warnings:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceWarning"
+    samples:
+        type: array
+        description: Oldest first; `at` is the start of the bucket.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceSample"
+    routes:
+        type: array
+        description: Request latency per route pattern since the last reset, slowest total first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceRoute"
+    slowRequests:
+        type: array
+        description: Newest first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceSlowRequest"
+    queries:
+        type: array
+        description: Every SQL statement fingerprint since the last reset, highest total time first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceQuery"
+    recentSlowQueries:
+        type: array
+        description: Newest first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminPerformanceSlowQuery"

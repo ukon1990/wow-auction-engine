@@ -45,6 +45,14 @@ paths:
     $ref: ./paths/admin.yml#/getUsers
   /admin/status:
     $ref: ./paths/admin.yml#/getStatus
+  /admin/performance:
+    $ref: ./paths/admin.yml#/getPerformanceReport
+  /admin/performance/summary:
+    $ref: ./paths/admin.yml#/getPerformanceSummary
+  /admin/performance/reset:
+    $ref: ./paths/admin.yml#/resetPerformance
+  /admin/performance/database:
+    $ref: ./paths/admin.yml#/getDatabaseStats
   /admin/sql/execute:
     $ref: ./paths/admin.yml#/executeAdminSql
   /admin/sql/metadata:
@@ -153,8 +161,30 @@ components:
       $ref: ./components/schemas/admin/admin-server-status.yml
     AdminRunningQuery:
       $ref: ./components/schemas/admin/admin-running-query.yml
-    AdminTableSize:
-      $ref: ./components/schemas/admin/admin-table-size.yml
+    AdminPerformanceSample:
+      $ref: ./components/schemas/admin/admin-performance-sample.yml
+    AdminPerformanceThresholds:
+      $ref: ./components/schemas/admin/admin-performance-thresholds.yml
+    AdminPerformanceWarning:
+      $ref: ./components/schemas/admin/admin-performance-warning.yml
+    AdminPerformanceSummary:
+      $ref: ./components/schemas/admin/admin-performance-summary.yml
+    AdminPerformanceReport:
+      $ref: ./components/schemas/admin/admin-performance-report.yml
+    AdminPerformanceRoute:
+      $ref: ./components/schemas/admin/admin-performance-route.yml
+    AdminPerformanceSlowRequest:
+      $ref: ./components/schemas/admin/admin-performance-slow-request.yml
+    AdminPerformanceQuery:
+      $ref: ./components/schemas/admin/admin-performance-query.yml
+    AdminPerformanceSlowQuery:
+      $ref: ./components/schemas/admin/admin-performance-slow-query.yml
+    AdminDatabaseStats:
+      $ref: ./components/schemas/admin/admin-database-stats.yml
+    AdminDatabaseTable:
+      $ref: ./components/schemas/admin/admin-database-table.yml
+    AdminDatabaseIndex:
+      $ref: ./components/schemas/admin/admin-database-index.yml
     AdminSqlExecuteRequest:
       $ref: ./components/schemas/admin/admin-sql-execute-request.yml
     AdminSqlResult:

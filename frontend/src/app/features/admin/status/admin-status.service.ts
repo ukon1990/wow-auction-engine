@@ -12,17 +12,6 @@ import {
 import { AdminApiService, AdminRunningQuery, AdminStatus } from '@api/generated';
 
 const POLL_INTERVAL_MS = 1000;
-const HISTORY_LIMIT = 300;
-
-export interface AdminStatusHistoryPoint {
-  readonly timestamp: number;
-  readonly threadsConnected: number;
-  readonly maxUsedConnections: number;
-  readonly usedMemoryMb: number;
-  readonly maxMemoryMb: number;
-  readonly processCpuLoad: number | null;
-  readonly systemCpuLoad: number | null;
-}
 
 @Injectable({
   providedIn: 'root',
@@ -32,8 +21,6 @@ export class AdminStatusService {
   readonly status = signal<AdminStatus | null>(null);
   readonly error = signal<string | null>(null);
   readonly lastUpdated = signal<Date | null>(null);
-  readonly backgroundUpdates = signal(false);
-  readonly history = signal<readonly AdminStatusHistoryPoint[]>([]);
 
   private readonly api = inject(AdminApiService);
   private inFlight = false;
@@ -48,11 +35,6 @@ export class AdminStatusService {
       this.foregroundConsumers = Math.max(0, this.foregroundConsumers - 1);
       this.syncPolling(false);
     };
-  }
-
-  setBackgroundUpdates(enabled: boolean): void {
-    this.backgroundUpdates.set(enabled);
-    this.syncPolling(false);
   }
 
   refresh(showLoading = true): Observable<AdminStatus> {
@@ -76,7 +58,6 @@ export class AdminStatusService {
           this.status.set(displayStatus);
           this.error.set(null);
           this.lastUpdated.set(new Date(timestamp));
-          this.appendHistory(status, timestamp);
         },
         error: () => {
           this.error.set('Unable to load admin status.');
@@ -92,7 +73,7 @@ export class AdminStatusService {
   }
 
   private syncPolling(showInitialLoading: boolean): void {
-    const shouldPoll = this.foregroundConsumers > 0 || this.backgroundUpdates();
+    const shouldPoll = this.foregroundConsumers > 0;
     if (shouldPoll && !this.pollingSubscription) {
       this.pollingSubscription = timer(0, POLL_INTERVAL_MS)
         .pipe(
@@ -108,22 +89,6 @@ export class AdminStatusService {
       this.pollingSubscription.unsubscribe();
       this.pollingSubscription = null;
     }
-  }
-
-  private appendHistory(status: AdminStatus, timestamp: number): void {
-    const next = [
-      ...this.history(),
-      {
-        timestamp,
-        threadsConnected: status.connections.threadsConnected,
-        maxUsedConnections: status.connections.maxUsedConnections,
-        usedMemoryMb: status.server.usedMemoryMb,
-        maxMemoryMb: status.server.maxMemoryMb,
-        processCpuLoad: status.server.processCpuLoad ?? null,
-        systemCpuLoad: status.server.systemCpuLoad ?? null,
-      },
-    ];
-    this.history.set(next.slice(-HISTORY_LIMIT));
   }
 
   private mergeRunningQueries(currentQueries: readonly AdminRunningQuery[]): AdminRunningQuery[] {

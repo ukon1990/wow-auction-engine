@@ -1,23 +1,28 @@
 type: object
-required: [name, rows, tableSizeInMb, indexSizeInMb, sizeInMb, freeTableSizeInMb, allocatedTableSize]
+required: [method, route, count, errorCount, totalMs, averageMs, p50Ms, p95Ms, maxMs]
 properties:
-    name:
+    method:
         type: string
-    rows:
+    route:
+        type: string
+    count:
         type: integer
         format: int64
-    tableSizeInMb:
+    errorCount:
         type: integer
         format: int64
-    indexSizeInMb:
+    totalMs:
         type: integer
         format: int64
-    sizeInMb:
+    averageMs:
         type: integer
         format: int64
-    freeTableSizeInMb:
+    p50Ms:
         type: integer
         format: int64
-    allocatedTableSize:
+    p95Ms:
+        type: integer
+        format: int64
+    maxMs:
         type: integer
         format: int64

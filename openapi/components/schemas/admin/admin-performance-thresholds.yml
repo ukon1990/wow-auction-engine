@@ -1,0 +1,15 @@
+type: object
+required: [slowRequestMs, slowQueryMs, sampleIntervalMs, historySize]
+properties:
+    slowRequestMs:
+        type: integer
+        format: int64
+    slowQueryMs:
+        type: integer
+        format: int64
+    sampleIntervalMs:
+        type: integer
+        format: int64
+    historySize:
+        type: integer
+        format: int64

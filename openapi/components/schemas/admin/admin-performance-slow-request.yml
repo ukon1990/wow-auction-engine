@@ -1,0 +1,19 @@
+type: object
+required: [at, method, route, status, durationMs]
+properties:
+    at:
+        type: string
+        format: date-time
+    method:
+        type: string
+    route:
+        type: string
+    status:
+        type: integer
+        format: int64
+    durationMs:
+        type: integer
+        format: int64
+    correlationId:
+        type: string
+        nullable: true
