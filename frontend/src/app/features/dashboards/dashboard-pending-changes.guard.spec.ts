@@ -2,37 +2,41 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { vi } from 'vitest';
 
-import { confirmDiscard, pendingDashboardChangesGuard } from './dashboard-pending-changes.guard';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
+
+import { pendingDashboardChangesGuard } from './dashboard-pending-changes.guard';
 
 describe('pendingDashboardChangesGuard', () => {
-  const leave = (confirmDiscardChanges: () => boolean) =>
+  const confirm = vi.fn<ConfirmDialogService['confirm']>();
+
+  beforeEach(() => {
+    confirm.mockReset();
+    TestBed.configureTestingModule({
+      providers: [{ provide: ConfirmDialogService, useValue: { confirm } }],
+    });
+  });
+
+  const leave = (pending: boolean) =>
     TestBed.runInInjectionContext(() =>
       pendingDashboardChangesGuard(
-        { confirmDiscardChanges },
+        { hasPendingChanges: () => pending },
         {} as ActivatedRouteSnapshot,
         {} as RouterStateSnapshot,
         {} as RouterStateSnapshot,
       ),
     );
 
-  afterEach(() => vi.restoreAllMocks());
-
-  it('asks the page whether its changes may be discarded', () => {
-    expect(leave(() => true)).toBe(true);
-    expect(leave(() => false)).toBe(false);
-  });
-
   it('leaves a clean editor without asking', () => {
-    const confirm = vi.spyOn(window, 'confirm');
-
-    expect(confirmDiscard(false)).toBe(true);
+    expect(leave(false)).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('asks before discarding unsaved changes', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('asks before discarding unsaved changes and stays when the user cancels', async () => {
+    confirm.mockResolvedValue(false);
 
-    expect(confirmDiscard(true)).toBe(false);
-    expect(window.confirm).toHaveBeenCalledWith('Discard your unsaved changes to this dashboard?');
+    expect(await leave(true)).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Discard your unsaved changes to this dashboard?' }),
+    );
   });
 });

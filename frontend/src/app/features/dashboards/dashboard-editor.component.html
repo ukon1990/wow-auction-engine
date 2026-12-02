@@ -1,31 +1,10 @@
-<div class="flex flex-wrap items-center gap-3">
-  <a [routerLink]="backLink()" [class]="buttonClass">
-    <ee-symbol-icon name="chevron_left" />
-    <ng-container i18n="@@dashboard.editor.back">Back to dashboards</ng-container>
-  </a>
-  @if (state().dirty()) {
-    <span
-      class="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 ee-label text-primary"
-      i18n="@@dashboard.editor.unsaved"
-      >Unsaved changes</span
-    >
-  }
-  <span class="flex-1"></span>
-  <button type="button" [class]="buttonClass" (click)="cancel.emit()" i18n="@@common.cancel">
-    Cancel
-  </button>
-  <button
-    type="button"
-    [class]="primaryButtonClass"
-    [disabled]="saving()"
-    (click)="submit()"
-    i18n="@@dashboard.editor.save"
+@if ((invalidRules() || unfinishedRules()) && rulesError(); as rulesMessage) {
+  <p
+    id="dashboard-rules-error"
+    tabindex="-1"
+    class="rounded-lg border border-error/40 p-3 text-sm text-error outline-none"
+    role="alert"
   >
-    Save
-  </button>
-</div>
-@if (invalidRules() && rulesError(); as rulesMessage) {
-  <p class="rounded-lg border border-error/40 p-3 text-sm text-error" role="alert">
     {{ rulesMessage }}
   </p>
 }
@@ -34,13 +13,14 @@
     {{ formError }}
   </p>
 }
-<div class="grid gap-element-gap lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
+<div class="grid gap-element-gap lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
   <form class="flex min-w-0 flex-col gap-element-gap" (submit)="$event.preventDefault(); submit()">
     <fieldset class="ee-glass flex flex-col gap-4 rounded-lg p-4">
       <legend class="mb-2 ee-section-heading text-primary" i18n="@@dashboard.details.legend">
         Details
       </legend>
       <ee-text-input
+        id="dashboard-title"
         i18n-label="@@dashboard.details.title"
         label="Title"
         [required]="true"
@@ -213,15 +193,26 @@
   </form>
 
   <app-dashboard-result-panel
-    class="lg:sticky lg:top-4"
-    [definition]="definition()"
+    id="dashboard-result"
+    tabindex="-1"
+    class="outline-none lg:sticky lg:top-0 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+    [definition]="appliedDefinition()"
     [status]="preview().status"
     [rows]="result()?.rows ?? null"
     [updatedAt]="result()?.at ?? null"
-    [realmLabel]="realmName()"
     [dirty]="state().dirty()"
     [paused]="invalidRules()"
     (retry)="retry()"
     (pageChange)="goToPage($event)"
   />
 </div>
+@if (result()?.rows; as rows) {
+  <button
+    type="button"
+    class="sticky bottom-0 z-20 -mx-1 min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-on-primary shadow-[0_-8px_24px_rgba(0,0,0,0.5)] lg:hidden"
+    (click)="showResult()"
+    i18n="@@dashboard.result.show"
+  >
+    Show result ({{ rows.page.totalItems }})
+  </button>
+}

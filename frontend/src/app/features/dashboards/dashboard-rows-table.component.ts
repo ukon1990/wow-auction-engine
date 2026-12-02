@@ -47,7 +47,8 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
       </div>
     } @else {
       <ee-table
-        [cardView]="cardView()"
+        [cardView]="compact() || cardView()"
+        [compactCards]="compact()"
         [columns]="columns()"
         [data]="data()"
         [rowGridTemplateColumns]="gridTemplate()"
@@ -55,7 +56,7 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
         [sorting]="sorting()"
         [loading]="loading()"
         [skeletonRowCount]="skeletonRowCount()"
-        [emptyMessage]="emptyMessage()"
+        [emptyMessage]="emptyMessage"
         [sectionAriaLabel]="label()"
         [showFooter]="paged()"
         [showPagination]="paged()"
@@ -70,8 +71,6 @@ export class DashboardRowsTableComponent {
   readonly definition = input.required<DashboardDefinition>();
   readonly rows = input<DashboardRows | null>(null);
   readonly label = input.required<string>();
-  /** The realm the rows are from, named in the empty message. */
-  readonly realmName = input.required<string>();
   /** Shows an alert with Retry instead of the table. */
   readonly failed = input(false);
   readonly retry = output<void>();
@@ -79,16 +78,23 @@ export class DashboardRowsTableComponent {
   readonly skeletonRowCount = input(5);
   /** Shows only the first rows (cards); without it all rows of the page show. */
   readonly limit = input<number | undefined>(undefined);
+  /** Two-line row cards at every width, as the browsers show on phones. */
+  readonly compact = input(false);
+  /** Shows only the first columns (cards): the item and a few values. */
+  readonly maxColumns = input<number | undefined>(undefined);
   readonly paged = input(false);
   readonly pageChange = output<number>();
 
   private readonly locale = inject(LocaleService);
   protected readonly buttonClass = DASHBOARD_BUTTON;
-  protected readonly emptyMessage = computed(() => noRowsMessage(this.realmName()));
+  protected readonly emptyMessage = noRowsMessage();
   /** Phones get the browsers' card layout (same breakpoint as the market and crafting tables). */
   protected readonly cardView = signal(false);
   protected readonly columns = computed(() =>
-    createDashboardColumns(this.definition(), this.locale.formatLocale()),
+    createDashboardColumns(this.definition(), this.locale.formatLocale()).slice(
+      0,
+      this.maxColumns(),
+    ),
   );
   protected readonly gridTemplate = computed(() => dashboardGridTemplate(this.columns()));
   protected readonly sorting = computed(() => dashboardSorting(this.definition()));

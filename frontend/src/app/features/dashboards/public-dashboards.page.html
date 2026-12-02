@@ -11,9 +11,8 @@
   >
     Back to dashboards
   </a>
-  <p class="text-on-surface-variant" i18n="@@dashboards.public.intro">
-    Dashboards other players have shared. Open one to see it on {{ realmName() }}, or copy it to
-    change it.
+  <p class="text-on-surface-variant" i18n="@@dashboards.public.introAll">
+    Dashboards other players have shared, and the defaults. Open one, or copy it to change it.
   </p>
   @if (auth.loaded() && !signedIn()) {
     <div class="ee-glass flex flex-wrap items-center gap-3 rounded-lg p-4">
@@ -103,6 +102,9 @@
                 <span class="min-w-0 flex-1 font-semibold text-on-surface">{{
                   dashboard.title
                 }}</span>
+                @if (dashboard.kind === 'default') {
+                  <span [class]="chipClass" i18n="@@dashboard.card.default">Default</span>
+                }
                 <span [class]="chipClass">{{ sourceLabel(dashboard.definition.source) }}</span>
               </span>
               @if (dashboard.description) {
@@ -145,8 +147,25 @@
           <h2 id="public-selected-title" class="min-w-0 flex-1 ee-section-heading text-primary">
             {{ dashboard.title }}
           </h2>
+          @if (dashboard.kind === 'default') {
+            <span [class]="chipClass" i18n="@@dashboard.card.default">Default</span>
+          }
           <span [class]="chipClass">{{ sourceLabel(dashboard.definition.source) }}</span>
-          <app-dashboard-copy-button [dashboardId]="dashboard.id" [signedIn]="signedIn()" />
+          @if (signedIn() && hiddenDefault(dashboard)) {
+            <button
+              type="button"
+              [class]="buttonClass"
+              [disabled]="adding()"
+              (click)="addDefault(dashboard)"
+            >
+              <ee-symbol-icon name="add" />
+              <ng-container i18n="@@dashboards.public.addDefault"
+                >Add to my dashboards</ng-container
+              >
+            </button>
+          } @else {
+            <app-dashboard-copy-button [dashboardId]="dashboard.id" [signedIn]="signedIn()" />
+          }
         </div>
         @if (dashboard.description) {
           <p class="text-sm text-on-surface-variant">{{ dashboard.description }}</p>

@@ -104,9 +104,8 @@ export class DashboardRuleGroupComponent {
         ?.target.value,
   );
 
-  protected ruleProblem(index: number): string | null {
-    const problem = this.problems().find((candidate) => candidate.rule === index);
-    return problem ? problemMessage(problem) : null;
+  protected ruleProblem(index: number): DashboardProblem | null {
+    return this.problems().find((candidate) => candidate.rule === index) ?? null;
   }
 
   protected onAdd(): void {

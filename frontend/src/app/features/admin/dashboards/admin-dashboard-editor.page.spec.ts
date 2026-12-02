@@ -17,8 +17,6 @@ class EditorStub {
   readonly state = input<DashboardEditorState>();
   readonly mode = input<string>();
   readonly testRealm = input<Realm | null>();
-  readonly backLink = input<unknown>();
-  readonly saving = input<boolean>();
   readonly saveErrors = input<{ form?: string }>({});
 }
 
@@ -90,6 +88,10 @@ describe('AdminDashboardEditorPage', () => {
     expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
       'Draenor (EU)',
       'Forever · Normal · Horde (EU)',
+    ]);
+    expect(Array.from(select.querySelectorAll('optgroup')).map((group) => group.label)).toEqual([
+      'Retail',
+      'Forever',
     ]);
 
     select.value = 'eu/forever-normal-horde';

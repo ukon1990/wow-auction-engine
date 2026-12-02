@@ -79,6 +79,28 @@ describe('DashboardRowsPage', () => {
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('does not exist');
   });
 
+  it('explains rule problems instead of saying no items match, with an edit link for the owner', async () => {
+    service.own.mockReturnValue(of([dashboard({ id: 3 })]));
+    service.rows.mockReturnValue(
+      of({
+        ...emptyRows,
+        page: { ...emptyRows.page, totalItems: 0 },
+        problems: [{ group: 0, rule: 0, code: 'unknownField', field: 'price' }],
+      }),
+    );
+
+    const page = await render('3');
+
+    expect(page.textContent).toContain("This dashboard has rules that can't run here");
+    expect(page.textContent).toContain('Rule 1: unknown field Price.');
+    expect(page.textContent).not.toContain('No items match');
+    expect(
+      Array.from(page.querySelectorAll('a'))
+        .find((link) => link.textContent?.includes('Edit the rules'))
+        ?.getAttribute('href'),
+    ).toBe('/eu/draenor/dashboards/3/edit');
+  });
+
   it('offers a retry when the rows fail to load', async () => {
     service.rows.mockReturnValue(throwError(() => new Error('down')));
 

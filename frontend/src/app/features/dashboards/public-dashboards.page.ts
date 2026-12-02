@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { debounceTime, map, of, Subject } from 'rxjs';
+import { debounceTime, firstValueFrom, map, of, Subject } from 'rxjs';
 
 import { Dashboard } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
+import { ToastService } from '@core/services/toast.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import {
   EE_FORMAT_LOCALE,
@@ -12,13 +13,13 @@ import {
   PaginationComponent,
   PillToggleComponent,
   SearchInputComponent,
+  SymbolIconComponent,
 } from '@ui';
 
 import { DashboardCardBodyComponent } from './dashboard-card-body.component';
 import { DashboardCopyButtonComponent } from './dashboard-copy-button.component';
 import {
   describeRule,
-  realmLabel,
   relativeTime,
   sourceLabel,
   sourceOptions,
@@ -27,7 +28,7 @@ import {
 import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
 import { DashboardService } from './dashboard.service';
 import type { DashboardSource } from './dashboard-editor.state';
-import { DASHBOARD_CHIP, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
+import { DASHBOARD_BUTTON, DASHBOARD_CHIP, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
 
 interface PublicSearch {
   readonly query: string;
@@ -37,7 +38,7 @@ interface PublicSearch {
   readonly selected: number | null;
 }
 
-/** Search other players' public dashboards; `query`, `tag`, `source`, `page` and `selected` live in the URL. */
+/** Search public dashboards and published defaults; `query`, `tag`, `source`, `page` and `selected` live in the URL. */
 @Component({
   selector: 'app-public-dashboards-page',
   imports: [
@@ -48,6 +49,7 @@ interface PublicSearch {
     PillToggleComponent,
     RouterLink,
     SearchInputComponent,
+    SymbolIconComponent,
   ],
   templateUrl: './public-dashboards.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,13 +60,17 @@ export class PublicDashboardsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
+  private readonly toast = inject(ToastService);
+  protected readonly adding = signal(false);
+  /** Defaults added back to the user's dashboards page here (the search result still says hidden). */
+  private readonly added = signal<ReadonlySet<number>>(new Set());
 
+  protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly primaryButtonClass = DASHBOARD_PRIMARY_BUTTON;
   protected readonly chipClass = DASHBOARD_CHIP;
   protected readonly sourceLabel = sourceLabel;
   protected readonly returnTo = this.router.url;
   protected readonly realm = inject(RealmSelectionService).selected;
-  protected readonly realmName = computed(() => realmLabel(this.realm()));
   protected readonly backLink = computed(() => dashboardsLink(this.realm()));
   protected readonly signedIn = computed(() => this.auth.user() !== null);
   protected readonly sourceOptions = [
@@ -136,6 +142,25 @@ export class PublicDashboardsPage {
 
   protected onQuery(query: string): void {
     this.typedQuery.next(query);
+  }
+
+  /** A default this user hid: "Add to my dashboards" shows it on their page again instead of copying it. */
+  protected hiddenDefault(dashboard: Dashboard): boolean {
+    return dashboard.kind === 'default' && dashboard.isHidden && !this.added().has(dashboard.id);
+  }
+
+  protected async addDefault(dashboard: Dashboard): Promise<void> {
+    this.adding.set(true);
+    try {
+      await firstValueFrom(this.service.setDefaultHidden(dashboard.id, false));
+      this.added.update((ids) => new Set(ids).add(dashboard.id));
+      const title = dashboard.title;
+      this.toast.success($localize`:@@dashboard.unhiddenToast:${title}:title: is shown again.`);
+    } catch {
+      this.toast.error($localize`:@@dashboard.saveFailed:The change could not be saved.`);
+    } finally {
+      this.adding.set(false);
+    }
   }
 
   protected updated(dashboard: Dashboard): string {

@@ -4,6 +4,7 @@ import {
   Dashboard,
   DashboardDefinition,
   DashboardField,
+  DashboardProblem,
   DashboardRequest,
   DashboardRule,
   DashboardRuleTarget,
@@ -55,7 +56,7 @@ export function draftOf(dashboard: Dashboard): DashboardDraft {
     tags: dashboard.tags,
     isPublic: dashboard.isPublic,
     isHidden: dashboard.isHidden,
-    definition: dashboard.definition,
+    definition: toDefinition(dashboard.definition),
   };
 }
 
@@ -82,8 +83,9 @@ export function toDefinition(definition: DashboardDefinition): DashboardDefiniti
   };
 }
 
+/** The API may send absent members as null; both mean "not set". */
 function normalizeTarget(target: DashboardRuleTarget): DashboardRuleTarget {
-  if (target.field === undefined) return { value: target.value ?? '' };
+  if (target.field == null) return { value: target.value ?? '' };
   const percent = target.percent ?? 100;
   return percent === 100 ? { field: target.field } : { field: target.field, percent };
 }
@@ -163,13 +165,22 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return moved;
 }
 
-/** A new rule on `field`: its first condition and an empty value (the first option for enums). */
-export function newRule(field: DashboardField): DashboardRule {
-  return {
-    field: field.id,
-    condition: field.conditions[0],
-    target: { value: defaultValue(field) },
-  };
+/** Where a new rule starts: Price below, or Profit above, an amount the user still has to enter. */
+const NEW_RULE_STARTS: readonly Pick<DashboardRule, 'field' | 'condition'>[] = [
+  { field: 'price', condition: 'lt' },
+  { field: 'profit', condition: 'gt' },
+];
+
+/** A new rule: Price or Profit when the source has it, else the first field; empty value (first enum option). */
+export function newRule(fields: readonly DashboardField[]): DashboardRule | undefined {
+  const start = NEW_RULE_STARTS.find((candidate) =>
+    fields.some((field) => field.id === candidate.field),
+  );
+  const field = fields.find((candidate) => candidate.id === start?.field) ?? fields[0];
+  if (!field) return undefined;
+  const condition =
+    start && field.conditions.includes(start.condition) ? start.condition : field.conditions[0];
+  return { field: field.id, condition, target: { value: defaultValue(field) } };
 }
 
 /** The rule on another field: keeps the condition and a field target when they still fit, else resets them. */
@@ -183,7 +194,7 @@ export function withField(
     : field.conditions[0];
   const targetType = fields.find((candidate) => candidate.id === rule.target.field)?.type;
   const target =
-    rule.target.field !== undefined && targetType === field.type
+    rule.target.field != null && targetType === field.type
       ? rule.target
       : { value: defaultValue(field) };
   return { field: field.id, condition, target };
@@ -199,6 +210,61 @@ export function textRuleCount(
   return definition.ruleGroups
     .flatMap((group) => group.rules)
     .filter((rule) => textFields.has(rule.field)).length;
+}
+
+/** A rule still waiting for its value: not applied (left out of the preview), and not saved. */
+export function isUnfinished(rule: DashboardRule): boolean {
+  return rule.target.field == null && (rule.target.value ?? '').trim() === '';
+}
+
+/** What is wrong with a rule's percent or value before it is sent, or null. */
+export function ruleInputProblem(rule: DashboardRule): string | null {
+  const { field, percent, value } = rule.target;
+  const { minPercent: min, maxPercent: max, valueLength: length } = DASHBOARD_LIMITS;
+  const scale = percent ?? 100;
+  if (field != null && !(Number.isInteger(scale) && scale >= min && scale <= max)) {
+    return $localize`:@@dashboard.rule.percentRange:Enter a whole percent from ${min}:min: to ${max}:max:.`;
+  }
+  if (field == null && (value ?? '').length > length) {
+    return $localize`:@@dashboard.rule.valueTooLong:A value has at most ${length}:length: characters.`;
+  }
+  return null;
+}
+
+/** Whether any rule has a percent or value that {@link ruleInputProblem} rejects. */
+export function hasRuleInputProblem(definition: DashboardDefinition): boolean {
+  return definition.ruleGroups.some((group) => group.rules.some((rule) => ruleInputProblem(rule)));
+}
+
+/** The definition the preview runs: unfinished rules left out, and groups that are left without rules. */
+export interface AppliedDefinition {
+  readonly definition: DashboardDefinition;
+  /** Maps a problem of the applied definition back to the group and rule the editor shows. */
+  readonly problems: (problems: readonly DashboardProblem[]) => DashboardProblem[];
+}
+
+export function appliedDefinition(definition: DashboardDefinition): AppliedDefinition {
+  const kept = definition.ruleGroups
+    .map((group, groupIndex) => ({
+      groupIndex,
+      rules: group.rules
+        .map((rule, ruleIndex) => ({ rule, ruleIndex }))
+        .filter(({ rule }) => !isUnfinished(rule)),
+    }))
+    .filter((group) => group.rules.length > 0);
+  return {
+    definition: {
+      ...definition,
+      ruleGroups: kept.map((group) => ({ rules: group.rules.map(({ rule }) => rule) })),
+    },
+    problems: (problems) =>
+      problems.map((problem) => {
+        const group = problem.group == null ? undefined : kept[problem.group];
+        if (!group) return problem;
+        const rule = problem.rule == null ? problem.rule : group.rules[problem.rule]?.ruleIndex;
+        return { ...problem, group: group.groupIndex, rule };
+      }),
+  };
 }
 
 function defaultValue(field: DashboardField): string {
@@ -228,6 +294,8 @@ export class DashboardEditorState {
   private readonly saved = signal(serialize(emptyDraft()));
   readonly dirty = computed(() => serialize(this.draft()) !== this.saved());
   readonly definition = computed(() => toDefinition(this.draft().definition));
+  /** The definition as a string, to compare definitions cheaply. */
+  readonly definitionKey = computed(() => JSON.stringify(this.definition()));
 
   reset(draft: DashboardDraft): void {
     this.draft.set(draft);

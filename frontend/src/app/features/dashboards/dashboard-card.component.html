@@ -15,16 +15,19 @@
         <ee-symbol-icon name="drag_indicator" />
       </span>
     }
-    <h3 class="min-w-0 flex-1 ee-section-heading text-on-surface" [id]="headingId()">
+    <h2 class="min-w-0 flex-1 ee-section-heading text-on-surface" [id]="headingId()">
       <a class="no-underline hover:text-primary" [routerLink]="link()">{{ dashboard().title }}</a>
-    </h3>
+    </h2>
+    @if (isDefault()) {
+      <span [class]="chipClass" i18n="@@dashboard.card.default">Default</span>
+    }
     @if (own() && dashboard().isPublic) {
       <span [class]="chipClass">
         <ee-symbol-icon name="public" />
         <ng-container i18n="@@dashboard.card.public">Public</ng-container>
       </span>
     }
-    @if (own() && dashboard().isHidden) {
+    @if (dashboard().isHidden) {
       <span [class]="chipClass">
         <ee-symbol-icon name="visibility_off" />
         <ng-container i18n="@@dashboard.card.hidden">Hidden</ng-container>
@@ -34,56 +37,64 @@
     @if (total() !== null) {
       <span class="ee-data text-outline" i18n="@@dashboard.card.rowCount">{total(), plural,
         =1 {1 row}
-        other {{{ total() }} rows}
+        other {{{ totalText() }} rows}
       }</span>
     }
-    @if (own()) {
-      <a [class]="buttonClass" [routerLink]="editLink()">
-        <ee-symbol-icon name="edit" />
-        <ng-container i18n="@@dashboard.card.edit">Edit</ng-container>
-      </a>
-      <ee-dropdown
-        class="relative"
-        [open]="menuOpen()"
-        [ariaLabel]="menuLabel()"
-        buttonClass="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-white/10 px-2 text-on-surface transition hover:bg-white/5"
-        panelClass="absolute right-0 top-full z-[70] mt-2 min-w-52 overflow-hidden rounded border border-white/10 bg-slate-950/95 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl"
-        (toggle)="menuOpen.set(!menuOpen())"
-        (close)="menuOpen.set(false)"
-      >
-        <ee-symbol-icon eeDropdownTrigger name="more_vert" />
-        <div eeDropdownPanel>
-          <a
-            role="menuitem"
-            [class]="menuItemClass"
-            [routerLink]="editLink()"
-            i18n="@@dashboard.card.edit"
-            >Edit</a
-          >
+    <ee-dropdown
+      class="relative"
+      [open]="menuOpen()"
+      [ariaLabel]="menuLabel()"
+      buttonClass="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-white/10 px-2 text-on-surface transition hover:bg-white/5"
+      panelClass="absolute right-0 top-full z-[70] mt-2 min-w-56 overflow-hidden rounded border border-white/10 bg-slate-950/95 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+      (toggle)="menuOpen.set(!menuOpen())"
+      (close)="menuOpen.set(false)"
+    >
+      <ee-symbol-icon eeDropdownTrigger name="more_vert" />
+      <div eeDropdownPanel>
+        <a role="menuitem" [class]="menuItemClass" [routerLink]="link()">
+          <ee-symbol-icon name="open_in_new" />
+          <ng-container i18n="@@dashboard.card.open">Open</ng-container>
+        </a>
+        <app-dashboard-copy-button
+          [dashboardId]="dashboard().id"
+          [signedIn]="signedIn()"
+          [menuItem]="true"
+        />
+        @if (own()) {
+          <a role="menuitem" [class]="menuItemClass" [routerLink]="editLink()">
+            <ee-symbol-icon name="edit" />
+            <ng-container i18n="@@dashboard.card.edit">Edit</ng-container>
+          </a>
           <button
             role="menuitem"
             type="button"
             [class]="menuItemClass"
             (click)="run('togglePublic')"
           >
+            <ee-symbol-icon name="public" />
             @if (dashboard().isPublic) {
               <ng-container i18n="@@dashboard.card.makePrivate">Make private</ng-container>
             } @else {
               <ng-container i18n="@@dashboard.card.makePublic">Make public</ng-container>
             }
           </button>
+        }
+        @if (signedIn()) {
           <button
             role="menuitem"
             type="button"
             [class]="menuItemClass"
             (click)="run('toggleHidden')"
           >
+            <ee-symbol-icon name="visibility_off" />
             @if (dashboard().isHidden) {
               <ng-container i18n="@@dashboard.card.unhide">Unhide</ng-container>
             } @else {
               <ng-container i18n="@@dashboard.card.hide">Hide</ng-container>
             }
           </button>
+        }
+        @if (own()) {
           <button
             role="menuitem"
             type="button"
@@ -113,9 +124,9 @@
             <ee-symbol-icon name="delete" />
             <ng-container i18n="@@dashboard.card.delete">Delete</ng-container>
           </button>
-        </div>
-      </ee-dropdown>
-    }
+        }
+      </div>
+    </ee-dropdown>
   </header>
   @if (dashboard().description; as description) {
     <p class="text-sm text-on-surface-variant">{{ description }}</p>
@@ -150,23 +161,17 @@
         [dashboard]="dashboard()"
         [realm]="realm()"
         [signedIn]="signedIn()"
+        [editLink]="problemEditLink()"
         (total)="total.set($event)"
       />
     } @placeholder {
       <div class="h-48 animate-pulse rounded-lg bg-white/5" aria-hidden="true"></div>
     }
   }
-  <footer class="flex flex-wrap items-center gap-3">
-    <a class="text-sm text-primary underline" [routerLink]="link()">
-      @if (total(); as count) {
-        <ng-container i18n="@@dashboard.card.showAll">Show all {{ count }}</ng-container>
-      } @else {
-        <ng-container i18n="@@dashboard.card.open">Open</ng-container>
-      }
+  @if ((total() ?? 0) > previewRows) {
+    @let count = totalText();
+    <a class="self-start text-sm text-primary underline" [routerLink]="link()">
+      <ng-container i18n="@@dashboard.card.showAll">Show all {{ count }}</ng-container>
     </a>
-    <span class="flex-1"></span>
-    @if (!own()) {
-      <app-dashboard-copy-button [dashboardId]="dashboard().id" [signedIn]="signedIn()" />
-    }
-  </footer>
+  }
 </article>

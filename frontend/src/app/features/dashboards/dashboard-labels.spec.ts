@@ -1,13 +1,7 @@
 import { DashboardField } from '@api/generated';
 
 import { dashboard, testRealm } from './dashboard-test-fixtures';
-import {
-  describeRule,
-  problemMessage,
-  relativeTime,
-  ruleInputProblem,
-  unsupportedVersion,
-} from './dashboard-labels';
+import { describeRule, problemMessage, relativeTime, unsupportedVersion } from './dashboard-labels';
 
 const price: DashboardField = {
   id: 'price',
@@ -49,18 +43,6 @@ describe('dashboard labels', () => {
 
     expect(relativeTime('2026-11-01T10:00:00Z', now, 'en')).toBe('3 days ago');
     expect(relativeTime('2026-11-04T09:59:50Z', now, 'en')).toBe('10 seconds ago');
-  });
-
-  it('checks percents and value lengths before they are sent', () => {
-    const rule = (target: object) => ({ field: 'price', condition: 'lt' as const, target });
-
-    expect(ruleInputProblem(rule({ field: 'tsmMarketValue', percent: 1000 }))).toBeNull();
-    expect(ruleInputProblem(rule({ field: 'tsmMarketValue', percent: 1001 }))).toContain(
-      '1 to 1000',
-    );
-    expect(ruleInputProblem(rule({ field: 'tsmMarketValue', percent: 1.5 }))).toContain('whole');
-    expect(ruleInputProblem(rule({ value: 'x'.repeat(100) }))).toBeNull();
-    expect(ruleInputProblem(rule({ value: 'x'.repeat(101) }))).toContain('100 characters');
   });
 
   it('names the game version a dashboard does not work on', () => {

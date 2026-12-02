@@ -17,7 +17,8 @@ import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { PageFrameComponent, SymbolIconComponent } from '@ui';
 
 import { DashboardCopyButtonComponent } from './dashboard-copy-button.component';
-import { realmLabel, unsupportedVersion } from './dashboard-labels';
+import { unsupportedVersion } from './dashboard-labels';
+import { DashboardProblemsNoticeComponent } from './dashboard-problems-notice.component';
 import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
 import { DashboardRowsTableComponent } from './dashboard-rows-table.component';
 import { DashboardService } from './dashboard.service';
@@ -28,6 +29,7 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
   selector: 'app-dashboard-rows-page',
   imports: [
     DashboardCopyButtonComponent,
+    DashboardProblemsNoticeComponent,
     DashboardRowsTableComponent,
     PageFrameComponent,
     RouterLink,
@@ -65,18 +67,25 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
             Doesn't work on {{ version }}.
           </p>
         } @else {
-          <app-dashboard-rows-table
-            [definition]="shown.definition"
-            [rows]="rows.hasValue() ? rows.value() : null"
-            [loading]="rows.isLoading()"
-            [skeletonRowCount]="12"
-            [paged]="true"
-            [label]="shown.title"
-            [realmName]="realmName()"
-            [failed]="!!rows.error()"
-            (retry)="rows.reload()"
-            (pageChange)="goToPage($event)"
-          />
+          @if (problems().length > 0) {
+            <app-dashboard-problems-notice
+              [problems]="problems()"
+              [editLink]="isOwn() ? editLink() : null"
+            />
+          }
+          @if (!onlyProblems()) {
+            <app-dashboard-rows-table
+              [definition]="shown.definition"
+              [rows]="currentRows()"
+              [loading]="rows.isLoading()"
+              [skeletonRowCount]="12"
+              [paged]="true"
+              [label]="shown.title"
+              [failed]="!!rows.error()"
+              (retry)="rows.reload()"
+              (pageChange)="goToPage($event)"
+            />
+          }
         }
       }
     </ee-page-frame>
@@ -133,18 +142,30 @@ export class DashboardRowsPage {
   protected readonly title = computed(
     () => this.current()?.title ?? $localize`:@@route.dashboards:Dashboards`,
   );
-  protected readonly realmName = computed(() => realmLabel(this.realm()));
+  protected readonly currentRows = computed(() =>
+    this.rows.hasValue() ? this.rows.value() : null,
+  );
+  protected readonly problems = computed(() => this.currentRows()?.problems ?? []);
+  /** Problems and no rows: the notice explains it, so no empty table. */
+  protected readonly onlyProblems = computed(
+    () => this.problems().length > 0 && this.currentRows()?.page.totalItems === 0,
+  );
 
   constructor() {
     void this.auth.whenReady();
     focusMainAfterRender();
-    effect(() => {
-      const dashboard = this.current();
-      if (dashboard) this.pageTitle.setPageTitle(dashboard.title);
-    });
+    effect(() => this.showTitle());
   }
 
+  /** Paging is a navigation, which resets the tab title to the route's; the dashboard title comes back after it. */
   protected goToPage(page: number): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { page: page || null } });
+    void this.router
+      .navigate([], { relativeTo: this.route, queryParams: { page: page || null } })
+      .then(() => this.showTitle());
+  }
+
+  private showTitle(): void {
+    const dashboard = this.current();
+    if (dashboard) this.pageTitle.setPageTitle(dashboard.title);
   }
 }

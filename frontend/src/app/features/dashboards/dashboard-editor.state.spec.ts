@@ -1,16 +1,21 @@
 import { DashboardDefinition, DashboardField, DashboardRule } from '@api/generated';
 
+import { dashboard } from './dashboard-test-fixtures';
 import {
   addColumn,
   addGroup,
   addRule,
+  appliedDefinition,
   DashboardEditorState,
+  draftOf,
   emptyDraft,
+  isUnfinished,
   moveColumn,
   newRule,
   removeColumn,
   removeGroup,
   removeRule,
+  ruleInputProblem,
   setSort,
   setSource,
   textRuleCount,
@@ -127,11 +132,68 @@ describe('dashboard editor state', () => {
       options: [{ id: '3', name: 'Rare' }],
     });
 
-    expect(newRule(quality)).toEqual({
+    expect(newRule([quality])).toEqual({
       field: 'itemQuality',
       condition: 'eq',
       target: { value: '3' },
     });
+  });
+
+  it('starts a new rule on Price below an amount still to enter', () => {
+    const fields = [field({ id: 'item', type: 'text', conditions: ['contains'] }), field()];
+
+    expect(newRule(fields)).toEqual({ field: 'price', condition: 'lt', target: { value: '' } });
+    expect(newRule([])).toBeUndefined();
+  });
+
+  it('loads targets the API sends with null members as value targets, unchanged on save', () => {
+    const saved: DashboardDefinition = {
+      source: 'market',
+      ruleGroups: [
+        {
+          rules: [
+            rule({ target: { value: '125000', field: null, percent: null } as never }),
+            rule({ target: { value: null, field: 'tsmMarketValue', percent: 70 } as never }),
+          ],
+        },
+      ],
+      columns: ['item', 'price'],
+    };
+    const loaded = draftOf(dashboard({ definition: saved })).definition;
+
+    expect(loaded.ruleGroups[0].rules.map((loadedRule) => loadedRule.target)).toEqual([
+      { value: '125000' },
+      { field: 'tsmMarketValue', percent: 70 },
+    ]);
+    expect(toDefinition(loaded)).toEqual(loaded);
+  });
+
+  it('leaves unfinished rules out of the preview and maps problems back to the shown rules', () => {
+    const empty = rule({ target: { value: '' } });
+    const definition = addGroup(addGroup(market(), empty), empty);
+    const withRules = addRule(definition, 1, rule({ field: 'quantity' }));
+    const applied = appliedDefinition(withRules);
+
+    expect(isUnfinished(empty)).toBe(true);
+    expect(applied.definition.ruleGroups).toEqual([{ rules: [rule({ field: 'quantity' })] }]);
+    expect(
+      applied.problems([{ group: 0, rule: 0, code: 'invalidValue', field: 'quantity' }]),
+    ).toEqual([{ group: 1, rule: 1, code: 'invalidValue', field: 'quantity' }]);
+  });
+
+  it('checks percents and value lengths before they are sent', () => {
+    expect(
+      ruleInputProblem(rule({ target: { field: 'tsmMarketValue', percent: 1000 } })),
+    ).toBeNull();
+    expect(
+      ruleInputProblem(rule({ target: { field: 'tsmMarketValue', percent: 1001 } })),
+    ).toContain('1 to 1000');
+    expect(ruleInputProblem(rule({ target: { field: 'tsmMarketValue', percent: 1.5 } }))).toContain(
+      'whole',
+    );
+    expect(ruleInputProblem(rule({ target: { value: 'x'.repeat(101) } }))).toContain(
+      '100 characters',
+    );
   });
 
   it('keeps a fitting condition and field target when the field changes, and resets the rest', () => {

@@ -2961,10 +2961,6 @@
         <source> Retry </source>
         <target>Réessayer</target>
       </trans-unit>
-      <trans-unit id="dashboard.card.noRows" datatype="html">
-        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
-        <target>Aucun objet ne correspond sur <x id="realm" equiv-text="realm"/> pour le moment.</target>
-      </trans-unit>
       <trans-unit id="dashboard.card.public" datatype="html">
         <source>Public</source>
         <target>Public</target>
@@ -3421,45 +3417,21 @@
         <source>Condition</source>
         <target>Condition</target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.compareWith" datatype="html">
-        <source>Compare with</source>
-        <target>Comparer avec</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.percent" datatype="html">
         <source>% of</source>
         <target>% de</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.targetField" datatype="html">
-        <source>Field to compare</source>
-        <target>Champ à comparer</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.value" datatype="html">
         <source>Value</source>
         <target>Valeur</target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.modeValue" datatype="html">
-        <source>Value</source>
-        <target>Valeur</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.modeField" datatype="html">
-        <source>Field</source>
-        <target>Champ</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.groupLabel" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
         <target>Règle <x id="rule" equiv-text="rule"/> du groupe <x id="group" equiv-text="group"/></target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.remove" datatype="html">
-        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
-        <target>Retirer la règle <x id="rule" equiv-text="rule"/></target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.goldHint" datatype="html">
         <source>Gold, such as 12g 50s or 12.5</source>
         <target>Or, par exemple 12g 50s ou 12.5</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.percentHint" datatype="html">
-        <source>Percent, such as 25 for 25%</source>
-        <target>Pourcentage, par exemple 25 pour 25 %</target>
       </trans-unit>
       <trans-unit id="dashboard.tags.label" datatype="html">
         <source>Tags</source>
@@ -3509,10 +3481,6 @@
         <source>The dashboard could not be saved. Check the rules and try again.</source>
         <target>Impossible d'enregistrer le tableau de bord. Vérifiez les règles et réessayez.</target>
       </trans-unit>
-      <trans-unit id="dashboards.intro" datatype="html">
-        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
-        <target>Recherches enregistrées. Chacune s'exécute sur le royaume choisi : <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>.</target>
-      </trans-unit>
       <trans-unit id="dashboards.filter" datatype="html">
         <source>Filter dashboards by name</source>
         <target>Filtrer les tableaux de bord par nom</target>
@@ -3540,18 +3508,6 @@
       <trans-unit id="dashboards.clearFilter" datatype="html">
         <source> Clear filter </source>
         <target>Effacer le filtre</target>
-      </trans-unit>
-      <trans-unit id="dashboards.defaults" datatype="html">
-        <source> Defaults </source>
-        <target>Par défaut</target>
-      </trans-unit>
-      <trans-unit id="dashboards.defaultsIntro" datatype="html">
-        <source> Picked by the admins. Copy one to change it. </source>
-        <target>Choisis par les administrateurs. Copiez-en un pour le modifier.</target>
-      </trans-unit>
-      <trans-unit id="dashboards.own" datatype="html">
-        <source> Your dashboards </source>
-        <target>Vos tableaux de bord</target>
       </trans-unit>
       <trans-unit id="dashboards.noneYet" datatype="html">
         <source>You have no dashboards yet.</source>
@@ -3608,10 +3564,6 @@
       <trans-unit id="dashboard.pullFailed" datatype="html">
         <source>The dashboard could not be updated.</source>
         <target>Impossible de mettre à jour le tableau de bord.</target>
-      </trans-unit>
-      <trans-unit id="dashboards.public.intro" datatype="html">
-        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
-        <target>Tableaux de bord partagés par d'autres joueurs. Ouvrez-en un pour le voir sur <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, ou copiez-le pour le modifier.</target>
       </trans-unit>
       <trans-unit id="dashboards.public.anonymous" datatype="html">
         <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
@@ -3753,10 +3705,6 @@
         <source>Test on</source>
         <target>Tester sur</target>
       </trans-unit>
-      <trans-unit id="admin.dashboards.testOnHint" datatype="html">
-        <source>The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing.</source>
-        <target>Le résultat en direct s’exécute sur ce royaume ou cet hôtel des ventes. Testez Retail, Forever et MoP Classic avant de publier.</target>
-      </trans-unit>
       <trans-unit id="admin.dashboards.title" datatype="html">
         <source>Default dashboards</source>
         <target>Tableaux de bord par défaut</target>
@@ -3774,12 +3722,12 @@
         <target>Corrigez les règles signalées pour mettre à jour le résultat.</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.percentRange" datatype="html">
-        <source>Enter a whole percent from 1 to 1000.</source>
-        <target>Saisissez un pourcentage entier de 1 à 1000.</target>
+        <source>Enter a whole percent from <x id="min" equiv-text="min"/> to <x id="max" equiv-text="max"/>.</source>
+        <target>Saisissez un pourcentage entier de <x id="min" equiv-text="min"/> à <x id="max" equiv-text="max"/>.</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
-        <source>A value has at most 100 characters.</source>
-        <target>Une valeur comporte au plus 100 caractères.</target>
+        <source>A value has at most <x id="length" equiv-text="length"/> characters.</source>
+        <target>Une valeur compte au plus <x id="length" equiv-text="length"/> caractères.</target>
       </trans-unit>
       <trans-unit id="dashboard.save.rulesInvalid" datatype="html">
         <source>Fix the marked rules before saving.</source>
@@ -3788,6 +3736,138 @@
       <trans-unit id="dashboard.loadFailed" datatype="html">
         <source>The dashboard could not be loaded.</source>
         <target>Le tableau de bord n’a pas pu être chargé.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.editNamed" datatype="html">
+        <source>Edit <x id="title" equiv-text="title"/></source>
+        <target>Modifier <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.publishNamed" datatype="html">
+        <source>Publish <x id="title" equiv-text="title"/></source>
+        <target>Publier <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublishNamed" datatype="html">
+        <source>Unpublish <x id="title" equiv-text="title"/></source>
+        <target>Dépublier <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOnShort" datatype="html">
+        <source>The live result runs on this realm or house.</source>
+        <target>Le résultat en direct est calculé sur ce royaume ou cet hôtel.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.default" datatype="html">
+        <source>Default</source>
+        <target>Par défaut</target>
+      </trans-unit>
+      <trans-unit id="dashboard.conditionShort.contains" datatype="html">
+        <source>contains</source>
+        <target>contient</target>
+      </trans-unit>
+      <trans-unit id="dashboard.conditionShort.notContains" datatype="html">
+        <source>doesn&apos;t contain</source>
+        <target>ne contient pas</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copied" datatype="html">
+        <source>Copied <x id="title" equiv-text="title"/> to your dashboards.</source>
+        <target><x id="title" equiv-text="title"/> a été copié dans vos tableaux de bord.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.backShort" datatype="html">
+        <source>Back</source>
+        <target>Retour</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.discard" datatype="html">
+        <source>Discard changes</source>
+        <target>Annuler les modifications</target>
+      </trans-unit>
+      <trans-unit id="dashboard.hiddenToast" datatype="html">
+        <source><x id="title" equiv-text="title"/> is hidden. Show hidden lists it again.</source>
+        <target><x id="title" equiv-text="title"/> est masqué. « Afficher les masqués » le montre à nouveau.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.madePrivate" datatype="html">
+        <source><x id="title" equiv-text="title"/> is private now.</source>
+        <target><x id="title" equiv-text="title"/> est maintenant privé.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.madePublic" datatype="html">
+        <source><x id="title" equiv-text="title"/> is public now.</source>
+        <target><x id="title" equiv-text="title"/> est maintenant public.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.noRows" datatype="html">
+        <source>No items match right now.</source>
+        <target>Aucun objet ne correspond pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problems.edit" datatype="html">
+        <source>Edit the rules</source>
+        <target>Modifier les règles</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problems.intro" datatype="html">
+        <source>This dashboard has rules that can&apos;t run here:</source>
+        <target>Ce tableau de bord a des règles qui ne peuvent pas s’appliquer ici :</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pulled" datatype="html">
+        <source>Updated <x id="title" equiv-text="title"/> from the original.</source>
+        <target><x id="title" equiv-text="title"/> a été mis à jour depuis l’original.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.show" datatype="html">
+        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>) </source>
+        <target>Afficher le résultat (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.anAmount" datatype="html">
+        <source>An amount</source>
+        <target>Un montant</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareTo" datatype="html">
+        <source>Compare to</source>
+        <target>Comparer à</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterGold" datatype="html">
+        <source>Enter an amount such as 12g 50s.</source>
+        <target>Saisissez un montant comme 12g 50s.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterNumber" datatype="html">
+        <source>Enter a number such as 5.</source>
+        <target>Saisissez un nombre comme 5.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterPercent" datatype="html">
+        <source>Enter a percent such as 25.</source>
+        <target>Saisissez un pourcentage comme 25.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterText" datatype="html">
+        <source>Enter a word to look for.</source>
+        <target>Saisissez un mot à rechercher.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.notApplied" datatype="html">
+        <source>Not applied yet. <x id="hint" equiv-text="hint"/></source>
+        <target>Pas encore appliquée. <x id="hint" equiv-text="hint"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.pickColumn" datatype="html">
+        <source>Pick a column to compare with.</source>
+        <target>Choisissez une colonne à comparer.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.pickValue" datatype="html">
+        <source>Pick a value.</source>
+        <target>Choisissez une valeur.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.removeInGroup" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>Supprimer la règle <x id="rule" equiv-text="rule"/> du groupe <x id="group" equiv-text="group"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.rulesUnfinished" datatype="html">
+        <source>Enter a value for each rule, or remove it.</source>
+        <target>Saisissez une valeur pour chaque règle ou supprimez-la.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saved" datatype="html">
+        <source>Saved <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/> enregistré.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.unhiddenToast" datatype="html">
+        <source><x id="title" equiv-text="title"/> is shown again.</source>
+        <target><x id="title" equiv-text="title"/> est de nouveau affiché.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.addDefault" datatype="html">
+        <source>Add to my dashboards</source>
+        <target>Ajouter à mes tableaux de bord</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.introAll" datatype="html">
+        <source> Dashboards other players have shared, and the defaults. Open one, or copy it to change it. </source>
+        <target>Les tableaux de bord partagés par d’autres joueurs et ceux par défaut. Ouvrez-en un ou copiez-le pour le modifier.</target>
       </trans-unit>
     </body>
   </file>

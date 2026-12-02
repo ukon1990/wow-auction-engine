@@ -1,7 +1,4 @@
 <ee-page-frame i18n-title="@@route.dashboards" title="Dashboards">
-  <p class="text-on-surface-variant" i18n="@@dashboards.intro">
-    Saved searches. Each one runs on the realm you have picked: {{ realmName() }}.
-  </p>
   <div class="flex flex-wrap items-end gap-3">
     <ee-search-input
       class="min-w-56 flex-1"
@@ -63,75 +60,57 @@
   }
 
   @if (realm(); as selectedRealm) {
-    @if (visibleDefaults().length > 0) {
-      <section class="flex flex-col gap-3" aria-labelledby="dashboards-defaults">
-        <h2
-          id="dashboards-defaults"
-          class="ee-section-heading text-primary"
-          i18n="@@dashboards.defaults"
+    @if (signedIn() && own.hasValue() && own.value().length === 0) {
+      <div class="ee-glass flex flex-wrap items-center gap-3 rounded-lg p-4">
+        <p class="min-w-0 flex-1" i18n="@@dashboards.noneYet">You have no dashboards yet.</p>
+        <a [class]="primaryButtonClass" [routerLink]="newLink()" i18n="@@dashboards.new"
+          >New dashboard</a
         >
-          Defaults
-        </h2>
-        <p class="text-sm text-on-surface-variant" i18n="@@dashboards.defaultsIntro">
-          Picked by the admins. Copy one to change it.
-        </p>
-        <div class="grid gap-element-gap lg:grid-cols-2">
-          @for (dashboard of visibleDefaults(); track dashboard.id) {
-            <app-dashboard-card
-              [dashboard]="dashboard"
-              [realm]="selectedRealm"
-              [signedIn]="signedIn()"
-              (action)="onAction(dashboard, $index, $event)"
-            />
-          }
-        </div>
-      </section>
+      </div>
+    }
+    @if (visibleOwn().length > 1) {
+      <p class="text-sm text-on-surface-variant" i18n="@@dashboards.reorderHint">
+        Drag the handle, or use Move up and Move down in the menu, to change the order.
+      </p>
+    }
+    @if (visibleOwn().length > 0) {
+      <div
+        class="grid gap-element-gap lg:grid-cols-2"
+        cdkDropList
+        cdkDropListOrientation="mixed"
+        [cdkDropListData]="visibleOwn()"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (dashboard of visibleOwn(); track dashboard.id; let first = $first, last = $last) {
+          <app-dashboard-card
+            cdkDrag
+            [dashboard]="dashboard"
+            [realm]="selectedRealm"
+            [signedIn]="true"
+            [own]="true"
+            [first]="first"
+            [last]="last"
+            [problemEditLink]="editLink(dashboard, true)"
+            (action)="onAction(dashboard, $index, $event)"
+          />
+        }
+      </div>
+    }
+    @if (visibleDefaults().length > 0) {
+      <div class="grid gap-element-gap lg:grid-cols-2">
+        @for (dashboard of visibleDefaults(); track dashboard.id) {
+          <app-dashboard-card
+            [dashboard]="dashboard"
+            [realm]="selectedRealm"
+            [signedIn]="signedIn()"
+            [problemEditLink]="editLink(dashboard, false)"
+            (action)="onAction(dashboard, $index, $event)"
+          />
+        }
+      </div>
     }
 
-    @if (signedIn()) {
-      <section class="flex flex-col gap-3" aria-labelledby="dashboards-own">
-        <h2 id="dashboards-own" class="ee-section-heading text-primary" i18n="@@dashboards.own">
-          Your dashboards
-        </h2>
-        @if (own.hasValue() && own.value().length === 0) {
-          <div class="ee-glass flex flex-col items-start gap-3 rounded-lg p-6">
-            <p i18n="@@dashboards.noneYet">You have no dashboards yet.</p>
-            <div class="flex flex-wrap gap-3">
-              <a [class]="primaryButtonClass" [routerLink]="newLink()" i18n="@@dashboards.new"
-                >New dashboard</a
-              >
-              <a [class]="buttonClass" [routerLink]="publicLink()" i18n="@@dashboards.browsePublic"
-                >Browse public</a
-              >
-            </div>
-          </div>
-        } @else if (visibleOwn().length > 0) {
-          <p class="text-sm text-on-surface-variant" i18n="@@dashboards.reorderHint">
-            Drag the handle, or use Move up and Move down in the menu, to change the order.
-          </p>
-          <div
-            class="grid gap-element-gap lg:grid-cols-2"
-            cdkDropList
-            cdkDropListOrientation="mixed"
-            [cdkDropListData]="visibleOwn()"
-            (cdkDropListDropped)="onDrop($event)"
-          >
-            @for (dashboard of visibleOwn(); track dashboard.id; let first = $first, last = $last) {
-              <app-dashboard-card
-                cdkDrag
-                [dashboard]="dashboard"
-                [realm]="selectedRealm"
-                [signedIn]="true"
-                [own]="true"
-                [first]="first"
-                [last]="last"
-                (action)="onAction(dashboard, $index, $event)"
-              />
-            }
-          </div>
-        }
-      </section>
-    } @else if (auth.loaded()) {
+    @if (!signedIn() && auth.loaded()) {
       <section
         class="ee-glass flex flex-col items-start gap-3 rounded-lg p-6"
         aria-labelledby="dashboards-sign-in"

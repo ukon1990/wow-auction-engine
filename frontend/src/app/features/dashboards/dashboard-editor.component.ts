@@ -1,9 +1,12 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -11,7 +14,6 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { EMPTY, filter, Subject, tap } from 'rxjs';
 
 import { DashboardRequest, DashboardRule, DashboardSort, Realm } from '@api/generated';
@@ -29,9 +31,12 @@ import {
   addColumn,
   addGroup,
   addRule,
+  appliedDefinition,
   DASHBOARD_LIMITS,
   DashboardEditorState,
   DashboardSource,
+  hasRuleInputProblem,
+  isUnfinished,
   moveColumn,
   newRule,
   removeColumn,
@@ -43,18 +48,12 @@ import {
   toRequest,
   updateRule,
 } from './dashboard-editor.state';
-import {
-  fieldLabel,
-  hasRuleInputProblem,
-  problemMessage,
-  realmLabel,
-  sourceOptions,
-} from './dashboard-labels';
+import { fieldLabel, problemMessage, sourceOptions } from './dashboard-labels';
 import { dashboardPreview, PreviewState } from './dashboard-preview';
 import { DashboardResultPanelComponent } from './dashboard-result-panel.component';
 import { DashboardRuleGroupComponent } from './dashboard-rule-group.component';
 import { DashboardSaveErrors, DashboardService } from './dashboard.service';
-import { DASHBOARD_BUTTON, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
+import { DASHBOARD_BUTTON } from './dashboard-styles';
 import { DashboardTagInputComponent } from './dashboard-tag-input.component';
 
 /**
@@ -71,7 +70,6 @@ import { DashboardTagInputComponent } from './dashboard-tag-input.component';
     DashboardRuleGroupComponent,
     DashboardTagInputComponent,
     PillToggleComponent,
-    RouterLink,
     SelectInputComponent,
     SymbolIconComponent,
     TextInputComponent,
@@ -83,17 +81,15 @@ export class DashboardEditorComponent {
   readonly state = input.required<DashboardEditorState>();
   readonly mode = input<'user' | 'admin'>('user');
   readonly testRealm = input.required<Realm | null>();
-  readonly backLink = input.required<readonly string[]>();
-  readonly saving = input(false);
   readonly saveErrors = input<DashboardSaveErrors>({});
   readonly save = output<DashboardRequest>();
-  readonly cancel = output<void>();
 
   private readonly service = inject(DashboardService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly retry$ = new Subject<void>();
   protected readonly buttonClass = DASHBOARD_BUTTON;
-  protected readonly primaryButtonClass = DASHBOARD_PRIMARY_BUTTON;
   protected readonly limits = DASHBOARD_LIMITS;
   protected readonly titleError = signal('');
 
@@ -111,7 +107,6 @@ export class DashboardEditorComponent {
     { id: 'asc', label: $localize`:@@dashboard.sort.asc:Ascending` },
     { id: 'desc', label: $localize`:@@dashboard.sort.desc:Descending` },
   ];
-  protected readonly realmName = computed(() => realmLabel(this.testRealm()));
 
   private readonly fieldsResource = rxResource({
     params: () => ({ source: this.source(), realm: this.testRealm() }),
@@ -134,14 +129,20 @@ export class DashboardEditorComponent {
   );
 
   private readonly page = linkedSignal({
-    source: () => JSON.stringify(this.definition()),
+    source: () => this.state().definitionKey(),
     computation: () => 0,
   });
   /** Rules with a percent or value the API rejects are marked locally and not sent. */
   protected readonly invalidRules = computed(() => hasRuleInputProblem(this.definition()));
+  protected readonly unfinishedRules = computed(() =>
+    this.definition().ruleGroups.some((group) => group.rules.some(isUnfinished)),
+  );
   protected readonly rulesError = signal('');
+  /** Unfinished rules are left out of the preview; their problems map back to the rows shown. */
+  private readonly applied = computed(() => appliedDefinition(this.definition()));
+  protected readonly appliedDefinition = computed(() => this.applied().definition);
   private readonly previewRequests = computed(() => ({
-    definition: this.definition(),
+    definition: this.applied().definition,
     realm: this.testRealm(),
     page: this.page(),
   }));
@@ -168,11 +169,12 @@ export class DashboardEditorComponent {
   });
   /** The definition the shown rows belong to; its problems are shown only while it is still the current one. */
   private readonly previewedDefinition = signal('');
-  private readonly problems = computed(() =>
-    this.previewedDefinition() === JSON.stringify(this.definition())
-      ? (this.result()?.rows.problems ?? [])
-      : [],
-  );
+  private readonly problems = computed(() => {
+    const applied = this.applied();
+    return this.previewedDefinition() === JSON.stringify(applied.definition)
+      ? applied.problems(this.result()?.rows.problems ?? [])
+      : [];
+  });
   protected readonly columnProblems = computed(() =>
     this.unplacedProblems((field) => this.definition().columns.includes(field)),
   );
@@ -199,8 +201,8 @@ export class DashboardEditorComponent {
   }
 
   protected addGroup(): void {
-    const field = this.fields()[0];
-    if (field) this.state().updateDefinition((definition) => addGroup(definition, newRule(field)));
+    const rule = newRule(this.fields());
+    if (rule) this.state().updateDefinition((definition) => addGroup(definition, rule));
   }
 
   protected removeGroup(group: number): void {
@@ -208,9 +210,8 @@ export class DashboardEditorComponent {
   }
 
   protected addRule(group: number): void {
-    const field = this.fields()[0];
-    if (field)
-      this.state().updateDefinition((definition) => addRule(definition, group, newRule(field)));
+    const rule = newRule(this.fields());
+    if (rule) this.state().updateDefinition((definition) => addRule(definition, group, rule));
   }
 
   protected removeRule(group: number, index: number): void {
@@ -259,18 +260,41 @@ export class DashboardEditorComponent {
     this.page.set(page);
   }
 
-  protected submit(): void {
+  /** Saves when the title and rules are complete; else shows what is missing and focuses it. */
+  submit(): void {
     if (!this.draft().title.trim()) {
       this.titleError.set($localize`:@@dashboard.save.titleRequired:Enter a title.`);
+      this.focusAfterRender('#dashboard-title input');
       return;
     }
-    if (this.invalidRules()) {
+    if (this.invalidRules() || this.unfinishedRules()) {
       this.rulesError.set(
-        $localize`:@@dashboard.save.rulesInvalid:Fix the marked rules before saving.`,
+        this.invalidRules()
+          ? $localize`:@@dashboard.save.rulesInvalid:Fix the marked rules before saving.`
+          : $localize`:@@dashboard.save.rulesUnfinished:Enter a value for each rule, or remove it.`,
       );
+      this.focusAfterRender('#dashboard-rules-error');
       return;
     }
     this.save.emit(toRequest(this.draft()));
+  }
+
+  /** Phones: jumps from the form to the result below it. */
+  protected showResult(): void {
+    const result = this.host.nativeElement.querySelector<HTMLElement>('#dashboard-result');
+    result?.scrollIntoView?.({ block: 'start' });
+    result?.focus({ preventScroll: true });
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(
+      () => {
+        const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
+        target?.scrollIntoView?.({ block: 'center' });
+        target?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   private unplacedProblems(belongsHere: (field: string) => boolean): string[] {

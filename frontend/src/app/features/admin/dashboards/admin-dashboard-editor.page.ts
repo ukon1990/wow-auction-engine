@@ -6,28 +6,72 @@ import {
   inject,
   linkedSignal,
   PLATFORM_ID,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
 import { AdminDashboardApiService, Realm } from '@api/generated';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { gameVersionOf } from '@core/utils/forever-realm';
 import { DashboardEditorComponent } from '@features/dashboards/dashboard-editor.component';
-import { DashboardEditorPageModel } from '@features/dashboards/dashboard-editor-page';
-import { realmLabel } from '@features/dashboards/dashboard-labels';
+import { DashboardEditorActionsComponent } from '@features/dashboards/dashboard-editor-actions.component';
+import { DashboardEditorPageModel } from '@features/dashboards/dashboard-editor-page.model';
+import { gameVersionLabel, realmLabel } from '@features/dashboards/dashboard-labels';
 import { PendingChanges } from '@features/dashboards/dashboard-pending-changes.guard';
 import { dashboardSaveErrors, httpStatus } from '@features/dashboards/dashboard.service';
 import { DASHBOARD_BUTTON } from '@features/dashboards/dashboard-styles';
-import { PageFrameComponent, SelectInputComponent } from '@ui';
+import { PageFrameComponent, SymbolIconComponent } from '@ui';
 
 const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${realm.slug}` : '');
+const GAME_VERSION_ORDER: readonly Realm.GameVersionEnum[] = ['retail', 'forever', 'classic'];
 
 /** New and edit routes for default dashboards: the shared editor, previewed on a realm the admin picks. */
 @Component({
   selector: 'app-admin-dashboard-editor-page',
-  imports: [DashboardEditorComponent, PageFrameComponent, RouterLink, SelectInputComponent],
+  imports: [
+    DashboardEditorActionsComponent,
+    DashboardEditorComponent,
+    PageFrameComponent,
+    RouterLink,
+    SymbolIconComponent,
+  ],
   template: `
     <ee-page-frame [title]="heading()" i18n-eyebrow="@@route.admin.title" eyebrow="Admin">
+      @if (page.status() === 'ready') {
+        <app-dashboard-editor-actions
+          eePageActions
+          [dirty]="page.state.dirty()"
+          [saving]="page.saving()"
+          [backLink]="backLink"
+          (save)="editor()?.submit()"
+        >
+          <div class="flex min-w-0 flex-col">
+            <label class="mb-2 flex items-center gap-1 ee-label text-outline" for="test-realm">
+              <ng-container i18n="@@admin.dashboards.testOn">Test on</ng-container>
+              <ee-symbol-icon class="text-base" name="info" [attr.title]="testOnHint" />
+            </label>
+            <select
+              id="test-realm"
+              class="min-h-11 max-w-64 rounded-lg border border-white/10 bg-surface-container-highest px-3 font-inter text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              aria-describedby="test-realm-hint"
+              [value]="testRealmKey()"
+              (change)="pickTestRealm($event)"
+            >
+              @for (group of realmGroups(); track group.label) {
+                <optgroup [label]="group.label">
+                  @for (option of group.options; track option.id) {
+                    <option [value]="option.id" [selected]="option.id === testRealmKey()">
+                      {{ option.label }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+            <span id="test-realm-hint" class="sr-only">{{ testOnHint }}</span>
+          </div>
+        </app-dashboard-editor-actions>
+      }
       @switch (page.status()) {
         @case ('notFound') {
           <div class="ee-glass flex flex-col items-start gap-3 rounded-lg p-6" role="alert">
@@ -58,25 +102,12 @@ const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${re
           </div>
         }
         @case ('ready') {
-          <ee-select-input
-            class="max-w-md"
-            i18n-label="@@admin.dashboards.testOn"
-            label="Test on"
-            i18n-hint="@@admin.dashboards.testOnHint"
-            hint="The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing."
-            [options]="realmOptions()"
-            [value]="testRealmKey()"
-            (valueChanged)="pickTestRealm($event)"
-          />
           <app-dashboard-editor
             mode="admin"
             [state]="page.state"
             [testRealm]="testRealm()"
-            [backLink]="backLink"
-            [saving]="page.saving()"
             [saveErrors]="page.saveErrors()"
             (save)="page.save($event)"
-            (cancel)="leave()"
           />
         }
         @default {
@@ -119,7 +150,10 @@ export class AdminDashboardEditorPage implements PendingChanges {
       : $localize`:@@admin.dashboards.editTitle:Edit default dashboard`,
   );
 
-  /** Starts on the selected realm; the picker lists the realms and houses of its region. */
+  protected readonly editor = viewChild(DashboardEditorComponent);
+  protected readonly testOnHint = $localize`:@@admin.dashboards.testOnShort:The live result runs on this realm or house.`;
+
+  /** Starts on the selected realm; the picker lists the realms and houses of its region by game version. */
   protected readonly testRealm = linkedSignal(() => this.realmSelection.selected());
   protected readonly testRealmKey = computed(() => realmKey(this.testRealm()));
   private readonly testRealms = computed(() => {
@@ -130,28 +164,30 @@ export class AdminDashboardEditorPage implements PendingChanges {
       .map((realm) => ({ id: realmKey(realm), label: realmLabel(realm), realm }))
       .sort((first, second) => first.label.localeCompare(second.label));
   });
-  protected readonly realmOptions = computed(() => {
-    const options = this.testRealms();
+  protected readonly realmGroups = computed(() => {
     const current = this.testRealm();
-    return current && !options.some((option) => option.id === realmKey(current))
-      ? [{ id: realmKey(current), label: realmLabel(current) }, ...options]
-      : options;
+    const options = this.testRealms();
+    const all =
+      current && !options.some((option) => option.id === realmKey(current))
+        ? [{ id: realmKey(current), label: realmLabel(current), realm: current }, ...options]
+        : options;
+    return GAME_VERSION_ORDER.map((version) => ({
+      label: gameVersionLabel(version),
+      options: all.filter((option) => gameVersionOf(option.realm) === version),
+    })).filter((group) => group.options.length > 0);
   });
 
   constructor() {
     if (isPlatformBrowser(inject(PLATFORM_ID))) void this.realmSelection.ensureCatalogLoaded();
   }
 
-  confirmDiscardChanges(): boolean {
-    return this.page.confirmDiscardChanges();
+  hasPendingChanges(): boolean {
+    return this.page.hasPendingChanges();
   }
 
-  protected pickTestRealm(key: string): void {
+  protected pickTestRealm(event: Event): void {
+    const key = (event.target as HTMLSelectElement).value;
     const option = this.testRealms().find((candidate) => candidate.id === key);
     if (option) this.testRealm.set(option.realm);
-  }
-
-  protected leave(): void {
-    void this.router.navigate(this.backLink);
   }
 }

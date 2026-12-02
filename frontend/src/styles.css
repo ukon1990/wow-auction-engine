@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@angular/cdk/a11y-prebuilt.css';
 
 @theme {
   --color-background: #17130a;

@@ -73,13 +73,18 @@ import type { AdminDashboardColumnMeta } from './admin-dashboards.columns';
       }
       @case ('actions') {
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <a [class]="buttonClass" [routerLink]="['/admin/dashboards', dashboard().id, 'edit']">
+          <a
+            [class]="buttonClass"
+            [routerLink]="['/admin/dashboards', dashboard().id, 'edit']"
+            [attr.aria-label]="editLabel()"
+          >
             <ee-symbol-icon name="edit" />
             <ng-container i18n="@@dashboard.card.edit">Edit</ng-container>
           </a>
           <button
             type="button"
-            [class]="buttonClass"
+            [class]="buttonClass + ' min-w-32'"
+            [attr.aria-label]="publishLabel()"
             [disabled]="meta.publishing().has(dashboard().id)"
             (click)="meta.togglePublished(dashboard())"
           >
@@ -129,6 +134,18 @@ export class AdminDashboardCellComponent {
   protected moveDownLabel(): string {
     const name = this.dashboard().title;
     return $localize`:@@dashboard.columns.moveDown:Move ${name}:name: down`;
+  }
+
+  protected editLabel(): string {
+    const title = this.dashboard().title;
+    return $localize`:@@admin.dashboards.editNamed:Edit ${title}:title:`;
+  }
+
+  protected publishLabel(): string {
+    const title = this.dashboard().title;
+    return this.dashboard().isPublic
+      ? $localize`:@@admin.dashboards.unpublishNamed:Unpublish ${title}:title:`
+      : $localize`:@@admin.dashboards.publishNamed:Publish ${title}:title:`;
   }
 
   protected deleteLabel(): string {

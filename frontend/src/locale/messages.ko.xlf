@@ -2961,10 +2961,6 @@
         <source> Retry </source>
         <target>다시 시도</target>
       </trans-unit>
-      <trans-unit id="dashboard.card.noRows" datatype="html">
-        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
-        <target>지금 <x id="realm" equiv-text="realm"/> 서버에 일치하는 아이템이 없습니다.</target>
-      </trans-unit>
       <trans-unit id="dashboard.card.public" datatype="html">
         <source>Public</source>
         <target>공개</target>
@@ -3421,45 +3417,21 @@
         <source>Condition</source>
         <target>조건</target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.compareWith" datatype="html">
-        <source>Compare with</source>
-        <target>비교 대상</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.percent" datatype="html">
         <source>% of</source>
         <target>% (기준)</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.targetField" datatype="html">
-        <source>Field to compare</source>
-        <target>비교할 필드</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.value" datatype="html">
         <source>Value</source>
         <target>값</target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.modeValue" datatype="html">
-        <source>Value</source>
-        <target>값</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.modeField" datatype="html">
-        <source>Field</source>
-        <target>필드</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.groupLabel" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
         <target>그룹 <x id="group" equiv-text="group"/>의 규칙 <x id="rule" equiv-text="rule"/></target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.remove" datatype="html">
-        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
-        <target>규칙 <x id="rule" equiv-text="rule"/> 제거</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.goldHint" datatype="html">
         <source>Gold, such as 12g 50s or 12.5</source>
         <target>골드, 예: 12g 50s 또는 12.5</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.percentHint" datatype="html">
-        <source>Percent, such as 25 for 25%</source>
-        <target>퍼센트, 예: 25%는 25</target>
       </trans-unit>
       <trans-unit id="dashboard.tags.label" datatype="html">
         <source>Tags</source>
@@ -3509,10 +3481,6 @@
         <source>The dashboard could not be saved. Check the rules and try again.</source>
         <target>대시보드를 저장하지 못했습니다. 규칙을 확인하고 다시 시도하세요.</target>
       </trans-unit>
-      <trans-unit id="dashboards.intro" datatype="html">
-        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
-        <target>저장된 검색입니다. 각 검색은 선택한 서버에서 실행됩니다: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>.</target>
-      </trans-unit>
       <trans-unit id="dashboards.filter" datatype="html">
         <source>Filter dashboards by name</source>
         <target>이름으로 대시보드 필터링</target>
@@ -3540,18 +3508,6 @@
       <trans-unit id="dashboards.clearFilter" datatype="html">
         <source> Clear filter </source>
         <target>필터 지우기</target>
-      </trans-unit>
-      <trans-unit id="dashboards.defaults" datatype="html">
-        <source> Defaults </source>
-        <target>기본값</target>
-      </trans-unit>
-      <trans-unit id="dashboards.defaultsIntro" datatype="html">
-        <source> Picked by the admins. Copy one to change it. </source>
-        <target>관리자가 선택했습니다. 변경하려면 복사하세요.</target>
-      </trans-unit>
-      <trans-unit id="dashboards.own" datatype="html">
-        <source> Your dashboards </source>
-        <target>내 대시보드</target>
       </trans-unit>
       <trans-unit id="dashboards.noneYet" datatype="html">
         <source>You have no dashboards yet.</source>
@@ -3608,10 +3564,6 @@
       <trans-unit id="dashboard.pullFailed" datatype="html">
         <source>The dashboard could not be updated.</source>
         <target>대시보드를 업데이트하지 못했습니다.</target>
-      </trans-unit>
-      <trans-unit id="dashboards.public.intro" datatype="html">
-        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
-        <target>다른 플레이어가 공유한 대시보드입니다. <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>에서 보려면 열고, 변경하려면 복사하세요.</target>
       </trans-unit>
       <trans-unit id="dashboards.public.anonymous" datatype="html">
         <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
@@ -3753,10 +3705,6 @@
         <source>Test on</source>
         <target>테스트 대상</target>
       </trans-unit>
-      <trans-unit id="admin.dashboards.testOnHint" datatype="html">
-        <source>The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing.</source>
-        <target>실시간 결과는 이 서버 또는 경매장에서 실행됩니다. 게시하기 전에 정규 서버, Forever, MoP 클래식에서 테스트하세요.</target>
-      </trans-unit>
       <trans-unit id="admin.dashboards.title" datatype="html">
         <source>Default dashboards</source>
         <target>기본 대시보드</target>
@@ -3774,12 +3722,12 @@
         <target>결과를 업데이트하려면 표시된 규칙을 수정하세요.</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.percentRange" datatype="html">
-        <source>Enter a whole percent from 1 to 1000.</source>
-        <target>1에서 1000 사이의 정수 백분율을 입력하세요.</target>
+        <source>Enter a whole percent from <x id="min" equiv-text="min"/> to <x id="max" equiv-text="max"/>.</source>
+        <target><x id="min" equiv-text="min"/>에서 <x id="max" equiv-text="max"/> 사이의 정수 백분율을 입력하세요.</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
-        <source>A value has at most 100 characters.</source>
-        <target>값은 최대 100자입니다.</target>
+        <source>A value has at most <x id="length" equiv-text="length"/> characters.</source>
+        <target>값은 최대 <x id="length" equiv-text="length"/>자입니다.</target>
       </trans-unit>
       <trans-unit id="dashboard.save.rulesInvalid" datatype="html">
         <source>Fix the marked rules before saving.</source>
@@ -3788,6 +3736,138 @@
       <trans-unit id="dashboard.loadFailed" datatype="html">
         <source>The dashboard could not be loaded.</source>
         <target>대시보드를 불러올 수 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.editNamed" datatype="html">
+        <source>Edit <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 편집</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.publishNamed" datatype="html">
+        <source>Publish <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 게시</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublishNamed" datatype="html">
+        <source>Unpublish <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 게시 취소</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOnShort" datatype="html">
+        <source>The live result runs on this realm or house.</source>
+        <target>실시간 결과는 이 서버 또는 경매장에서 계산됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.default" datatype="html">
+        <source>Default</source>
+        <target>기본</target>
+      </trans-unit>
+      <trans-unit id="dashboard.conditionShort.contains" datatype="html">
+        <source>contains</source>
+        <target>포함</target>
+      </trans-unit>
+      <trans-unit id="dashboard.conditionShort.notContains" datatype="html">
+        <source>doesn&apos;t contain</source>
+        <target>미포함</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copied" datatype="html">
+        <source>Copied <x id="title" equiv-text="title"/> to your dashboards.</source>
+        <target><x id="title" equiv-text="title"/>을(를) 내 대시보드에 복사했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.backShort" datatype="html">
+        <source>Back</source>
+        <target>뒤로</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.discard" datatype="html">
+        <source>Discard changes</source>
+        <target>변경 사항 버리기</target>
+      </trans-unit>
+      <trans-unit id="dashboard.hiddenToast" datatype="html">
+        <source><x id="title" equiv-text="title"/> is hidden. Show hidden lists it again.</source>
+        <target><x id="title" equiv-text="title"/>을(를) 숨겼습니다. 숨긴 항목 표시로 다시 볼 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.madePrivate" datatype="html">
+        <source><x id="title" equiv-text="title"/> is private now.</source>
+        <target><x id="title" equiv-text="title"/>이(가) 이제 비공개입니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.madePublic" datatype="html">
+        <source><x id="title" equiv-text="title"/> is public now.</source>
+        <target><x id="title" equiv-text="title"/>이(가) 이제 공개입니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.noRows" datatype="html">
+        <source>No items match right now.</source>
+        <target>지금은 일치하는 아이템이 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problems.edit" datatype="html">
+        <source>Edit the rules</source>
+        <target>규칙 편집</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problems.intro" datatype="html">
+        <source>This dashboard has rules that can&apos;t run here:</source>
+        <target>이 대시보드에는 여기서 실행할 수 없는 규칙이 있습니다:</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pulled" datatype="html">
+        <source>Updated <x id="title" equiv-text="title"/> from the original.</source>
+        <target><x id="title" equiv-text="title"/>을(를) 원본에서 업데이트했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.show" datatype="html">
+        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>) </source>
+        <target>결과 보기 (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.anAmount" datatype="html">
+        <source>An amount</source>
+        <target>직접 입력</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareTo" datatype="html">
+        <source>Compare to</source>
+        <target>비교 대상</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterGold" datatype="html">
+        <source>Enter an amount such as 12g 50s.</source>
+        <target>12g 50s 같은 금액을 입력하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterNumber" datatype="html">
+        <source>Enter a number such as 5.</source>
+        <target>5 같은 숫자를 입력하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterPercent" datatype="html">
+        <source>Enter a percent such as 25.</source>
+        <target>25 같은 백분율을 입력하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterText" datatype="html">
+        <source>Enter a word to look for.</source>
+        <target>찾을 단어를 입력하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.notApplied" datatype="html">
+        <source>Not applied yet. <x id="hint" equiv-text="hint"/></source>
+        <target>아직 적용되지 않았습니다. <x id="hint" equiv-text="hint"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.pickColumn" datatype="html">
+        <source>Pick a column to compare with.</source>
+        <target>비교할 열을 선택하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.pickValue" datatype="html">
+        <source>Pick a value.</source>
+        <target>값을 선택하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.removeInGroup" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>그룹 <x id="group" equiv-text="group"/>의 규칙 <x id="rule" equiv-text="rule"/> 삭제</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.rulesUnfinished" datatype="html">
+        <source>Enter a value for each rule, or remove it.</source>
+        <target>각 규칙에 값을 입력하거나 규칙을 삭제하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saved" datatype="html">
+        <source>Saved <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/>을(를) 저장했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.unhiddenToast" datatype="html">
+        <source><x id="title" equiv-text="title"/> is shown again.</source>
+        <target><x id="title" equiv-text="title"/>이(가) 다시 표시됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.addDefault" datatype="html">
+        <source>Add to my dashboards</source>
+        <target>내 대시보드에 추가</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.introAll" datatype="html">
+        <source> Dashboards other players have shared, and the defaults. Open one, or copy it to change it. </source>
+        <target>다른 플레이어가 공유한 대시보드와 기본 대시보드입니다. 열어 보거나 복사해서 바꿔 보세요.</target>
       </trans-unit>
     </body>
   </file>

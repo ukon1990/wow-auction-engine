@@ -49,14 +49,14 @@ describe('DashboardEditorComponent', () => {
     const fixture = TestBed.createComponent(DashboardEditorComponent);
     fixture.componentRef.setInput('state', state);
     fixture.componentRef.setInput('testRealm', realm);
-    fixture.componentRef.setInput('backLink', ['/']);
     fixture.detectChanges();
     return fixture;
   }
 
-  function settle(fixture: ReturnType<typeof render>): HTMLElement {
+  async function settle(fixture: ReturnType<typeof render>): Promise<HTMLElement> {
     TestBed.tick();
-    vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS);
+    await vi.advanceTimersByTimeAsync(PREVIEW_DEBOUNCE_MS);
+    TestBed.tick();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -77,47 +77,43 @@ describe('DashboardEditorComponent', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('previews the definition on the test realm once the edits settle', () => {
+  it('previews the definition on the test realm once the edits settle', async () => {
     const fixture = render();
     expect(preview).not.toHaveBeenCalled();
 
-    settle(fixture);
+    await settle(fixture);
 
     expect(preview).toHaveBeenCalledExactlyOnceWith(state.definition(), testRealm, 0);
   });
 
-  it('shows a rule problem under its rule and links it to the rule controls', () => {
+  it('shows a rule problem under its rule and links it to the rule controls', async () => {
     preview.mockReturnValue(
       of(previewRows([{ group: 0, rule: 0, code: 'invalidValue', field: 'quantity' }])),
     );
-    const page = settle(render());
+    const page = await settle(render());
 
     const problem = page.querySelector('#rule-g0-r0-problem');
     const fieldSelect = page.querySelector('[data-rule="g0-r0"] select');
-    expect(problem?.textContent).toContain(
-      'Rule 1: check the condition and value. Group 1 is left out',
-    );
+    expect(problem?.textContent).toContain('Enter a number such as 5.');
     expect(fieldSelect?.getAttribute('aria-describedby')).toContain('rule-g0-r0-problem');
     expect(fieldSelect?.getAttribute('aria-invalid')).toBe('true');
     expect(page.textContent).toContain('Every group is left out');
   });
 
-  it('asks for a title instead of saving an untitled dashboard', () => {
+  it('asks for a title instead of saving an untitled dashboard', async () => {
     const fixture = render();
     const saved = vi.fn();
     fixture.componentInstance.save.subscribe(saved);
     const page = fixture.nativeElement as HTMLElement;
 
-    Array.from(page.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'Save')
-      ?.click();
+    fixture.componentInstance.submit();
     fixture.detectChanges();
 
     expect(saved).not.toHaveBeenCalled();
     expect(page.textContent).toContain('Enter a title.');
   });
 
-  it('disables the crafting source on MoP Classic and says why', () => {
+  it('disables the crafting source on MoP Classic and says why', async () => {
     const page = render({ ...testRealm, gameVersion: 'classic' }).nativeElement as HTMLElement;
 
     const crafting = Array.from(page.querySelectorAll('button')).find(
@@ -129,12 +125,36 @@ describe('DashboardEditorComponent', () => {
     );
   });
 
-  it('clears rule problems while the changed definition is not previewed yet', () => {
+  it('leaves a rule without a value out of the preview and does not save it', async () => {
+    state.patch({ title: 'Unfinished' });
+    state.updateDefinition((definition) => ({
+      ...definition,
+      ruleGroups: [{ rules: [{ field: 'quantity', condition: 'ge', target: { value: '' } }] }],
+    }));
+    const fixture = render();
+    const saved = vi.fn();
+    fixture.componentInstance.save.subscribe(saved);
+    const page = await settle(fixture);
+
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+
+    expect(preview).toHaveBeenCalledExactlyOnceWith(
+      { ...state.definition(), ruleGroups: [] },
+      testRealm,
+      0,
+    );
+    expect(page.querySelector('#rule-g0-r0-problem')?.textContent).toContain('Not applied yet.');
+    expect(saved).not.toHaveBeenCalled();
+    expect(page.textContent).toContain('Enter a value for each rule, or remove it.');
+  });
+
+  it('clears rule problems while the changed definition is not previewed yet', async () => {
     preview.mockReturnValue(
       of(previewRows([{ group: 0, rule: 0, code: 'invalidValue', field: 'quantity' }])),
     );
     const fixture = render();
-    settle(fixture);
+    await settle(fixture);
 
     state.updateDefinition((definition) => removeGroup(definition, 0));
     state.updateDefinition((definition) => ({
@@ -147,7 +167,7 @@ describe('DashboardEditorComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('#rule-g0-r0-problem')).toBeNull();
   });
 
-  it('marks a too long value next to its rule and neither previews nor saves it', () => {
+  it('marks a too long value next to its rule and neither previews nor saves it', async () => {
     state.patch({ title: 'Long' });
     state.updateDefinition((definition) => ({
       ...definition,
@@ -158,11 +178,9 @@ describe('DashboardEditorComponent', () => {
     const fixture = render();
     const saved = vi.fn();
     fixture.componentInstance.save.subscribe(saved);
-    const page = settle(fixture);
+    const page = await settle(fixture);
 
-    Array.from(page.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'Save')
-      ?.click();
+    fixture.componentInstance.submit();
     fixture.detectChanges();
 
     expect(preview).not.toHaveBeenCalled();

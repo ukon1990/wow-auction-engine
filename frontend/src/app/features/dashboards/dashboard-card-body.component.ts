@@ -5,7 +5,7 @@ import { tap } from 'rxjs';
 
 import { Dashboard, Realm } from '@api/generated';
 
-import { realmLabel } from './dashboard-labels';
+import { DashboardProblemsNoticeComponent } from './dashboard-problems-notice.component';
 import { DashboardRowsTableComponent } from './dashboard-rows-table.component';
 import { DashboardService } from './dashboard.service';
 import { DASHBOARD_BUTTON } from './dashboard-styles';
@@ -13,8 +13,8 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
 /** A card's first rows; rendered inside `@defer`, so rows load in the browser once the card is visible. */
 @Component({
   selector: 'app-dashboard-card-body',
-  host: { class: 'flex min-w-0 flex-col' },
-  imports: [DashboardRowsTableComponent, RouterLink],
+  host: { class: 'flex min-w-0 flex-col gap-3' },
+  imports: [DashboardProblemsNoticeComponent, DashboardRowsTableComponent, RouterLink],
   template: `
     @if (needsSignIn()) {
       <div class="flex flex-col items-start gap-3 rounded-lg border border-white/10 p-4">
@@ -28,17 +28,23 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
         >
       </div>
     } @else {
-      <app-dashboard-rows-table
-        [definition]="dashboard().definition"
-        [rows]="current()"
-        [loading]="rows.isLoading()"
-        [skeletonRowCount]="5"
-        [limit]="5"
-        [label]="dashboard().title"
-        [realmName]="realmName()"
-        [failed]="!!rows.error()"
-        (retry)="rows.reload()"
-      />
+      @if (problems().length > 0) {
+        <app-dashboard-problems-notice [problems]="problems()" [editLink]="editLink()" />
+      }
+      @if (!onlyProblems()) {
+        <app-dashboard-rows-table
+          [definition]="dashboard().definition"
+          [rows]="current()"
+          [loading]="rows.isLoading()"
+          [skeletonRowCount]="5"
+          [limit]="5"
+          [compact]="true"
+          [maxColumns]="3"
+          [label]="dashboard().title"
+          [failed]="!!rows.error()"
+          (retry)="rows.reload()"
+        />
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +53,8 @@ export class DashboardCardBodyComponent {
   readonly dashboard = input.required<Dashboard>();
   readonly realm = input.required<Realm>();
   readonly signedIn = input(false);
+  /** The editor link shown with rule problems, for viewers who may edit the dashboard. */
+  readonly editLink = input<readonly (string | number)[] | null>(null);
   /** The number of matching rows, once they loaded. */
   readonly total = output<number>();
 
@@ -66,5 +74,9 @@ export class DashboardCardBodyComponent {
       !this.signedIn() &&
       (this.current()?.problems ?? []).some((problem) => problem.code === 'fieldUnavailable'),
   );
-  protected readonly realmName = computed(() => realmLabel(this.realm()));
+  protected readonly problems = computed(() => this.current()?.problems ?? []);
+  /** Problems and no rows: the notice explains it, so no empty table. */
+  protected readonly onlyProblems = computed(
+    () => this.problems().length > 0 && this.current()?.page.totalItems === 0,
+  );
 }

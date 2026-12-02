@@ -1,4 +1,3 @@
-import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -14,12 +13,13 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AdminDashboardApiService, Dashboard } from '@api/generated';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { ToastService } from '@core/services/toast.service';
 import { moveItem } from '@features/dashboards/dashboard-editor.state';
 import { realmLabel } from '@features/dashboards/dashboard-labels';
 import { focusMainAfterRender } from '@features/dashboards/dashboard-pages';
-import { toDashboardRequest } from '@features/dashboards/dashboard.service';
+import { orderQueue, toDashboardRequest } from '@features/dashboards/dashboard.service';
 import { DASHBOARD_BUTTON, DASHBOARD_PRIMARY_BUTTON } from '@features/dashboards/dashboard-styles';
 import { PageFrameComponent, SymbolIconComponent, TableComponent } from '@ui';
 
@@ -83,7 +83,7 @@ import { createAdminDashboardColumns } from './admin-dashboards.columns';
 export class AdminDashboardsPage {
   private readonly api = inject(AdminDashboardApiService);
   private readonly toast = inject(ToastService);
-  private readonly announcer = inject(LiveAnnouncer);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly realm = inject(RealmSelectionService).selected;
@@ -98,7 +98,7 @@ export class AdminDashboardsPage {
     createAdminDashboardColumns(
       {
         realm: this.realm,
-        move: (dashboard, offset) => void this.move(dashboard, offset),
+        move: (dashboard, offset) => this.move(dashboard, offset),
         togglePublished: (dashboard) => void this.togglePublished(dashboard),
         publishing: this.publishing,
         remove: (dashboard) => void this.remove(dashboard),
@@ -108,13 +108,22 @@ export class AdminDashboardsPage {
   );
   private readonly publishing = signal<ReadonlySet<number>>(new Set());
   protected readonly rowId = (dashboard: Dashboard): string => String(dashboard.id);
+  /** Saves reorders one after another, so a later order never lands before an earlier one. */
+  private readonly saveOrder = orderQueue(
+    (ids) => this.api.orderAdminDashboards({ ids }),
+    () => {
+      // Reload rather than roll back to a snapshot that may undo moves or publishes saved meanwhile.
+      this.dashboards.reload();
+      this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
+    },
+  );
 
   constructor() {
     focusMainAfterRender();
   }
 
   /** Optimistic: the table moves at once and reloads from the server when the new order cannot be saved. */
-  private async move(dashboard: Dashboard, offset: -1 | 1): Promise<void> {
+  private move(dashboard: Dashboard, offset: -1 | 1): void {
     const previous = this.list();
     const from = previous.findIndex((candidate) => candidate.id === dashboard.id);
     const to = from + offset;
@@ -124,17 +133,11 @@ export class AdminDashboardsPage {
     const title = dashboard.title;
     const position = to + 1;
     const total = next.length;
-    void this.announcer.announce(
+    this.toast.success(
       $localize`:@@dashboard.moved:${title}:title: moved to position ${position}:position: of ${total}:total:`,
     );
     this.focusOrderButton(dashboard.id, offset === 1 ? to < total - 1 : to === 0);
-    try {
-      await firstValueFrom(this.api.orderAdminDashboards({ ids: next.map(({ id }) => id) }));
-    } catch {
-      // Reload rather than roll back to a snapshot that may undo moves or publishes saved meanwhile.
-      this.dashboards.reload();
-      this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
-    }
+    this.saveOrder(next.map(({ id }) => id));
   }
 
   private async togglePublished(dashboard: Dashboard): Promise<void> {
@@ -151,7 +154,7 @@ export class AdminDashboardsPage {
         list?.map((candidate) => (candidate.id === saved.id ? saved : candidate)),
       );
       const title = saved.title;
-      void this.announcer.announce(
+      this.toast.success(
         saved.isPublic
           ? $localize`:@@admin.dashboards.published:Published ${title}:title:.`
           : $localize`:@@admin.dashboards.unpublished:Unpublished ${title}:title:.`,
@@ -169,17 +172,16 @@ export class AdminDashboardsPage {
 
   private async remove(dashboard: Dashboard): Promise<void> {
     const title = dashboard.title;
-    if (
-      !window.confirm(
-        $localize`:@@dashboard.deleteConfirm:Delete '${title}:title:'? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await this.confirmDialog.confirm({
+      message: $localize`:@@dashboard.deleteConfirm:Delete '${title}:title:'? This cannot be undone.`,
+      confirmLabel: $localize`:@@dashboard.card.delete:Delete`,
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await firstValueFrom(this.api.deleteAdminDashboard(dashboard.id));
       this.dashboards.update((list) => list?.filter((candidate) => candidate.id !== dashboard.id));
-      void this.announcer.announce($localize`:@@dashboard.deleted:Deleted ${title}:title:.`);
+      this.toast.success($localize`:@@dashboard.deleted:Deleted ${title}:title:.`);
     } catch {
       this.toast.error($localize`:@@dashboard.deleteFailed:The dashboard could not be deleted.`);
     }

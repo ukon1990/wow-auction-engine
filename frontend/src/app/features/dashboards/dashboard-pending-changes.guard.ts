@@ -1,16 +1,17 @@
+import { inject } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
 
-/** Pages with unsaved edits confirm before the router leaves them. */
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
+
+/** Pages with unsaved edits; the router asks before leaving them. */
 export interface PendingChanges {
-  confirmDiscardChanges(): boolean;
+  hasPendingChanges(): boolean;
 }
 
 export const pendingDashboardChangesGuard: CanDeactivateFn<PendingChanges> = (component) =>
-  component.confirmDiscardChanges();
-
-export function confirmDiscard(dirty: boolean): boolean {
-  if (!dirty || typeof window === 'undefined') return true;
-  return window.confirm(
-    $localize`:@@dashboard.editor.confirmDiscard:Discard your unsaved changes to this dashboard?`,
-  );
-}
+  !component.hasPendingChanges() ||
+  inject(ConfirmDialogService).confirm({
+    message: $localize`:@@dashboard.editor.confirmDiscard:Discard your unsaved changes to this dashboard?`,
+    confirmLabel: $localize`:@@dashboard.editor.discard:Discard changes`,
+    destructive: true,
+  });

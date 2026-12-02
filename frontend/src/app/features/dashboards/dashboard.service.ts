@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, shareReplay } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, concatMap, EMPTY, Observable, shareReplay, Subject } from 'rxjs';
 
 import {
   Dashboard,
@@ -93,6 +94,11 @@ export class DashboardService {
     return this.profileApi.orderProfileDashboards({ ids });
   }
 
+  /** Hides a published default from this user's dashboards page, or shows it again. */
+  setDefaultHidden(id: number, hidden: boolean): Observable<unknown> {
+    return this.profileApi.setDefaultDashboardHidden(id, { hidden });
+  }
+
   copy(id: number): Observable<Dashboard> {
     return this.profileApi.copyDashboard(id);
   }
@@ -120,6 +126,31 @@ export function toDashboardRequest(
     definition: dashboard.definition,
     ...changes,
   };
+}
+
+/**
+ * Saves orders one after another, so a slow earlier order never lands after a later one; `failed` runs for each
+ * order that could not be saved. Create it in an injection context (stops with the component).
+ */
+export function orderQueue(
+  save: (ids: number[]) => Observable<unknown>,
+  failed: () => void,
+): (ids: number[]) => void {
+  const orders = new Subject<number[]>();
+  orders
+    .pipe(
+      concatMap((ids) =>
+        save(ids).pipe(
+          catchError(() => {
+            failed();
+            return EMPTY;
+          }),
+        ),
+      ),
+      takeUntilDestroyed(),
+    )
+    .subscribe();
+  return (ids) => orders.next(ids);
 }
 
 /** HTTP status of a failed call, or 0 when it is not an HTTP error. */

@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 
 import { AdminDashboardApiService, Dashboard } from '@api/generated';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { ToastService } from '@core/services/toast.service';
 import { dashboard, testRealm } from '@features/dashboards/dashboard-test-fixtures';
 
@@ -23,7 +24,8 @@ describe('AdminDashboardsPage', () => {
     updateAdminDashboard: ReturnType<typeof vi.fn>;
     deleteAdminDashboard: ReturnType<typeof vi.fn>;
   };
-  let toast: { error: ReturnType<typeof vi.fn> };
+  let toast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
+  let confirm: ReturnType<typeof vi.fn>;
 
   async function render(settle = true): Promise<HTMLElement> {
     TestBed.configureTestingModule({
@@ -33,6 +35,7 @@ describe('AdminDashboardsPage', () => {
         provideRouter([]),
         { provide: AdminDashboardApiService, useValue: api },
         { provide: ToastService, useValue: toast },
+        { provide: ConfirmDialogService, useValue: { confirm } },
         { provide: RealmSelectionService, useValue: { selected: signal(testRealm) } },
       ],
     });
@@ -74,7 +77,8 @@ describe('AdminDashboardsPage', () => {
       ),
       deleteAdminDashboard: vi.fn(() => of(undefined)),
     };
-    toast = { error: vi.fn() };
+    toast = { error: vi.fn(), success: vi.fn() };
+    confirm = vi.fn(() => Promise.resolve(true));
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -157,16 +161,17 @@ describe('AdminDashboardsPage', () => {
   });
 
   it('deletes a default only after confirming', async () => {
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
+    confirm.mockResolvedValue(false);
     const page = await render();
 
     button(page, 'Delete Milling')!.click();
     await settle();
     expect(api.deleteAdminDashboard).not.toHaveBeenCalled();
-    expect(confirm).toHaveBeenCalledWith("Delete 'Milling'? This cannot be undone.");
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "Delete 'Milling'? This cannot be undone." }),
+    );
 
-    confirm.mockReturnValue(true);
+    confirm.mockResolvedValue(true);
     button(page, 'Delete Milling')!.click();
     await settle();
     expect(api.deleteAdminDashboard).toHaveBeenCalledWith(2);
@@ -196,7 +201,6 @@ describe('AdminDashboardsPage', () => {
   });
 
   it('says when deleting fails and keeps the default', async () => {
-    vi.stubGlobal('confirm', () => true);
     api.deleteAdminDashboard.mockReturnValue(throwError(() => new Error('down')));
     const page = await render();
 

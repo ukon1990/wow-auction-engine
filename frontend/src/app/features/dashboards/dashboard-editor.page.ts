@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { PageFrameComponent } from '@ui';
 
 import { DashboardEditorComponent } from './dashboard-editor.component';
-import { DashboardEditorPageModel } from './dashboard-editor-page';
+import { DashboardEditorActionsComponent } from './dashboard-editor-actions.component';
+import { DashboardEditorPageModel } from './dashboard-editor-page.model';
 import { dashboardsLink } from './dashboard-pages';
 import { PendingChanges } from './dashboard-pending-changes.guard';
 import { DashboardService } from './dashboard.service';
@@ -14,9 +15,23 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
 /** New and edit routes for the signed-in user's own dashboards. */
 @Component({
   selector: 'app-dashboard-editor-page',
-  imports: [DashboardEditorComponent, PageFrameComponent, RouterLink],
+  imports: [
+    DashboardEditorActionsComponent,
+    DashboardEditorComponent,
+    PageFrameComponent,
+    RouterLink,
+  ],
   template: `
     <ee-page-frame [title]="heading()" i18n-eyebrow="@@route.dashboards" eyebrow="Dashboards">
+      @if (page.status() === 'ready') {
+        <app-dashboard-editor-actions
+          eePageActions
+          [dirty]="page.state.dirty()"
+          [saving]="page.saving()"
+          [backLink]="backLink()"
+          (save)="editor()?.submit()"
+        />
+      }
       @switch (page.status()) {
         @case ('notFound') {
           <div class="ee-glass flex flex-col items-start gap-3 rounded-lg p-6" role="alert">
@@ -27,9 +42,8 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
               class="text-primary underline"
               [routerLink]="backLink()"
               i18n="@@dashboard.editor.back"
+              >Back to dashboards</a
             >
-              Back to dashboards
-            </a>
           </div>
         }
         @case ('error') {
@@ -52,11 +66,8 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
           <app-dashboard-editor
             [state]="page.state"
             [testRealm]="realm()"
-            [backLink]="backLink()"
-            [saving]="page.saving()"
             [saveErrors]="page.saveErrors()"
             (save)="page.save($event)"
-            (cancel)="leave()"
           />
         }
         @default {
@@ -88,11 +99,9 @@ export class DashboardEditorPage implements PendingChanges {
       : $localize`:@@dashboard.editor.edit:Edit dashboard`,
   );
 
-  confirmDiscardChanges(): boolean {
-    return this.page.confirmDiscardChanges();
-  }
+  protected readonly editor = viewChild(DashboardEditorComponent);
 
-  protected leave(): void {
-    void this.router.navigate(this.backLink());
+  hasPendingChanges(): boolean {
+    return this.page.hasPendingChanges();
   }
 }

@@ -1,6 +1,5 @@
 import {
   Dashboard,
-  DashboardDefinition,
   DashboardField,
   DashboardProblem,
   DashboardRule,
@@ -9,8 +8,6 @@ import {
 } from '@api/generated';
 import { gameVersionOf, gameVersionOptions, realmDisplayName } from '@core/utils/forever-realm';
 import { formatCopperCurrency } from '@ui';
-
-import { DASHBOARD_LIMITS } from './dashboard-editor.state';
 
 type Labels = Readonly<Record<string, () => string>>;
 
@@ -49,6 +46,17 @@ const CONDITION_LABELS: Labels = {
   notContains: () => $localize`:@@dashboard.condition.notContains:does not contain`,
 };
 
+const CONDITION_SYMBOLS: Labels = {
+  gt: () => '>',
+  ge: () => '≥',
+  eq: () => '=',
+  le: () => '≤',
+  lt: () => '<',
+  ne: () => '≠',
+  contains: () => $localize`:@@dashboard.conditionShort.contains:contains`,
+  notContains: () => $localize`:@@dashboard.conditionShort.notContains:doesn't contain`,
+};
+
 const SOURCE_LABELS: Labels = {
   market: () => $localize`:@@dashboard.source.market:Market`,
   crafting: () => $localize`:@@dashboard.source.crafting:Crafting`,
@@ -63,6 +71,8 @@ const label = (labels: Labels, id: string): string => labels[id]?.() ?? id;
 
 export const fieldLabel = (id: string): string => label(FIELD_LABELS, id);
 export const conditionLabel = (id: string): string => label(CONDITION_LABELS, id);
+/** The short form a closed condition select shows, such as "<". */
+export const conditionSymbol = (id: string): string => label(CONDITION_SYMBOLS, id);
 export const sourceLabel = (id: string): string => label(SOURCE_LABELS, id);
 export const sourceOptions = (): { id: string; label: string }[] =>
   Object.keys(SOURCE_LABELS).map((id) => ({ id, label: sourceLabel(id) }));
@@ -88,30 +98,23 @@ export function unsupportedVersion(dashboard: Dashboard, realm: Realm | null): s
   return dashboard.gameVersions.includes(version) ? null : gameVersionLabel(version);
 }
 
-/** "No items match on Draenor (EU) right now." */
-export function noRowsMessage(realm: string): string {
-  return $localize`:@@dashboard.card.noRows:No items match on ${realm}:realm: right now.`;
-}
+export const noRowsMessage = (): string => $localize`:@@dashboard.noRows:No items match right now.`;
 
-/** What is wrong with a rule's percent or value before it is sent, or null. */
-export function ruleInputProblem(rule: DashboardRule): string | null {
-  const { field, percent = 100, value = '' } = rule.target;
-  const { minPercent, maxPercent, valueLength } = DASHBOARD_LIMITS;
-  if (
-    field !== undefined &&
-    !(Number.isInteger(percent) && percent >= minPercent && percent <= maxPercent)
-  ) {
-    return $localize`:@@dashboard.rule.percentRange:Enter a whole percent from 1 to 1000.`;
+/** What to enter for a rule's value or column, by the rule's field type. */
+export function ruleInputHint(field: DashboardField | undefined, comparesField: boolean): string {
+  if (comparesField) return $localize`:@@dashboard.rule.pickColumn:Pick a column to compare with.`;
+  switch (field?.type) {
+    case 'gold':
+      return $localize`:@@dashboard.rule.enterGold:Enter an amount such as 12g 50s.`;
+    case 'number':
+      return $localize`:@@dashboard.rule.enterNumber:Enter a number such as 5.`;
+    case 'percent':
+      return $localize`:@@dashboard.rule.enterPercent:Enter a percent such as 25.`;
+    case 'text':
+      return $localize`:@@dashboard.rule.enterText:Enter a word to look for.`;
+    default:
+      return $localize`:@@dashboard.rule.pickValue:Pick a value.`;
   }
-  if (field === undefined && value.length > valueLength) {
-    return $localize`:@@dashboard.rule.valueTooLong:A value has at most 100 characters.`;
-  }
-  return null;
-}
-
-/** Whether any rule has a percent or value that {@link ruleInputProblem} rejects. */
-export function hasRuleInputProblem(definition: DashboardDefinition): boolean {
-  return definition.ruleGroups.some((group) => group.rules.some((rule) => ruleInputProblem(rule)));
 }
 
 /** Message for a preview problem; rule and group numbers count from 1. */

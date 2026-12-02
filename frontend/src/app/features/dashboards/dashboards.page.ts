@@ -1,4 +1,3 @@
-import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   afterNextRender,
@@ -15,8 +14,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { UserRole } from '@api/auth/auth.model';
 import { Dashboard } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { ToastService } from '@core/services/toast.service';
 import {
@@ -28,12 +29,11 @@ import {
 
 import { DashboardCardAction, DashboardCardComponent } from './dashboard-card.component';
 import { moveItem } from './dashboard-editor.state';
-import { realmLabel } from './dashboard-labels';
 import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
-import { DashboardService, httpStatus, toDashboardRequest } from './dashboard.service';
+import { DashboardService, httpStatus, orderQueue, toDashboardRequest } from './dashboard.service';
 import { DASHBOARD_BUTTON, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
 
-/** Defaults and the user's own dashboards on the selected realm. */
+/** One list on the selected realm: the user's own dashboards in their order, then the defaults. */
 @Component({
   selector: 'app-dashboards-page',
   imports: [
@@ -54,7 +54,7 @@ export class DashboardsPage {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
-  private readonly announcer = inject(LiveAnnouncer);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly focusDashboardId = this.router.currentNavigation()?.extras.state?.[
@@ -64,32 +64,37 @@ export class DashboardsPage {
   protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly primaryButtonClass = DASHBOARD_PRIMARY_BUTTON;
   protected readonly realm = inject(RealmSelectionService).selected;
-  protected readonly realmName = computed(() => realmLabel(this.realm()));
   protected readonly newLink = computed(() => dashboardsLink(this.realm(), 'new'));
   protected readonly publicLink = computed(() => dashboardsLink(this.realm(), 'public'));
   protected readonly returnTo = this.router.url;
   protected readonly signedIn = computed(() => this.auth.user() !== null);
+  protected readonly isAdmin = computed(
+    () => this.auth.user()?.roles.includes(UserRole.Admin) ?? false,
+  );
   protected readonly query = signal('');
   protected readonly showHidden = signal(false);
 
-  protected readonly defaults = rxResource({ stream: () => this.service.defaults() });
+  protected readonly defaults = rxResource({
+    params: () => ({ signedIn: this.signedIn() }),
+    stream: () => this.service.defaults(),
+  });
   protected readonly own = rxResource({
     params: () => (this.signedIn() ? true : undefined),
     stream: () => this.service.own(),
   });
   private readonly ownList = computed(() => (this.own.hasValue() ? this.own.value() : []));
-  protected readonly visibleDefaults = computed(() =>
-    (this.defaults.hasValue() ? this.defaults.value() : []).filter((dashboard) =>
-      this.matches(dashboard),
-    ),
+  private readonly defaultList = computed(() =>
+    this.defaults.hasValue() ? this.defaults.value() : [],
   );
   protected readonly visibleOwn = computed(() =>
-    this.ownList().filter(
-      (dashboard) => (this.showHidden() || !dashboard.isHidden) && this.matches(dashboard),
-    ),
+    this.ownList().filter((dashboard) => this.shown(dashboard)),
+  );
+  protected readonly visibleDefaults = computed(() =>
+    this.defaultList().filter((dashboard) => this.shown(dashboard)),
   );
   protected readonly hiddenCount = computed(
-    () => this.ownList().filter((dashboard) => dashboard.isHidden).length,
+    () =>
+      [...this.ownList(), ...this.defaultList()].filter((dashboard) => dashboard.isHidden).length,
   );
   protected readonly showHiddenLabel = computed(() => {
     const count = this.hiddenCount();
@@ -104,6 +109,15 @@ export class DashboardsPage {
       this.visibleDefaults().length === 0 &&
       this.visibleOwn().length === 0,
   );
+  /** Saves reorders one after another, so a later order never lands before an earlier one. */
+  private readonly saveOrder = orderQueue(
+    (ids) => this.service.order(ids),
+    () => {
+      // Reload rather than roll back to a snapshot that may undo moves or changes saved meanwhile.
+      this.own.reload();
+      this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
+    },
+  );
 
   constructor() {
     void this.auth.whenReady();
@@ -116,8 +130,14 @@ export class DashboardsPage {
     this.own.reload();
   }
 
+  /** The editor link in a card's problem notice: own dashboards, and defaults for admins. */
+  protected editLink(dashboard: Dashboard, own: boolean): (string | number)[] | null {
+    if (own) return dashboardsLink(this.realm(), dashboard.id, 'edit');
+    return this.isAdmin() ? ['/admin/dashboards', dashboard.id, 'edit'] : null;
+  }
+
   protected onDrop(event: CdkDragDrop<Dashboard[]>): void {
-    void this.move(event.previousIndex, event.currentIndex, false);
+    this.move(event.previousIndex, event.currentIndex, false);
   }
 
   protected async onAction(
@@ -127,9 +147,9 @@ export class DashboardsPage {
   ): Promise<void> {
     switch (action) {
       case 'togglePublic':
-        return this.save(dashboard, { isPublic: !dashboard.isPublic });
+        return this.togglePublic(dashboard);
       case 'toggleHidden':
-        return this.save(dashboard, { isHidden: !dashboard.isHidden });
+        return this.toggleHidden(dashboard);
       case 'moveUp':
         return this.move(index, index - 1, true);
       case 'moveDown':
@@ -141,13 +161,16 @@ export class DashboardsPage {
     }
   }
 
-  private matches(dashboard: Dashboard): boolean {
+  private shown(dashboard: Dashboard): boolean {
     const query = this.query().trim().toLowerCase();
-    return !query || dashboard.title.toLowerCase().includes(query);
+    return (
+      (this.showHidden() || !dashboard.isHidden) &&
+      (!query || dashboard.title.toLowerCase().includes(query))
+    );
   }
 
-  /** Moves a visible card; hidden or filtered-out dashboards keep their place in the full list. */
-  private async move(from: number, to: number, fromKeyboard: boolean): Promise<void> {
+  /** Moves a visible own card; hidden or filtered-out dashboards keep their place in the full list. */
+  private move(from: number, to: number, fromKeyboard: boolean): void {
     const visible = this.visibleOwn();
     if (from === to || to < 0 || to >= visible.length) return;
     const list = this.ownList();
@@ -157,55 +180,93 @@ export class DashboardsPage {
     const title = moved.title;
     const position = to + 1;
     const total = visible.length;
-    void this.announcer.announce(
+    this.toast.success(
       $localize`:@@dashboard.moved:${title}:title: moved to position ${position}:position: of ${total}:total:`,
     );
     if (fromKeyboard) this.focusAfterRender(`#dashboard-${moved.id} ee-dropdown > button`);
-    try {
-      await firstValueFrom(this.service.order(next.map((dashboard) => dashboard.id)));
-    } catch {
-      // Reload rather than roll back to a snapshot that may undo moves or changes saved meanwhile.
-      this.own.reload();
-      this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
-    }
+    this.saveOrder(next.map((dashboard) => dashboard.id));
   }
 
-  private async save(dashboard: Dashboard, changes: Partial<Dashboard>): Promise<void> {
+  private async togglePublic(dashboard: Dashboard): Promise<void> {
+    const saved = await this.save(dashboard, { isPublic: !dashboard.isPublic });
+    if (!saved) return;
+    const title = saved.title;
+    this.toast.success(
+      saved.isPublic
+        ? $localize`:@@dashboard.madePublic:${title}:title: is public now.`
+        : $localize`:@@dashboard.madePrivate:${title}:title: is private now.`,
+    );
+  }
+
+  /** Own dashboards save `isHidden`; defaults are hidden for this user only. Focus moves to the next card. */
+  private async toggleHidden(dashboard: Dashboard): Promise<void> {
+    const hidden = !dashboard.isHidden;
+    const cards = [...this.visibleOwn(), ...this.visibleDefaults()];
+    const next = cards[cards.indexOf(dashboard) + 1] ?? cards[cards.indexOf(dashboard) - 1];
+    if (dashboard.kind === 'default') {
+      try {
+        await firstValueFrom(this.service.setDefaultHidden(dashboard.id, hidden));
+        this.defaults.update((list) =>
+          list?.map((candidate) =>
+            candidate.id === dashboard.id ? { ...candidate, isHidden: hidden } : candidate,
+          ),
+        );
+      } catch {
+        this.toast.error($localize`:@@dashboard.saveFailed:The change could not be saved.`);
+        return;
+      }
+    } else if (!(await this.save(dashboard, { isHidden: hidden }))) {
+      return;
+    }
+    const title = dashboard.title;
+    this.toast.success(
+      hidden
+        ? $localize`:@@dashboard.hiddenToast:${title}:title: is hidden. Show hidden lists it again.`
+        : $localize`:@@dashboard.unhiddenToast:${title}:title: is shown again.`,
+    );
+    if (hidden && !this.showHidden() && next) this.focusAfterRender(`#dashboard-${next.id}`);
+  }
+
+  private async save(dashboard: Dashboard, changes: Partial<Dashboard>): Promise<Dashboard | null> {
     try {
       const saved = await firstValueFrom(
         this.service.update(dashboard.id, toDashboardRequest(dashboard, changes)),
       );
       this.replace(saved);
+      return saved;
     } catch {
       this.toast.error($localize`:@@dashboard.saveFailed:The change could not be saved.`);
+      return null;
     }
   }
 
   private async delete(dashboard: Dashboard): Promise<void> {
     const title = dashboard.title;
-    if (
-      !window.confirm(
-        $localize`:@@dashboard.deleteConfirm:Delete '${title}:title:'? This cannot be undone.`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await this.confirmDialog.confirm({
+      message: $localize`:@@dashboard.deleteConfirm:Delete '${title}:title:'? This cannot be undone.`,
+      confirmLabel: $localize`:@@dashboard.card.delete:Delete`,
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await firstValueFrom(this.service.delete(dashboard.id));
       this.own.update((list) => list?.filter((candidate) => candidate.id !== dashboard.id));
-      void this.announcer.announce($localize`:@@dashboard.deleted:Deleted ${title}:title:.`);
+      this.toast.success($localize`:@@dashboard.deleted:Deleted ${title}:title:.`);
     } catch {
       this.toast.error($localize`:@@dashboard.deleteFailed:The dashboard could not be deleted.`);
     }
   }
 
   private async pullParent(dashboard: Dashboard): Promise<void> {
-    const confirmed = window.confirm(
-      $localize`:@@dashboard.pullConfirm:Replace the rules, columns and sort with the original's? Title, description and tags stay.`,
-    );
+    const confirmed = await this.confirmDialog.confirm({
+      message: $localize`:@@dashboard.pullConfirm:Replace the rules, columns and sort with the original's? Title, description and tags stay.`,
+      confirmLabel: $localize`:@@dashboard.card.pullParent:Update from original`,
+    });
     if (!confirmed) return;
     try {
       this.replace(await firstValueFrom(this.service.pullParent(dashboard.id)));
+      const title = dashboard.title;
+      this.toast.success($localize`:@@dashboard.pulled:Updated ${title}:title: from the original.`);
     } catch (error: unknown) {
       if (httpStatus(error) === 409) {
         this.replace({ ...dashboard, parentChanged: false });

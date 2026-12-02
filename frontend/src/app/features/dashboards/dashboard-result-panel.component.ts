@@ -17,7 +17,9 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
       aria-labelledby="dashboard-result-heading"
       [attr.aria-busy]="loading()"
     >
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div
+        class="sticky top-0 z-20 -mx-4 -mt-4 flex flex-wrap items-baseline justify-between gap-2 rounded-t-lg bg-surface-container-low/95 px-4 pb-2 pt-4 backdrop-blur"
+      >
         <h2
           id="dashboard-result-heading"
           class="ee-section-heading text-primary"
@@ -28,7 +30,6 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
         <p class="ee-data text-outline" role="status">
           @if (rows(); as current) {
             @if (updatedTime(); as time) {
-              {{ realmLabel() }} ·
               <span i18n="@@dashboard.result.rows">{current.page.totalItems, plural,
                 =1 {1 row}
                 other {{{ current.page.totalItems }} rows}
@@ -96,8 +97,8 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
         [loading]="loading() && rows() === null"
         [skeletonRowCount]="12"
         [paged]="true"
+        [compact]="true"
         [label]="tableLabel"
-        [realmName]="realmLabel()"
         (pageChange)="pageChange.emit($event)"
       />
     </section>
@@ -109,7 +110,6 @@ export class DashboardResultPanelComponent {
   readonly status = input.required<PreviewState['status']>();
   readonly rows = input<DashboardRows | null>(null);
   readonly updatedAt = input<number | null>(null);
-  readonly realmLabel = input.required<string>();
   readonly dirty = input(false);
   /** The draft has rules that are not sent until they are fixed; the last result stays. */
   readonly paused = input(false);

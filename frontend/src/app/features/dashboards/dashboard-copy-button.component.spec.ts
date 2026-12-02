@@ -13,7 +13,7 @@ import { DashboardService } from './dashboard.service';
 
 describe('DashboardCopyButtonComponent', () => {
   const copy = vi.fn();
-  const toast = { error: vi.fn() };
+  const toast = { error: vi.fn(), success: vi.fn() };
 
   function render(signedIn: boolean): HTMLElement {
     TestBed.configureTestingModule({

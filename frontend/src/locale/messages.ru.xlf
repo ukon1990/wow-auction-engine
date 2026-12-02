@@ -2961,10 +2961,6 @@
         <source> Retry </source>
         <target>Повторить</target>
       </trans-unit>
-      <trans-unit id="dashboard.card.noRows" datatype="html">
-        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
-        <target>Сейчас на сервере <x id="realm" equiv-text="realm"/> нет подходящих предметов.</target>
-      </trans-unit>
       <trans-unit id="dashboard.card.public" datatype="html">
         <source>Public</source>
         <target>Публичная</target>
@@ -3421,45 +3417,21 @@
         <source>Condition</source>
         <target>Условие</target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.compareWith" datatype="html">
-        <source>Compare with</source>
-        <target>Сравнить с</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.percent" datatype="html">
         <source>% of</source>
         <target>% от</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.targetField" datatype="html">
-        <source>Field to compare</source>
-        <target>Поле для сравнения</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.value" datatype="html">
         <source>Value</source>
         <target>Значение</target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.modeValue" datatype="html">
-        <source>Value</source>
-        <target>Значение</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.modeField" datatype="html">
-        <source>Field</source>
-        <target>Поле</target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.groupLabel" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
         <target>Правило <x id="rule" equiv-text="rule"/> группы <x id="group" equiv-text="group"/></target>
       </trans-unit>
-      <trans-unit id="dashboard.rule.remove" datatype="html">
-        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
-        <target>Удалить правило <x id="rule" equiv-text="rule"/></target>
-      </trans-unit>
       <trans-unit id="dashboard.rule.goldHint" datatype="html">
         <source>Gold, such as 12g 50s or 12.5</source>
         <target>Золото, например 12g 50s или 12.5</target>
-      </trans-unit>
-      <trans-unit id="dashboard.rule.percentHint" datatype="html">
-        <source>Percent, such as 25 for 25%</source>
-        <target>Проценты, например 25 для 25%</target>
       </trans-unit>
       <trans-unit id="dashboard.tags.label" datatype="html">
         <source>Tags</source>
@@ -3509,10 +3481,6 @@
         <source>The dashboard could not be saved. Check the rules and try again.</source>
         <target>Не удалось сохранить панель. Проверьте правила и попробуйте снова.</target>
       </trans-unit>
-      <trans-unit id="dashboards.intro" datatype="html">
-        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
-        <target>Сохранённые поиски. Каждый выполняется на выбранном сервере: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>.</target>
-      </trans-unit>
       <trans-unit id="dashboards.filter" datatype="html">
         <source>Filter dashboards by name</source>
         <target>Фильтровать панели по названию</target>
@@ -3540,18 +3508,6 @@
       <trans-unit id="dashboards.clearFilter" datatype="html">
         <source> Clear filter </source>
         <target>Сбросить фильтр</target>
-      </trans-unit>
-      <trans-unit id="dashboards.defaults" datatype="html">
-        <source> Defaults </source>
-        <target>По умолчанию</target>
-      </trans-unit>
-      <trans-unit id="dashboards.defaultsIntro" datatype="html">
-        <source> Picked by the admins. Copy one to change it. </source>
-        <target>Выбраны администраторами. Скопируйте панель, чтобы изменить её.</target>
-      </trans-unit>
-      <trans-unit id="dashboards.own" datatype="html">
-        <source> Your dashboards </source>
-        <target>Ваши панели</target>
       </trans-unit>
       <trans-unit id="dashboards.noneYet" datatype="html">
         <source>You have no dashboards yet.</source>
@@ -3608,10 +3564,6 @@
       <trans-unit id="dashboard.pullFailed" datatype="html">
         <source>The dashboard could not be updated.</source>
         <target>Не удалось обновить панель.</target>
-      </trans-unit>
-      <trans-unit id="dashboards.public.intro" datatype="html">
-        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
-        <target>Панели, которыми поделились другие игроки. Откройте панель, чтобы увидеть её на сервере <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, или скопируйте, чтобы изменить.</target>
       </trans-unit>
       <trans-unit id="dashboards.public.anonymous" datatype="html">
         <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
@@ -3753,10 +3705,6 @@
         <source>Test on</source>
         <target>Проверить на</target>
       </trans-unit>
-      <trans-unit id="admin.dashboards.testOnHint" datatype="html">
-        <source>The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing.</source>
-        <target>Результат в реальном времени считается для этого игрового мира или аукциона. Перед публикацией проверьте Retail, Forever и MoP Classic.</target>
-      </trans-unit>
       <trans-unit id="admin.dashboards.title" datatype="html">
         <source>Default dashboards</source>
         <target>Стандартные панели</target>
@@ -3774,12 +3722,12 @@
         <target>Исправьте отмеченные правила, чтобы обновить результат.</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.percentRange" datatype="html">
-        <source>Enter a whole percent from 1 to 1000.</source>
-        <target>Введите целый процент от 1 до 1000.</target>
+        <source>Enter a whole percent from <x id="min" equiv-text="min"/> to <x id="max" equiv-text="max"/>.</source>
+        <target>Введите целый процент от <x id="min" equiv-text="min"/> до <x id="max" equiv-text="max"/>.</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
-        <source>A value has at most 100 characters.</source>
-        <target>Значение содержит не более 100 символов.</target>
+        <source>A value has at most <x id="length" equiv-text="length"/> characters.</source>
+        <target>Значение — не более <x id="length" equiv-text="length"/> символов.</target>
       </trans-unit>
       <trans-unit id="dashboard.save.rulesInvalid" datatype="html">
         <source>Fix the marked rules before saving.</source>
@@ -3788,6 +3736,138 @@
       <trans-unit id="dashboard.loadFailed" datatype="html">
         <source>The dashboard could not be loaded.</source>
         <target>Не удалось загрузить панель.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.editNamed" datatype="html">
+        <source>Edit <x id="title" equiv-text="title"/></source>
+        <target>Изменить <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.publishNamed" datatype="html">
+        <source>Publish <x id="title" equiv-text="title"/></source>
+        <target>Опубликовать <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublishNamed" datatype="html">
+        <source>Unpublish <x id="title" equiv-text="title"/></source>
+        <target>Снять с публикации <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOnShort" datatype="html">
+        <source>The live result runs on this realm or house.</source>
+        <target>Результат в реальном времени считается для этого игрового мира или аукциона.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.default" datatype="html">
+        <source>Default</source>
+        <target>Стандартная</target>
+      </trans-unit>
+      <trans-unit id="dashboard.conditionShort.contains" datatype="html">
+        <source>contains</source>
+        <target>содержит</target>
+      </trans-unit>
+      <trans-unit id="dashboard.conditionShort.notContains" datatype="html">
+        <source>doesn&apos;t contain</source>
+        <target>не содержит</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copied" datatype="html">
+        <source>Copied <x id="title" equiv-text="title"/> to your dashboards.</source>
+        <target><x id="title" equiv-text="title"/> скопирована в ваши панели.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.backShort" datatype="html">
+        <source>Back</source>
+        <target>Назад</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.discard" datatype="html">
+        <source>Discard changes</source>
+        <target>Отменить изменения</target>
+      </trans-unit>
+      <trans-unit id="dashboard.hiddenToast" datatype="html">
+        <source><x id="title" equiv-text="title"/> is hidden. Show hidden lists it again.</source>
+        <target><x id="title" equiv-text="title"/> скрыта. «Показать скрытые» снова покажет её.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.madePrivate" datatype="html">
+        <source><x id="title" equiv-text="title"/> is private now.</source>
+        <target><x id="title" equiv-text="title"/> теперь личная.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.madePublic" datatype="html">
+        <source><x id="title" equiv-text="title"/> is public now.</source>
+        <target><x id="title" equiv-text="title"/> теперь общедоступна.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.noRows" datatype="html">
+        <source>No items match right now.</source>
+        <target>Сейчас нет подходящих предметов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problems.edit" datatype="html">
+        <source>Edit the rules</source>
+        <target>Изменить правила</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problems.intro" datatype="html">
+        <source>This dashboard has rules that can&apos;t run here:</source>
+        <target>В этой панели есть правила, которые здесь не работают:</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pulled" datatype="html">
+        <source>Updated <x id="title" equiv-text="title"/> from the original.</source>
+        <target><x id="title" equiv-text="title"/> обновлена из оригинала.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.show" datatype="html">
+        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>) </source>
+        <target>Показать результат (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.anAmount" datatype="html">
+        <source>An amount</source>
+        <target>Значение</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareTo" datatype="html">
+        <source>Compare to</source>
+        <target>Сравнить с</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterGold" datatype="html">
+        <source>Enter an amount such as 12g 50s.</source>
+        <target>Введите сумму, например 12g 50s.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterNumber" datatype="html">
+        <source>Enter a number such as 5.</source>
+        <target>Введите число, например 5.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterPercent" datatype="html">
+        <source>Enter a percent such as 25.</source>
+        <target>Введите процент, например 25.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.enterText" datatype="html">
+        <source>Enter a word to look for.</source>
+        <target>Введите слово для поиска.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.notApplied" datatype="html">
+        <source>Not applied yet. <x id="hint" equiv-text="hint"/></source>
+        <target>Пока не применяется. <x id="hint" equiv-text="hint"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.pickColumn" datatype="html">
+        <source>Pick a column to compare with.</source>
+        <target>Выберите столбец для сравнения.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.pickValue" datatype="html">
+        <source>Pick a value.</source>
+        <target>Выберите значение.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.removeInGroup" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>Удалить правило <x id="rule" equiv-text="rule"/> из группы <x id="group" equiv-text="group"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.rulesUnfinished" datatype="html">
+        <source>Enter a value for each rule, or remove it.</source>
+        <target>Введите значение для каждого правила или удалите его.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saved" datatype="html">
+        <source>Saved <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/> сохранена.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.unhiddenToast" datatype="html">
+        <source><x id="title" equiv-text="title"/> is shown again.</source>
+        <target><x id="title" equiv-text="title"/> снова отображается.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.addDefault" datatype="html">
+        <source>Add to my dashboards</source>
+        <target>Добавить в мои панели</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.introAll" datatype="html">
+        <source> Dashboards other players have shared, and the defaults. Open one, or copy it to change it. </source>
+        <target>Панели, которыми поделились другие игроки, и стандартные панели. Откройте панель или скопируйте её, чтобы изменить.</target>
       </trans-unit>
     </body>
   </file>
