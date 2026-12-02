@@ -191,6 +191,8 @@ class AuctionSearchService(
                             commodity = context.commoditySnapshot.toMetrics(row.takeIf { it.commodity }),
                             saleRate = row.saleRate,
                             soldPerDay = row.soldPerDay,
+                            priceChangePercent = changePercent(row.price, row.previousPrice),
+                            quantityChangePercent = changePercent(row.quantity, row.previousQuantity),
                         )
                     },
                 page =
@@ -427,6 +429,11 @@ class AuctionSearchService(
             )
         }
     }
+
+    private fun changePercent(
+        current: Long,
+        previous: Long?,
+    ): Double? = previous?.takeIf { it > 0 }?.let { (current - it) * 100.0 / it }
 
     /** [row] is the listing when it belongs to this snapshot's auction house, else null. */
     private fun AuctionSnapshot.toMetrics(row: AuctionRow?): AuctionMarketMetrics =

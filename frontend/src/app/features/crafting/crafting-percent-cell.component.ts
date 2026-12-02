@@ -4,12 +4,13 @@ import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { perDayDigits, TrendComponent } from '@ui';
 
 import type { CraftingTableRow } from './crafting-browser.models';
 
 @Component({
   selector: 'app-crafting-percent-cell',
-  imports: [DecimalPipe, PercentPipe],
+  imports: [DecimalPipe, PercentPipe, TrendComponent],
   template: `
     @switch (columnId()) {
       @case ('saleRate') {
@@ -24,16 +25,38 @@ import type { CraftingTableRow } from './crafting-browser.models';
       @case ('soldPerDay') {
         @if (value() != null) {
           <div class="ee-data text-on-surface">
-            {{ value()! | number: '1.0-2' : selectedLocaleForNumberPipe() }}
+            {{ value()! | number: perDayDigits(value()) : selectedLocaleForNumberPipe() }}
           </div>
+        } @else {
+          <span class="text-outline">—</span>
+        }
+      }
+      @case ('outputPriceChangePercent') {
+        <ee-trend [value]="value()" [locale]="selectedLocaleForNumberPipe()" />
+      }
+      @case ('listingQuantity') {
+        @if (value() != null) {
+          <span class="inline-flex items-baseline gap-2">
+            @if (row().listingQuantityChangePercent != null) {
+              <ee-trend
+                class="text-xs"
+                [value]="row().listingQuantityChangePercent"
+                [locale]="selectedLocaleForNumberPipe()"
+              />
+            }
+            <span class="ee-data text-on-surface">
+              {{ value()! | number: '1.0-0' : selectedLocaleForNumberPipe() }}
+            </span>
+          </span>
         } @else {
           <span class="text-outline">—</span>
         }
       }
       @default {
         @if (value() != null) {
-          <div class="ee-data text-on-surface">
-            {{ value()! | number: '1.1-1' : selectedLocaleForNumberPipe() }}%
+          <div class="ee-data" [class]="value()! < 0 ? 'text-error' : 'text-on-surface'">
+            {{ value()! > maxRoi ? '>' : ''
+            }}{{ min(value()!) | number: '1.0-0' : selectedLocaleForNumberPipe() }}%
           </div>
         } @else {
           <span class="text-outline">—</span>
@@ -47,8 +70,21 @@ export class CraftingPercentCellComponent {
   protected readonly ctx = injectFlexRenderContext<CellContext<CraftingTableRow, unknown>>();
   private readonly realmSelection = inject(RealmSelectionService);
 
+  protected readonly perDayDigits = perDayDigits;
+
   protected columnId(): string {
     return this.ctx.column.id;
+  }
+
+  /** A higher ROI comes from a joke price; it shows as ">9,999%". */
+  protected readonly maxRoi = 9999;
+
+  protected min(roi: number): number {
+    return Math.min(roi, this.maxRoi);
+  }
+
+  protected row(): CraftingTableRow {
+    return this.ctx.row.original;
   }
 
   protected value(): number | null {
@@ -62,6 +98,8 @@ export class CraftingPercentCellComponent {
         return row.saleRate;
       case 'soldPerDay':
         return row.soldPerDay;
+      case 'listingQuantity':
+        return row.listingQuantity;
       default:
         return null;
     }

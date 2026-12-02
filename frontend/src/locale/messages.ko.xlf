@@ -123,6 +123,46 @@
           <context context-type="linenumber">95,96</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="filters.ranges" datatype="html">
+        <source>Ranges</source>
+        <target>범위</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/market/filter-bar.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="filters.removeChip" datatype="html">
+        <source>Remove filter <x id="label" equiv-text="label"/></source>
+        <target><x id="label" equiv-text="label"/> 필터 제거</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/market/filter-chips.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.column.change24h" datatype="html">
+        <source>24h</source>
+        <target>24시간</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-browser-table.columns.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.price.belowTypical" datatype="html">
+        <source><x id="percent" equiv-text="percent"/>% below typical</source>
+        <target>평소보다 <x id="percent" equiv-text="percent"/>% 낮음</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/price-cell/price-cell.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.price.typicalRange" datatype="html">
+        <source>Typical price: <x id="range" equiv-text="range"/></source>
+        <target>평소 가격: <x id="range" equiv-text="range"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/price-cell/price-cell.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="heatmap.gridAria" datatype="html">
         <source><x id="PH" equiv-text="this.title()"/> grid</source>
         <target><x id="PH" equiv-text="this.title()"/> 그리드</target>
@@ -1344,8 +1384,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.tooltip.p25Price" datatype="html">
-        <source>p25 price</source>
-        <target>p25 price</target>
+        <source>typical low price</source>
+        <target>평소 최저가</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
           <context context-type="linenumber">498</context>
@@ -1364,8 +1404,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.tooltip.p75Price" datatype="html">
-        <source>p75 price</source>
-        <target>p75 price</target>
+        <source>typical high price</source>
+        <target>평소 최고가</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.page.ts</context>
           <context context-type="linenumber">500</context>

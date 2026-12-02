@@ -16,12 +16,16 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no TSM columns, no Crafting); WoW
   Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no TSM
   columns or Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
-- **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params.
-- **Item detail** (`/:region/:realm/item/:itemId`, also a modal): one page with section links. The server picks the
+- **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params,
+  24h price and quantity changes, filter dropdowns beside the search with active-filter chips, compact cards below
+  900 px.
+- **Item detail** (`/:region/:realm/item/:itemId`, also a modal, or a pane beside the auctions and crafting tables
+  from 1680 px): one page with section links. The server picks the
   market (commodity or realm house, `resolvedScope`); price history (hourly, 14, 30 or 90 days), listings, crafting
   (recipe cost, profit chart, best time to sell) when a recipe makes the item, and "Used in" (crafting search with
   `reagentItemId`) when it is a reagent. Wowhead links and tooltips follow the realm's game version.
-- **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices. Hidden for MoP Classic
+- **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices, most profitable first;
+  same filter layout and cards as the auctions. Hidden for MoP Classic
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).

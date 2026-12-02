@@ -39,6 +39,8 @@ data class CraftingSearchRequest(
     val maxOutputPriceChangePercent: Double?,
     val requireCompleteReagentPricing: Boolean,
     val reagentItemId: Int? = null,
+    /** False hides recipes whose crafted item has no listing on either house. */
+    val includeUnlisted: Boolean = true,
 )
 
 data class CraftingSearchResult(
@@ -55,6 +57,7 @@ data class CraftingSqlRow(
     val petSpeciesId: Int,
     val craftedQuantity: Int,
     val listingQuantity: Long?,
+    val listingQuantityChangePercent: Double? = null,
     val outputUnitPrice: Long?,
     val outputP25Price: Long?,
     val outputP75Price: Long?,

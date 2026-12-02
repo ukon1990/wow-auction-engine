@@ -57,6 +57,7 @@ function craftingMarketStats(row: CraftingMarketSearchRow) {
     roiPercent: row.roiPercent ?? null,
     outputPriceChangePercent: row.outputPriceChangePercent ?? null,
     listingQuantity: row.listingQuantity != null ? Number(row.listingQuantity) : null,
+    listingQuantityChangePercent: row.listingQuantityChangePercent ?? null,
     profileFit: row.profileFit ?? null,
     saleRate: toOptionalFiniteNumber(row.saleRate) ?? null,
     soldPerDay: toOptionalFiniteNumber(row.soldPerDay) ?? null,

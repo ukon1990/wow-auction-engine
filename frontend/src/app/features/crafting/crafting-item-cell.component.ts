@@ -21,24 +21,22 @@ import { profileFitSummary } from './crafting-profile-fit';
       [recipeId]="recipeId()"
       [buyoutCopper]="row().minBuyoutCopper"
       [showIcon]="true"
-      [stacked]="true"
-      [layoutClass]="'flex min-w-0 flex-col gap-0.5 rounded no-underline text-inherit outline-none transition hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary/60'"
     >
       @if (recipeSubtext(); as recipeSubtext) {
-        <span class="truncate pl-11 text-xs text-outline">{{ recipeSubtext }}</span>
+        <span class="truncate text-xs text-outline">{{ recipeSubtext }}</span>
       }
       @if (row().variantSummary) {
-        <span class="truncate pl-11 text-xs text-outline">{{ row().variantSummary }}</span>
+        <span class="truncate text-xs text-outline">{{ row().variantSummary }}</span>
       }
       @if (row().outputNotSelling) {
-        <span class="pl-11" [title]="notSellingTitle()">
+        <span [title]="notSellingTitle()">
           <ee-badge quality="legendary" i18n="@@crafting.output.notSelling">Not selling</ee-badge>
           <!-- The title tooltip is mouse-only: screen readers and keyboard users get the age as text. -->
           <span class="sr-only">{{ notSellingTitle() }}</span>
         </span>
       }
-      @if (row().profileFit; as profileFit) {
-        <span class="pl-11 text-xs text-primary-container">{{ profileFitText(profileFit) }}</span>
+      @if (personalFit(); as profileFit) {
+        <span class="text-xs text-primary-container">{{ profileFitText(profileFit) }}</span>
       }
     </app-item-link>
   `,
@@ -61,6 +59,12 @@ export class CraftingItemCellComponent {
 
   protected profileFitText = profileFitSummary;
 
+  /** Only a fit that names one of the user's characters; the generic notices would repeat on every row. */
+  protected personalFit() {
+    const profileFit = this.row().profileFit;
+    return profileFit?.bestCandidate ? profileFit : null;
+  }
+
   protected notSellingTitle(): string {
     const hours = this.row().outputListingAgeHours ?? 0;
     return $localize`:@@crafting.output.notSellingTitle:Cheapest listing has been up for ${hours}:INTERPOLATION: h without selling`;
@@ -74,9 +78,8 @@ export class CraftingItemCellComponent {
     const rankLabel =
       rank == null ? null : $localize`:@@admin.recipes.form.rankNumber:Rank ${rank}:INTERPOLATION:`;
 
-    if (recipeName && recipeName !== itemName) {
-      return rankLabel ? `${recipeName} · ${rankLabel}` : recipeName;
-    }
-    return rankLabel;
+    const recipe = recipeName && recipeName !== itemName ? recipeName : null;
+    const profession = row.professionName === '—' ? null : row.professionName;
+    return [profession, recipe, rankLabel].filter(Boolean).join(' · ') || null;
   }
 }

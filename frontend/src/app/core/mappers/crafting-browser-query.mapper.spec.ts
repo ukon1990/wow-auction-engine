@@ -35,7 +35,14 @@ describe('crafting-browser-query.mapper', () => {
   it('falls back to default sortBy for unknown columns', () => {
     expect(
       readCraftingBrowserQueryState(convertToParamMap({ sortBy: 'not-a-column' })).sortBy,
-    ).toBe('itemName');
+    ).toBe('profit');
+  });
+
+  it('sorts by profit, highest first, by default', () => {
+    expect(readCraftingBrowserQueryState(convertToParamMap({})).sortDirection).toBe('desc');
+    expect(
+      readCraftingBrowserQueryState(convertToParamMap({ sortDirection: 'asc' })).sortDirection,
+    ).toBe('asc');
   });
 
   it('round-trips non-default state through URL params', () => {

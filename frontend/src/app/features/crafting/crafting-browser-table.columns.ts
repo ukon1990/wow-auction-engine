@@ -40,12 +40,6 @@ export function craftingBrowserRowGridTemplateColumns(
   return columns.map((column) => (column.meta as ColumnMeta).gridTrack).join(' ');
 }
 
-function textCell(value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  const text = String(value).trim();
-  return text.length > 0 ? text : '—';
-}
-
 export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow, unknown>[] {
   return [
     {
@@ -54,24 +48,11 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.item:Item`,
       meta: {
         align: 'left',
-        gridTrack: 'minmax(18rem, 2.5fr)',
+        gridTrack: 'minmax(11rem, 1fr)',
         cardRole: 'primary',
         cardPriority: 0,
       } satisfies ColumnMeta,
       cell: () => flexRenderComponent(CraftingItemCellComponent),
-    },
-    {
-      id: 'professionName',
-      accessorKey: 'professionName',
-      header: $localize`:@@crafting.column.profession:Profession`,
-      meta: {
-        align: 'left',
-        gridTrack: 'minmax(6rem, 1fr)',
-        cardRole: 'detail',
-        cardLabel: $localize`:@@crafting.column.profession:Profession`,
-        cardPriority: 20,
-      } satisfies ColumnMeta,
-      cell: (info) => textCell(info.getValue()),
     },
     {
       id: 'reagentCost',
@@ -79,7 +60,7 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.materialCost:Mat. cost`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(5.5rem, max-content)',
+        gridTrack: 'minmax(7rem, 9rem)',
         cardRole: 'metric',
         cardLabel: $localize`:@@crafting.column.materialCost:Mat. cost`,
         cardPriority: 30,
@@ -92,10 +73,10 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.buyout:Buyout`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(5.5rem, max-content)',
+        gridTrack: 'minmax(7rem, 9rem)',
         cardRole: 'metric',
         cardLabel: $localize`:@@crafting.column.buyout:Buyout`,
-        cardPriority: 10,
+        cardPriority: 20,
       } satisfies ColumnMeta,
       cell: () => flexRenderComponent(CraftingCurrencyCellComponent),
     },
@@ -105,10 +86,10 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.profit:Profit`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(5.5rem, max-content)',
+        gridTrack: 'minmax(7rem, 9rem)',
         cardRole: 'metric',
         cardLabel: $localize`:@@crafting.column.profit:Profit`,
-        cardPriority: 20,
+        cardPriority: 10,
       } satisfies ColumnMeta,
       cell: () => flexRenderComponent(CraftingCurrencyCellComponent),
     },
@@ -118,7 +99,7 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.roi:ROI`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(4rem, max-content)',
+        gridTrack: '5.5rem',
         cardRole: 'metric',
         cardLabel: $localize`:@@crafting.column.roi:ROI`,
         cardPriority: 40,
@@ -128,13 +109,26 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
     {
       id: 'outputPriceChangePercent',
       accessorKey: 'outputPriceChangePercent',
-      header: $localize`:@@crafting.column.trend:Trend`,
+      header: $localize`:@@market.column.change24h:24h`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(4rem, max-content)',
+        gridTrack: '5rem',
         cardRole: 'metric',
-        cardLabel: $localize`:@@crafting.column.trend:Trend`,
-        cardPriority: 50,
+        cardLabel: $localize`:@@market.column.change24h:24h`,
+        cardPriority: 25,
+      } satisfies ColumnMeta,
+      cell: () => flexRenderComponent(CraftingPercentCellComponent),
+    },
+    {
+      id: 'listingQuantity',
+      accessorKey: 'listingQuantity',
+      header: $localize`:@@market.column.quantity:Quantity`,
+      meta: {
+        align: 'right',
+        gridTrack: '7.5rem',
+        cardRole: 'metric',
+        cardLabel: $localize`:@@market.column.quantity:Quantity`,
+        cardPriority: 45,
       } satisfies ColumnMeta,
       cell: () => flexRenderComponent(CraftingPercentCellComponent),
     },
@@ -144,7 +138,7 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.saleRate:Sale rate`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(4.5rem, max-content)',
+        gridTrack: '6.5rem',
         cardRole: 'metric',
         cardLabel: $localize`:@@crafting.column.saleRate:Sale rate`,
         cardPriority: 55,
@@ -157,7 +151,7 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       header: $localize`:@@crafting.column.soldPerDay:Avg sold/day`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(5rem, max-content)',
+        gridTrack: '7.5rem',
         cardRole: 'metric',
         cardLabel: $localize`:@@crafting.column.soldPerDay:Avg sold/day`,
         cardPriority: 56,

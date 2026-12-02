@@ -36,6 +36,11 @@
 }
 
 @layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-outline-variant) transparent;
+  }
+
   @font-face {
     font-family: 'Cinzel';
     font-style: normal;

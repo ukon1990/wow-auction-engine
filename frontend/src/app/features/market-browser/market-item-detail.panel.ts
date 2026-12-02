@@ -80,6 +80,8 @@ let nextPanelId = 0;
 
 @Component({
   selector: 'app-market-item-detail-panel',
+  // Layout follows the panel's own width, so it also fits the narrow pane beside a table.
+  host: { class: '@container block' },
   imports: [
     ChartPanelComponent,
     CopperToCurrencyPipe,

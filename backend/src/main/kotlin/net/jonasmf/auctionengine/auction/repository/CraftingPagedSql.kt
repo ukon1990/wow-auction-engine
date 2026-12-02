@@ -10,6 +10,7 @@ internal fun buildCraftingPagedSql(
         SELECT
             wrapped.recipe_id, wrapped.crafted_item_id, wrapped.bonus_key, wrapped.modifier_key,
             wrapped.pet_species_id, wrapped.crafted_quantity, wrapped.listing_quantity,
+            wrapped.listing_quantity_change_percent,
             wrapped.output_unit_price, wrapped.output_p25_price, wrapped.output_p75_price,
             wrapped.output_listing_age_hours, wrapped.output_not_selling, wrapped.reagent_cost, wrapped.profit_copper, wrapped.roi_percent,
             wrapped.output_price_change_percent, wrapped.profit_change_percent, wrapped.reagents_fully_priced,
@@ -21,7 +22,7 @@ internal fun buildCraftingPagedSql(
         FROM (
             SELECT
                 c.recipe_id, c.crafted_item_id, c.bonus_key, c.modifier_key, c.pet_species_id, c.crafted_quantity,
-                c.listing_quantity, c.output_unit_price, c.output_p25_price, c.output_p75_price,
+                c.listing_quantity, c.listing_quantity_change_percent, c.output_unit_price, c.output_p25_price, c.output_p75_price,
                 c.output_listing_age_hours, c.output_not_selling, c.reagent_cost,
                 CASE WHEN c.reagents_fully_priced THEN c.profit_copper ELSE NULL END AS profit_copper,
                 CASE WHEN c.reagents_fully_priced THEN c.roi_percent ELSE NULL END AS roi_percent,

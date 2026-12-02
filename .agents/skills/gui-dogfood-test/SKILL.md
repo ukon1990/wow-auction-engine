@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-02 (item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-02 (auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -141,13 +141,22 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    entry, and `/en/eu/classic-everlook/crafting` redirects to the auctions.
 2. **Auctions / market browser** (`/en/:region/:realm/auctions`): search, filters, sorting, paging, empty results,
    one row per item variant (same name, different variant label and price),
-   query params survive reload and back/forward.
+   query params survive reload and back/forward. From 1024 px the filters sit beside the search field as
+   dropdowns (one per option list, one "Ranges" dropdown for the min/max fields, toggles for yes/no filters); below
+   that a Filters button opens a drawer. Active filters show as removable chips. Price is one line with a "below typical" chip for
+   underpriced listings (typical price range in the tooltip), with 24h price and quantity changes. Check 1440, 1024, 768 and
+   375 px: no horizontal scroll, rows become compact cards below 900 px. From 1680 px a clicked item opens beside
+   the table instead of in the modal (Escape or the close button closes it; switching page closes it).
 3. **Item detail** (`/en/:region/:realm/item/:itemId`): one detail request per item (no Realm/Region toggle; the
    header names the market), section links scroll, price history switches between Hourly, 14, 30 and 90 days,
    a crafted item shows Crafting (reagents link to their pages, profit/ROI chart with a dated tooltip, best time to
    sell) and a reagent shows "Used in". Hover item icons and names, chart points and heatmap cells: the tooltip sits
    above every panel and stays on screen near the edges. Legacy `auctions/item/:itemId` link still lands correctly.
 4. **Crafting** (`/en/:region/:realm/crafting`): recipe costs, profit, filters; legacy `crafting/:recipeId/:itemId`.
+   Sorted by profit (highest first) by default; recipes without a listing are hidden until the "Include recipes
+   without a listing" filter is ticked; the item cell carries profession, recipe, variant and the "Not selling"
+   tag; Quantity, 24h and ROI columns appear as the window gets wider; same filter
+   layout, chips and card view as the auctions.
 5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
    complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).
 6. **Profile** (`/en/profile`, `/en/profile/professions`): sign out from the **Session** card; add a character

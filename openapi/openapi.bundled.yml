@@ -1745,6 +1745,13 @@ paths:
           schema:
             type: integer
             format: int32
+        - name: includeUnlisted
+          in: query
+          required: false
+          description: Also return recipes whose crafted item has no listing on the realm or commodity house.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Paginated crafting search results.
@@ -4821,6 +4828,20 @@ components:
           description: |
             TSM regional average units sold per day for this item in the request region.
             Null when no TSM metric row exists for the region/item.
+        priceChangePercent:
+          type: number
+          format: double
+          nullable: true
+          description: |
+            Change of the listing price against the same hour one day earlier, in percent.
+            Null when the variant had no price at that hour.
+        quantityChangePercent:
+          type: number
+          format: double
+          nullable: true
+          description: |
+            Change of the listed quantity against the same hour one day earlier, in percent.
+            Null when the variant had no quantity at that hour.
     auction-market-search-page:
       type: object
       required:
@@ -5473,6 +5494,11 @@ components:
           format: int64
           nullable: true
           description: Quantity at the snapshot for this crafted listing bucket.
+        listingQuantityChangePercent:
+          type: number
+          format: double
+          nullable: true
+          description: Change of the listed quantity against the same hour one day earlier, in percent.
         reagentCostCopper:
           type: integer
           format: int64

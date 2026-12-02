@@ -49,7 +49,8 @@ touched (or the form submitted); errors and hints are linked through `aria-descr
 | `IconButtonComponent`  | `primitives/icon-button`      | Icon-only actions                |
 | `BadgeComponent`       | `primitives/badge`            | Status pills                     |
 | `QualityBadgeComponent`| `primitives/quality-badge`    | WoW item quality colors          |
-| `CurrencyAmountComponent`| `primitives/currency-amount`| Gold/silver/copper display       |
+| `CurrencyAmountComponent`| `primitives/currency-amount`| Gold/silver/copper display; `compact` drops silver/copper from 1,000 gold |
+| `TrendComponent`       | `primitives/trend`            | Percentage change as ▲/▼ with colour; muted when stable or unknown |
 | `DropdownComponent`    | `primitives/dropdown`         | Menu actions                     |
 | `SlideOverPanelComponent`| `primitives/slide-over-panel`| Side panels                     |
 | `GlassPanelComponent`  | `primitives/glass-panel`      | Glass-style containers           |
@@ -62,9 +63,11 @@ touched (or the form submitted); errors and hints are linked through `aria-descr
 
 | Component              | Path under ethereal-ui        | Use for                          |
 | ---------------------- | ----------------------------- | -------------------------------- |
-| `TableComponent`       | `table/table.component`       | Data tables (TanStack)           |
+| `TableComponent`       | `table/table.component`       | Data tables (TanStack); `compactCards` for two-line cards in card view |
 | `PaginationComponent`  | `table/pagination.component`  | Table pagination                 |
-| `FilterPanelComponent` | `market/filter-panel`         | Market filter sidebar            |
+| `FilterPanelComponent` | `market/filter-panel`         | Filter controls as a panel (mobile drawer); `bare` for use inside a dropdown |
+| `FilterBarComponent`   | `market/filter-bar`           | Filters as a row of dropdowns, selects and toggles beside a search field |
+| `FilterChipsComponent` | `market/filter-chips`         | Active filters as removable chips (`activeFilterChips`) |
 | `ItemTooltipCardComponent`| `market/item-tooltip-card` | Item tooltip cards               |
 | `ItemStatCardComponent`| `market/item-stat-card`       | Item stat summaries              |
 | `HeatmapGridComponent` | `market/heatmap-grid`         | Crafting heatmaps                |

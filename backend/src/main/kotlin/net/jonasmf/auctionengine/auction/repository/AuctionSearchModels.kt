@@ -63,6 +63,9 @@ data class AuctionRow(
     val p25Price: Long?,
     val p75Price: Long?,
     val quantity: Long,
+    /** Price and quantity of the same variant at the snapshot hour one day earlier; null when not recorded. */
+    val previousPrice: Long?,
+    val previousQuantity: Long?,
     val saleRate: Double?,
     val soldPerDay: Double?,
     /** Rows matching the search across all pages. */

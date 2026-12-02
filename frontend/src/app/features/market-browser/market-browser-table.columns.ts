@@ -5,7 +5,6 @@ import { MarketItemRow } from '@ui';
 
 import { MarketItemCellComponent } from './market-item-cell.component';
 import { MarketMetricCellComponent } from './market-metric-cell.component';
-import { MarketQualityCellComponent } from './market-quality-cell.component';
 
 /** Per-column CSS grid tracks (inline `grid-template-columns`; commas are valid here). */
 type MarketColumnMeta = {
@@ -50,12 +49,6 @@ export function marketBrowserRowGridTemplateColumns(
   return columns.map((column) => (column.meta as MarketColumnMeta).gridTrack).join(' ');
 }
 
-function textCell(value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  const text = String(value).trim();
-  return text.length > 0 ? text : '—';
-}
-
 export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unknown>[] {
   return [
     {
@@ -64,50 +57,11 @@ export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unkn
       header: $localize`:@@market.column.item:Item`,
       meta: {
         align: 'left',
-        gridTrack: 'minmax(14rem, 2fr)',
+        gridTrack: 'minmax(12rem, 1fr)',
         cardRole: 'primary',
         cardPriority: 0,
       } satisfies MarketColumnMeta,
       cell: () => flexRenderComponent(MarketItemCellComponent),
-    },
-    {
-      id: 'itemClass',
-      accessorKey: 'itemClassName',
-      header: $localize`:@@market.column.class:Class`,
-      meta: {
-        align: 'left',
-        gridTrack: 'minmax(5rem, 1fr)',
-        cardRole: 'detail',
-        cardLabel: $localize`:@@market.column.class:Class`,
-        cardPriority: 20,
-      } satisfies MarketColumnMeta,
-      cell: (info) => textCell(info.getValue()),
-    },
-    {
-      id: 'itemSubclass',
-      accessorKey: 'itemSubclassName',
-      header: $localize`:@@market.column.subclass:Subclass`,
-      meta: {
-        align: 'left',
-        gridTrack: 'minmax(5rem, 1fr)',
-        cardRole: 'detail',
-        cardLabel: $localize`:@@market.column.subclass:Subclass`,
-        cardPriority: 30,
-      } satisfies MarketColumnMeta,
-      cell: (info) => textCell(info.getValue()),
-    },
-    {
-      id: 'quality',
-      accessorKey: 'quality',
-      header: $localize`:@@market.column.quality:Quality`,
-      meta: {
-        align: 'left',
-        gridTrack: '7rem',
-        cardRole: 'detail',
-        cardLabel: $localize`:@@market.column.quality:Quality`,
-        cardPriority: 40,
-      } satisfies MarketColumnMeta,
-      cell: () => flexRenderComponent(MarketQualityCellComponent),
     },
     {
       id: 'selectedPrice',
@@ -115,10 +69,24 @@ export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unkn
       header: $localize`:@@market.column.price:Price`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(6rem, 8rem)',
+        gridTrack: 'minmax(7rem, 9rem)',
         cardRole: 'metric',
         cardLabel: $localize`:@@market.column.price:Price`,
         cardPriority: 10,
+      } satisfies MarketColumnMeta,
+      cell: () => flexRenderComponent(MarketMetricCellComponent),
+    },
+    {
+      id: 'priceChange',
+      accessorKey: 'priceChangePercent',
+      header: $localize`:@@market.column.change24h:24h`,
+      enableSorting: false,
+      meta: {
+        align: 'right',
+        gridTrack: '5rem',
+        cardRole: 'metric',
+        cardLabel: $localize`:@@market.column.change24h:24h`,
+        cardPriority: 15,
       } satisfies MarketColumnMeta,
       cell: () => flexRenderComponent(MarketMetricCellComponent),
     },
@@ -128,7 +96,7 @@ export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unkn
       header: $localize`:@@market.column.quantity:Quantity`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(4.5rem, 5.5rem)',
+        gridTrack: 'minmax(7.5rem, 9rem)',
         cardRole: 'metric',
         cardLabel: $localize`:@@market.column.quantity:Quantity`,
         cardPriority: 20,
@@ -141,7 +109,7 @@ export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unkn
       header: $localize`:@@market.column.saleRate:Sale rate`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(4.5rem, 5.5rem)',
+        gridTrack: '6.5rem',
         cardRole: 'metric',
         cardLabel: $localize`:@@market.column.saleRate:Sale rate`,
         cardPriority: 25,
@@ -154,7 +122,7 @@ export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unkn
       header: $localize`:@@market.column.soldPerDay:Avg sold/day`,
       meta: {
         align: 'right',
-        gridTrack: 'minmax(5rem, 6rem)',
+        gridTrack: '7.5rem',
         cardRole: 'metric',
         cardLabel: $localize`:@@market.column.soldPerDay:Avg sold/day`,
         cardPriority: 26,

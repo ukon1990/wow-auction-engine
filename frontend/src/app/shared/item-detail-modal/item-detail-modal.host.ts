@@ -39,18 +39,28 @@ import type { RegionCode } from '@features/market-browser/market-item-detail.hel
   imports: [CdkTrapFocus, MarketItemDetailPanelComponent, SymbolIconComponent],
   template: `
     @if (modal.state(); as open) {
-      <div #portalRoot>
+      <div #portalRoot [class.h-full]="docked()">
         <div
-          class="fixed inset-0 z-[60] grid place-items-center bg-black/75 p-3 sm:p-5"
-          role="dialog"
-          aria-modal="true"
+          [class]="
+            docked()
+              ? 'h-full'
+              : 'fixed inset-0 z-[60] grid place-items-center bg-black/75 p-3 sm:p-5'
+          "
+          [attr.role]="docked() ? 'complementary' : 'dialog'"
+          [attr.aria-modal]="docked() ? null : 'true'"
           [attr.aria-labelledby]="titleId"
-          cdkTrapFocus
-          [cdkTrapFocusAutoCapture]="true"
+          [cdkTrapFocus]="!docked()"
+          [cdkTrapFocusAutoCapture]="!docked()"
         >
-          <div class="fixed inset-0" aria-hidden="true" (click)="close()"></div>
+          @if (!docked()) {
+            <div class="fixed inset-0" aria-hidden="true" (click)="close()"></div>
+          }
           <section
-            class="ee-glass relative z-[1] grid max-h-[92vh] w-full max-w-6xl grid-rows-[auto_1fr] overflow-hidden rounded-lg"
+            [class]="
+              docked()
+                ? 'ee-glass grid h-full grid-rows-[auto_1fr] overflow-hidden rounded-lg'
+                : 'ee-glass relative z-[1] grid max-h-[92vh] w-full max-w-6xl grid-rows-[auto_1fr] overflow-hidden rounded-lg'
+            "
             (click)="$event.stopPropagation()"
           >
             <header
@@ -131,6 +141,9 @@ export class ItemDetailModalHostComponent {
   private readonly closeBtn = viewChild<ElementRef<HTMLButtonElement>>('closeBtn');
   private readonly portalRoot = viewChild<ElementRef<HTMLDivElement>>('portalRoot');
 
+  /** Shown beside the page's table instead of over it, when the page offers a dock. */
+  protected readonly docked = computed(() => this.modal.dockTarget() != null);
+
   private portalOutlet: DomPortalOutlet | null = null;
   private portalContainer: HTMLDivElement | null = null;
 
@@ -152,7 +165,7 @@ export class ItemDetailModalHostComponent {
 
   constructor() {
     effect(() => {
-      const shouldFocus = this.modal.state() != null;
+      const shouldFocus = this.modal.state() != null && !this.docked();
       untracked(() => {
         if (shouldFocus && isPlatformBrowser(this.platformId)) {
           afterNextRender(() => this.closeBtn()?.nativeElement.focus(), {
@@ -164,19 +177,20 @@ export class ItemDetailModalHostComponent {
 
     effect(() => {
       const isOpen = this.modal.state() != null;
+      // Re-attach when the dock appears or goes away (window resized across the breakpoint).
+      this.modal.dockTarget();
       untracked(() => {
         if (!isOpen) this.restoreRouteTitle();
         if (!isPlatformBrowser(this.platformId)) return;
+        this.detachPortal();
         if (isOpen) {
           afterNextRender(() => this.attachPortal(), { injector: this.injector });
-        } else {
-          this.detachPortal();
         }
       });
     });
 
     effect(() => {
-      const lock = this.modal.state() != null;
+      const lock = this.modal.state() != null && !this.docked();
       const body = this.document.body;
       if (lock) {
         body.classList.add('overflow-hidden');
@@ -260,8 +274,10 @@ export class ItemDetailModalHostComponent {
     const root = this.portalRoot()?.nativeElement;
     if (!root || this.portalOutlet) return;
 
+    const dock = this.modal.dockTarget();
     this.portalContainer = this.document.createElement('div');
-    this.document.body.appendChild(this.portalContainer);
+    if (dock) this.portalContainer.className = 'h-full';
+    (dock ?? this.document.body).appendChild(this.portalContainer);
     this.portalOutlet = new DomPortalOutlet(this.portalContainer, this.appRef, this.injector);
     this.portalOutlet.attach(new DomPortal(root));
   }

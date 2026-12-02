@@ -101,6 +101,7 @@ export class CraftingItemService extends BaseSearchService<
       minOutputPriceChangePercent,
       maxOutputPriceChangePercent,
       requireCompleteReagentPricing,
+      includeUnlisted,
     } = queryParams;
 
     return super.search(queryParams, () =>
@@ -132,6 +133,7 @@ export class CraftingItemService extends BaseSearchService<
         optionalValue(maxOutputPriceChangePercent),
         optionalTrue(requireCompleteReagentPricing),
         undefined,
+        optionalTrue(includeUnlisted),
         'body',
         false,
         { transferCache: false },

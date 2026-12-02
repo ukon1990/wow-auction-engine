@@ -14,6 +14,8 @@ import {
 } from '@core/utils/quality-filter-options';
 import { FilterSection } from '@ui';
 
+type BooleanFilterId = 'requireCompleteReagentPricing' | 'includeUnlisted';
+
 export const toCraftingFilterSections = (
   filters: readonly AuctionMarketFilter[],
   state: CraftingBrowserQueryState,
@@ -29,7 +31,7 @@ export const toCraftingFilterSections = (
           {
             id: `${filter.id}:true`,
             label,
-            selected: state.requireCompleteReagentPricing,
+            selected: state[filter.id as BooleanFilterId] === true,
           },
         ],
       };

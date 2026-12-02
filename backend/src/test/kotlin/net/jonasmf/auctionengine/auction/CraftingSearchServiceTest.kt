@@ -66,6 +66,7 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
         assertTrue(row.roiPercent!! > 800.0)
         assertNotNull(row.outputPriceChangePercent)
         assertEquals(25.0, row.outputPriceChangePercent!!, 0.01)
+        assertEquals(33.33, row.listingQuantityChangePercent!!, 0.01)
         assertTrue(row.reagentsFullyPriced)
         assertEquals("Alchemy", row.professionName)
         assertTrue(row.outputPriced)
@@ -274,6 +275,17 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
         assertEquals(30, stale.outputListingAgeHours)
         assertFalse(fresh.outputNotSelling)
         assertEquals(2, fresh.outputListingAgeHours)
+    }
+
+    @Test
+    fun `crafting search hides recipes without a listing unless they are asked for`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        jdbcTemplate.update("UPDATE auction SET buyout = NULL WHERE item_id = 19019")
+
+        assertEquals(listOf(7001), search().items.map { it.recipeId })
+        assertNull(search().items.single().outputPriceCopper)
+        assertEquals(0L, search(includeUnlisted = false).page.totalItems)
     }
 
     @Test
@@ -544,6 +556,7 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
         sortBy: String = "itemName",
         sortDirection: String = "asc",
         reagentItemId: Int? = null,
+        includeUnlisted: Boolean = true,
     ) = craftingSearchService.search(
             regionCode = "eu",
             realmSlug = "argent-dawn",
@@ -568,6 +581,7 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
             maxOutputPriceChangePercent = null,
             requireCompleteReagentPricing = false,
             reagentItemId = reagentItemId,
+            includeUnlisted = includeUnlisted,
             actorSubject = actorSubject,
         )
 

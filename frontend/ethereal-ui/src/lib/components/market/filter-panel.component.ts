@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { FilterOption, FilterSection } from '../../models/ui-models';
 import { QualityBadgeComponent } from '../primitives/quality-badge.component';
@@ -19,21 +19,36 @@ export type FilterOptionChanged = {
   imports: [QualityBadgeComponent, SymbolIconComponent],
   template: `
     <aside [class]="panelClass()" aria-label="Market filters" i18n-aria-label="@@filters.aria">
-      <div class="border-b border-white/10 bg-surface-container-high p-inner-padding">
-        <h2 class="ee-section-heading flex items-center gap-2 text-primary">
-          <ee-symbol-icon class="text-lg" name="filter_alt" />
-          <ng-container i18n="@@filters.title">Deep Filters</ng-container>
-        </h2>
-      </div>
-      <div class="min-h-0 flex-1 flex flex-col gap-6 overflow-y-auto p-inner-padding">
+      @if (!bare()) {
+        <div
+          class="flex items-center justify-between gap-2 border-b border-white/10 bg-surface-container-high px-inner-padding py-3"
+        >
+          <h2 class="ee-section-heading flex items-center gap-2 text-primary">
+            <ee-symbol-icon class="text-lg" name="filter_alt" />
+            <ng-container i18n="@@filters.titleShort">Filters</ng-container>
+          </h2>
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded text-outline transition hover:bg-white/5 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary/60"
+            aria-label="Close filters"
+            i18n-aria-label="@@filters.close"
+            (click)="closed.emit()"
+          >
+            <ee-symbol-icon aria-hidden="true" name="close" />
+          </button>
+        </div>
+      }
+      <div class="min-h-0 flex-1 flex flex-col gap-5 overflow-y-auto p-inner-padding">
         @for (section of sections(); track section.id) {
-          <section>
-            <h3 class="mb-3 ee-label text-on-surface-variant">{{ section.label }}</h3>
+          <section [class]="section.type === 'range' ? 'flex items-center gap-2' : ''">
+            @if (!bare() || section.type === 'range') {
+              <h3 [class]="sectionLabelClass(section)">{{ section.label }}</h3>
+            }
             @if (section.type === 'range') {
-              <div class="grid grid-cols-2 gap-2 pl-2">
+              <div class="grid w-40 shrink-0 grid-cols-2 gap-2">
                 <input
                   type="number"
-                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-2 text-sm text-on-surface"
+                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-1.5 text-sm text-on-surface"
                   placeholder="Min"
                   i18n-placeholder="@@filters.min"
                   [value]="section.selectedMin ?? ''"
@@ -49,7 +64,7 @@ export type FilterOptionChanged = {
                 />
                 <input
                   type="number"
-                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-2 text-sm text-on-surface"
+                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-1.5 text-sm text-on-surface"
                   placeholder="Max"
                   i18n-placeholder="@@filters.max"
                   [value]="section.selectedMax ?? ''"
@@ -80,7 +95,7 @@ export type FilterOptionChanged = {
                   }
                 </select>
               } @else {
-                <div class="flex flex-col gap-2 pl-2">
+                <div class="flex flex-col gap-2">
                   @for (option of section.options; track option.id) {
                     <label class="flex cursor-pointer items-center gap-3">
                       <input
@@ -104,15 +119,17 @@ export type FilterOptionChanged = {
           </section>
         }
       </div>
-      <div class="mt-auto border-t border-white/10 bg-surface-container-low p-inner-padding">
-        <button
-          type="button"
-          class="w-full rounded border border-white/10 bg-surface py-2 ee-label text-outline transition hover:bg-surface-container-high hover:text-on-surface"
-          (click)="reset.emit()"
-        >
-          <ng-container i18n="@@filters.reset">Reset Filters</ng-container>
-        </button>
-      </div>
+      @if (!bare()) {
+        <div class="mt-auto border-t border-white/10 bg-surface-container-low p-inner-padding">
+          <button
+            type="button"
+            class="w-full rounded border border-white/10 bg-surface py-2 ee-label text-outline transition hover:bg-surface-container-high hover:text-on-surface"
+            (click)="reset.emit()"
+          >
+            <ng-container i18n="@@filters.reset">Reset Filters</ng-container>
+          </button>
+        </div>
+      }
     </aside>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,10 +137,19 @@ export type FilterOptionChanged = {
 export class FilterPanelComponent {
   readonly sections = input.required<readonly FilterSection[]>();
   readonly panelClass = input('ee-glass flex w-72 shrink-0 flex-col overflow-hidden rounded-lg');
+  /** Only the filter controls: no heading, close button or reset footer (for dropdowns). */
+  readonly bare = input(false, { transform: booleanAttribute });
   readonly optionToggled = output<string>();
   readonly optionSelected = output<FilterOptionChanged>();
   readonly rangeChanged = output<FilterRangeChanged>();
   readonly reset = output<void>();
+  readonly closed = output<void>();
+
+  protected sectionLabelClass(section: FilterSection): string {
+    return section.type === 'range'
+      ? 'min-w-0 flex-1 ee-label text-on-surface-variant'
+      : 'mb-3 ee-label text-on-surface-variant';
+  }
 
   protected selectedOptionId(section: FilterSection): string {
     return section.options.find((option: FilterOption) => option.selected)?.id ?? '';

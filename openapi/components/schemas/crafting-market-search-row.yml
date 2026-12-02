@@ -47,6 +47,11 @@ properties:
     format: int64
     nullable: true
     description: Quantity at the snapshot for this crafted listing bucket.
+  listingQuantityChangePercent:
+    type: number
+    format: double
+    nullable: true
+    description: Change of the listed quantity against the same hour one day earlier, in percent.
   reagentCostCopper:
     type: integer
     format: int64

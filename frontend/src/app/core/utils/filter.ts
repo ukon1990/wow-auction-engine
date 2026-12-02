@@ -336,6 +336,9 @@ export function applyCraftingFilterToggle(
       requireCompleteReagentPricing: !state.requireCompleteReagentPricing,
     };
   }
+  if (optionId.startsWith('includeUnlisted:')) {
+    return { ...state, includeUnlisted: !state.includeUnlisted };
+  }
 
   const parsed = parseFilterOptionId(optionId);
   if (!parsed || !CRAFTING_MULTI_SELECT_KEYS.has(parsed.filterId)) return state;

@@ -90,6 +90,9 @@ export interface MarketItemRow {
   /** TSM regional average units sold per day; null when no metric. */
   readonly soldPerDay: number | null;
   readonly selectedQuantity?: number;
+  /** Change against the same hour one day earlier, in percent; null when unknown. */
+  readonly priceChangePercent?: number | null;
+  readonly quantityChangePercent?: number | null;
   readonly commodityQuantity?: number;
   readonly iconUrl?: string;
   readonly selected?: boolean;

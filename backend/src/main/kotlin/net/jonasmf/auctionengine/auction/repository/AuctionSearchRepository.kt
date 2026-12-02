@@ -127,8 +127,14 @@ class AuctionSearchRepository(
         val keysCte = buildSearchKeysCte(request, params)
         params.add(request.pageSize)
         params.add(request.page * request.pageSize)
+        params.add(java.sql.Date.valueOf(request.commodityDate.minusDays(1)))
+        params.add(java.sql.Date.valueOf(request.selectedDate.minusDays(1)))
         params.add(request.tsmRegion)
         val loc = request.localeColumnSuffix
+        val previous = { column: String ->
+            "CASE WHEN page.commodity THEN ash.$column${hourSuffix(request.commodityHour)} " +
+                "ELSE ash.$column${hourSuffix(request.selectedHour)} END"
+        }
         val sql =
             """
             $keysCte
@@ -156,6 +162,8 @@ class AuctionSearchRepository(
                 a.p25 AS p25_price,
                 a.p75 AS p75_price,
                 a.quantity,
+                ${previous("price")} AS previous_price,
+                ${previous("quantity")} AS previous_quantity,
                 tsm.sale_rate,
                 tsm.sold_per_day,
                 page.total_items
@@ -169,6 +177,14 @@ class AuctionSearchRepository(
                 -- LEFT JOIN: items Blizzard has no catalogue entry for still list, named "Item #id".
                 LEFT JOIN v_auction_market_item_details d
                     ON d.item_id = page.item_id AND d.game_version_id = ${request.gameVersion.id}
+                -- Primary-key lookup per page row: the same variant one day earlier.
+                LEFT JOIN auction_stats_hourly ash
+                    ON ash.connected_realm_id = a.connected_realm_id
+                    AND ash.date = CASE WHEN page.commodity THEN ? ELSE ? END
+                    AND ash.item_id = a.item_id
+                    AND ash.pet_species_id = COALESCE(a.pet_species_id, -1)
+                    AND ash.modifier_key = a.modifier_key
+                    AND ash.bonus_key = a.bonus_key
                 LEFT JOIN tsm_region_metric tsm
                     ON tsm.region = ?
                     AND tsm.subject_type = 'ITEM'
@@ -335,6 +351,11 @@ class AuctionSearchRepository(
         add("tsm.sale_rate <= ?", request.maxSaleRatePercent?.div(100.0))
         add("tsm.sold_per_day >= ?", request.minSoldPerDay)
         add("tsm.sold_per_day <= ?", request.maxSoldPerDay)
+    }
+
+    private fun hourSuffix(hour: Int): String {
+        require(hour in 0..23) { "Hour must be between 0 and 23: $hour" }
+        return hour.toString().padStart(2, '0')
     }
 
     private fun elapsedMs(startNanos: Long): Long = (System.nanoTime() - startNanos) / 1_000_000

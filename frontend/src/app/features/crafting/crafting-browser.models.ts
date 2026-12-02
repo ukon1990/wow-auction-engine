@@ -25,6 +25,8 @@ export interface CraftingTableRow {
   readonly roiPercent: number | null;
   readonly outputPriceChangePercent: number | null;
   readonly listingQuantity: number | null;
+  /** Change against the same hour one day earlier, in percent; null when unknown. */
+  readonly listingQuantityChangePercent: number | null;
   readonly minBuyoutCopper: number | null;
   readonly profileFit: CraftingProfileFit | null;
   /** TSM regional sale rate as a fraction in [0, 1]; null when no metric. */

@@ -35,7 +35,8 @@ type PaginationItem =
   imports: [SymbolIconComponent],
   template: `
     <div class="flex w-full min-w-0 items-center justify-between gap-3">
-      <span class="min-w-0 truncate text-left">{{ summary() }}</span>
+      <span class="min-w-0 truncate text-left sm:hidden">{{ summary().short }}</span>
+      <span class="hidden min-w-0 truncate text-left sm:inline">{{ summary().full }}</span>
       <div class="flex min-w-0 items-center justify-end gap-1 overflow-hidden">
         <button
           type="button"
@@ -112,16 +113,19 @@ export class PaginationComponent {
   readonly pageChange = output<number>();
 
   protected readonly summary = computed(() => {
-    if (this.loading()) return this.loadingSummary();
+    if (this.loading()) return { short: this.loadingSummary(), full: this.loadingSummary() };
     const state = this.pageState();
-    if (!state || state.totalItems === 0) return this.emptySummary();
+    if (!state || state.totalItems === 0) {
+      return { short: this.emptySummary(), full: this.emptySummary() };
+    }
 
     const start = state.page * state.pageSize + 1;
     const end = Math.min((state.page + 1) * state.pageSize, state.totalItems);
     const startLabel = this.formatInteger(start);
     const endLabel = this.formatInteger(end);
     const totalLabel = this.formatInteger(state.totalItems);
-    return `Showing ${startLabel}-${endLabel} of ${totalLabel} ${this.rowLabel()}`;
+    const short = `${startLabel}-${endLabel} of ${totalLabel}`;
+    return { short, full: `Showing ${short} ${this.rowLabel()}` };
   });
 
   protected readonly canGoPrevious = computed(() => {

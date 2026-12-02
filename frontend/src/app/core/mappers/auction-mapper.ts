@@ -116,6 +116,8 @@ function createMarketMetrics(
     regionalAverage: values.mergedCurrency,
     saleRate: toOptionalFiniteNumber(row.saleRate) ?? null,
     soldPerDay: toOptionalFiniteNumber(row.soldPerDay) ?? null,
+    priceChangePercent: row.priceChangePercent ?? null,
+    quantityChangePercent: row.quantityChangePercent ?? null,
     selectedQuantity: values.listingQuantity ?? undefined,
   };
 }

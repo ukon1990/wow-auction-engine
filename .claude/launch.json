@@ -18,6 +18,21 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "start:storybook"],
       "port": 6006
+    },
+    {
+      "name": "review-backend",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd backend && SERVER_PORT=8090 ./mvnw spring-boot:run"],
+      "port": 8090
+    },
+    {
+      "name": "review-frontend",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && bun run generate:api && BACKEND_ORIGIN=http://localhost:8090 bunx ng serve --port 4310"
+      ],
+      "port": 4310
     }
   ]
 }

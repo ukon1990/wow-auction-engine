@@ -40,3 +40,17 @@ properties:
     description: |
       TSM regional average units sold per day for this item in the request region.
       Null when no TSM metric row exists for the region/item.
+  priceChangePercent:
+    type: number
+    format: double
+    nullable: true
+    description: |
+      Change of the listing price against the same hour one day earlier, in percent.
+      Null when the variant had no price at that hour.
+  quantityChangePercent:
+    type: number
+    format: double
+    nullable: true
+    description: |
+      Change of the listed quantity against the same hour one day earlier, in percent.
+      Null when the variant had no quantity at that hour.

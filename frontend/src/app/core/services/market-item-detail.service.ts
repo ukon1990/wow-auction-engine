@@ -167,6 +167,8 @@ export class MarketItemDetailService {
         // query, profession/expansion/quality ids, the 14 range bounds, requireCompleteReagentPricing
         ...noCraftingFilters,
         itemId,
+        // "Used in" lists every recipe, also those whose output has no listing.
+        true,
         'body',
         false,
         { transferCache: false },

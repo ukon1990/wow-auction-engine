@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 
 import type { ItemDetailOpenParams } from '@core/services/item-detail-url.helpers';
 import type { ItemDetailScope } from '@core/services/market-item-detail.service';
@@ -14,6 +14,16 @@ export class ItemDetailModalService {
   private readonly stateSignal = signal<ItemDetailModalState | null>(null);
 
   readonly state = this.stateSignal.asReadonly();
+
+  private readonly dockTargetSignal = signal<HTMLElement | null>(null);
+  /** Element a page offers for showing the detail beside its content instead of as a modal. */
+  readonly dockTarget = this.dockTargetSignal.asReadonly();
+  /** True while the detail is open in a page's dock. */
+  readonly docked = computed(() => this.state() != null && this.dockTarget() != null);
+
+  setDockTarget(target: HTMLElement | null): void {
+    this.dockTargetSignal.set(target);
+  }
 
   open(params: ItemDetailOpenParams): void {
     this.stateSignal.set({

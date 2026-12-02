@@ -10,23 +10,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, fromEvent, map, startWith } from 'rxjs';
 
-import {
-  FilterOptionChanged,
-  FilterPanelComponent,
-  FilterRangeChanged,
-  PageFrameComponent,
-  SearchInputComponent,
-  SortingState,
-  SymbolIconComponent,
-  TableComponent,
-} from '@ui';
+import { FilterRangeChanged, PageFrameComponent, SortingState, TableComponent } from '@ui';
 
 import { CraftingItemService } from '@core/services/crafting-item.service';
+import { ItemDetailModalService } from '@core/services/item-detail-modal.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { withoutTsmFields } from '@core/utils/forever-realm';
+import { FilterLayoutComponent } from '@shared/filter-layout/filter-layout.component';
 
 import type { CraftingTableRow } from './crafting-browser.models';
 import {
@@ -36,39 +29,34 @@ import {
   craftingBrowserSkeletonRowClass,
   createCraftingBrowserTableColumns,
 } from './crafting-browser-table.columns';
-import { activeColumnIdsForViewport } from './crafting-browser.helpers';
+import { activeColumnIdsForViewport, dockedDetailWidth } from './crafting-browser.helpers';
 
 const DEFAULT_VIEWPORT_WIDTH = 1280;
-const CARD_VIEW_MAX_WIDTH = 1023;
+/** Below this the columns no longer fit and rows become cards. */
+const CARD_VIEW_MAX_WIDTH = 899;
 
 @Component({
   selector: 'app-crafting-browser-page',
   host: {
     class: 'flex min-h-0 flex-1 overflow-hidden',
   },
-  imports: [
-    FilterPanelComponent,
-    PageFrameComponent,
-    SearchInputComponent,
-    SymbolIconComponent,
-    TableComponent,
-    ReactiveFormsModule,
-  ],
+  imports: [FilterLayoutComponent, PageFrameComponent, TableComponent],
   templateUrl: './crafting-browser.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CraftingBrowserPage {
   readonly searchField = new FormControl();
-  protected readonly mobileFiltersOpen = signal(false);
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
   private readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly allColumns = createCraftingBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
-  protected readonly activeColumns = computed(() =>
-    this.allColumns.filter((column) =>
-      activeColumnIdsForViewport(this.viewportWidth()).has(String(column.id ?? '')),
-    ),
-  );
+  private readonly itemDetail = inject(ItemDetailModalService);
+  protected readonly activeColumns = computed(() => {
+    const width = this.viewportWidth();
+    const reserved = this.itemDetail.docked() ? dockedDetailWidth(width) : 0;
+    const active = activeColumnIdsForViewport(width, reserved);
+    return this.allColumns.filter((column) => active.has(String(column.id ?? '')));
+  });
   protected readonly tableColumns = computed(() =>
     withoutTsmFields(this.cardView() ? this.allColumns : this.activeColumns(), this.withoutTsm()),
   );
@@ -87,7 +75,8 @@ export class CraftingBrowserPage {
     { id: 'roiPercent', label: $localize`:@@crafting.column.roi:ROI` },
     { id: 'saleRate', label: $localize`:@@crafting.column.saleRate:Sale rate` },
     { id: 'soldPerDay', label: $localize`:@@crafting.column.soldPerDay:Avg sold/day` },
-    { id: 'outputPriceChangePercent', label: $localize`:@@crafting.column.trend:Trend` },
+    { id: 'outputPriceChangePercent', label: $localize`:@@market.column.change24h:24h` },
+    { id: 'listingQuantity', label: $localize`:@@market.column.quantity:Quantity` },
     { id: 'professionName', label: $localize`:@@crafting.column.profession:Profession` },
   ];
   protected readonly mobileSortOptions = computed(() =>
@@ -144,19 +133,9 @@ export class CraftingBrowserPage {
     return $localize`:@@route.crafting:Crafting`;
   }
 
-  protected pageEyebrow(): string {
-    return $localize`:@@crafting.eyebrow:Recipe economics`;
-  }
-
-  protected filterOptionsLabel(): string {
-    return $localize`:@@filters.options:Filter options`;
-  }
-
   protected onFilterToggled(optionId: string): void {
     this.craftingService.toggleFilter(optionId);
   }
-
-  protected onFilterSelected(_change: FilterOptionChanged): void {}
 
   protected onRangeChanged(change: FilterRangeChanged): void {
     this.craftingService.setRangeFilter(change.sectionId, change.bound, change.value);
@@ -164,14 +143,6 @@ export class CraftingBrowserPage {
 
   protected onFiltersReset(): void {
     this.craftingService.resetFilters();
-  }
-
-  protected openMobileFilters(): void {
-    this.mobileFiltersOpen.set(true);
-  }
-
-  protected closeMobileFilters(): void {
-    this.mobileFiltersOpen.set(false);
   }
 
   protected onPageChange(page: number): void {

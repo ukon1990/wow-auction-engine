@@ -2,28 +2,25 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 
+import { PriceCellComponent } from '@shared/price-cell/price-cell.component';
 import { copperToCurrencyAmount, CurrencyAmountComponent } from '@ui';
 
 import type { CraftingTableRow } from './crafting-browser.models';
 
 @Component({
   selector: 'app-crafting-currency-cell',
-  imports: [CurrencyAmountComponent],
+  imports: [CurrencyAmountComponent, PriceCellComponent],
   template: `
-    @if (copper() != null) {
-      <div class="space-y-1">
-        <ee-currency-amount [amount]="amount()" />
-        @if (columnId() === 'outputPrice' && hasPercentileRange()) {
-          <div
-            class="inline-flex flex-wrap items-center gap-x-1 text-[11px] leading-none text-outline"
-          >
-            <span>p25</span>
-            <ee-currency-amount [amount]="p25Amount()" />
-            <span>/ p75</span>
-            <ee-currency-amount [amount]="p75Amount()" />
-          </div>
-        }
-      </div>
+    @if (copper(); as value) {
+      @if (columnId() === 'outputPrice') {
+        <app-price-cell
+          [copper]="value"
+          [p25Copper]="row().outputP25PriceCopper"
+          [p75Copper]="row().outputP75PriceCopper"
+        />
+      } @else {
+        <ee-currency-amount compact [class]="tone(value)" [amount]="amount(value)" />
+      }
     } @else {
       <span class="text-outline">—</span>
     }
@@ -55,20 +52,14 @@ export class CraftingCurrencyCellComponent {
     }
   }
 
-  protected amount() {
-    return copperToCurrencyAmount(this.copper() ?? 0);
+  protected amount(copper: number) {
+    return copperToCurrencyAmount(copper);
   }
 
-  protected hasPercentileRange(): boolean {
-    const row = this.row();
-    return row.outputP25PriceCopper !== null && row.outputP75PriceCopper !== null;
-  }
-
-  protected p25Amount() {
-    return copperToCurrencyAmount(this.row().outputP25PriceCopper ?? 0);
-  }
-
-  protected p75Amount() {
-    return copperToCurrencyAmount(this.row().outputP75PriceCopper ?? 0);
+  /** Profit reads green or red; a profit on an output that is not selling is muted. */
+  protected tone(copper: number): string {
+    if (this.columnId() !== 'profit') return '';
+    if (copper < 0) return '[&>span]:text-error';
+    return this.row().outputNotSelling ? '[&>span]:text-outline' : '[&>span]:text-green-300';
   }
 }

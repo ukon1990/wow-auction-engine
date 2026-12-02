@@ -4,55 +4,50 @@ import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 
 import { LocaleService } from '@core/services/locale.service';
-import { copperToCurrencyAmount, CurrencyAmountComponent, MarketItemRow } from '@ui';
+import { PriceCellComponent } from '@shared/price-cell/price-cell.component';
+import { MarketItemRow, perDayDigits, TrendComponent } from '@ui';
 
 @Component({
   selector: 'app-market-metric-cell',
-  imports: [CurrencyAmountComponent, DecimalPipe, PercentPipe],
+  imports: [DecimalPipe, PercentPipe, PriceCellComponent, TrendComponent],
   template: `
     @switch (columnId()) {
       @case ('selectedPrice') {
-        <div class="min-w-0 max-w-full space-y-1 lg:flex lg:flex-col lg:items-end lg:gap-1">
-          <ee-currency-amount [amount]="row().minBuyout" [emphasis]="row().selected === true" />
-          @if (hasPercentileRange()) {
-            <div class="flex flex-col gap-0.5 text-[11px] leading-none text-outline lg:items-end">
-              <div class="inline-flex items-center gap-x-1">
-                <span>p25</span>
-                <ee-currency-amount [amount]="p25Amount()" />
-              </div>
-              <div class="inline-flex items-center gap-x-1">
-                <span>p75</span>
-                <ee-currency-amount [amount]="p75Amount()" />
-              </div>
-            </div>
-          }
-        </div>
+        <app-price-cell
+          [copper]="row().listingPriceCopper ?? 0"
+          [p25Copper]="row().p25PriceCopper"
+          [p75Copper]="row().p75PriceCopper"
+        />
+      }
+      @case ('priceChange') {
+        <ee-trend [value]="row().priceChangePercent" [locale]="locale()" />
       }
       @case ('selectedQuantity') {
-        @if (row().selectedQuantity !== undefined) {
-          <div class="ee-data text-on-surface lg:ml-auto">
-            {{ row().selectedQuantity | number: '1.0-0' : selectedLocaleForNumberPipe() }}
-          </div>
-        } @else {
-          <ee-currency-amount class="opacity-80 lg:ml-auto" [amount]="row().marketValue" />
-        }
+        <span class="inline-flex items-baseline gap-2">
+          @if (row().quantityChangePercent != null) {
+            <ee-trend class="text-xs" [value]="row().quantityChangePercent" [locale]="locale()" />
+          }
+          <span class="ee-data text-on-surface">
+            {{ row().selectedQuantity | number: '1.0-0' : locale() }}
+          </span>
+        </span>
       }
       @case ('saleRate') {
         @if (row().saleRate != null) {
-          <div class="ee-data text-on-surface lg:ml-auto">
-            {{ row().saleRate | percent: '1.0-1' : selectedLocaleForNumberPipe() }}
-          </div>
+          <span class="ee-data text-on-surface">
+            {{ row().saleRate | percent: '1.0-1' : locale() }}
+          </span>
         } @else {
-          <span class="text-outline lg:ml-auto">—</span>
+          <span class="text-outline">—</span>
         }
       }
       @case ('soldPerDay') {
         @if (row().soldPerDay != null) {
-          <div class="ee-data text-on-surface lg:ml-auto">
-            {{ row().soldPerDay | number: '1.0-2' : selectedLocaleForNumberPipe() }}
-          </div>
+          <span class="ee-data text-on-surface">
+            {{ row().soldPerDay | number: perDayDigits(row().soldPerDay) : locale() }}
+          </span>
         } @else {
-          <span class="text-outline lg:ml-auto">—</span>
+          <span class="text-outline">—</span>
         }
       }
     }
@@ -61,7 +56,7 @@ import { copperToCurrencyAmount, CurrencyAmountComponent, MarketItemRow } from '
 })
 export class MarketMetricCellComponent {
   protected readonly ctx = injectFlexRenderContext<CellContext<MarketItemRow, unknown>>();
-  private readonly locale = inject(LocaleService);
+  private readonly localeService = inject(LocaleService);
 
   protected row(): MarketItemRow {
     return this.ctx.row.original;
@@ -71,20 +66,9 @@ export class MarketMetricCellComponent {
     return this.ctx.column.id;
   }
 
-  protected selectedLocaleForNumberPipe(): string | undefined {
-    return this.locale.formatLocale();
-  }
+  protected readonly perDayDigits = perDayDigits;
 
-  protected hasPercentileRange(): boolean {
-    const row = this.row();
-    return row.p25PriceCopper !== undefined && row.p75PriceCopper !== undefined;
-  }
-
-  protected p25Amount() {
-    return copperToCurrencyAmount(this.row().p25PriceCopper ?? 0);
-  }
-
-  protected p75Amount() {
-    return copperToCurrencyAmount(this.row().p75PriceCopper ?? 0);
+  protected locale(): string | undefined {
+    return this.localeService.formatLocale();
   }
 }

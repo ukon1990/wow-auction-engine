@@ -15,13 +15,15 @@ export type PageFrameBodyLayout = 'scroll' | 'fill';
     <main id="page-main" [class]="mainClass()" tabindex="-1">
       <div [class]="innerClass()">
         <header class="flex flex-col gap-2" [eeSkeleton]="loading()">
-          <p
-            class="ee-label text-outline"
-            [attr.id]="titleId() ? titleId() + '-eyebrow' : null"
-            i18n="@@pageFrame.eyebrow"
-          >
-            {{ eyebrow() }}
-          </p>
+          @if (eyebrow()) {
+            <p
+              class="ee-label text-outline"
+              [attr.id]="titleId() ? titleId() + '-eyebrow' : null"
+              i18n="@@pageFrame.eyebrow"
+            >
+              {{ eyebrow() }}
+            </p>
+          }
           <h1
             class="font-cinzel text-3xl font-bold text-primary sm:text-4xl"
             [attr.id]="titleId()"
@@ -58,9 +60,9 @@ export class PageFrameComponent {
   });
 
   protected readonly innerClass = computed(() => {
-    const base = 'mx-auto flex w-full max-w-[1500px] flex-col gap-element-gap';
+    const base = 'mx-auto flex w-full flex-col gap-element-gap';
     return this.bodyLayout() === 'fill'
-      ? `${base} h-full min-h-0 flex-1 pb-0 lg:pb-10`
-      : `${base} min-h-min pb-8 sm:pb-10`;
+      ? `${base} h-full min-h-0 flex-1`
+      : `${base} max-w-[1500px] min-h-min pb-8 sm:pb-10`;
   });
 }

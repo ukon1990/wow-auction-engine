@@ -67,7 +67,8 @@ export interface MobileSortOption {
           @if (cardView()) {
             @if (mobileSortOptions().length > 0) {
               <div
-                class="flex items-center gap-2 border-b border-white/10 bg-surface-container-high px-container-padding py-3"
+                class="flex items-center gap-2 border-b border-white/10 bg-surface-container-high"
+                [class]="compactCards() ? 'p-2' : 'px-container-padding py-3'"
               >
                 <label class="min-w-0 flex-1">
                   <span class="sr-only">Sort column</span>
@@ -78,7 +79,9 @@ export interface MobileSortOption {
                     (change)="onMobileSortColumnChange($event)"
                   >
                     @for (option of mobileSortOptions(); track option.id) {
-                      <option [value]="option.id">{{ option.label }}</option>
+                      <option [value]="option.id" [selected]="option.id === currentSortColumnId()">
+                        {{ option.label }}
+                      </option>
                     }
                   </select>
                 </label>
@@ -94,14 +97,7 @@ export interface MobileSortOption {
               </div>
             }
           }
-          <div
-            cdkScrollable
-            [class]="
-              cardView()
-                ? 'min-h-0 flex-1 overflow-y-auto space-y-3 p-3'
-                : 'min-h-0 flex-1 overflow-y-auto divide-y divide-white/5 [scrollbar-gutter:stable]'
-            "
-          >
+          <div cdkScrollable [class]="scrollAreaClass()">
             @if (!cardView()) {
               @for (headerGroup of table.getHeaderGroups(); track headerGroup.id) {
                 <div
@@ -198,14 +194,14 @@ export interface MobileSortOption {
                     (click)="rowClick.emit(row.original)"
                   >
                     <ng-container
-                      [ngTemplateOutlet]="cardContent"
+                      [ngTemplateOutlet]="compactCards() ? compactCardContent : cardContent"
                       [ngTemplateOutletContext]="{ row }"
                     />
                   </button>
                 } @else {
                   <article [class]="cardRowClass(row.original)">
                     <ng-container
-                      [ngTemplateOutlet]="cardContent"
+                      [ngTemplateOutlet]="compactCards() ? compactCardContent : cardContent"
                       [ngTemplateOutletContext]="{ row }"
                     />
                   </article>
@@ -215,6 +211,30 @@ export interface MobileSortOption {
                   {{ emptyMessage() }}
                 </div>
               }
+              <ng-template #cellContent let-cell="cell">
+                <ng-container
+                  *flexRender="cell.column.columnDef.cell; props: cell.getContext(); let rendered"
+                >
+                  {{ rendered }}
+                </ng-container>
+              </ng-template>
+              <ng-template #compactCardContent let-row="row">
+                <div class="flex items-start justify-between gap-3">
+                  @for (cell of compactCardHeadCells(row); track cell.id) {
+                    <div [class]="$first ? 'min-w-0 flex-1' : 'shrink-0 text-right'">
+                      <ng-container *ngTemplateOutlet="cellContent; context: { cell }" />
+                    </div>
+                  }
+                </div>
+                <dl class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  @for (cell of compactCardRestCells(row); track cell.id) {
+                    <div class="inline-flex items-baseline gap-1.5">
+                      <dt class="text-[11px] text-outline">{{ cardLabel(cell.column) }}</dt>
+                      <dd><ng-container *ngTemplateOutlet="cellContent; context: { cell }" /></dd>
+                    </div>
+                  }
+                </dl>
+              </ng-template>
               <ng-template #cardContent let-row="row">
                 @for (cell of cardPrimaryCells(row); track cell.id) {
                   <div class="min-w-0">
@@ -325,7 +345,7 @@ export interface MobileSortOption {
       </div>
       @if (showFooter()) {
         <footer
-          class="flex w-full items-center border-t border-white/10 bg-surface-container-high p-4 ee-data text-outline"
+          class="flex w-full items-center border-t border-white/10 bg-surface-container-high px-3 py-2 ee-data text-outline sm:p-4"
         >
           @if (showPagination()) {
             <ee-pagination
@@ -368,6 +388,11 @@ export class TableComponent<TData extends RowData> {
   readonly clickableRows = input(false, { transform: booleanAttribute });
   readonly getRowId = input<(row: TData, index: number) => string>();
   readonly cardView = input(false, { transform: booleanAttribute });
+  /**
+   * Card view as a two-line card: the primary cell with the first metric beside it, the remaining cells as
+   * an inline label/value list underneath. Cards sit two abreast from the `sm` breakpoint.
+   */
+  readonly compactCards = input(false, { transform: booleanAttribute });
   readonly mobileSortOptions = input<readonly MobileSortOption[]>([]);
 
   readonly manualSorting = input(false, { transform: booleanAttribute });
@@ -450,6 +475,24 @@ export class TableComponent<TData extends RowData> {
     return this.bodyRowClassFn()?.(row) ?? DEFAULT_BODY_ROW_CLASS;
   }
 
+  protected scrollAreaClass(): string {
+    if (!this.cardView()) {
+      return 'min-h-0 flex-1 overflow-y-auto divide-y divide-white/5 [scrollbar-gutter:stable]';
+    }
+    return this.compactCards()
+      ? 'min-h-0 flex-1 overflow-y-auto grid content-start gap-2 p-2 sm:grid-cols-2'
+      : 'min-h-0 flex-1 overflow-y-auto space-y-3 p-3';
+  }
+
+  /** The primary cells and the first metric: the card's top line. */
+  protected compactCardHeadCells(row: Row<TData>): Cell<TData, unknown>[] {
+    return [...this.cardPrimaryCells(row), ...this.cardMetricCells(row).slice(0, 1)];
+  }
+
+  protected compactCardRestCells(row: Row<TData>): Cell<TData, unknown>[] {
+    return [...this.cardMetricCells(row).slice(1), ...this.cardDetailCells(row)];
+  }
+
   protected cardRowClass(row: TData): string {
     const selected = this.bodyRowClass(row).includes('border-l-2')
       ? 'border-l-2 border-primary bg-primary/10'
@@ -457,7 +500,8 @@ export class TableComponent<TData extends RowData> {
     const interactive = this.clickableRows()
       ? 'w-full cursor-pointer text-left transition hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary/60'
       : '';
-    return `block min-w-0 rounded-lg border border-white/10 bg-surface-container/70 p-4 ${interactive} ${selected}`;
+    const padding = this.compactCards() ? 'p-3' : 'p-4';
+    return `block min-w-0 rounded-lg border border-white/10 bg-surface-container/70 ${padding} ${interactive} ${selected}`;
   }
 
   protected cardPrimaryCells(row: Row<TData>): Cell<TData, unknown>[] {

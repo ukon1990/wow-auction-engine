@@ -14,6 +14,7 @@ internal val craftingSearchRowMapper =
             petSpeciesId = resultSet.getInt("pet_species_id"),
             craftedQuantity = resultSet.getInt("crafted_quantity"),
             listingQuantity = resultSet.nullableLong("listing_quantity"),
+            listingQuantityChangePercent = resultSet.nullableDouble("listing_quantity_change_percent"),
             outputUnitPrice = resultSet.nullableLong("output_unit_price"),
             outputP25Price = resultSet.nullableLong("output_p25_price"),
             outputP75Price = resultSet.nullableLong("output_p75_price"),

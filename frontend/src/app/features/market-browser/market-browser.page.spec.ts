@@ -28,9 +28,11 @@ describe('MarketBrowserPage', () => {
         itemClassName: 'Consumable',
         itemSubclassName: 'Potion',
         quality: 'rare' as const,
-        minBuyout: { gold: 1 },
+        minBuyout: { copper: 60 },
+        listingPriceCopper: 60,
+        priceChangePercent: 4.5,
         marketValue: {},
-        regionalAverage: { gold: 1 },
+        regionalAverage: { copper: 60 },
         saleRate: 0,
         soldPerDay: null,
         p25PriceCopper: 95,
@@ -96,15 +98,16 @@ describe('MarketBrowserPage', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.textContent).toContain('Market Browser');
+    expect(compiled.textContent).toContain('Auctions');
     expect(compiled.textContent).toContain('Item');
-    expect(compiled.textContent).toContain('Class');
-    expect(compiled.textContent).toContain('Subclass');
-    expect(compiled.textContent).toContain('Quality');
     expect(compiled.textContent).toContain('Price');
+    expect(compiled.textContent).toContain('24h');
+    expect(compiled.textContent).toContain('4.5%');
     expect(compiled.textContent).toContain('Quantity');
-    expect(compiled.textContent).toContain('p25');
-    expect(compiled.textContent).toContain('p75');
+    expect(compiled.textContent).toContain('37% below typical');
+    expect(compiled.querySelector('app-price-cell [title]')?.getAttribute('title')).toContain(
+      'Typical price: 95c',
+    );
     expect(compiled.textContent).toContain('Healing Potion');
     expect(compiled.textContent).toContain('Consumable');
     expect(compiled.textContent).toContain('Potion');
@@ -138,10 +141,7 @@ describe('MarketBrowserPage', () => {
     expect(compiled.textContent).toContain('Healing Potion');
     expect(compiled.textContent).toContain('Price');
     expect(compiled.textContent).toContain('Quantity');
-    expect(compiled.textContent).toContain('Class');
-    expect(compiled.textContent).toContain('Consumable');
-    expect(compiled.textContent).toContain('Subclass');
-    expect(compiled.textContent).toContain('Potion');
+    expect(compiled.textContent).toContain('Consumable · Potion');
   });
 
   it('shows the empty market summary when there are no rows', () => {

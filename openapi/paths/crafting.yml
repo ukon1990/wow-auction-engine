@@ -199,6 +199,13 @@ search:
         schema:
           type: integer
           format: int32
+      - name: includeUnlisted
+        in: query
+        required: false
+        description: Also return recipes whose crafted item has no listing on the realm or commodity house.
+        schema:
+          type: boolean
+          default: false
     responses:
       "200":
         description: Paginated crafting search results.

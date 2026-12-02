@@ -33,35 +33,19 @@ export type ItemLinkMode = 'modal' | 'page';
       [currentBuyout]="currentBuyout()"
       (click)="onActivate($event)"
     >
-      @if (stacked()) {
-        <div class="flex min-w-0 items-center gap-3">
-          @if (showIcon()) {
-            <div [class]="iconClass()">
-              @if (iconUrl()) {
-                <img class="h-6 w-6 rounded-sm object-cover" [src]="iconUrl()" [alt]="iconAlt()" />
-              } @else {
-                <ee-symbol-icon class="text-[18px]" name="deployed_code" />
-              }
-            </div>
+      @if (showIcon()) {
+        <div [class]="iconClass()">
+          @if (iconUrl()) {
+            <img class="h-6 w-6 rounded-sm object-cover" [src]="iconUrl()" [alt]="iconAlt()" />
+          } @else {
+            <ee-symbol-icon class="text-[18px]" name="deployed_code" />
           }
-          <span [class]="nameClass()">{{ name() }}</span>
         </div>
-        <ng-content />
-      } @else {
-        @if (showIcon()) {
-          <div [class]="iconClass()">
-            @if (iconUrl()) {
-              <img class="h-6 w-6 rounded-sm object-cover" [src]="iconUrl()" [alt]="iconAlt()" />
-            } @else {
-              <ee-symbol-icon class="text-[18px]" name="deployed_code" />
-            }
-          </div>
-        }
-        <span class="flex min-w-0 flex-col">
-          <span [class]="nameClass()">{{ name() }}</span>
-          <ng-content />
-        </span>
       }
+      <span class="flex min-w-0 flex-col">
+        <span [class]="nameClass()">{{ name() }}</span>
+        <ng-content />
+      </span>
     </a>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,7 +69,6 @@ export class ItemLinkComponent {
   readonly wowheadId = input<number | null>(null);
   protected readonly tooltipId = computed(() => this.wowheadId() ?? this.itemId());
   readonly showIcon = input(false);
-  readonly stacked = input(false);
   readonly layoutClass = input(
     'flex min-w-0 items-center gap-3 rounded no-underline text-inherit outline-none transition hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary/60',
   );

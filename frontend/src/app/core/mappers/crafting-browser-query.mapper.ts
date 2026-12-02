@@ -39,10 +39,11 @@ export const defaultCraftingBrowserQueryState: CraftingBrowserQueryState = {
   minOutputPriceChangePercent: null,
   maxOutputPriceChangePercent: null,
   requireCompleteReagentPricing: false,
+  includeUnlisted: false,
   page: 0,
   pageSize: 25,
-  sortBy: 'itemName',
-  sortDirection: 'asc',
+  sortBy: 'profit',
+  sortDirection: 'desc',
 };
 
 export function readCraftingBrowserQueryState(queryParamMap: ParamMap): CraftingBrowserQueryState {
@@ -67,10 +68,11 @@ export function readCraftingBrowserQueryState(queryParamMap: ParamMap): Crafting
     minOutputPriceChangePercent: nullableNumber(queryParamMap.get('minOutputPriceChangePercent')),
     maxOutputPriceChangePercent: nullableNumber(queryParamMap.get('maxOutputPriceChangePercent')),
     requireCompleteReagentPricing: queryParamMap.get('requireCompleteReagentPricing') === 'true',
+    includeUnlisted: queryParamMap.get('includeUnlisted') === 'true',
     page: clampPage(nullableNumber(queryParamMap.get('page'))),
     pageSize: clampPageSize(nullableNumber(queryParamMap.get('pageSize'))),
     sortBy: readSortBy(queryParamMap.get('sortBy')),
-    sortDirection: queryParamMap.get('sortDirection') === 'desc' ? 'desc' : 'asc',
+    sortDirection: readSortDirection(queryParamMap.get('sortDirection')),
   };
 }
 
@@ -95,6 +97,7 @@ export function toCraftingBrowserQueryParams(state: CraftingBrowserQueryState): 
     minOutputPriceChangePercent: state.minOutputPriceChangePercent,
     maxOutputPriceChangePercent: state.maxOutputPriceChangePercent,
     requireCompleteReagentPricing: state.requireCompleteReagentPricing ? true : null,
+    includeUnlisted: state.includeUnlisted ? true : null,
     page: state.page === defaultCraftingBrowserQueryState.page ? null : state.page,
     pageSize: state.pageSize === defaultCraftingBrowserQueryState.pageSize ? null : state.pageSize,
     sortBy: state.sortBy === defaultCraftingBrowserQueryState.sortBy ? null : state.sortBy,
@@ -128,4 +131,10 @@ function nullableNumber(value: string | null): number | null {
   if (value === null || value === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function readSortDirection(value: string | null): CraftingBrowserQueryState['sortDirection'] {
+  return value === 'asc' || value === 'desc'
+    ? value
+    : defaultCraftingBrowserQueryState.sortDirection;
 }

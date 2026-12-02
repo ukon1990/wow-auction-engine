@@ -15,13 +15,10 @@ import { debounceTime, distinctUntilChanged, fromEvent, map, startWith } from 'r
 
 import {
   FilterOptionChanged,
-  FilterPanelComponent,
   FilterRangeChanged,
   MarketItemRow,
   PageFrameComponent,
-  SearchInputComponent,
   SortingState,
-  SymbolIconComponent,
   TableComponent,
 } from '@ui';
 
@@ -35,48 +32,30 @@ import {
 import { AuctionItemService } from '@core/services/auction-item.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { withoutTsmFields } from '@core/utils/forever-realm';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FilterLayoutComponent } from '@shared/filter-layout/filter-layout.component';
+import { FormControl } from '@angular/forms';
 
 const DEFAULT_VIEWPORT_WIDTH = 1280;
-const CARD_VIEW_MAX_WIDTH = 1023;
-const CLASS_MIN_WIDTH = 860;
-const SUBCLASS_MIN_WIDTH = 1040;
-const QUALITY_MIN_WIDTH = 1200;
+/** Below this the six columns no longer fit and rows become cards. */
+const CARD_VIEW_MAX_WIDTH = 899;
 
 @Component({
   selector: 'app-market-browser-page',
   host: {
     class: 'flex min-h-0 flex-1 overflow-hidden',
   },
-  imports: [
-    FilterPanelComponent,
-    PageFrameComponent,
-    SearchInputComponent,
-    SymbolIconComponent,
-    TableComponent,
-    ReactiveFormsModule,
-  ],
+  imports: [FilterLayoutComponent, PageFrameComponent, TableComponent],
   templateUrl: 'market-browser.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MarketBrowserPage {
   readonly searchField = new FormControl();
-  protected readonly mobileNavOpen = signal(false);
-  protected readonly mobileFiltersOpen = signal(false);
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
   private readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly marketColumns = createMarketBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
-  protected readonly activeMarketColumns = computed(() =>
-    this.marketColumns.filter((column) =>
-      activeColumnIdsForViewport(this.viewportWidth()).has(String(column.id ?? '')),
-    ),
-  );
   protected readonly marketTableColumns = computed(() =>
-    withoutTsmFields(
-      this.cardView() ? this.marketColumns : this.activeMarketColumns(),
-      this.withoutTsm(),
-    ),
+    withoutTsmFields(this.marketColumns, this.withoutTsm()),
   );
   protected readonly marketRowGridTemplate = computed(() =>
     marketBrowserRowGridTemplateColumns(this.marketTableColumns()),
@@ -91,9 +70,6 @@ export class MarketBrowserPage {
     { id: 'selectedQuantity', label: $localize`:@@market.column.quantity:Quantity` },
     { id: 'saleRate', label: $localize`:@@market.column.saleRate:Sale rate` },
     { id: 'soldPerDay', label: $localize`:@@market.column.soldPerDay:Avg sold/day` },
-    { id: 'quality', label: $localize`:@@market.column.quality:Quality` },
-    { id: 'itemClass', label: $localize`:@@market.column.class:Class` },
-    { id: 'itemSubclass', label: $localize`:@@market.column.subclass:Subclass` },
   ];
   protected readonly marketMobileSortOptions = computed(() =>
     withoutTsmFields(this.allMarketSortOptions, this.withoutTsm()),
@@ -147,15 +123,7 @@ export class MarketBrowserPage {
   protected readonly marketRowId = (row: MarketItemRow) => row.id;
 
   protected pageTitle(): string {
-    return $localize`:@@market.title:Market Browser`;
-  }
-
-  protected pageEyebrow(): string {
-    return $localize`:@@market.eyebrow:Search the auction house`;
-  }
-
-  protected filterOptionsLabel(): string {
-    return $localize`:@@filters.options:Filter options`;
+    return $localize`:@@route.auctions:Auctions`;
   }
 
   protected onFilterToggled(optionId: string): void {
@@ -174,14 +142,6 @@ export class MarketBrowserPage {
     this.auctionService.resetFilters();
   }
 
-  protected openMobileFilters(): void {
-    this.mobileFiltersOpen.set(true);
-  }
-
-  protected closeMobileFilters(): void {
-    this.mobileFiltersOpen.set(false);
-  }
-
   protected onPageChange(page: number): void {
     this.auctionService.goToPage(page);
   }
@@ -189,18 +149,4 @@ export class MarketBrowserPage {
   protected onTableSortingChange(sorting: SortingState): void {
     this.auctionService.upsertSorting(sorting);
   }
-}
-
-function activeColumnIdsForViewport(width: number): Set<string> {
-  const active = new Set<string>([
-    'itemName',
-    'selectedPrice',
-    'selectedQuantity',
-    'saleRate',
-    'soldPerDay',
-  ]);
-  if (width >= CLASS_MIN_WIDTH) active.add('itemClass');
-  if (width >= SUBCLASS_MIN_WIDTH) active.add('itemSubclass');
-  if (width >= QUALITY_MIN_WIDTH) active.add('quality');
-  return active;
 }

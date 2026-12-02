@@ -29,6 +29,9 @@ import { BadgeComponent, MarketItemRow } from '@ui';
       @if (variantSummary(); as summary) {
         <span class="truncate text-xs text-outline">{{ summary }}</span>
       }
+      @if (category(); as category) {
+        <span class="truncate text-xs text-outline">{{ category }}</span>
+      }
     </app-item-link>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +51,12 @@ export class MarketItemCellComponent {
   protected variantSummary(): string {
     const listingKey = this.row().listingKey;
     return listingKey ? variantSummary(listingKey) : '';
+  }
+
+  /** "Tradeskill · Cooking": the class and subclass columns folded into the item cell. */
+  protected category(): string {
+    const { itemClassName, itemSubclassName } = this.row();
+    return [...new Set([itemClassName, itemSubclassName])].filter(Boolean).join(' · ');
   }
 
   protected itemRankLabel(rank: number): string {

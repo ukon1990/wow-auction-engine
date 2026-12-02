@@ -58,6 +58,41 @@
           <context context-type="linenumber">113,114</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="filters.ranges" datatype="html">
+        <source>Ranges</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/market/filter-bar.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="filters.removeChip" datatype="html">
+        <source>Remove filter <x id="label" equiv-text="label"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/market/filter-chips.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.column.change24h" datatype="html">
+        <source>24h</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-browser-table.columns.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.price.belowTypical" datatype="html">
+        <source><x id="percent" equiv-text="percent"/>% below typical</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/price-cell/price-cell.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="market.price.typicalRange" datatype="html">
+        <source>Typical price: <x id="range" equiv-text="range"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/price-cell/price-cell.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="heatmap.gridAria" datatype="html">
         <source><x id="PH" equiv-text="this.title()"/> grid</source>
         <context-group purpose="location">
@@ -3544,7 +3579,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.tooltip.p25Price" datatype="html">
-        <source>p25 price</source>
+        <source>typical low price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
           <context context-type="linenumber">203</context>
@@ -3566,7 +3601,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.tooltip.p75Price" datatype="html">
-        <source>p75 price</source>
+        <source>typical high price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail-panel.helpers.ts</context>
           <context context-type="linenumber">211</context>

@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { formatCurrencyAmount, formatCurrencyPart, hasCurrencyValue } from '../../helpers/currency';
 import { CurrencyAmount } from '../../models/ui-models';
+
+const COMPACT_GOLD_ONLY_FROM = 1000;
 
 @Component({
   selector: 'ee-currency-amount',
@@ -15,11 +17,11 @@ import { CurrencyAmount } from '../../models/ui-models';
           <span>{{ format(amount().gold) }}</span>
           <span [class]="coinClass()" aria-hidden="true"></span>
         }
-        @if (amount().silver) {
+        @if (!goldOnly() && amount().silver) {
           <span>{{ format(amount().silver) }}</span>
           <span [class]="coinClass('silver')" aria-hidden="true"></span>
         }
-        @if (amount().copper) {
+        @if (!goldOnly() && amount().copper) {
           <span>{{ format(amount().copper) }}</span>
           <span [class]="coinClass('copper')" aria-hidden="true"></span>
         }
@@ -33,6 +35,12 @@ import { CurrencyAmount } from '../../models/ui-models';
 export class CurrencyAmountComponent {
   readonly amount = input.required<CurrencyAmount>();
   readonly emphasis = input(false);
+  /** Drops silver and copper from amounts of a thousand gold or more, for narrow table columns. */
+  readonly compact = input(false, { transform: booleanAttribute });
+
+  protected goldOnly(): boolean {
+    return this.compact() && (this.amount().gold ?? 0) >= COMPACT_GOLD_ONLY_FROM;
+  }
 
   protected hasValue(): boolean {
     return hasCurrencyValue(this.amount());

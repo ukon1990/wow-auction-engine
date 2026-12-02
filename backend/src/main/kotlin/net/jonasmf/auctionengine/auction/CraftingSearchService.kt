@@ -80,6 +80,7 @@ class CraftingSearchService(
         maxOutputPriceChangePercent: Double?,
         requireCompleteReagentPricing: Boolean,
         reagentItemId: Int? = null,
+        includeUnlisted: Boolean = true,
         actorSubject: String? = null,
     ): CraftingMarketSearchPage {
         validateLongRange("profit", minProfit, maxProfit)
@@ -133,6 +134,7 @@ class CraftingSearchService(
                 minOutputPriceChangePercent = minOutputPriceChangePercent,
                 maxOutputPriceChangePercent = maxOutputPriceChangePercent,
                 requireCompleteReagentPricing = requireCompleteReagentPricing,
+                includeUnlisted = includeUnlisted,
                 reagentItemId = reagentItemId,
             )
         val result = craftingSearchRepository.search(request)
@@ -218,6 +220,7 @@ class CraftingSearchService(
                         professionCategoryName = row.professionCategoryName,
                         craftedQuantity = row.craftedQuantity,
                         listingQuantity = row.listingQuantity,
+                        listingQuantityChangePercent = row.listingQuantityChangePercent,
                         reagentCostCopper = row.reagentCost,
                         outputPriceCopper = row.outputUnitPrice,
                         outputP25PriceCopper = row.outputP25Price,
@@ -425,6 +428,11 @@ class CraftingSearchService(
                     AuctionMarketFilter(
                         id = "requireCompleteReagentPricing",
                         label = "Complete reagent pricing only",
+                        type = AuctionMarketFilter.Type.BOOLEAN,
+                    ),
+                    AuctionMarketFilter(
+                        id = "includeUnlisted",
+                        label = "Include recipes without a listing",
                         type = AuctionMarketFilter.Type.BOOLEAN,
                     ),
                 ).availableIn(context),

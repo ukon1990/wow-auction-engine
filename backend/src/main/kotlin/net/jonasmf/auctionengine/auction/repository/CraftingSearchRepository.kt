@@ -74,6 +74,8 @@ class CraftingSearchRepository(
         val hourCom = hourColumnSuffix(request.commodityHour)
         val priceSel = "price$hourSel"
         val priceCom = "price$hourCom"
+        val quantitySel = "quantity$hourSel"
+        val quantityCom = "quantity$hourCom"
         val previousDate = java.sql.Date.valueOf(request.previousDate)
         val commodityPreviousDate = java.sql.Date.valueOf(request.commodityPreviousDate)
         val loc = request.localeColumnSuffix
@@ -161,6 +163,7 @@ class CraftingSearchRepository(
                         a.quantity AS listing_quantity,
                         TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours,
                         CASE lh.connected_realm_id WHEN $sel THEN ash.$priceSel ELSE ash.$priceCom END AS prev_unit_price,
+                        CASE lh.connected_realm_id WHEN $sel THEN ash.$quantitySel ELSE ash.$quantityCom END AS prev_quantity,
                         lh.connected_realm_id = $sel AS selected_realm,
                         SUM(a.id IS NOT NULL) OVER (PARTITION BY rd.recipe_id) AS recipe_listings
                     FROM recipe_dim rd
@@ -209,6 +212,10 @@ class CraftingSearchRepository(
                     cc.output_p25_price,
                     cc.output_p75_price,
                     cc.output_listing_age_hours,
+                    CASE
+                        WHEN cc.prev_quantity IS NULL OR cc.prev_quantity = 0 THEN NULL
+                        ELSE ((cc.listing_quantity - cc.prev_quantity) / cc.prev_quantity) * 100.0
+                    END AS listing_quantity_change_percent,
                     CASE WHEN cc.output_listing_age_hours >= $OUTPUT_NOT_SELLING_HOURS THEN 1 ELSE 0 END AS output_not_selling,
                     rrc.reagent_cost,
                     rrc.reagents_fully_priced,
@@ -312,6 +319,9 @@ class CraftingSearchRepository(
         appendCraftingInPredicate(predicates, params, "c.quality_id", request.qualityIds)
         if (request.requireCompleteReagentPricing) {
             predicates.add("c.reagents_fully_priced = 1")
+        }
+        if (!request.includeUnlisted) {
+            predicates.add("c.output_unit_price IS NOT NULL")
         }
         appendCraftingRangePredicates(predicates, params, request)
         appendCraftingReagentPredicate(predicates, params, request)

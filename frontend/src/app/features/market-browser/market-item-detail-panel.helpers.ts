@@ -200,7 +200,7 @@ export function dailyTooltipRows(
       amount: copperToCurrencyAmount(point.minPrice),
     },
     {
-      label: $localize`:@@itemDetail.tooltip.p25Price:p25 price`,
+      label: $localize`:@@itemDetail.tooltip.p25Price:typical low price`,
       amount: copperToCurrencyAmount(point.p25Price),
     },
     {
@@ -208,7 +208,7 @@ export function dailyTooltipRows(
       amount: copperToCurrencyAmount(point.avgPrice),
     },
     {
-      label: $localize`:@@itemDetail.tooltip.p75Price:p75 price`,
+      label: $localize`:@@itemDetail.tooltip.p75Price:typical high price`,
       amount: copperToCurrencyAmount(point.p75Price),
     },
     {

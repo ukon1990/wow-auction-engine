@@ -151,6 +151,27 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `search returns the price and quantity change against the same hour one day earlier`() {
+        seedAuctionData()
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_hourly (
+                connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, price11, quantity11
+            ) VALUES (1084, 19019, '2026-04-30', -1, '', '', 800, 8)
+            """.trimIndent(),
+        )
+
+        val rows = searchItems(query = "potion")
+        val realmRow = rows.first { it.preferredScope == "realm" }
+        val commodityRow = rows.first { it.preferredScope == "commodity" }
+
+        assertEquals(25.0, realmRow.priceChangePercent!!, 0.0000001)
+        assertEquals(-50.0, realmRow.quantityChangePercent!!, 0.0000001)
+        assertNull(commodityRow.priceChangePercent)
+        assertNull(commodityRow.quantityChangePercent)
+    }
+
+    @Test
     fun `search returns TSM saleRate and soldPerDay for request region`() {
         seedAuctionData()
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)

@@ -32,6 +32,8 @@ export interface CraftingBrowserQueryState {
   readonly minOutputPriceChangePercent: number | null;
   readonly maxOutputPriceChangePercent: number | null;
   readonly requireCompleteReagentPricing: boolean;
+  /** Also list recipes whose crafted item has no listing; off by default. */
+  readonly includeUnlisted: boolean;
   readonly page: number;
   readonly pageSize: number;
   readonly sortBy: CraftingSortBy;
