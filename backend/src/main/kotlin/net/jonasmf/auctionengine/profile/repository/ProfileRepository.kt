@@ -191,7 +191,7 @@ class ProfileRepository(
     /**
      * Loads all configured profiles relevant to a crafting result in one query. A profile's tree
      * expansion is retained so callers cannot apply, for example, a Dragonflight allocation to a
-     * Midnight recipe with the same profession id.
+     * Midnight recipe with the same profession id. `KNOWN_RECIPE_SQL` in `dashboard/DashboardFields.kt` mirrors this join.
      */
     fun findCraftingCandidates(subject: String, professionIds: Collection<Int>): List<CraftingProfileCandidate> {
         if (professionIds.isEmpty()) return emptyList()

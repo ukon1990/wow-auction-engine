@@ -293,7 +293,7 @@ class AuctionSearchRepository(
                 sortColumn != null -> "" to "NULL"
                 else -> "" to "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
             }
-        val ruleSql = request.ruleFilter?.let { "${it.where} ${it.sort}" }.orEmpty()
+        val ruleSql = request.ruleFilter?.let { listOfNotNull(it.where, it.sort).joinToString(" ") }.orEmpty()
         val localeJoin = if ("i_l." in itemName || "i_l." in ruleSql) "LEFT JOIN locale i_l ON i_l.id = i.name_id" else ""
         return "$detailsJoin $localeJoin" to itemName
     }

@@ -85,4 +85,8 @@ if [[ -n "${NG_ALLOWED_HOSTS:-}" ]]; then
   set -- "$@" -e "NG_ALLOWED_HOSTS=$NG_ALLOWED_HOSTS"
 fi
 
+if [[ -n "${TRUST_PROXY_HOPS:-}" ]]; then
+  set -- "$@" -e "TRUST_PROXY_HOPS=$TRUST_PROXY_HOPS"
+fi
+
 docker run "$@" "$IMAGE_URI"

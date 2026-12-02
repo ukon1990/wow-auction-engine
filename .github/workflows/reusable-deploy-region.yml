@@ -416,7 +416,9 @@ jobs:
           instance_id="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='AppInstanceId'].OutputValue" --output text)"
           base_url="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='AppBaseUrl'].OutputValue" --output text)"
           echo "instance_id=$instance_id" >> "$GITHUB_OUTPUT"
+          trust_proxy_hops="$(aws cloudformation describe-stacks --region "${AWS_REGION}" --stack-name "${STACK_NAME}" --query "Stacks[0].Outputs[?OutputKey=='TrustProxyHops'].OutputValue" --output text)"
           echo "base_url=$base_url" >> "$GITHUB_OUTPUT"
+          echo "trust_proxy_hops=$trust_proxy_hops" >> "$GITHUB_OUTPUT"
         env:
           AWS_REGION: ${{ inputs.aws_region }}
           STACK_NAME: ${{ inputs.stack_name }}
@@ -495,6 +497,7 @@ jobs:
                   "HOST_PORT=80 "
                   f"NETWORK_NAME={network_name} "
                   f"BACKEND_ORIGIN=http://{backend_name}:{container_port} "
+                  f"TRUST_PROXY_HOPS={'0' if os.environ.get('TRUST_PROXY_HOPS') == '0' else '1'} "
                   f"LOG_GROUP=/aws/ec2/{app_name}/{environment}/{aws_region} "
                   f"/opt/{app_name}/bin/restart-container.sh"
               )
@@ -520,6 +523,7 @@ jobs:
           CONTAINER_PORT: ${{ inputs.container_port }}
           RUN_BACKEND_ROLLOUT: ${{ inputs.run_backend_rollout }}
           RUN_FRONTEND_ROLLOUT: ${{ inputs.run_frontend_rollout }}
+          TRUST_PROXY_HOPS: ${{ steps.stack_outputs.outputs.trust_proxy_hops }}
 
       - name: Wait for SSM command success
         if: ${{ inputs.run_backend_rollout || inputs.run_frontend_rollout }}

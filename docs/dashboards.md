@@ -84,7 +84,8 @@ database collation (case-insensitive). The market `item` is the displayed name (
 name), read from the locale table joined once, as in the market search.
 
 Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
-`notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`).
+`notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`); a field target `ne` matches when either field is
+missing.
 
 A dashboard "works on" the game versions all its fields share.
 
@@ -96,18 +97,23 @@ A dashboard "works on" the game versions all its fields share.
   added to the WHERE of the existing market (`AuctionSearchRepository`) or crafting (`CraftingSearchRepository`) search
   as a `RuleFilter`, with the same paging (25 rows), row mapping and indexes. The sort expression and direction come
   from the registry and the enum only. No SQL is ever built from user text. Without a sort the rows are ordered by
-  item name, ascending; a sort on a field that is not sortable is an `invalidValue` problem and ignored.
+  item name, ascending; a sort on a field that is not sortable is an `invalidValue` problem, and the rows fall back
+  to item name in the requested direction.
 - The game version is the realm's (`AuctionContextService`, so `forever-…` and `classic-…` slugs work as in search).
 - Problems (`group`, `rule`, `code`, `field`): `unknownField`, `fieldUnavailable` (the realm's game version lacks it,
   or it needs sign-in), `invalidValue` (value does not parse, the condition is not allowed for the field, the target
-  has both or neither of `value` and `field`, the target field's type differs, or the group is empty).
+  has both or neither of `value` and `field`, the target field's type differs, more than 2 text rules, or the group is
+  empty).
 - A group with a problem is left out of the result and reported. When every group is left out the answer has no rows,
   only the problems: a rule is never silently false. Columns and the sort with problems are reported (no group or
   rule index) and ignored.
-- Preview and saved dashboard rows share a limit of 30 per minute per signed-in user or client address, answering 429
-  ProblemDetail; `wae.dashboards.previews-per-minute` changes the limit. Only the SSR server reaches the backend, and
-  it sets `X-Forwarded-For` to the address express resolved (`trust proxy` 1), so the backend keys on the right-most
-  hop. Counts are in memory per backend instance; past 10 000 callers in a minute, new callers share one bucket.
+- Previews are limited to 30 and saved dashboard rows, separately, to 120 per minute per signed-in user or client
+  address, answering 429 ProblemDetail (`wae.dashboards.previews-per-minute`, `wae.dashboards.rows-per-minute`).
+  Only the SSR server reaches the backend, and it sets `X-Forwarded-For` to the address express resolved with
+  `TRUST_PROXY_HOPS` (default 1), so the backend keys on the right-most hop. The client address is right only when
+  exactly that many proxies stand in front of the SSR server. Counts are in memory per backend instance; past 10 000
+  callers in a minute, new callers share one bucket. SSR-side API calls carry no client address, so the dashboards UI
+  (#136) loads rows and previews in the browser only, never during SSR.
 
 ## API
 

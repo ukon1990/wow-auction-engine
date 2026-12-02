@@ -14,14 +14,16 @@ private const val MAX_KEYS = 10_000
 private const val OVERFLOW_KEY = "overflow"
 
 /**
- * Fixed one-minute window per signed-in subject, else per client address. Only the SSR server reaches the
+ * Fixed one-minute windows per signed-in subject, else per client address, with separate budgets for previews and
+ * saved dashboard rows. Only the SSR server reaches the
  * backend; it sets `X-Forwarded-For` to the address it saw, so the right-most hop is the one to trust. Counts are
  * kept in memory per backend instance and dropped when the minute changes; once [MAX_KEYS] callers are counted in
  * a minute, further new callers share one bucket.
  */
 @Component
-class DashboardPreviewRateLimiter(
-    @Value("\${wae.dashboards.previews-per-minute:30}") private val limit: Int,
+class DashboardRateLimiter(
+    @Value("\${wae.dashboards.previews-per-minute:30}") private val previewLimit: Int,
+    @Value("\${wae.dashboards.rows-per-minute:120}") private val rowsLimit: Int,
 ) {
     internal var clock: Clock = Clock.systemUTC()
     private val counts = ConcurrentHashMap<String, Int>()
@@ -29,7 +31,15 @@ class DashboardPreviewRateLimiter(
     @Volatile
     private var window = -1L
 
-    fun acquire(viewerSubject: String?) {
+    fun acquirePreview(viewerSubject: String?) = acquire("preview", previewLimit, viewerSubject)
+
+    fun acquireRows(viewerSubject: String?) = acquire("rows", rowsLimit, viewerSubject)
+
+    private fun acquire(
+        budget: String,
+        limit: Int,
+        viewerSubject: String?,
+    ) {
         val now = clock.millis() / WINDOW_MILLIS
         if (now != window) {
             synchronized(this) {
@@ -39,10 +49,10 @@ class DashboardPreviewRateLimiter(
                 }
             }
         }
-        val caller = viewerSubject?.let { "user:$it" } ?: "client:${clientAddress()}"
-        val key = if (counts.size >= MAX_KEYS && !counts.containsKey(caller)) OVERFLOW_KEY else caller
+        val caller = budget + (viewerSubject?.let { ":user:$it" } ?: ":client:${clientAddress()}")
+        val key = if (counts.size >= MAX_KEYS && !counts.containsKey(caller)) "$budget:$OVERFLOW_KEY" else caller
         if ((counts.merge(key, 1, Int::plus) ?: 0) > limit) {
-            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many previews; try again in a minute")
+            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many requests; try again in a minute")
         }
     }
 

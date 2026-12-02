@@ -37,7 +37,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
     private lateinit var dashboardRepository: DashboardRepository
 
     @Autowired
-    private lateinit var rateLimiter: DashboardPreviewRateLimiter
+    private lateinit var rateLimiter: DashboardRateLimiter
 
     @BeforeEach
     fun seed() {
@@ -139,6 +139,9 @@ class DashboardControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.marketRows[0].listingPrice").value(900))
         preview(listOf(dashboardRule("price", Condition.LT, target = "tsmMarketValue", percent = 110)))
             .andExpect(jsonPath("$.page.totalItems").value(2))
+        // ne also matches Peacebloom, whose market value is missing.
+        preview(listOf(dashboardRule("price", Condition.NE, target = "tsmMarketValue", percent = null)))
+            .andExpect(jsonPath("$.page.totalItems").value(3))
     }
 
     @Test
@@ -188,6 +191,14 @@ class DashboardControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.page.totalItems").value(1))
             .andExpect(jsonPath("$.craftingRows[0].recipeId").value(7001))
         preview(known, source = DashboardDefinition.Source.CRAFTING, actor = admin).andExpect(jsonPath("$.page.totalItems").value(0))
+    }
+
+    @Test
+    fun `market rows sorted by item follow the item name`() {
+        preview(sort = DashboardSort("item", DashboardSort.Direction.ASC))
+            .andExpect(jsonPath("$.marketRows[*].item.name").value(contains("Healing Potion", "Healing Potion", "Peacebloom")))
+        preview(sort = DashboardSort("item", DashboardSort.Direction.DESC))
+            .andExpect(jsonPath("$.marketRows[*].item.name").value(contains("Peacebloom", "Healing Potion", "Healing Potion")))
     }
 
     @Test
@@ -293,7 +304,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
     }
 
     @Test
-    fun `previews are rate limited per viewer`() {
+    fun `previews are rate limited per viewer apart from saved dashboard rows`() {
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC)
         val flooder = Actor(subject = "flooder")
 
@@ -302,7 +313,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
         preview(emptyList(), realm = "missing", actor = flooder)
             .andExpect(status().isTooManyRequests)
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-        rows(saved("flooder", isPublic = false), flooder).andExpect(status().isTooManyRequests)
+        rows(saved("flooder", isPublic = false), flooder).andExpect(status().isOk) // rows have their own budget
         preview(emptyList(), realm = "missing", actor = user).andExpect(status().isNotFound)
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:01:00Z"), ZoneOffset.UTC)
         preview(emptyList(), realm = "missing", actor = flooder).andExpect(status().isNotFound)

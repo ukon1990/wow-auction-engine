@@ -45,6 +45,8 @@ EC2 app rollouts are disabled while `instance_enabled` is `"false"` in `infra/re
      - restart both EC2-hosted containers through SSM
      - verify `/api/health` and `/`
 
+The SSR server trusts `TRUST_PROXY_HOPS` proxy hops (default `1`: ALB or ingress) for the client address; the EC2 stack sets `0` without the load balancer (stack output `TrustProxyHops`, passed on SSM restarts). Per-client limits in the backend depend on it being right.
+
 The expensive jobs therefore show as `skipped` when a change is clearly irrelevant, and CloudFormation only runs when the stack or deploy contract changed.
 
 ## Health Check Contract

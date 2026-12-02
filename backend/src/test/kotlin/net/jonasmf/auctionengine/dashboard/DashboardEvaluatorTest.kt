@@ -109,6 +109,16 @@ class DashboardEvaluatorTest {
     }
 
     @Test
+    fun `ne against another field also matches when either side is missing`() {
+        val evaluation = evaluate(listOf(dashboardRule("price", Condition.NE, target = "tsmMarketValue", percent = null)))
+
+        assertThat(evaluation.filter!!.where).isEqualTo(
+            "(((a.buyout IS NULL OR tsm.market_value IS NULL OR a.buyout <> tsm.market_value * ?)))",
+        )
+        assertThat(evaluation.filter.params).containsExactly(BigDecimal("1.00"))
+    }
+
+    @Test
     fun `a definition may have only two text rules`() {
         val evaluation =
             evaluate(

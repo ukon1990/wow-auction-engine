@@ -12,9 +12,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-class DashboardPreviewRateLimiterTest {
+class DashboardRateLimiterTest {
     private val limiter =
-        DashboardPreviewRateLimiter(limit = 2).apply { clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC) }
+        DashboardRateLimiter(previewLimit = 2, rowsLimit = 3).apply { clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC) }
 
     @AfterEach
     fun clearRequest() = RequestContextHolder.resetRequestAttributes()
@@ -38,9 +38,20 @@ class DashboardPreviewRateLimiterTest {
         assertThatCode { acquireFrom("10.0.0.0") }.doesNotThrowAnyException()
     }
 
-    private fun acquireFrom(forwardedFor: String) {
+    @Test
+    fun `saved dashboard rows have their own, larger budget`() {
+        repeat(2) { acquireFrom("203.0.113.7") }
+
+        repeat(3) { acquireFrom("203.0.113.7", rows = true) }
+        assertThatThrownBy { acquireFrom("203.0.113.7", rows = true) }.isInstanceOf(ResponseStatusException::class.java)
+    }
+
+    private fun acquireFrom(
+        forwardedFor: String,
+        rows: Boolean = false,
+    ) {
         val request = MockHttpServletRequest().apply { addHeader("X-Forwarded-For", forwardedFor) }
         RequestContextHolder.setRequestAttributes(ServletRequestAttributes(request))
-        limiter.acquire(viewerSubject = null)
+        if (rows) limiter.acquireRows(viewerSubject = null) else limiter.acquirePreview(viewerSubject = null)
     }
 }

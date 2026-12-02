@@ -109,40 +109,48 @@ private class DashboardEvaluator(
         report: Report,
     ): SqlPart? {
         val field = resolve(rule.field, report) ?: return null
-        val target = rule.target
-        val targetField = target.field
         val tooManyTextRules = field.type == Type.TEXT && ++textRules > MAX_TEXT_RULES
-        if (tooManyTextRules || rule.condition.value !in field.type.conditions.map { it.value } || (target.value == null) == (targetField == null)) {
-            return null.also { report(Code.INVALID_VALUE, rule.field) }
-        }
+        if (tooManyTextRules || !allowed(field, rule)) return null.also { report(Code.INVALID_VALUE, rule.field) }
         val left = expression(field)
-        if (targetField != null) return fieldTarget(field, rule, report)?.let { compare(left, rule.condition, it) }
-        val value = parse(field, rule.condition, target.value.orEmpty()) ?: return null.also { report(Code.INVALID_VALUE, rule.field) }
+        val targetField = rule.target.field
+        if (targetField != null) {
+            val right = targetExpression(field, targetField, report) ?: return null
+            val factor = BigDecimal(rule.target.percent ?: 100).movePointLeft(2)
+            return compare(left, rule.condition, SqlPart("${right.sql} * ?", right.params + factor), missing = listOf(left, right))
+        }
+        val value = parse(field, rule.condition, rule.target.value.orEmpty()) ?: return null.also { report(Code.INVALID_VALUE, rule.field) }
         val placeholder = if (OPERATORS.getValue(rule.condition).endsWith("LIKE")) "? ESCAPE '!'" else "?"
         return compare(left, rule.condition, SqlPart(placeholder, listOf(value)))
     }
 
-    /** The other field scaled by the bound percent; both fields must share a numeric type. */
-    private fun fieldTarget(
+    /** The condition suits the field, and the target has exactly one of a value and a field. */
+    private fun allowed(
         field: DashboardFieldDefinition,
         rule: DashboardRule,
+    ) = rule.condition.value in field.type.conditions.map { it.value } && (rule.target.value == null) != (rule.target.field == null)
+
+    /** The target field's expression; it must share the rule field's numeric type. */
+    private fun targetExpression(
+        field: DashboardFieldDefinition,
+        targetField: String,
         report: Report,
     ): SqlPart? {
-        val targetField = rule.target.field.orEmpty()
         val other = resolve(targetField, report) ?: return null
         if (other.type != field.type || field.type !in NUMERIC_TYPES) return null.also { report(Code.INVALID_VALUE, targetField) }
-        val right = expression(other)
-        return SqlPart("${right.sql} * ?", right.params + BigDecimal(rule.target.percent ?: 100).movePointLeft(2))
+        return expression(other)
     }
 
+    /** `ne` and `notContains` also match when any of [missing] (the compared fields) has no value. */
     private fun compare(
         left: SqlPart,
         condition: Condition,
         right: SqlPart,
+        missing: List<SqlPart> = listOf(left),
     ): SqlPart {
         val sql = "${left.sql} ${OPERATORS.getValue(condition)} ${right.sql}"
         if (condition !in MATCHES_MISSING) return SqlPart(sql, left.params + right.params)
-        return SqlPart("(${left.sql} IS NULL OR $sql)", left.params + left.params + right.params)
+        val nullChecks = missing.joinToString(" OR ") { "${it.sql} IS NULL" }
+        return SqlPart("($nullChecks OR $sql)", missing.flatMap { it.params } + left.params + right.params)
     }
 
     private fun resolve(

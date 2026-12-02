@@ -60,7 +60,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - The frontend dev server runs `frontend/src/server.ts`, which proxies `/api` to `BACKEND_ORIGIN`
   (default `http://localhost:8080`) and hosts the auth BFF under `/auth`.
 - Other locales: `cd frontend && bunx ng serve -c de` (served under `/de`); locales `de es fr it ko pt ru zh`.
-- Production SSR server listens on `PORT` (default `4000`).
+- Production SSR server listens on `PORT` (default `4000`). `TRUST_PROXY_HOPS` (default `1`) is the number of
+  proxies in front of it (ALB or ingress; `0` when clients connect directly); it sets the client address sent to the
+  backend as `X-Forwarded-For`, which per-client rate limits rely on.
 - Sign-in locally needs `WAE_COGNITO_CLIENT_ID`, `WAE_COGNITO_HOSTED_UI_BASE_URL` and `WAE_AUTH_SESSION_SECRET` in
   the **frontend** process environment; without them `/auth/login` answers `503 auth_not_configured`. The backend
   validates JWTs only when `WAE_COGNITO_ISSUER_URI` is set; admin user management needs `WAE_COGNITO_USER_POOL_ID`.

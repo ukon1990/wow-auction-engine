@@ -130,4 +130,4 @@ class AuctionContextService(
 fun parseLocale(value: String): Locale =
     runCatching { Locale.getAllValues().getValue(value) }
         .recoverCatching { Locale.fromCompactString(value) }
-        .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported locale: $value", it) }
+        .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported locale", it) }

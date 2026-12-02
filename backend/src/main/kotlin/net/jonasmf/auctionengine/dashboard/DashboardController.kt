@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class DashboardController(
     private val dashboardService: DashboardService,
-    private val previewRateLimiter: DashboardPreviewRateLimiter,
+    private val rateLimiter: DashboardRateLimiter,
 ) : DashboardApi {
     override suspend fun listDashboardFields(
         source: String,
@@ -21,7 +21,7 @@ class DashboardController(
 
     override suspend fun previewDashboard(dashboardPreviewRequest: DashboardPreviewRequest): ResponseEntity<DashboardRows> {
         val viewer = authenticatedSubject()
-        previewRateLimiter.acquire(viewer)
+        rateLimiter.acquirePreview(viewer)
         return with(dashboardPreviewRequest) {
             ResponseEntity.ok(dashboardService.rows(definition, region.value, realmSlug, locale, page ?: 0, viewer))
         }
@@ -35,7 +35,7 @@ class DashboardController(
         page: Int,
     ): ResponseEntity<DashboardRows> {
         val viewer = authenticatedSubject()
-        previewRateLimiter.acquire(viewer)
+        rateLimiter.acquireRows(viewer)
         return ResponseEntity.ok(dashboardService.savedRows(id, region, realmSlug, locale, page, viewer))
     }
 }
