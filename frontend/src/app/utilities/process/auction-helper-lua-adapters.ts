@@ -101,13 +101,42 @@ export type NormalizedTalentExport = Readonly<{
   encodedPayload: string | null;
 }>;
 
+/**
+ * The addon was renamed from AuctionHelper to Tradewright (1.0). Tradewright writes the same data under new
+ * file and global names; folders from before the rename still use the old ones.
+ */
+export const PROFESSIONS_FILE_NAMES = [
+  'Tradewright_Professions.lua',
+  'AuctionHelper_Professions.lua',
+];
+export const CORE_FILE_NAMES = ['Tradewright.lua', 'AuctionHelper.lua'];
+const PROFESSIONS_GLOBALS = ['TradewrightProfessionsDB', 'AuctionHelperProfessionsDB'];
+const EXPORT_GLOBALS = ['TradewrightLastExport', 'AuctionHelperLastExport'];
+
+export type SavedVariablesAddon = 'Tradewright' | 'AuctionHelper';
+
+export function addonForFileName(fileName: string): SavedVariablesAddon | null {
+  const name = fileName.toLowerCase();
+  if (name.startsWith('tradewright')) return 'Tradewright';
+  if (name.startsWith('auctionhelper')) return 'AuctionHelper';
+  return null;
+}
+
+function firstRecord(
+  assignments: Record<string, LuaValue>,
+  names: readonly string[],
+): Record<string, LuaValue> | null {
+  const name = names.find((candidate) => isRecord(assignments[candidate]));
+  return name ? record(assignments[name]) : null;
+}
+
 const professionsAdapter: AddonLuaAdapter<NormalizedProfessionSnapshot> = {
   id: 'auction-helper-professions-v1',
-  fileNames: ['AuctionHelper_Professions.lua'],
-  assignmentNames: ['AuctionHelperProfessionsDB'],
-  canProcess: (_fileName, assignments) => isRecord(assignments['AuctionHelperProfessionsDB']),
+  fileNames: PROFESSIONS_FILE_NAMES,
+  assignmentNames: PROFESSIONS_GLOBALS,
+  canProcess: (_fileName, assignments) => firstRecord(assignments, PROFESSIONS_GLOBALS) !== null,
   normalize(fileName, assignments) {
-    const root = record(assignments['AuctionHelperProfessionsDB']);
+    const root = firstRecord(assignments, PROFESSIONS_GLOBALS) ?? {};
     const diagnostics: ProcessingDiagnostic[] = [];
     const characters = values(root['characters'])
       .map(record)
@@ -128,11 +157,11 @@ const professionsAdapter: AddonLuaAdapter<NormalizedProfessionSnapshot> = {
 
 const exportAdapter: AddonLuaAdapter<NormalizedTalentExport> = {
   id: 'auction-helper-export-v1',
-  fileNames: ['AuctionHelper.lua'],
-  assignmentNames: ['AuctionHelperLastExport'],
-  canProcess: (_fileName, assignments) => isRecord(assignments['AuctionHelperLastExport']),
+  fileNames: CORE_FILE_NAMES,
+  assignmentNames: EXPORT_GLOBALS,
+  canProcess: (_fileName, assignments) => firstRecord(assignments, EXPORT_GLOBALS) !== null,
   normalize(fileName, assignments) {
-    const root = record(assignments['AuctionHelperLastExport']);
+    const root = firstRecord(assignments, EXPORT_GLOBALS) ?? {};
     const payload = text(root['payload']);
     return {
       adapterId: this.id,
@@ -142,7 +171,7 @@ const exportAdapter: AddonLuaAdapter<NormalizedTalentExport> = {
         : [
             {
               code: 'TALENT_EXPORT_MISSING',
-              detail: 'AuctionHelperLastExport does not contain an AHCBOR1 payload.',
+              detail: 'The last addon export does not contain an AHCBOR1 payload.',
               fileName,
             },
           ],
@@ -227,7 +256,11 @@ function normalizeRecipe(
     record(outputs['raw'])['itemID'],
     outputQualityItemIds[0]?.itemId,
   );
-  const supportsQualities = boolean(info['supportsQualities']);
+  const crafting = record(source['crafting']);
+  const qualityThresholds = values(crafting['qualityThresholds'])
+    .map(number)
+    .filter((value): value is number => value !== null);
+  const supportsQualities = recipeSupportsQualities(info, qualityThresholds);
   const hasCraftingOperationInfo = boolean(schematic['hasCraftingOperationInfo']);
   const isGatheringRecipe = boolean(info['isGatheringRecipe']);
   const isEnchantingRecipe = boolean(info['isEnchantingRecipe']);
@@ -245,11 +278,7 @@ function normalizeRecipe(
       recipeId,
     });
   }
-  const crafting = record(source['crafting']);
   const base = record(crafting['base']);
-  const qualityThresholds = values(crafting['qualityThresholds'])
-    .map(number)
-    .filter((value): value is number => value !== null);
   const skillValues = {
     baseDifficulty: firstInteger(crafting['baseDifficulty'], base['baseDifficulty']),
     baseSkill: firstInteger(crafting['baseSkill'], base['baseSkill']),
@@ -307,6 +336,16 @@ function normalizeRecipe(
       ),
     crafting: skillValues,
   };
+}
+
+/** Tradewright (schema 11+) no longer saves the flag; only quality recipes have thresholds. */
+function recipeSupportsQualities(
+  info: Record<string, LuaValue>,
+  qualityThresholds: readonly number[],
+): boolean | null {
+  const saved = boolean(info['supportsQualities']);
+  if (saved !== null) return saved;
+  return qualityThresholds.length > 0 ? true : null;
 }
 
 function firstInteger(...valuesToCheck: unknown[]): number | null {
@@ -408,7 +447,10 @@ function normalizeReagents(
       const quality = craftingQuality(reagent['quality']);
       if (itemId !== null && quality !== null) qualityByItemId.set(itemId, quality);
     });
-  values(schematic['reagentSlotSchematics']).forEach((slotValue, slotOffset) => {
+  // Tradewright (schema 11+) saves the reagent slots only under `slots`, not in the schematic.
+  const schematicSlots = values(schematic['reagentSlotSchematics']);
+  const slots = schematicSlots.length > 0 ? schematicSlots : enrichedSlots;
+  slots.forEach((slotValue, slotOffset) => {
     const slot = record(slotValue);
     values(slot['reagents']).forEach((reagentValue) => {
       const reagent = record(reagentValue);

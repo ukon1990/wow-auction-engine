@@ -1542,294 +1542,294 @@
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.uploadTitle" datatype="html">
-        <source> Process AuctionHelper SavedVariables locally </source>
+        <source> Process Tradewright SavedVariables locally </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
           <context context-type="linenumber">14,16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.uploadHint" datatype="html">
-        <source> Select your SavedVariables folder. The browser finds AuctionHelper.lua and AuctionHelper_Professions.lua, then processes only those matching files on this device. </source>
+        <source> Select your SavedVariables folder. The browser finds Tradewright.lua and Tradewright_Professions.lua (or AuctionHelper.lua and AuctionHelper_Professions.lua from before the addon was renamed), then processes only those matching files on this device. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">17,22</context>
+          <context context-type="linenumber">17,21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.privacyHint" datatype="html">
         <source> Raw Lua never leaves this device. Other files in the folder are ignored without being read, and only normalized JSON is sent after you review and submit it. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">27,33</context>
+          <context context-type="linenumber">28,34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.destructiveTitle" datatype="html">
         <source> Replacing talent-tree definitions is destructive </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">37,39</context>
+          <context context-type="linenumber">38,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.destructiveHint" datatype="html">
         <source> Local processing and server validation only report available data. They do not import or replace shared talent-tree definitions. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">40,45</context>
+          <context context-type="linenumber">41,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.region" datatype="html">
         <source> Region </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">52,55</context>
+          <context context-type="linenumber">53,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.regionHint" datatype="html">
         <source> SavedVariables does not contain a reliable region. Enter it so identical character names on different regions stay separate. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">70,74</context>
+          <context context-type="linenumber">71,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.folder" datatype="html">
         <source> SavedVariables folder </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">80,83</context>
+          <context context-type="linenumber">81,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.folderHint" datatype="html">
         <source> Choose the SavedVariables directory itself. Only the two required filenames are selected. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">93,97</context>
+          <context context-type="linenumber">94,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.fallbackTitle" datatype="html">
         <source> Can’t select a folder? </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">102,104</context>
+          <context context-type="linenumber">103,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.fallbackHint" datatype="html">
         <source> Choose the two files individually instead. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">105,107</context>
+          <context context-type="linenumber">106,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.auctionHelperFile" datatype="html">
-        <source>AuctionHelper.lua</source>
+        <source>Tradewright.lua</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">108,110</context>
+          <context context-type="linenumber">109,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.professionsFile" datatype="html">
-        <source>AuctionHelper_Professions.lua</source>
+        <source>Tradewright_Professions.lua</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">119,121</context>
+          <context context-type="linenumber">120,122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.detectedFiles" datatype="html">
         <source> Detected files </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">141,144</context>
+          <context context-type="linenumber">142,145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.fileFound" datatype="html">
         <source>Found: <x id="INTERPOLATION" equiv-text="{{ file.name }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ fileSize(file) }}"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">149,150</context>
+          <context context-type="linenumber">150,151</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">160,161</context>
+          <context context-type="linenumber">161,162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.fileMissingAuctionHelper" datatype="html">
-        <source>Not found: AuctionHelper.lua</source>
+        <source>Not found: Tradewright.lua</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">153,157</context>
+          <context context-type="linenumber">154,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.fileMissingProfessions" datatype="html">
-        <source>Not found: AuctionHelper_Professions.lua</source>
+        <source>Not found: Tradewright_Professions.lua</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">164,168</context>
+          <context context-type="linenumber">165,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.ignoredFiles" datatype="html">
         <source> <x id="INTERPOLATION" equiv-text="{{ files().ignoredCount }}"/> other file(s) ignored and will not be read. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">170,172</context>
+          <context context-type="linenumber">171,173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.inspecting" datatype="html">
         <source> Processing locally… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">182,185</context>
+          <context context-type="linenumber">183,186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.clearSelection" datatype="html">
         <source> Clear selection </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">192,195</context>
+          <context context-type="linenumber">193,196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.resultTitle" datatype="html">
         <source> Local processing result </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">217,219</context>
+          <context context-type="linenumber">218,220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.characters" datatype="html">
         <source>Characters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">221,222</context>
+          <context context-type="linenumber">222,223</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.professions" datatype="html">
         <source>Professions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">225,226</context>
+          <context context-type="linenumber">226,227</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipes" datatype="html">
         <source>Recipes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">229,230</context>
+          <context context-type="linenumber">230,231</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.previewSamplesAria" datatype="html">
         <source>Profession recipe overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">236,237</context>
+          <context context-type="linenumber">237,238</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.previewCharactersLabel" datatype="html">
         <source>characters represented</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">274,277</context>
+          <context context-type="linenumber">275,278</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeView.aria" datatype="html">
         <source>Recipe view</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">282,283</context>
+          <context context-type="linenumber">283,284</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeView.table" datatype="html">
         <source> Table </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">294,296</context>
+          <context context-type="linenumber">295,297</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeView.cards" datatype="html">
         <source> Cards </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">305,307</context>
+          <context context-type="linenumber">306,308</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.professionSection.aria" datatype="html">
         <source>Profession data</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">313,314</context>
+          <context context-type="linenumber">314,315</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.professionSection.recipes" datatype="html">
         <source> Recipes </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">330,333</context>
+          <context context-type="linenumber">331,334</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.professionSection.skillTree" datatype="html">
         <source> Skill tree </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">346,349</context>
+          <context context-type="linenumber">347,350</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeSearch.label" datatype="html">
         <source>Search recipes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">353,354</context>
+          <context context-type="linenumber">354,355</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeSearch.placeholder" datatype="html">
         <source>Search by recipe name, recipe ID, or crafted item ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">355,356</context>
+          <context context-type="linenumber">356,357</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.previewRecipesLabel" datatype="html">
         <source>recipes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">369</context>
+          <context context-type="linenumber">370</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeTable.aria" datatype="html">
         <source>Profession recipes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">370,371</context>
+          <context context-type="linenumber">371,372</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.recipeTable.empty" datatype="html">
         <source>No recipes match the current search.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">372,373</context>
+          <context context-type="linenumber">373,374</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.skillTree.trees" datatype="html">
         <source> Trees </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">383,385</context>
+          <context context-type="linenumber">384,386</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.skillTree.nodes" datatype="html">
         <source> Nodes </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">389,391</context>
+          <context context-type="linenumber">390,392</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.skillTree.allocations" datatype="html">
         <source> Allocations </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">395,397</context>
+          <context context-type="linenumber">396,398</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionProfiles.specializationTree" datatype="html">
         <source>Specialization tree</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">402,403</context>
+          <context context-type="linenumber">403,404</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/professions/profession-profiles.page.html</context>
@@ -1844,67 +1844,67 @@
         <source> No skill tree data found </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">417,419</context>
+          <context context-type="linenumber">418,420</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.skillTree.emptyBody" datatype="html">
-        <source> Run a fresh full dump in AuctionHelper, reload or log out to write AuctionHelper.lua, then select the SavedVariables folder again. </source>
+        <source> Run a fresh full dump in Tradewright, reload or log out to write Tradewright.lua, then select the SavedVariables folder again. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">423,425</context>
+          <context context-type="linenumber">424,426</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.importDiagnosticsAria" datatype="html">
         <source>Local processing diagnostics</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">435,436</context>
+          <context context-type="linenumber">436,437</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.normalizedOnlyHint" datatype="html">
         <source> Submit only the normalized character, profession, recipe, crafted-item, reagent, and crafting-skill fields shown in this summary. No Lua source is included. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">447,451</context>
+          <context context-type="linenumber">448,452</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.submitting" datatype="html">
         <source>Submitting…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">458,460</context>
+          <context context-type="linenumber">459,461</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.submitNormalized" datatype="html">
         <source>Submit normalized data</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">461,464</context>
+          <context context-type="linenumber">462,465</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.serverValidationTitle" datatype="html">
         <source> Server validation complete </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">479,481</context>
+          <context context-type="linenumber">480,482</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.serverValidationSummary" datatype="html">
         <source> Validated <x id="INTERPOLATION" equiv-text="{{ serverResult.charactersFound }}"/> character(s), <x id="INTERPOLATION_1" equiv-text="{{ serverResult.professionsFound }}"/> profession(s), and <x id="INTERPOLATION_2" equiv-text="{{ serverResult.recipesFound }}"/> recipe(s). No raw Lua was sent. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.html</context>
-          <context context-type="linenumber">482,486</context>
+          <context context-type="linenumber">483,487</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.error.fileRequired" datatype="html">
-        <source>Choose a folder containing AuctionHelper_Professions.lua first.</source>
+        <source>Choose a folder containing Tradewright_Professions.lua first.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.ts</context>
           <context context-type="linenumber">219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionTalentTrees.error.inspect" datatype="html">
-        <source>Unable to process these SavedVariables files locally. Check the region and choose a valid AuctionHelper_Professions.lua file, then try again.</source>
+        <source>Unable to process these SavedVariables files locally. Check the region and choose a valid Tradewright_Professions.lua file, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.ts</context>
           <context context-type="linenumber">239</context>
@@ -1970,7 +1970,7 @@
         <source>The local API could not be reached. Start the backend, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/profession-talent-trees/profession-talent-trees.page.ts</context>
-          <context context-type="linenumber">444</context>
+          <context context-type="linenumber">455</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.recipes.actions.edit" datatype="html">

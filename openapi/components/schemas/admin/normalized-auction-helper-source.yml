@@ -2,7 +2,7 @@ type: object
 additionalProperties: false
 required: [addon, processorVersion, files]
 properties:
-  addon: { type: string, enum: [AuctionHelper] }
+  addon: { type: string, enum: [AuctionHelper, Tradewright] }
   addonVersion: { type: string, maxLength: 64 }
   processorVersion: { type: string, minLength: 1, maxLength: 64 }
   files:

@@ -410,6 +410,32 @@ describe('SavedVariables folder selection', () => {
     expect(canProcessSelection(professions.files, '')).toBe(false);
   });
 
+  it('prefers Tradewright files and never pairs them with leftover AuctionHelper files', () => {
+    const core = file('Tradewright.lua');
+    const professions = file('Tradewright_Professions.lua');
+    const selection = selectSavedVariablesFiles([
+      file('AuctionHelper.lua'),
+      file('AuctionHelper_Professions.lua'),
+      core,
+      professions,
+      file('Tradewright_AuctionData.lua'),
+    ]);
+
+    expect(selection.error).toBeNull();
+    expect(selection.files.auctionHelper).toBe(core);
+    expect(selection.files.professions).toBe(professions);
+    expect(selection.files.ignoredCount).toBe(3);
+  });
+
+  it('does not pair a Tradewright professions file with an old AuctionHelper.lua', () => {
+    const professions = file('Tradewright_Professions.lua');
+    const selection = selectSavedVariablesFiles([file('AuctionHelper.lua'), professions]);
+
+    expect(selection.files.auctionHelper).toBeNull();
+    expect(selection.files.professions).toBe(professions);
+    expect(canProcessSelection(selection.files, 'eu')).toBe(true);
+  });
+
   it('rejects duplicate recognized files', () => {
     const selection = selectSavedVariablesFiles([
       file('AuctionHelper.lua'),

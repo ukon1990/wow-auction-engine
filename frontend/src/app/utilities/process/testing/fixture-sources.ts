@@ -83,3 +83,41 @@ export const auctionHelperProfessionsSource = `AuctionHelperProfessionsDB = {
     },
   },
 }`;
+
+// Tradewright (schema 11+) saves reagent slots only under `slots` and drops `supportsQualities`.
+export const tradewrightProfessionsSource = `TradewrightProfessionsDB = {
+  ["addonVersion"] = "1.2.1",
+  ["formatVersion"] = 1,
+  ["schemaVersion"] = 13,
+  ["characters"] = {
+    ["Player-Realm"] = {
+      ["meta"] = { ["name"] = "Player", ["realm"] = "Realm", ["guid"] = "Player-1", ["key"] = "Player-Realm" },
+      ["professions"] = {
+        [165] = {
+          ["skillLineID"] = 165,
+          ["professionName"] = "Leatherworking",
+          ["skillLevel"] = 100,
+          ["recipes"] = {
+            [47150] = {
+              ["skillLineAbilityID"] = 47150,
+              ["info"] = { ["recipeID"] = 375186, ["skillLineAbilityID"] = 47150, ["name"] = "Resilient Smock", ["categoryID"] = 1656, ["learned"] = true },
+              ["outputs"] = {
+                ["itemID"] = 193486, ["recipeType"] = 1,
+                ["qualityVariants"] = {
+                  { ["qualityIndex"] = 1, ["itemID"] = 193486 },
+                  { ["qualityIndex"] = 2, ["itemID"] = 193487 },
+                },
+              },
+              ["schematic"] = { ["quantityMax"] = 1 },
+              ["slots"] = {
+                { ["slotIndex"] = 1, ["quantityRequired"] = 4, ["reagentType"] = 1, ["required"] = true,
+                  ["reagents"] = { { ["itemID"] = 193208, ["quality"] = 1 }, { ["itemID"] = 193210, ["quality"] = 2 } } },
+              },
+              ["crafting"] = { ["baseDifficulty"] = 80, ["baseSkill"] = 1, ["bonusSkill"] = 0, ["qualityThresholds"] = { 40, 80 } },
+            },
+          },
+        },
+      },
+    },
+  },
+}`;

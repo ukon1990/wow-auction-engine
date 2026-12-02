@@ -30,6 +30,8 @@ import {
 } from '../../profile/professions/profession-skill-tree-editor.component';
 import {
   AuctionHelperLocalPreview,
+  CORE_FILE_NAMES,
+  PROFESSIONS_FILE_NAMES,
   processAuctionHelperFilesInWorker,
 } from '../../../utilities/process';
 import {
@@ -37,8 +39,6 @@ import {
   ProfessionRecipeRow,
 } from './profession-recipe-table.columns';
 
-const AUCTION_HELPER_FILE = 'auctionhelper.lua';
-const PROFESSIONS_FILE = 'auctionhelper_professions.lua';
 const RECIPE_PAGE_SIZE = 50;
 
 export type SavedVariablesFiles = {
@@ -216,7 +216,7 @@ export class ProfessionTalentTreesPage {
     const { professions } = this.files();
     if (!professions) {
       this.error.set(
-        $localize`:@@professionTalentTrees.error.fileRequired:Choose a folder containing AuctionHelper_Professions.lua first.`,
+        $localize`:@@professionTalentTrees.error.fileRequired:Choose a folder containing Tradewright_Professions.lua first.`,
       );
       return;
     }
@@ -236,7 +236,7 @@ export class ProfessionTalentTreesPage {
       this.selectHighestTalentTree();
     } catch {
       this.error.set(
-        $localize`:@@professionTalentTrees.error.inspect:Unable to process these SavedVariables files locally. Check the region and choose a valid AuctionHelper_Professions.lua file, then try again.`,
+        $localize`:@@professionTalentTrees.error.inspect:Unable to process these SavedVariables files locally. Check the region and choose a valid Tradewright_Professions.lua file, then try again.`,
       );
     } finally {
       this.processing.set(false);
@@ -410,22 +410,33 @@ function emptySelection(): SavedVariablesFiles {
   return { auctionHelper: null, professions: null, ignoredCount: 0 };
 }
 
+/**
+ * Picks the addon's core and professions files from a SavedVariables folder. Tradewright names win over
+ * the AuctionHelper names the addon used before its rename, and both files come from the same addon so a
+ * leftover file from before the rename is never paired with a current one.
+ */
 export function selectSavedVariablesFiles(files: Iterable<File | null>): SavedVariablesSelection {
   const selected = [...files].filter((file): file is File => file !== null);
-  const auctionHelper = selected.filter((file) => file.name.toLowerCase() === AUCTION_HELPER_FILE);
-  const professions = selected.filter((file) => file.name.toLowerCase() === PROFESSIONS_FILE);
-  const ignoredCount = selected.length - auctionHelper.length - professions.length;
+  const named = (name: string) =>
+    selected.filter((file) => file.name.toLowerCase() === name.toLowerCase());
+  const families = PROFESSIONS_FILE_NAMES.map((professionsName, index) => ({
+    professions: named(professionsName),
+    core: named(CORE_FILE_NAMES[index]),
+  }));
 
-  if (auctionHelper.length > 1 || professions.length > 1) {
+  if (families.some((family) => family.professions.length > 1 || family.core.length > 1)) {
     return { files: emptySelection(), error: 'duplicate' };
   }
 
+  const family =
+    families.find((candidate) => candidate.professions.length > 0) ??
+    families.find((candidate) => candidate.core.length > 0);
+  const auctionHelper = family?.core[0] ?? null;
+  const professions = family?.professions[0] ?? null;
+  const chosenCount = (auctionHelper ? 1 : 0) + (professions ? 1 : 0);
+
   return {
-    files: {
-      auctionHelper: auctionHelper[0] ?? null,
-      professions: professions[0] ?? null,
-      ignoredCount,
-    },
+    files: { auctionHelper, professions, ignoredCount: selected.length - chosenCount },
     error: null,
   };
 }

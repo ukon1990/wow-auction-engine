@@ -1,6 +1,7 @@
 import {
   auctionHelperExportSource as exportSource,
   auctionHelperProfessionsSource as professionsSource,
+  tradewrightProfessionsSource,
 } from './testing/fixture-sources';
 
 import {
@@ -122,6 +123,36 @@ describe('AuctionHelper Lua adapters', () => {
       encodedPayload: 'AHCBOR1:eJwDAAAAAAE=',
     });
     expect(result.diagnostics).toEqual([]);
+  });
+
+  it('reads Tradewright files, with reagents saved only under slots', () => {
+    const result = auctionHelperLuaProcessor.process<NormalizedProfessionSnapshot>(
+      'Tradewright_Professions.lua',
+      tradewrightProfessionsSource,
+    );
+    const recipe = result.data.characters[0]?.professions[0]?.recipes[0];
+
+    expect(result.data.addonVersion).toBe('1.2.1');
+    expect(recipe).toMatchObject({
+      recipeId: 47150,
+      craftedItemId: 193486,
+      supportsQualities: true,
+      reagents: [
+        { itemId: 193208, quality: 1, quantity: 4, slotIndex: 1, slotType: '1' },
+        { itemId: 193210, quality: 2, quantity: 4, slotIndex: 1, slotType: '1' },
+      ],
+      crafting: { baseDifficulty: 80, qualityThresholds: [40, 80] },
+    });
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it('reads the last export from Tradewright.lua', () => {
+    const result = auctionHelperLuaProcessor.process<NormalizedTalentExport>(
+      'Tradewright.lua',
+      exportSource.replace('AuctionHelperLastExport', 'TradewrightLastExport'),
+    );
+
+    expect(result.data.encodedPayload).toBe('AHCBOR1:eJwDAAAAAAE=');
   });
 
   it('requires the exact registered filename and expected global', () => {

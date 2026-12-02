@@ -1,6 +1,9 @@
 import { webcrypto } from 'node:crypto';
 
-import { auctionHelperProfessionsSource as professionsSource } from './testing/fixture-sources';
+import {
+  auctionHelperProfessionsSource as professionsSource,
+  tradewrightProfessionsSource,
+} from './testing/fixture-sources';
 
 import { processAuctionHelperFiles } from './auction-helper-file-processor';
 
@@ -36,10 +39,25 @@ describe('processAuctionHelperFiles', () => {
     expect(serialized).not.toContain(professionsSource);
   });
 
+  it('labels the import by the addon that wrote the files', async () => {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto });
+    const tradewright = new File([tradewrightProfessionsSource], 'Tradewright_Professions.lua');
+    const auctionHelper = new File([professionsSource], 'AuctionHelper_Professions.lua');
+
+    const [current, legacy] = await Promise.all([
+      processAuctionHelperFiles([tradewright], 'eu'),
+      processAuctionHelperFiles([auctionHelper], 'eu'),
+    ]);
+
+    expect(current.payload.source).toMatchObject({ addon: 'Tradewright', addonVersion: '1.2.1' });
+    expect(current.recipesFound).toBe(1);
+    expect(legacy.payload.source.addon).toBe('AuctionHelper');
+  });
+
   it('requires the professions source and keeps region identities distinct', async () => {
     const talentOnly = new File(['AuctionHelperLastExport = {}'], 'AuctionHelper.lua');
     await expect(processAuctionHelperFiles([talentOnly], 'eu')).rejects.toThrow(
-      /AuctionHelper_Professions.lua is required/,
+      /Tradewright_Professions.lua \(or AuctionHelper_Professions.lua\) is required/,
     );
 
     const file = new File([professionsSource], 'AuctionHelper_Professions.lua');

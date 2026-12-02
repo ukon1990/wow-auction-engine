@@ -3029,6 +3029,7 @@ components:
           type: string
           enum:
             - AuctionHelper
+            - Tradewright
         addonVersion:
           type: string
           maxLength: 64

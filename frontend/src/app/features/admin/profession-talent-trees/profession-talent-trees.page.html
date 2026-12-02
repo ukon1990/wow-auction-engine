@@ -11,11 +11,12 @@
         class="font-cinzel text-2xl font-bold text-primary-container"
         i18n="@@professionTalentTrees.uploadTitle"
       >
-        Process AuctionHelper SavedVariables locally
+        Process Tradewright SavedVariables locally
       </h1>
       <p class="mt-1 text-sm text-outline" i18n="@@professionTalentTrees.uploadHint">
-        Select your SavedVariables folder. The browser finds AuctionHelper.lua and
-        AuctionHelper_Professions.lua, then processes only those matching files on this device.
+        Select your SavedVariables folder. The browser finds Tradewright.lua and
+        Tradewright_Professions.lua (or AuctionHelper.lua and AuctionHelper_Professions.lua from
+        before the addon was renamed), then processes only those matching files on this device.
       </p>
     </header>
 
@@ -105,7 +106,7 @@
           Choose the two files individually instead.
         </p>
         <label class="grid gap-2 text-sm text-on-surface" for="talent-tree-auction-helper-file">
-          <span i18n="@@professionTalentTrees.auctionHelperFile">AuctionHelper.lua</span>
+          <span i18n="@@professionTalentTrees.auctionHelperFile">Tradewright.lua</span>
           <input
             #auctionHelperInput
             id="talent-tree-auction-helper-file"
@@ -116,7 +117,7 @@
           />
         </label>
         <label class="grid gap-2 text-sm text-on-surface" for="talent-tree-professions-file">
-          <span i18n="@@professionTalentTrees.professionsFile">AuctionHelper_Professions.lua</span>
+          <span i18n="@@professionTalentTrees.professionsFile">Tradewright_Professions.lua</span>
           <input
             #professionsInput
             id="talent-tree-professions-file"
@@ -150,7 +151,7 @@
             >
           } @else {
             <ng-container i18n="@@professionTalentTrees.fileMissingAuctionHelper"
-              >Not found: AuctionHelper.lua</ng-container
+              >Not found: Tradewright.lua</ng-container
             >
           }
         </p>
@@ -161,7 +162,7 @@
             >
           } @else {
             <ng-container i18n="@@professionTalentTrees.fileMissingProfessions"
-              >Not found: AuctionHelper_Professions.lua</ng-container
+              >Not found: Tradewright_Professions.lua</ng-container
             >
           }
         </p>
@@ -420,8 +421,8 @@
                       class="mt-1 text-sm text-outline"
                       i18n="@@professionTalentTrees.skillTree.emptyBody"
                     >
-                      Run a fresh full dump in AuctionHelper, reload or log out to write
-                      AuctionHelper.lua, then select the SavedVariables folder again.
+                      Run a fresh full dump in Tradewright, reload or log out to write
+                      Tradewright.lua, then select the SavedVariables folder again.
                     </p>
                   </div>
                 }

@@ -10,6 +10,8 @@ import {
   NormalizedProfessionSnapshot,
   NormalizedRecipe,
   NormalizedTalentExport,
+  PROFESSIONS_FILE_NAMES,
+  addonForFileName,
   auctionHelperLuaProcessor,
 } from './auction-helper-lua-adapters';
 import { decodeAuctionHelperTalentExport } from './auction-helper-talent-decoder';
@@ -27,8 +29,13 @@ export async function processAuctionHelperFiles(
   files: readonly File[],
   region: string,
 ): Promise<AuctionHelperLocalPreview> {
-  if (!files.some((file) => file.name.toLowerCase() === 'auctionhelper_professions.lua')) {
-    throw new Error('AuctionHelper_Professions.lua is required to create a profession import.');
+  const professionsFile = files.find((file) =>
+    PROFESSIONS_FILE_NAMES.some((name) => name.toLowerCase() === file.name.toLowerCase()),
+  );
+  if (!professionsFile) {
+    throw new Error(
+      'Tradewright_Professions.lua (or AuctionHelper_Professions.lua) is required to create a profession import.',
+    );
   }
   if (!region.trim()) throw new Error('Region is required.');
   const processed: Array<{ file: File; source: string; sha256: string }> = [];
@@ -61,7 +68,7 @@ export async function processAuctionHelperFiles(
   const payload: NormalizedAuctionHelperProfessionData = {
     contractVersion: 1,
     source: {
-      addon: 'AuctionHelper',
+      addon: addonForFileName(professionsFile.name) ?? 'Tradewright',
       ...(snapshot?.addonVersion ? { addonVersion: snapshot.addonVersion } : {}),
       processorVersion: '1',
       files: processed.map(({ file, sha256: hash }) => ({ fileName: file.name, sha256: hash })),
