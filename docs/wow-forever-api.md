@@ -64,8 +64,12 @@ The map lives in `auction/snapshot/ForeverHouses.kt`.
   `recipe_crafted_output` reference `(recipe_id, game_version_id, is_override)`. The views (`v_item`, `v_recipe`,
   `v_recipe_reagent`, `v_recipe_crafted_output`, `v_auction_market_item_details`) expose `game_version_id`.
 - Forever locale rows use source keys with a `forever:` prefix (`GameVersion.localeKey`); retail keys are unchanged.
-- Forever skips item appearance links, modified crafting slots and the media backfill job; its media live under
-  `media/forever/…` in S3. `modified_crafting_slot.recipe_id` has no foreign key any more (V28).
+- Forever skips item appearance links and modified crafting slots; its media live under `media/forever/…` in S3.
+  The hourly media backfill repairs item, recipe and profession icons of every game version that the sync could
+  not resolve (failures are tracked per version in `blizzard_media_fetch_failure`, V30).
+- Icons are per version, not shared with retail. In a December 2026 sample of 150 ids per version, 53 Forever items
+  had no retail media at all (404), and some shared ids show a different icon (for example item 19228: retail file
+  351042, Forever 134493; 1 of 150 Classic ids differed too). `modified_crafting_slot.recipe_id` has no foreign key any more (V28).
 - Admin items, recipes and auction houses take a `gameVersion` query param (`retail` default, `forever`); the pages
   pre-select the selected realm's version. Retail-only: admin expansions, TSM metrics, crafting profile fit and admin
   crafting rules. For the admin selector, a new game version needs its `GameVersion` entry

@@ -81,16 +81,26 @@ class BlizzardMediaBackfillService(
             )
         }
 
+    /** Item appearances are retail-only; every other table is repaired per game version. */
     private fun backfillTable(
         region: Region,
         tableName: String,
         type: BlizzardMediaType,
+    ): Int =
+        (if (tableName == "item_appearance") listOf(GameVersion.RETAIL) else GameVersion.entries)
+            .sumOf { gameVersion -> backfillTable(region, tableName, type, gameVersion) }
+
+    private fun backfillTable(
+        region: Region,
+        tableName: String,
+        type: BlizzardMediaType,
+        gameVersion: GameVersion,
     ): Int {
         val mediaFetchKind = BlizzardMediaFetchEntityKind.forTable(tableName)
         var afterId = 0
         var updates = 0
         while (true) {
-            val rows = readCandidateRows(tableName, afterId)
+            val rows = readCandidateRows(tableName, afterId, gameVersion)
             if (rows.isEmpty()) break
             val now = OffsetDateTime.now(clock)
             val (retryableRows, eligibilityLog) =
@@ -99,7 +109,7 @@ class BlizzardMediaBackfillService(
                         itemJdbcRepository.classifyItemRetryEligibility(
                             rows.map(MediaBackfillRow::id),
                             now,
-                            GameVersion.RETAIL,
+                            gameVersion,
                         )
                     val retryableIds = eligibility.retryableIds.toSet()
                     rows.filter { retryableIds.contains(it.id) } to
@@ -118,6 +128,7 @@ class BlizzardMediaBackfillService(
                             kind,
                             rows.map(MediaBackfillRow::id),
                             now,
+                            gameVersion,
                         )
                     val retryableIds = eligibility.retryableIds.toSet()
                     rows.filter { retryableIds.contains(it.id) } to
@@ -129,8 +140,9 @@ class BlizzardMediaBackfillService(
                 }
 
             log.info(
-                "Media backfill eligibility table={} afterId={} chunkSize={} retryable={} cooldownSkipped={} manualDisabledSkipped={}",
+                "Media backfill eligibility table={} gameVersion={} afterId={} chunkSize={} retryable={} cooldownSkipped={} manualDisabledSkipped={}",
                 tableName,
+                gameVersion,
                 afterId,
                 rows.size,
                 eligibilityLog.retryable,
@@ -141,7 +153,7 @@ class BlizzardMediaBackfillService(
             val existingItemFailureStates =
                 if (tableName == "item") {
                     itemJdbcRepository
-                        .findItemFetchFailureStates(retryableRows.map(MediaBackfillRow::id), GameVersion.RETAIL)
+                        .findItemFetchFailureStates(retryableRows.map(MediaBackfillRow::id), gameVersion)
                         .toMutableMap()
                 } else {
                     mutableMapOf()
@@ -149,7 +161,7 @@ class BlizzardMediaBackfillService(
             val existingMediaFetchFailures =
                 if (mediaFetchKind != null) {
                     blizzardMediaFetchFailureRepository
-                        .findFailureStates(mediaFetchKind, retryableRows.map(MediaBackfillRow::id))
+                        .findFailureStates(mediaFetchKind, retryableRows.map(MediaBackfillRow::id), gameVersion)
                         .toMutableMap()
                 } else {
                     mutableMapOf()
@@ -160,6 +172,7 @@ class BlizzardMediaBackfillService(
                     region = region,
                     tableName = tableName,
                     type = type,
+                    gameVersion = gameVersion,
                     retryableRows = retryableRows,
                     mediaFetchKind = mediaFetchKind,
                     existingItemFailureStates = existingItemFailureStates,
@@ -181,6 +194,7 @@ class BlizzardMediaBackfillService(
         region: Region,
         tableName: String,
         type: BlizzardMediaType,
+        gameVersion: GameVersion,
         retryableRows: List<MediaBackfillRow>,
         mediaFetchKind: BlizzardMediaFetchEntityKind?,
         existingItemFailureStates: MutableMap<Int, ItemFetchFailureState>,
@@ -203,6 +217,7 @@ class BlizzardMediaBackfillService(
                                 region = region,
                                 tableName = tableName,
                                 type = type,
+                                gameVersion = gameVersion,
                                 row = row,
                                 mediaFetchKind = mediaFetchKind,
                                 existingItemFailureStates = existingItemFailureStates,
@@ -217,13 +232,16 @@ class BlizzardMediaBackfillService(
             .count { it }
     }
 
-    /** Forever media is resolved during its catalogue sync; the backfill only repairs retail rows. */
-    private fun retailOnly(tableName: String): String =
-        if (tableName == "item_appearance") "" else " AND game_version_id = ${GameVersion.RETAIL.id}"
+    /** `item_appearance` has no game version column; it is retail-only. */
+    private fun gameVersionFilter(
+        tableName: String,
+        gameVersion: GameVersion,
+    ): String = if (tableName == "item_appearance") "" else " AND game_version_id = ${gameVersion.id}"
 
     private fun readCandidateRows(
         tableName: String,
         afterId: Int,
+        gameVersion: GameVersion,
     ): List<MediaBackfillRow> {
         val mediaLookupExpression =
             if (tableName == "item_appearance") {
@@ -236,7 +254,7 @@ class BlizzardMediaBackfillService(
             SELECT id, $mediaLookupExpression AS media_lookup_id, media_url, media_source_url
             FROM `$tableName`
             WHERE $NEEDS_MEDIA_BACKFILL_SQL
-              AND id > ?${retailOnly(tableName)}
+              AND id > ?${gameVersionFilter(tableName, gameVersion)}
             ORDER BY id
             LIMIT ?
             """.trimIndent(),
@@ -257,42 +275,44 @@ class BlizzardMediaBackfillService(
         region: Region,
         tableName: String,
         type: BlizzardMediaType,
+        gameVersion: GameVersion,
         row: MediaBackfillRow,
         mediaFetchKind: BlizzardMediaFetchEntityKind?,
         existingItemFailureStates: MutableMap<Int, ItemFetchFailureState>,
         existingMediaFetchFailures: MutableMap<Int, MediaFetchFailureState>,
     ): Boolean {
         val sourceHref = sourceHref(row)
-        val resolved = blizzardMediaService.resolve(region, type, row.mediaLookupId, GameVersion.RETAIL, sourceHref, row.id)
+        val resolved = blizzardMediaService.resolve(region, type, row.mediaLookupId, gameVersion, sourceHref, row.id)
         if (resolved != null) {
             jdbcTemplate.update(
                 """
                 UPDATE `$tableName`
                 SET media_url = ?, media_source_url = ?
-                WHERE id = ?${retailOnly(tableName)}
+                WHERE id = ?${gameVersionFilter(tableName, gameVersion)}
                 """.trimIndent(),
                 resolved.mediaUrl,
                 resolved.mediaSourceUrl,
                 row.id,
             )
             if (tableName == "item") {
-                itemJdbcRepository.clearItemFetchFailureStates(listOf(row.id), GameVersion.RETAIL)
+                itemJdbcRepository.clearItemFetchFailureStates(listOf(row.id), gameVersion)
             } else if (mediaFetchKind != null) {
-                blizzardMediaFetchFailureRepository.clearFailureStates(mediaFetchKind, listOf(row.id))
+                blizzardMediaFetchFailureRepository.clearFailureStates(mediaFetchKind, listOf(row.id), gameVersion)
             }
             return true
         }
 
         if (tableName == "item") {
-            recordItemFailure(row.id, existingItemFailureStates)
+            recordItemFailure(row.id, gameVersion, existingItemFailureStates)
         } else if (mediaFetchKind != null) {
-            recordMediaFetchFailure(row.id, mediaFetchKind, existingMediaFetchFailures)
+            recordMediaFetchFailure(row.id, mediaFetchKind, gameVersion, existingMediaFetchFailures)
         }
         return false
     }
 
     private fun recordItemFailure(
         itemId: Int,
+        gameVersion: GameVersion,
         existingFailureStates: MutableMap<Int, ItemFetchFailureState>,
     ) {
         val failedAt = OffsetDateTime.now(clock)
@@ -313,7 +333,7 @@ class BlizzardMediaBackfillService(
             lastFailedAt = failedAt,
             nextRetryAt = nextRetryAt,
             manualDisabled = manualDisabled,
-            gameVersion = GameVersion.RETAIL,
+            gameVersion = gameVersion,
         )
         existingFailureStates[itemId] =
             ItemFetchFailureState(
@@ -330,6 +350,7 @@ class BlizzardMediaBackfillService(
     private fun recordMediaFetchFailure(
         entityId: Int,
         kind: BlizzardMediaFetchEntityKind,
+        gameVersion: GameVersion,
         existing: MutableMap<Int, MediaFetchFailureState>,
     ) {
         val failedAt = OffsetDateTime.now(clock)
@@ -351,6 +372,7 @@ class BlizzardMediaBackfillService(
             lastFailedAt = failedAt,
             nextRetryAt = nextRetryAt,
             manualDisabled = manualDisabled,
+            gameVersion = gameVersion,
         )
         existing[entityId] =
             MediaFetchFailureState(

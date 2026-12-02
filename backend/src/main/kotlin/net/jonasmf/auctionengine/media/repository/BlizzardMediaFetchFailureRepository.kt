@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.media.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.item.repository.ItemRetryEligibility
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
@@ -40,6 +41,7 @@ class BlizzardMediaFetchFailureRepository(
     fun findFailureStates(
         entityKind: BlizzardMediaFetchEntityKind,
         entityIds: Collection<Int>,
+        gameVersion: GameVersion,
     ): Map<Int, MediaFetchFailureState> {
         if (entityIds.isEmpty()) return emptyMap()
         val kind = entityKind.name
@@ -60,6 +62,7 @@ class BlizzardMediaFetchFailureRepository(
                         manual_disabled
                     FROM blizzard_media_fetch_failure
                     WHERE entity_kind = ?
+                      AND game_version_id = ?
                       AND entity_id IN (${placeholders(chunk.size)})
                     """.trimIndent(),
                     { rs, _ ->
@@ -75,6 +78,7 @@ class BlizzardMediaFetchFailureRepository(
                         )
                     },
                     kind,
+                    gameVersion.id,
                     *chunk.toTypedArray(),
                 ).forEach { state -> states[state.entityId] = state }
             }
@@ -85,6 +89,7 @@ class BlizzardMediaFetchFailureRepository(
         entityKind: BlizzardMediaFetchEntityKind,
         entityIds: Collection<Int>,
         now: OffsetDateTime,
+        gameVersion: GameVersion,
     ): ItemRetryEligibility {
         if (entityIds.isEmpty()) {
             return ItemRetryEligibility(
@@ -93,7 +98,7 @@ class BlizzardMediaFetchFailureRepository(
                 manualDisabledIds = emptyList(),
             )
         }
-        val states = findFailureStates(entityKind, entityIds)
+        val states = findFailureStates(entityKind, entityIds, gameVersion)
         val retryable = mutableListOf<Int>()
         val cooldownSkipped = mutableListOf<Int>()
         val manualDisabled = mutableListOf<Int>()
@@ -124,6 +129,7 @@ class BlizzardMediaFetchFailureRepository(
         lastFailedAt: OffsetDateTime,
         nextRetryAt: OffsetDateTime?,
         manualDisabled: Boolean,
+        gameVersion: GameVersion,
     ) {
         jdbcTemplate.update(
             """
@@ -135,8 +141,9 @@ class BlizzardMediaFetchFailureRepository(
                 last_error_message,
                 last_failed_at,
                 next_retry_at,
-                manual_disabled
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                manual_disabled,
+                game_version_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 failure_count = VALUES(failure_count),
                 last_error_status = VALUES(last_error_status),
@@ -153,12 +160,14 @@ class BlizzardMediaFetchFailureRepository(
             lastFailedAt.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime(),
             nextRetryAt?.withOffsetSameInstant(ZoneOffset.UTC)?.toLocalDateTime(),
             manualDisabled,
+            gameVersion.id,
         )
     }
 
     fun clearFailureStates(
         entityKind: BlizzardMediaFetchEntityKind,
         entityIds: Collection<Int>,
+        gameVersion: GameVersion,
     ) {
         if (entityIds.isEmpty()) return
         val kind = entityKind.name
@@ -170,9 +179,11 @@ class BlizzardMediaFetchFailureRepository(
                     """
                     DELETE FROM blizzard_media_fetch_failure
                     WHERE entity_kind = ?
+                      AND game_version_id = ?
                       AND entity_id IN (${placeholders(chunk.size)})
                     """.trimIndent(),
                     kind,
+                    gameVersion.id,
                     *chunk.toTypedArray(),
                 )
             }
