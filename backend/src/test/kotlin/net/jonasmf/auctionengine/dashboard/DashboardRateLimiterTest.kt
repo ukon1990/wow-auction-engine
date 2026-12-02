@@ -14,7 +14,7 @@ import java.time.ZoneOffset
 
 class DashboardRateLimiterTest {
     private val limiter =
-        DashboardRateLimiter(previewLimit = 2, rowsLimit = 3).apply { clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC) }
+        DashboardRateLimiter(previewLimit = 2, rowsLimit = 3, searchLimit = 1).apply { clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC) }
 
     @AfterEach
     fun clearRequest() = RequestContextHolder.resetRequestAttributes()
@@ -39,11 +39,13 @@ class DashboardRateLimiterTest {
     }
 
     @Test
-    fun `saved dashboard rows have their own, larger budget`() {
+    fun `saved dashboard rows and searches have their own budgets`() {
         repeat(2) { acquireFrom("203.0.113.7") }
 
         repeat(3) { acquireFrom("203.0.113.7", rows = true) }
         assertThatThrownBy { acquireFrom("203.0.113.7", rows = true) }.isInstanceOf(ResponseStatusException::class.java)
+        limiter.acquireSearch("user-1")
+        assertThatThrownBy { limiter.acquireSearch("user-1") }.isInstanceOf(ResponseStatusException::class.java)
     }
 
     private fun acquireFrom(

@@ -2007,7 +2007,7 @@ paths:
         - Dashboard
       operationId: searchPublicDashboards
       summary: Search public user dashboards
-      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page. Rate limited with the saved-dashboard rows budget.'
+      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page. Rate limited per signed-in user or client address (own budget).'
       parameters:
         - name: query
           in: query

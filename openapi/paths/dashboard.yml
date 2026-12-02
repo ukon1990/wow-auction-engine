@@ -124,7 +124,7 @@ public:
     summary: Search public user dashboards
     description: >-
       `query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page.
-      Rate limited with the saved-dashboard rows budget.
+      Rate limited per signed-in user or client address (own budget).
     parameters:
       - { name: query, in: query, required: false, schema: { type: string, maxLength: 100 } }
       - { name: tag, in: query, required: false, schema: { type: string, maxLength: 32 } }

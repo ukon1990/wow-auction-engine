@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.generated.model.Dashboard
 import net.jonasmf.auctionengine.generated.model.DashboardPage
 import net.jonasmf.auctionengine.generated.model.DashboardRequest
 import net.jonasmf.auctionengine.generated.model.PageMetadata
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -46,7 +47,7 @@ class SavedDashboardService(
         request: DashboardRequest,
     ): Dashboard {
         validateDashboardRequest(request)
-        return reload(scope, inserted(scope, repository.insert(scope, request.normalized(scope))))
+        return reload(scope, inserted(scope, retryOnLock { repository.insert(scope, request.normalized(scope)) }))
     }
 
     fun update(
@@ -82,7 +83,7 @@ class SavedDashboardService(
     fun copy(
         owner: DashboardScope.Owner,
         id: Long,
-    ): Dashboard = reload(owner, inserted(owner, repository.copy(owner, id)))
+    ): Dashboard = reload(owner, inserted(owner, retryOnLock { repository.copy(owner, id) }))
 
     /** Replaces the copy's definition with its parent's current one, if [owner] can still see the parent. */
     fun pullParent(
@@ -95,6 +96,18 @@ class SavedDashboardService(
         }
         return reload(owner, id)
     }
+
+    /** The limit check locks the scope's rows, so concurrent inserts may deadlock: retry once, then answer 409. */
+    private fun retryOnLock(insert: () -> Long?): Long? =
+        try {
+            insert()
+        } catch (_: PessimisticLockingFailureException) {
+            try {
+                insert()
+            } catch (_: PessimisticLockingFailureException) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Dashboards are being changed concurrently; try again")
+            }
+        }
 
     /** A null id means the insert found [scope] full (409) or, for a copy, no visible source (404). */
     private fun inserted(

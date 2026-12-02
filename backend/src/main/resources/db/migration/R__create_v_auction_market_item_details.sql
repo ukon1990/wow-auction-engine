@@ -5,6 +5,7 @@ SELECT
     i.game_version_id AS game_version_id,
     i.media_url AS item_media_url,
     i.expansion_id AS expansion_id,
+    i.sell_price AS vendor_sell_price,
     -- Position among items with the same name (effective item.rank); NULL for the first or only item with that name.
     CASE WHEN i.rank > 1 THEN i.rank END AS item_rank,
     i_l.de_de AS item_name_de_de,

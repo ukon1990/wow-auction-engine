@@ -108,8 +108,9 @@ A dashboard "works on" the game versions all its fields share.
 - A group with a problem is left out of the result and reported. When every group is left out the answer has no rows,
   only the problems: a rule is never silently false. Columns and the sort with problems are reported (no group or
   rule index) and ignored.
-- Previews are limited to 30 and saved dashboard rows, separately, to 120 per minute per signed-in user or client
-  address, answering 429 ProblemDetail (`wae.dashboards.previews-per-minute`, `wae.dashboards.rows-per-minute`).
+- Three separate budgets per minute per signed-in user or client address answer 429 ProblemDetail when spent:
+  previews 30 (`wae.dashboards.previews-per-minute`), saved dashboard rows 120 (`wae.dashboards.rows-per-minute`)
+  and public search 120 (`wae.dashboards.searches-per-minute`).
   Only the SSR server reaches the backend, and it sets `X-Forwarded-For` to the address express resolved with
   `TRUST_PROXY_HOPS` (default 1), so the backend keys on the right-most hop. The client address is right only when
   exactly that many proxies stand in front of the SSR server. Counts are in memory per backend instance; past 10 000
@@ -124,7 +125,7 @@ A dashboard "works on" the game versions all its fields share.
 | `POST /dashboards/preview` (definition, region, realmSlug, locale, page ≤ 10000; rate limited) | anyone |
 | `GET /dashboards/{id}/rows?region=&realmSlug=&locale=&page=` (page ≤ 10000; rate limited) | anyone for public or published default; owner for own |
 | `GET /dashboards/defaults` (published, in admin order) | anyone |
-| `GET /dashboards/public?query=&tag=&source=&page=` (query ≤ 100 chars, tag ≤ 32, page ≤ 10000, unknown source 400; rate limited with the rows budget) | anyone |
+| `GET /dashboards/public?query=&tag=&source=&page=` (rate limited) | anyone |
 | `GET /dashboards/{id}` | anyone for public or published default; owner for own |
 | `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` | signed in, own only |
 | `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` | signed in |
@@ -133,23 +134,27 @@ A dashboard "works on" the game versions all its fields share.
 Preview and rows answer `{ source, marketRows | craftingRows, page, problems }`; the rows reuse the market and
 crafting search row schemas. Public, hidden and published are fields on the `PUT`.
 
-- Every response is a `Dashboard` (no owner) with `copyCount` and `gameVersions` (the versions the source and every
-  known field of the definition support, as in "works on"); public search answers `{ items, page }`, 25 per page,
-  newest content first. `query` matches title or description, `tag` one tag exactly, both case-insensitive.
-- `parentId` is null when the caller cannot see the parent; `parentChanged` is true only while the owner can still see
-  the parent (public or their own) and it changed after the copy was made or pulled.
+- Dashboards in responses carry `copyCount` and `gameVersions` (the versions the source and every known field of the
+  definition support, as in "works on"), never the owner.
+- Public search answers `{ items, page }`, 25 per page, newest content first. `query` (≤ 100 chars) matches title or
+  description, `tag` (≤ 32) one tag exactly, both case-insensitive; `page` ≤ 10000; an unknown `source` answers 400.
+- `parentId` and `parentChanged` follow the parent only while the caller can see it (on own lists, the owner):
+  otherwise `parentId` is null and `parentChanged` false. `parentChanged` means the parent changed after the copy was
+  made or last pulled.
 - Create, copy and update answer the `Dashboard` (201, 201, 200); delete and order answer 204.
-- Create and copy append at the end; the 51st dashboard (per user, or default) answers 409. The limit, the copy's
-  visibility check and pull-parent's parent check are part of the same SQL statement as the write. A blank title
-  answers 400. Tags are trimmed; blank, too long (after trimming) or duplicate (case-insensitive) tags answer 400. For defaults `isPublic` is published and
-  `isHidden` is ignored. Order bodies are `{ ids }` and must list every dashboard of the list exactly once (else 400).
+- Create and copy append at the end; the 51st dashboard (per user, or default) answers 409, and on copy a full list
+  answers 409 before the source's visibility is checked. The limit, the copy's visibility check and pull-parent's
+  parent check are part of the same SQL statement as the write; a lock conflict is retried once, then answers 409.
+- A blank title answers 400. Tags are trimmed; blank, too long (after trimming) or duplicate (case-insensitive) tags
+  answer 400. For defaults `isPublic` is published and `isHidden` is ignored.
+- Order bodies are `{ ids }` (`maxItems: 100`) and must list every dashboard of the list exactly once (else 400).
 - A copy is private, not hidden, and keeps the source as `parentId`. Pull-parent replaces only the definition (title,
   description, tags and switches stay) and syncs `parent_synced_at`; without a parent, or when the parent is no longer
   visible to the caller (deleted or made private), it answers 409.
 - Another user's private dashboard answers 404 (get, update, delete, copy, pull-parent); unpublished defaults answer
-  404 outside `/admin/dashboards` (admins included: only the admin endpoints list and edit them);
-  `/profile` never reaches defaults and `/admin/dashboards` never reaches user dashboards
-  (`DashboardScope` in `DashboardRepository.kt` fixes the SQL of each scope).
+  404 outside `/admin/dashboards` (admins included: only the admin endpoints list and edit them). `/profile` never
+  reaches defaults and `/admin/dashboards` never reaches user dashboards (`DashboardScope` in
+  `DashboardRepository.kt` fixes the SQL of each scope).
 
 ## Frontend
 

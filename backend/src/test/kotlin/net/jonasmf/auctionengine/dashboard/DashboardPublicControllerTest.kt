@@ -1,6 +1,8 @@
 package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
+import net.jonasmf.auctionengine.generated.model.DashboardRule
+import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
@@ -105,5 +107,9 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
         mvcGet("/api/dashboards/$tsm", null).andExpect(jsonPath("$.gameVersions", contains("retail")))
         mvcGet("/api/dashboards/$plain", null).andExpect(jsonPath("$.gameVersions", contains("retail", "forever", "classic")))
         mvcGet("/api/dashboards/$crafting", null).andExpect(jsonPath("$.gameVersions", contains("retail", "forever")))
+
+        val knownRule = DashboardRuleGroup(listOf(dashboardRule("knownRecipe", DashboardRule.Condition.EQ, value = "true")))
+        val known = create(user, publicRequest().copy(definition = dashboardDefinition(groups = 0).copy(source = DashboardDefinition.Source.CRAFTING, ruleGroups = listOf(knownRule))))
+        mvcGet("/api/dashboards/$known", null).andExpect(jsonPath("$.gameVersions", contains("retail")))
     }
 }

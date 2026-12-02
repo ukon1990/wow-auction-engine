@@ -14,8 +14,8 @@ private const val MAX_KEYS = 10_000
 private const val OVERFLOW_KEY = "overflow"
 
 /**
- * Fixed one-minute windows per signed-in subject, else per client address, with separate budgets for previews and
- * saved dashboard rows. Only the SSR server reaches the backend; it sets `X-Forwarded-For` to the client address
+ * Fixed one-minute windows per signed-in subject, else per client address, with separate budgets for previews,
+ * saved dashboard rows and public searches. Only the SSR server reaches the backend; it sets `X-Forwarded-For` to the client address
  * express resolved with `TRUST_PROXY_HOPS`, so the right-most hop is the one to trust. Counts are kept in memory per
  * backend instance and dropped when the minute changes; once [MAX_KEYS] caller/budget pairs are counted in a minute,
  * further new callers share one overflow bucket per budget.
@@ -24,6 +24,7 @@ private const val OVERFLOW_KEY = "overflow"
 class DashboardRateLimiter(
     @Value("\${wae.dashboards.previews-per-minute:30}") private val previewLimit: Int,
     @Value("\${wae.dashboards.rows-per-minute:120}") private val rowsLimit: Int,
+    @Value("\${wae.dashboards.searches-per-minute:120}") private val searchLimit: Int,
 ) {
     internal var clock: Clock = Clock.systemUTC()
     private val counts = ConcurrentHashMap<String, Int>()
@@ -34,6 +35,8 @@ class DashboardRateLimiter(
     fun acquirePreview(viewerSubject: String?) = acquire("preview", previewLimit, viewerSubject)
 
     fun acquireRows(viewerSubject: String?) = acquire("rows", rowsLimit, viewerSubject)
+
+    fun acquireSearch(viewerSubject: String?) = acquire("search", searchLimit, viewerSubject)
 
     private fun acquire(
         budget: String,

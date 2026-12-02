@@ -68,10 +68,10 @@ class DashboardRepository(
         insertRow(
             owner,
             """
-            SELECT ?, 'user', ${position(owner)}, src.id, src.title, src.description, src.tags, src.definition, FALSE, FALSE, src.updated_at
-            FROM dashboard src WHERE src.id = ? AND (src.is_public OR src.owner_subject = ?) AND ${room(owner)}
+            SELECT ?, ?, ${position(owner)}, src.id, src.title, src.description, src.tags, src.definition, FALSE, FALSE, src.updated_at
+            FROM dashboard src WHERE src.id = ? AND ${visibleTo("src", "?")} AND ${room(owner)}
             """,
-            listOf(owner.subject) + owner.args + listOf(sourceId, owner.subject) + owner.args,
+            listOf(owner.subject, owner.kind.value) + owner.args + listOf(sourceId, owner.subject) + owner.args,
         )
 
     private fun insertRow(
@@ -132,7 +132,7 @@ class DashboardRepository(
     fun findVisible(
         id: Long,
         viewerSubject: String?,
-    ): Dashboard? = query("${select("?")} WHERE d.id = ? AND (d.is_public OR d.owner_subject = ?)", viewerSubject, id, viewerSubject).firstOrNull()
+    ): Dashboard? = query("${select("?")} WHERE d.id = ? AND ${visibleTo("d", "?")}", viewerSubject, id, viewerSubject).firstOrNull()
 
     /** One page of public user dashboards, newest first, and the total count. */
     fun searchPublic(
@@ -194,10 +194,16 @@ class DashboardRepository(
 
         fun room(scope: DashboardScope) = "(SELECT COUNT(*) FROM dashboard d WHERE ${scope.where}) < $MAX_DASHBOARDS"
 
+        /** A dashboard (table [alias]) that [viewer], an SQL expression for a subject, may open: public or their own. */
+        fun visibleTo(
+            alias: String,
+            viewer: String,
+        ) = "($alias.is_public OR $alias.owner_subject = $viewer)"
+
         /**
          * The parent is joined only when [viewer] (an SQL expression; the owner by default) can see it, so `parentId` and
-         * `parentChanged` never point at a dashboard the caller cannot open. UNIX_TIMESTAMP keeps the instants
-         * independent of the JVM and session time zones.
+         * `parentChanged` never point at a dashboard the caller cannot open. When [viewer] is `?`, it is the first
+         * parameter of the statement. UNIX_TIMESTAMP keeps the instants independent of the JVM and session time zones.
          */
         fun select(viewer: String = "d.owner_subject") =
             """
@@ -205,7 +211,7 @@ class DashboardRepository(
                 UNIX_TIMESTAMP(d.created_at) * 1000 AS created_ms, UNIX_TIMESTAMP(d.updated_at) * 1000 AS updated_ms,
                 COALESCE(parent.updated_at > d.parent_synced_at, FALSE) AS parent_changed,
                 (SELECT COUNT(*) FROM dashboard child WHERE child.parent_id = d.id) AS copy_count
-            FROM dashboard d LEFT JOIN dashboard parent ON parent.id = d.parent_id AND (parent.is_public OR parent.owner_subject = $viewer)
+            FROM dashboard d LEFT JOIN dashboard parent ON parent.id = d.parent_id AND ${visibleTo("parent", viewer)}
             """
 
         // MariaDB applies SET left to right, so updated_at compares against the old content first (binary, not collation).
@@ -225,6 +231,6 @@ class DashboardRepository(
                 d.parent_synced_at = (SELECT p.updated_at FROM dashboard p WHERE p.id = d.parent_id)
         """
 
-        const val VISIBLE_PARENT = "EXISTS (SELECT 1 FROM dashboard p WHERE p.id = d.parent_id AND (p.is_public OR p.owner_subject = d.owner_subject))"
+        val VISIBLE_PARENT = "EXISTS (SELECT 1 FROM dashboard p WHERE p.id = d.parent_id AND ${visibleTo("p", "d.owner_subject")})"
     }
 }

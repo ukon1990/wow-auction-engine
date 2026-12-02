@@ -51,7 +51,7 @@ class DashboardController(
         page: Int,
     ): ResponseEntity<DashboardPage> {
         val viewer = authenticatedSubject()
-        rateLimiter.acquireRows(viewer)
+        rateLimiter.acquireSearch(viewer)
         return ResponseEntity.ok(savedDashboardService.searchPublic(query, tag, source, page, viewer))
     }
 
