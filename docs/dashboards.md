@@ -7,13 +7,13 @@ against the realm or house the viewer has selected, and the editor tests an unsa
 Approved design: <https://claude.ai/artifact/6JWkLq2gAXEg5ZZCdcprnR> (dashboards page, editor, public search,
 admin defaults, API notes).
 
-Status: implemented so far: table (`V30__dashboard.sql`) and definition schemas (#133); field catalogue,
+Status: implemented so far: table (`V31__dashboard.sql`) and definition schemas (#133); field catalogue,
 evaluation, preview and saved-dashboard rows (#134); user, public and admin dashboard APIs (#135); seeded presets
 (#137). The UI follows in #136–#137.
 
 ## Data
 
-One table, `dashboard` (Flyway `V30__dashboard.sql`):
+One table, `dashboard` (Flyway `V31__dashboard.sql`):
 
 | Column | Notes |
 | --- | --- |
