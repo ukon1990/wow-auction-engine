@@ -47,7 +47,7 @@ EC2 app rollouts are disabled while `instance_enabled` is `"false"` in `infra/re
 
 The expensive jobs therefore show as `skipped` when a change is clearly irrelevant, and CloudFormation only runs when the stack or deploy contract changed.
 
-The SSR server trusts `TRUST_PROXY_HOPS` proxy hops (default `1`: ALB or ingress) for the client address. The EC2 stack output `TrustProxyHops` is `0` without the load balancer; the deploy workflow and `local-production-frontend.sh` pass it on SSM restarts (not through UserData). Per-client limits in the backend depend on it being right.
+The SSR server trusts `TRUST_PROXY_HOPS` proxy hops (default `1`: ALB or ingress) for the client address. The EC2 stack output `TrustProxyHops` is `0` without the load balancer; the deploy workflow and `local-production-frontend.sh` pass it on SSM restarts (not through UserData), so after an instance reboot the systemd unit starts the frontend with the default `1` until the next deploy restarts it; redeploy a stack without the load balancer after a reboot. Per-client limits in the backend depend on it being right.
 
 ## Health Check Contract
 
@@ -123,7 +123,7 @@ The manifests assume the cluster already provides:
 
 - Traefik as the ingress controller (`ingressClassName: traefik`)
 - cert-manager with a `letsencrypt-http01` cluster issuer for TLS
-- Traefik passing the real client IP (for example its service with `externalTrafficPolicy: Local`); otherwise all anonymous visitors share one dashboards rate-limit bucket. The frontend sets `TRUST_PROXY_HOPS: "1"`; use `2` if a CDN is in front
+- Traefik passing the real client IP (for example its service with `externalTrafficPolicy: Local`); otherwise all anonymous visitors share one dashboards rate-limit bucket. The frontend sets `TRUST_PROXY_HOPS: "1"`; use `2` if a CDN is in front.
 
 The VPS backend runs as a single deployment handling all Blizzard regions (`Europe`, `NorthAmerica`, `Korea`, `Taiwan`).
 
