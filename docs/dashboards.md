@@ -76,8 +76,8 @@ frontend labels them. Labels are frontend i18n strings keyed by field id. Each f
 
 | Source | Fields | Game versions |
 | --- | --- | --- |
-| market | `item price quantity vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
-| market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` | retail |
+| market | `item price marketValue quantity vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
+| market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` (optional; presets use our own data) | retail |
 | crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity profession` | retail, forever |
 | crafting | `knownRecipe` (signed in; not sortable) | retail |
 
@@ -90,6 +90,10 @@ database collation (case-insensitive). The market `item` is the displayed name (
 `Item #<id>`; empty names count as missing), read from the locale table joined once, as in the market search.
 The market `price` is the price the market browser shows: the variant's cheapest `auction.buyout` in the latest
 snapshot (the unit price for retail commodities; for a stack on a realm house, as in the browser, the stack's buyout).
+`marketValue` (label "Market value") is our own market value: the variant's 25th-percentile listing price in the same
+snapshot (`auction.p25`, in the same unit as `price`, the value behind the market browser's "below typical" chip), or
+the cheapest listing price when there is no p25 (`COALESCE(p25, buyout)`). TSM's value stays the optional
+`tsmMarketValue`.
 
 Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
 `notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`); a field target `ne` matches when either field is
@@ -212,8 +216,8 @@ start. "Works on" follows from the fields.
 | Profitable crafts | crafting | `profit > 0`, `roi >= 10`, `outputListingAgeHours < 24` | item profit roi reagentCost outputPrice | profit desc | retail, forever |
 | Profitable crafts you know | crafting | the same and `knownRecipe = true` (sign-in) | as above | profit desc | retail |
 | Below vendor sell price | market | `price < vendorSellPrice` | item price vendorSellPrice quantity | price asc | all |
-| Potential deals | market | `price <= 70 % of tsmMarketValue`, `tsmSoldPerDay >= 5` | item price tsmMarketValue tsmSoldPerDay quantity | tsmSoldPerDay desc | retail |
-| Cheap trade goods | market | `itemClass = 7` (Tradeskill), `price <= 80 % of tsmMarketValue` | item price tsmMarketValue tsmSoldPerDay quantity | price asc | retail |
+| Potential deals | market | `price <= 70 % of marketValue`, `quantity >= 5` | item price marketValue quantity | quantity desc | all |
+| Cheap trade goods | market | `itemClass = 7` (Tradeskill), `price <= 80 % of marketValue` | item price marketValue quantity | price asc | all |
 
 All are published. "Cheap reagents for your professions" became "Cheap trade goods": no market field ties an item
 to the viewer's professions. "Milling and prospecting" is left out: the catalogue's mass mill and prospect recipes

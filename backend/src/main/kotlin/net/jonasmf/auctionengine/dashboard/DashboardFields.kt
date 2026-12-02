@@ -75,6 +75,7 @@ val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
             listOf(
                 market("item", Type.TEXT, MARKET_ITEM_NAME_SQL),
                 market("price", Type.GOLD, "a.buyout"),
+                market("marketValue", Type.GOLD, "COALESCE(a.p25, a.buyout)"),
                 market("quantity", Type.NUMBER, "a.quantity"),
                 market("vendorSellPrice", Type.GOLD, "i.sell_price"),
                 market("itemQuality", Type.ENUM, "i.quality_id", options = FieldOptions.QUALITY),

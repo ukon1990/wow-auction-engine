@@ -52,6 +52,7 @@ class DashboardControllerTest : DashboardApiTestBase() {
         "item, EQ, Peacebloom, 1",
         "tsmMarketValue, EQ, 950, 2",
         "tsmMarketValue, NE, 950, 1",
+        "marketValue, LT, 900, 2",
     )
     fun `each condition with a value target filters the market rows`(
         field: String,
@@ -248,10 +249,20 @@ class DashboardControllerTest : DashboardApiTestBase() {
     }
 
     @Test
+    fun `marketValue falls back to the cheapest listing price without a p25`() {
+        jdbcTemplate.update("UPDATE auction SET p25 = NULL WHERE item_id = 19050")
+
+        preview(listOf(dashboardRule("marketValue", Condition.EQ, value = "50")))
+            .andExpect(jsonPath("$.problems").isEmpty)
+            .andExpect(jsonPath("$.marketRows[*].item.name", contains("Peacebloom")))
+    }
+
+    @Test
     fun `lists the fields of each source`() {
         mvcGet("/api/dashboards/fields?source=market", actor = null)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[?(@.id == 'tsmMarketValue')].gameVersions[0]").value("retail"))
+            .andExpect(jsonPath("$[?(@.id == 'marketValue')].gameVersions[2]").value("classic"))
             .andExpect(jsonPath("$[?(@.id == 'itemQuality')].options[0].name").value("Rare"))
             .andExpect(jsonPath("$[?(@.id == 'item')].conditions[*]").value(hasItem("contains")))
         mvcGet("/api/dashboards/fields?source=crafting&locale=de_DE", user)
@@ -313,6 +324,7 @@ class DashboardControllerTest : DashboardApiTestBase() {
         "Below vendor sell price, argent-dawn, marketRows, Peacebloom",
         "Below vendor sell price, forever-normal-alliance, marketRows, Forever Herb",
         "Potential deals, argent-dawn, marketRows, Healing Potion",
+        "Potential deals, forever-normal-alliance, marketRows, Forever Herb",
         "Cheap trade goods, argent-dawn, marketRows, Healing Potion",
     )
     fun `each preset shows rows on a retail realm and on a Forever house where its fields exist`(
@@ -328,12 +340,12 @@ class DashboardControllerTest : DashboardApiTestBase() {
         jdbcTemplate.update("INSERT INTO locale (id, en_gb, source_type, source_key, source_field) VALUES (9, 'Tradeskill', 'ITEM_CLASS', '7', 'name')")
         jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 9)")
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = 19019")
-        jdbcTemplate.update("UPDATE tsm_region_metric SET market_value = 2000, sold_per_day = 10")
+        jdbcTemplate.update("UPDATE auction SET p25 = buyout * 2, quantity = GREATEST(quantity, 5)")
         val preset = DASHBOARD_PRESETS.single { it.title == title }
 
         mvcPost("/api/dashboards/preview", DashboardPreviewRequest(preset.definition, DashboardPreviewRequest.Region.EU, realm), user)
             .andExpect(jsonPath("$.problems").isEmpty)
-            .andExpect(jsonPath("$.$rows[0].item.name").value(item))
+            .andExpect(jsonPath("$.$rows[*].item.name", hasItem(item)))
     }
 
     private fun preview(
