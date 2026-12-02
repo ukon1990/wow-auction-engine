@@ -1,0 +1,191 @@
+import type { ColumnDef } from '@tanstack/angular-table';
+import { flexRenderComponent } from '@tanstack/angular-table';
+
+import {
+  AuctionMarketSearchRow,
+  CraftingMarketSearchRow,
+  DashboardDefinition,
+  DashboardRows,
+} from '@api/generated';
+import { toMarketRow } from '@core/mappers/auction-mapper';
+import { toCraftingRow } from '@core/mappers/crafting-mapper';
+import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
+import { createCraftingBrowserTableColumns } from '@features/crafting/crafting-browser-table.columns';
+import { createMarketBrowserTableColumns } from '@features/market-browser/market-browser-table.columns';
+import {
+  copperToCurrencyAmount,
+  CurrencyAmountComponent,
+  formatQuality,
+  MarketItemRow,
+  SortingState,
+} from '@ui';
+
+import { fieldLabel } from './dashboard-labels';
+
+export type DashboardMarketRow = MarketItemRow & {
+  readonly tsmMarketValue: number | null;
+  readonly tsmHistorical: number | null;
+  readonly vendorSellPrice: number | null;
+  readonly expansionName: string | null;
+};
+
+export type DashboardCraftingRow = CraftingTableRow & { readonly craftedQuantity: number };
+
+export type DashboardRow = DashboardMarketRow | DashboardCraftingRow;
+
+type DashboardColumn = ColumnDef<DashboardRow, unknown>;
+
+/** Field ids that the market and crafting browsers already have a column for, and that column's id. */
+const BROWSER_COLUMN_IDS: Record<DashboardDefinition.SourceEnum, Record<string, string>> = {
+  market: {
+    item: 'itemName',
+    price: 'selectedPrice',
+    quantity: 'selectedQuantity',
+    tsmSaleRate: 'saleRate',
+    tsmSoldPerDay: 'soldPerDay',
+  },
+  crafting: {
+    item: 'itemName',
+    reagentCost: 'reagentCost',
+    outputPrice: 'outputPrice',
+    profit: 'profit',
+    roi: 'roiPercent',
+  },
+};
+
+/** The table column id for a definition field id (sort state uses it too). */
+export function dashboardColumnId(source: DashboardDefinition.SourceEnum, fieldId: string): string {
+  return BROWSER_COLUMN_IDS[source][fieldId] ?? fieldId;
+}
+
+/** Columns in definition order; ids without a column are skipped. Header sorting is off: the definition sorts. */
+export function createDashboardColumns(
+  definition: DashboardDefinition,
+  locale: string,
+): DashboardColumn[] {
+  const available = new Map(
+    [...browserColumns(definition.source), ...extraColumns(locale)].map((column) => [
+      column.id,
+      column,
+    ]),
+  );
+  return definition.columns
+    .map((fieldId) => available.get(dashboardColumnId(definition.source, fieldId)))
+    .filter((column): column is DashboardColumn => column !== undefined)
+    .map((column) => ({ ...column, enableSorting: false }));
+}
+
+export function dashboardSorting(definition: DashboardDefinition): SortingState {
+  const sort = definition.sort;
+  if (!sort) return [];
+  return [
+    { id: dashboardColumnId(definition.source, sort.field), desc: sort.direction === 'desc' },
+  ];
+}
+
+export function dashboardGridTemplate(columns: readonly DashboardColumn[]): string {
+  return columns.map((column) => (column.meta as { gridTrack: string }).gridTrack).join(' ');
+}
+
+export function toDashboardRows(rows: DashboardRows | null | undefined): DashboardRow[] {
+  if (!rows) return [];
+  return rows.source === 'market'
+    ? (rows.marketRows ?? []).map(toDashboardMarketRow)
+    : (rows.craftingRows ?? []).map(toDashboardCraftingRow);
+}
+
+function toDashboardMarketRow(row: AuctionMarketSearchRow): DashboardMarketRow {
+  return {
+    ...toMarketRow(row),
+    tsmMarketValue: row.tsmMarketValue ?? null,
+    tsmHistorical: row.tsmHistorical ?? null,
+    vendorSellPrice: row.vendorSellPrice ?? null,
+    expansionName: row.item.expansion?.name ?? null,
+  };
+}
+
+function toDashboardCraftingRow(row: CraftingMarketSearchRow): DashboardCraftingRow {
+  return { ...toCraftingRow(row), craftedQuantity: row.craftedQuantity };
+}
+
+function browserColumns(source: DashboardDefinition.SourceEnum): DashboardColumn[] {
+  const columns =
+    source === 'market' ? createMarketBrowserTableColumns() : createCraftingBrowserTableColumns();
+  return columns as DashboardColumn[];
+}
+
+function extraColumns(locale: string): DashboardColumn[] {
+  const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  return [
+    currencyColumn('tsmMarketValue', (row) => (row as DashboardMarketRow).tsmMarketValue),
+    currencyColumn('tsmHistorical', (row) => (row as DashboardMarketRow).tsmHistorical),
+    currencyColumn('vendorSellPrice', (row) => (row as DashboardMarketRow).vendorSellPrice),
+    textColumn('itemQuality', (row) => formatQuality((row as DashboardMarketRow).quality), 'left'),
+    textColumn('itemClass', (row) => (row as DashboardMarketRow).itemClassName ?? null, 'left'),
+    textColumn(
+      'itemSubclass',
+      (row) => (row as DashboardMarketRow).itemSubclassName ?? null,
+      'left',
+    ),
+    textColumn('expansion', (row) => (row as DashboardMarketRow).expansionName, 'left'),
+    textColumn('profession', (row) => (row as DashboardCraftingRow).professionName, 'left'),
+    textColumn(
+      'craftedQuantity',
+      (row) => numberFormat.format((row as DashboardCraftingRow).craftedQuantity),
+      'right',
+    ),
+    textColumn(
+      'outputListingAgeHours',
+      (row) => formatOptional(numberFormat, (row as DashboardCraftingRow).outputListingAgeHours),
+      'right',
+    ),
+  ];
+}
+
+function formatOptional(
+  format: Intl.NumberFormat,
+  value: number | null | undefined,
+): string | null {
+  return value == null ? null : format.format(value);
+}
+
+function meta(id: string, align: 'left' | 'right') {
+  return {
+    align,
+    gridTrack: 'minmax(5.5rem, max-content)',
+    cardRole: align === 'left' ? 'detail' : 'metric',
+    cardLabel: fieldLabel(id),
+    cardPriority: 60,
+  } as const;
+}
+
+function currencyColumn(id: string, copper: (row: DashboardRow) => number | null): DashboardColumn {
+  return {
+    id,
+    accessorFn: copper,
+    header: fieldLabel(id),
+    meta: meta(id, 'right'),
+    cell: (info) => {
+      const value = info.getValue() as number | null;
+      return value == null
+        ? '—'
+        : flexRenderComponent(CurrencyAmountComponent, {
+            inputs: { amount: copperToCurrencyAmount(value) },
+          });
+    },
+  };
+}
+
+function textColumn(
+  id: string,
+  text: (row: DashboardRow) => string | null,
+  align: 'left' | 'right',
+): DashboardColumn {
+  return {
+    id,
+    accessorFn: text,
+    header: fieldLabel(id),
+    meta: meta(id, align),
+    cell: (info) => (info.getValue() as string | null) ?? '—',
+  };
+}

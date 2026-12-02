@@ -1,0 +1,182 @@
+<article
+  class="ee-glass flex min-w-0 flex-col gap-3 rounded-lg p-4 outline-none"
+  tabindex="-1"
+  [id]="'dashboard-' + dashboard().id"
+  [attr.aria-labelledby]="headingId()"
+>
+  <header class="flex flex-wrap items-center gap-2">
+    @if (own()) {
+      <button
+        type="button"
+        cdkDragHandle
+        class="inline-flex h-11 w-8 cursor-grab items-center justify-center rounded text-outline hover:text-on-surface"
+        [attr.aria-label]="dragLabel()"
+      >
+        <ee-symbol-icon name="drag_indicator" />
+      </button>
+    }
+    <h3 class="min-w-0 flex-1 ee-section-heading text-on-surface" [id]="headingId()">
+      <a class="no-underline hover:text-primary" [routerLink]="link()">{{ dashboard().title }}</a>
+    </h3>
+    @if (own() && dashboard().isPublic) {
+      <span [class]="chipClass">
+        <ee-symbol-icon name="public" />
+        <ng-container i18n="@@dashboard.card.public">Public</ng-container>
+      </span>
+    }
+    @if (own() && dashboard().isHidden) {
+      <span [class]="chipClass">
+        <ee-symbol-icon name="visibility_off" />
+        <ng-container i18n="@@dashboard.card.hidden">Hidden</ng-container>
+      </span>
+    }
+    <span [class]="chipClass">{{ source() }}</span>
+    @if (total() !== null) {
+      <span class="ee-data text-outline" i18n="@@dashboard.card.rowCount">{total(), plural,
+        =1 {1 row}
+        other {{{ total() }} rows}
+      }</span>
+    }
+    @if (own()) {
+      <a [class]="buttonClass" [routerLink]="editLink()">
+        <ee-symbol-icon name="edit" />
+        <ng-container i18n="@@dashboard.card.edit">Edit</ng-container>
+      </a>
+      <ee-dropdown
+        class="relative"
+        [open]="menuOpen()"
+        [ariaLabel]="menuLabel()"
+        buttonClass="inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-white/10 px-2 text-on-surface transition hover:bg-white/5"
+        panelClass="absolute right-0 top-full z-[70] mt-2 min-w-52 overflow-hidden rounded border border-white/10 bg-slate-950/95 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+        (toggle)="menuOpen.set(!menuOpen())"
+        (close)="menuOpen.set(false)"
+      >
+        <ee-symbol-icon eeDropdownTrigger name="more_vert" />
+        <div eeDropdownPanel>
+          <a
+            role="menuitem"
+            [class]="menuItemClass"
+            [routerLink]="editLink()"
+            i18n="@@dashboard.card.edit"
+            >Edit</a
+          >
+          <button
+            role="menuitem"
+            type="button"
+            [class]="menuItemClass"
+            (click)="run('togglePublic')"
+          >
+            @if (dashboard().isPublic) {
+              <ng-container i18n="@@dashboard.card.makePrivate">Make private</ng-container>
+            } @else {
+              <ng-container i18n="@@dashboard.card.makePublic">Make public</ng-container>
+            }
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            [class]="menuItemClass"
+            (click)="run('toggleHidden')"
+          >
+            @if (dashboard().isHidden) {
+              <ng-container i18n="@@dashboard.card.unhide">Unhide</ng-container>
+            } @else {
+              <ng-container i18n="@@dashboard.card.hide">Hide</ng-container>
+            }
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            [class]="menuItemClass"
+            [disabled]="first()"
+            (click)="run('moveUp')"
+          >
+            <ee-symbol-icon name="arrow_upward" />
+            <ng-container i18n="@@dashboard.card.moveUp">Move up</ng-container>
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            [class]="menuItemClass"
+            [disabled]="last()"
+            (click)="run('moveDown')"
+          >
+            <ee-symbol-icon name="arrow_downward" />
+            <ng-container i18n="@@dashboard.card.moveDown">Move down</ng-container>
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            [class]="menuItemClass + ' text-error'"
+            (click)="run('delete')"
+          >
+            <ee-symbol-icon name="delete" />
+            <ng-container i18n="@@dashboard.card.delete">Delete</ng-container>
+          </button>
+        </div>
+      </ee-dropdown>
+    }
+  </header>
+  @if (dashboard().description; as description) {
+    <p class="text-sm text-on-surface-variant">{{ description }}</p>
+  }
+  @if (own() && dashboard().parentChanged) {
+    <div
+      class="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm"
+    >
+      <span class="min-w-0 flex-1" i18n="@@dashboard.card.copyBanner"
+        >Copy of {{ parentTitle() }}. The original changed {{ parentChangedAgo() }}.</span
+      >
+      <button
+        type="button"
+        [class]="buttonClass"
+        (click)="run('pullParent')"
+        i18n="@@dashboard.card.pullParent"
+      >
+        Update from original
+      </button>
+    </div>
+  }
+  @if (unsupportedVersion(); as version) {
+    <p
+      class="rounded-lg border border-white/10 p-4 text-sm text-on-surface-variant"
+      i18n="@@dashboard.card.unsupported"
+    >
+      Doesn't work on {{ version }}.
+    </p>
+  } @else {
+    @defer (on viewport) {
+      <app-dashboard-card-body
+        [dashboard]="dashboard()"
+        [realm]="realm()"
+        [signedIn]="signedIn()"
+        (total)="total.set($event)"
+      />
+    } @placeholder {
+      <div class="h-48 animate-pulse rounded-lg bg-white/5" aria-hidden="true"></div>
+    }
+  }
+  <footer class="flex flex-wrap items-center gap-3">
+    <a class="text-sm text-primary underline" [routerLink]="link()">
+      @if (total(); as count) {
+        <ng-container i18n="@@dashboard.card.showAll">Show all {{ count }}</ng-container>
+      } @else {
+        <ng-container i18n="@@dashboard.card.open">Open</ng-container>
+      }
+    </a>
+    <span class="flex-1"></span>
+    @if (!own()) {
+      @if (signedIn()) {
+        <button type="button" [class]="buttonClass" (click)="run('copy')">
+          <ee-symbol-icon name="content_copy" />
+          <ng-container i18n="@@dashboard.copy">Copy to my dashboards</ng-container>
+        </button>
+      } @else {
+        <a [class]="buttonClass" routerLink="/login" [queryParams]="{ returnTo: returnTo }">
+          <ee-symbol-icon name="content_copy" />
+          <ng-container i18n="@@dashboard.signInToCopy">Sign in to copy</ng-container>
+        </a>
+      }
+    }
+  </footer>
+</article>

@@ -16,6 +16,11 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no Crafting); WoW
   Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no
   Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
+- **Dashboards** (`/:region/:realm/dashboards`, first nav item): saved rule-based searches over market or crafting
+  rows, run on the selected realm ([`docs/dashboards.md`](docs/dashboards.md)). Defaults (admin-curated) for
+  everyone; signed-in users build their own (`new`, `:id/edit`, live preview), reorder, hide, publish and copy;
+  `public` searches shared ones; `:id` shows all rows. Anonymous visitors see defaults and public dashboards and get
+  sign-in prompts; crafting dashboards say "Doesn't work on MoP Classic" there. Admin is always the last nav item.
 - **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params,
   24h price and quantity changes, filter dropdowns beside the search with active-filter chips, compact cards below
   900 px. Sale rate and sold per day come from TSM where it has the item, else from an estimate over the house's

@@ -2985,6 +2985,730 @@
       <trans-unit id="selectRealm.privacyLink" datatype="html"><source>Privacy: cookieless, anonymous analytics</source><target>개인정보 보호: 쿠키 없는 익명 분석</target></trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>서버 요청이 실패하면 오류를 서버 로그에서 찾을 수 있도록 그 요청 하나의 임의 ID도 함께 기록합니다.</target></trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>페이지를 보고 있는 동안 그 페이지가 얼마나 오래 열려 있었는지도 기록합니다.</target></trans-unit>
+      <trans-unit id="route.dashboards" datatype="html">
+        <source>Dashboards</source>
+        <target>대시보드</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.title" datatype="html">
+        <source>Public dashboards</source>
+        <target>공개 대시보드</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.new" datatype="html">
+        <source>New dashboard</source>
+        <target>새 대시보드</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.edit" datatype="html">
+        <source>Edit dashboard</source>
+        <target>대시보드 편집</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.signInToSee" datatype="html">
+        <source>Sign in to see this dashboard.</source>
+        <target>이 대시보드를 보려면 로그인하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signIn" datatype="html">
+        <source>Sign in</source>
+        <target>로그인</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.error" datatype="html">
+        <source>The rows could not be loaded.</source>
+        <target>행을 불러오지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.retry" datatype="html">
+        <source> Retry </source>
+        <target>다시 시도</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.noRows" datatype="html">
+        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
+        <target>지금 <x id="realm" equiv-text="realm"/> 서버에 일치하는 아이템이 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.public" datatype="html">
+        <source>Public</source>
+        <target>공개</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hidden" datatype="html">
+        <source>Hidden</source>
+        <target>숨김</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.rowCount" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1행} other {<x id="INTERPOLATION"/>행}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.edit" datatype="html">
+        <source>Edit</source>
+        <target>편집</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePrivate" datatype="html">
+        <source>Make private</source>
+        <target>비공개로 전환</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePublic" datatype="html">
+        <source>Make public</source>
+        <target>공개로 전환</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unhide" datatype="html">
+        <source>Unhide</source>
+        <target>숨김 해제</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hide" datatype="html">
+        <source>Hide</source>
+        <target>숨기기</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveUp" datatype="html">
+        <source>Move up</source>
+        <target>위로 이동</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveDown" datatype="html">
+        <source>Move down</source>
+        <target>아래로 이동</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.delete" datatype="html">
+        <source>Delete</source>
+        <target>삭제</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.copyBanner" datatype="html">
+        <source>Copy of <x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>. The original changed <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>.</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>의 사본입니다. 원본이 <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/> 변경되었습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.pullParent" datatype="html">
+        <source> Update from original </source>
+        <target>원본에서 업데이트</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unsupported" datatype="html">
+        <source> Doesn&apos;t work on <x id="INTERPOLATION" equiv-text="{{ version }}"/>. </source>
+        <target><x id="INTERPOLATION" equiv-text="{{ version }}"/>에서는 작동하지 않습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.showAll" datatype="html">
+        <source>Show all <x id="INTERPOLATION" equiv-text="{{ count }}"/></source>
+        <target><x id="INTERPOLATION" equiv-text="{{ count }}"/>개 모두 보기</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.open" datatype="html">
+        <source>Open</source>
+        <target>열기</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copy" datatype="html">
+        <source>Copy to my dashboards</source>
+        <target>내 대시보드로 복사</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signInToCopy" datatype="html">
+        <source>Sign in to copy</source>
+        <target>로그인하여 복사</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moreActions" datatype="html">
+        <source>More actions for <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 추가 작업</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.reorder" datatype="html">
+        <source>Reorder <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 순서 변경</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.legend" datatype="html">
+        <source> Columns </source>
+        <target>열</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.add" datatype="html">
+        <source>Add column</source>
+        <target>열 추가</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.choose" datatype="html">
+        <source>Choose a field</source>
+        <target>필드 선택</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.addButton" datatype="html">
+        <source>Add</source>
+        <target>추가</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.full" datatype="html">
+        <source> A dashboard has at most 12 columns. </source>
+        <target>대시보드에는 최대 12개의 열을 둘 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.moved" datatype="html">
+        <source><x id="title" equiv-text="column"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
+        <target><x id="title" equiv-text="column"/>을(를) <x id="total" equiv-text="total"/>개 중 <x id="position" equiv-text="position"/>번째 위치로 이동했습니다</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveUp" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> up</source>
+        <target><x id="name" equiv-text="name"/> 위로 이동</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveDown" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> down</source>
+        <target><x id="name" equiv-text="name"/> 아래로 이동</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.remove" datatype="html">
+        <source>Remove column <x id="name" equiv-text="name"/></source>
+        <target><x id="name" equiv-text="name"/> 열 제거</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.back" datatype="html">
+        <source>Back to dashboards</source>
+        <target>대시보드로 돌아가기</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.unsaved" datatype="html">
+        <source>Unsaved changes</source>
+        <target>저장되지 않은 변경 사항</target>
+      </trans-unit>
+      <trans-unit id="common.cancel" datatype="html">
+        <source> Cancel </source>
+        <target>취소</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.save" datatype="html">
+        <source> Save </source>
+        <target>저장</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.legend" datatype="html">
+        <source> Details </source>
+        <target>세부 정보</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.title" datatype="html">
+        <source>Title</source>
+        <target>제목</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.description" datatype="html">
+        <source>Description</source>
+        <target>설명</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.published" datatype="html">
+        <source>Published</source>
+        <target>게시됨</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publishedHint" datatype="html">
+        <source>Everyone sees it under Defaults.</source>
+        <target>모든 사람이 기본값에서 볼 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.public" datatype="html">
+        <source>Public</source>
+        <target>공개</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publicHint" datatype="html">
+        <source>Anyone can find, open and copy it. Your name is not shown.</source>
+        <target>누구나 찾고, 열고, 복사할 수 있습니다. 이름은 표시되지 않습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.source" datatype="html">
+        <source>Source</source>
+        <target>소스</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.noCrafting" datatype="html">
+        <source> Crafting is not available on MoP Classic. </source>
+        <target>MoP Classic에서는 제작을 사용할 수 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.sourceHint" datatype="html">
+        <source> Changing the source clears the rules, columns and sort. </source>
+        <target>소스를 바꾸면 규칙, 열, 정렬이 초기화됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.legend" datatype="html">
+        <source> Rules </source>
+        <target>규칙</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.explain" datatype="html">
+        <source> A row is shown when every rule in a group is true. Groups are joined by OR. </source>
+        <target>그룹의 모든 규칙이 참이면 행이 표시됩니다. 그룹끼리는 OR로 연결됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.or" datatype="html">
+        <source>or</source>
+        <target>또는</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.addGroup" datatype="html">
+        <source>Add group (OR)</source>
+        <target>그룹 추가 (OR)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.groupsFull" datatype="html">
+        <source> A dashboard has at most 5 groups. </source>
+        <target>대시보드에는 최대 5개의 그룹을 둘 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.textFull" datatype="html">
+        <source> At most 2 rules can use the item name. </source>
+        <target>아이템 이름은 최대 2개의 규칙에서만 사용할 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.legend" datatype="html">
+        <source> Sort </source>
+        <target>정렬</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.field" datatype="html">
+        <source>Sort by</source>
+        <target>정렬 기준</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.direction" datatype="html">
+        <source>Direction</source>
+        <target>방향</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.market" datatype="html">
+        <source>Market</source>
+        <target>시장</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.crafting" datatype="html">
+        <source>Crafting</source>
+        <target>제작</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.asc" datatype="html">
+        <source>Ascending</source>
+        <target>오름차순</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.desc" datatype="html">
+        <source>Descending</source>
+        <target>내림차순</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.none" datatype="html">
+        <source>Item name (default)</source>
+        <target>아이템 이름 (기본값)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleRequired" datatype="html">
+        <source>Enter a title.</source>
+        <target>제목을 입력하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.notFound" datatype="html">
+        <source> This dashboard does not exist or is not visible to you. </source>
+        <target>이 대시보드가 존재하지 않거나 볼 수 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.loading" datatype="html">
+        <source> Loading dashboard… </source>
+        <target>대시보드 불러오는 중…</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.item" datatype="html">
+        <source>Item</source>
+        <target>아이템</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.price" datatype="html">
+        <source>Price</source>
+        <target>가격</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.quantity" datatype="html">
+        <source>Quantity</source>
+        <target>수량</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.vendorSellPrice" datatype="html">
+        <source>Vendor sell price</source>
+        <target>상인 판매가</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemQuality" datatype="html">
+        <source>Quality</source>
+        <target>품질</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemClass" datatype="html">
+        <source>Item class</source>
+        <target>아이템 종류</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemSubclass" datatype="html">
+        <source>Item subclass</source>
+        <target>아이템 하위 종류</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.expansion" datatype="html">
+        <source>Expansion</source>
+        <target>확장팩</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmMarketValue" datatype="html">
+        <source>Market value (TSM)</source>
+        <target>시장 가치 (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmHistorical" datatype="html">
+        <source>Historical price (TSM)</source>
+        <target>과거 가격 (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSaleRate" datatype="html">
+        <source>Sale rate (TSM)</source>
+        <target>판매율 (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSoldPerDay" datatype="html">
+        <source>Sold per day (TSM)</source>
+        <target>일일 판매량 (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profit" datatype="html">
+        <source>Profit</source>
+        <target>이익</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.roi" datatype="html">
+        <source>ROI</source>
+        <target>ROI</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.reagentCost" datatype="html">
+        <source>Reagent cost</source>
+        <target>재료 비용</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputPrice" datatype="html">
+        <source>Sell price</source>
+        <target>판매 가격</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputListingAgeHours" datatype="html">
+        <source>Hours as cheapest listing</source>
+        <target>최저가 등록 유지 시간</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.craftedQuantity" datatype="html">
+        <source>Crafted quantity</source>
+        <target>제작 수량</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profession" datatype="html">
+        <source>Profession</source>
+        <target>전문 기술</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.knownRecipe" datatype="html">
+        <source>Known recipe</source>
+        <target>배운 제조법</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.gt" datatype="html">
+        <source>greater than (&gt;)</source>
+        <target>초과 (&gt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ge" datatype="html">
+        <source>at least (≥)</source>
+        <target>이상 (≥)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.eq" datatype="html">
+        <source>equal to (=)</source>
+        <target>같음 (=)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.le" datatype="html">
+        <source>at most (≤)</source>
+        <target>이하 (≤)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.lt" datatype="html">
+        <source>less than (&lt;)</source>
+        <target>미만 (&lt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ne" datatype="html">
+        <source>not equal to (≠)</source>
+        <target>같지 않음 (≠)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.contains" datatype="html">
+        <source>contains</source>
+        <target>포함</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.notContains" datatype="html">
+        <source>does not contain</source>
+        <target>포함하지 않음</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.true" datatype="html">
+        <source>Yes</source>
+        <target>예</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.false" datatype="html">
+        <source>No</source>
+        <target>아니요</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.ignored" datatype="html">
+        <source><x id="field" equiv-text="field"/> cannot be used here and is ignored.</source>
+        <target><x id="field" equiv-text="field"/>은(는) 여기서 사용할 수 없어 무시됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.emptyGroup" datatype="html">
+        <source>Group <x id="group" equiv-text="group"/> has no rules and is left out.</source>
+        <target>그룹 <x id="group" equiv-text="group"/>에 규칙이 없어 제외됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.unknownField" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: unknown field <x id="field" equiv-text="field"/>. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>규칙 <x id="rule" equiv-text="rule"/>: 알 수 없는 필드 <x id="field" equiv-text="field"/>. 수정될 때까지 그룹 <x id="group" equiv-text="group"/>이(가) 제외됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.fieldUnavailable" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> is not available on this realm or needs sign-in. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>규칙 <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/>은(는) 이 서버에서 사용할 수 없거나 로그인이 필요합니다. 수정될 때까지 그룹 <x id="group" equiv-text="group"/>이(가) 제외됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.invalidValue" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: check the condition and value. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>규칙 <x id="rule" equiv-text="rule"/>: 조건과 값을 확인하세요. 수정될 때까지 그룹 <x id="group" equiv-text="group"/>이(가) 제외됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.of" datatype="html">
+        <source>of</source>
+        <target>의</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.confirmDiscard" datatype="html">
+        <source>Discard your unsaved changes to this dashboard?</source>
+        <target>이 대시보드의 저장되지 않은 변경 사항을 버릴까요?</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.heading" datatype="html">
+        <source> Live result </source>
+        <target>실시간 결과</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rows" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1행} other {<x id="INTERPOLATION"/>행}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.updated" datatype="html">
+        <source>updated <x id="INTERPOLATION" equiv-text="{{ time }}"/></source>
+        <target><x id="INTERPOLATION" equiv-text="{{ time }}"/> 업데이트됨</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.unsaved" datatype="html">
+        <source> Not saved yet. The table follows your edits. </source>
+        <target>아직 저장되지 않았습니다. 표는 편집 내용을 따라갑니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.noRules" datatype="html">
+        <source> No rules: every item is shown. </source>
+        <target>규칙 없음: 모든 아이템이 표시됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.allLeftOut" datatype="html">
+        <source> Every group is left out, so no rows are shown. Fix the problems next to the rules. </source>
+        <target>모든 그룹이 제외되어 표시할 행이 없습니다. 규칙 옆의 문제를 수정하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.leftOut" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 group is left out until its problems are fixed.} other {<x id="INTERPOLATION"/> groups are left out until their problems are fixed.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {문제가 수정될 때까지 그룹 1개가 제외됩니다.} other {문제가 수정될 때까지 그룹 <x id="INTERPOLATION"/>개가 제외됩니다.}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rateLimited" datatype="html">
+        <source>Too many updates. The result will refresh in a moment.</source>
+        <target>업데이트가 너무 많습니다. 잠시 후 결과가 새로 고쳐집니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.error" datatype="html">
+        <source>The result could not be loaded.</source>
+        <target>결과를 불러오지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.table" datatype="html">
+        <source>Live result rows</source>
+        <target>실시간 결과 행</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyFailed" datatype="html">
+        <source>The dashboard could not be copied.</source>
+        <target>대시보드를 복사하지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.legend" datatype="html">
+        <source> Group <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · all of </source>
+        <target>그룹 <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · 모두 충족</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.addRule" datatype="html">
+        <source>Add rule</source>
+        <target>규칙 추가</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.remove" datatype="html">
+        <source>Remove group</source>
+        <target>그룹 제거</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.rulesFull" datatype="html">
+        <source> A group has at most 10 rules. </source>
+        <target>그룹에는 최대 10개의 규칙을 둘 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.field" datatype="html">
+        <source>Field</source>
+        <target>필드</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.condition" datatype="html">
+        <source>Condition</source>
+        <target>조건</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareWith" datatype="html">
+        <source>Compare with</source>
+        <target>비교 대상</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percent" datatype="html">
+        <source>% of</source>
+        <target>% (기준)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.targetField" datatype="html">
+        <source>Field to compare</source>
+        <target>비교할 필드</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.value" datatype="html">
+        <source>Value</source>
+        <target>값</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeValue" datatype="html">
+        <source>Value</source>
+        <target>값</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeField" datatype="html">
+        <source>Field</source>
+        <target>필드</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.groupLabel" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>그룹 <x id="group" equiv-text="group"/>의 규칙 <x id="rule" equiv-text="rule"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.remove" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
+        <target>규칙 <x id="rule" equiv-text="rule"/> 제거</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.goldHint" datatype="html">
+        <source>Gold, such as 12g 50s or 12.5</source>
+        <target>골드, 예: 12g 50s 또는 12.5</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentHint" datatype="html">
+        <source>Percent, such as 25 for 25%</source>
+        <target>퍼센트, 예: 25%는 25</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.label" datatype="html">
+        <source>Tags</source>
+        <target>태그</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.list" datatype="html">
+        <source>Tags</source>
+        <target>태그</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.full" datatype="html">
+        <source>A dashboard has at most 8 tags.</source>
+        <target>대시보드에는 태그를 최대 8개까지 달 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.hint" datatype="html">
+        <source>Press Enter to add a tag (up to 8, 32 characters each).</source>
+        <target>Enter 키를 눌러 태그를 추가하세요 (최대 8개, 각 32자).</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.tooLong" datatype="html">
+        <source>A tag has at most 32 characters.</source>
+        <target>태그는 최대 32자입니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.duplicate" datatype="html">
+        <source>This tag is already added.</source>
+        <target>이미 추가된 태그입니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.remove" datatype="html">
+        <source>Remove tag <x id="tag" equiv-text="tag"/></source>
+        <target><x id="tag" equiv-text="tag"/> 태그 제거</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleError" datatype="html">
+        <source>Enter a title of at most 120 characters.</source>
+        <target>120자 이하의 제목을 입력하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.descriptionError" datatype="html">
+        <source>The description has at most 1000 characters.</source>
+        <target>설명은 최대 1000자입니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.tagsError" datatype="html">
+        <source>Use at most 8 different tags of at most 32 characters.</source>
+        <target>32자 이하의 서로 다른 태그를 최대 8개까지 사용하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.conflict" datatype="html">
+        <source>The dashboard could not be saved: you may have reached 50 dashboards, or it changed meanwhile.</source>
+        <target>대시보드를 저장하지 못했습니다: 대시보드가 50개에 도달했거나 그사이에 변경되었을 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.failed" datatype="html">
+        <source>The dashboard could not be saved. Check the rules and try again.</source>
+        <target>대시보드를 저장하지 못했습니다. 규칙을 확인하고 다시 시도하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.intro" datatype="html">
+        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
+        <target>저장된 검색입니다. 각 검색은 선택한 서버에서 실행됩니다: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.filter" datatype="html">
+        <source>Filter dashboards by name</source>
+        <target>이름으로 대시보드 필터링</target>
+      </trans-unit>
+      <trans-unit id="dashboards.browsePublic" datatype="html">
+        <source>Browse public</source>
+        <target>공개 대시보드 보기</target>
+      </trans-unit>
+      <trans-unit id="dashboards.new" datatype="html">
+        <source>New dashboard</source>
+        <target>새 대시보드</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loadFailed" datatype="html">
+        <source>The dashboards could not be loaded.</source>
+        <target>대시보드를 불러오지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loading" datatype="html">
+        <source> Loading dashboards… </source>
+        <target>대시보드 불러오는 중…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noMatch" datatype="html">
+        <source>No dashboard matches &apos;<x id="INTERPOLATION" equiv-text="{{ query() }}"/>&apos;.</source>
+        <target>'<x id="INTERPOLATION" equiv-text="{{ query() }}"/>'와(과) 일치하는 대시보드가 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.clearFilter" datatype="html">
+        <source> Clear filter </source>
+        <target>필터 지우기</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaults" datatype="html">
+        <source> Defaults </source>
+        <target>기본값</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaultsIntro" datatype="html">
+        <source> Picked by the admins. Copy one to change it. </source>
+        <target>관리자가 선택했습니다. 변경하려면 복사하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.own" datatype="html">
+        <source> Your dashboards </source>
+        <target>내 대시보드</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noneYet" datatype="html">
+        <source>You have no dashboards yet.</source>
+        <target>아직 대시보드가 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.reorderHint" datatype="html">
+        <source> Drag the handle, or use Move up and Move down in the menu, to change the order. </source>
+        <target>핸들을 끌거나 메뉴의 위로 이동, 아래로 이동을 사용해 순서를 바꾸세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInHeading" datatype="html">
+        <source> Sign in to save or copy dashboards </source>
+        <target>로그인하여 대시보드 저장 또는 복사</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInText" datatype="html">
+        <source> Signed in, you can build your own dashboards, copy defaults and public ones, and share yours. </source>
+        <target>로그인하면 나만의 대시보드를 만들고, 기본 및 공개 대시보드를 복사하고, 내 대시보드를 공유할 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.showHidden" datatype="html">
+        <source>Show hidden (<x id="count" equiv-text="count"/>)</source>
+        <target>숨긴 항목 표시 (<x id="count" equiv-text="count"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.orderFailed" datatype="html">
+        <source>The new order could not be saved.</source>
+        <target>새 순서를 저장하지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyLimit" datatype="html">
+        <source>You already have 50 dashboards. Delete one to copy another.</source>
+        <target>이미 대시보드가 50개 있습니다. 다른 대시보드를 복사하려면 하나를 삭제하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saveFailed" datatype="html">
+        <source>The change could not be saved.</source>
+        <target>변경 사항을 저장하지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteConfirm" datatype="html">
+        <source>Delete &apos;<x id="title" equiv-text="title"/>&apos;? This cannot be undone.</source>
+        <target>'<x id="title" equiv-text="title"/>'을(를) 삭제할까요? 되돌릴 수 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleted" datatype="html">
+        <source>Deleted <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/> 삭제됨.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteFailed" datatype="html">
+        <source>The dashboard could not be deleted.</source>
+        <target>대시보드를 삭제하지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullConfirm" datatype="html">
+        <source>Replace the rules, columns and sort with the original&apos;s? Title, description and tags stay.</source>
+        <target>규칙, 열, 정렬을 원본의 것으로 바꿀까요? 제목, 설명, 태그는 유지됩니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullGone" datatype="html">
+        <source>The original is no longer available.</source>
+        <target>원본을 더 이상 사용할 수 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullFailed" datatype="html">
+        <source>The dashboard could not be updated.</source>
+        <target>대시보드를 업데이트하지 못했습니다.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.intro" datatype="html">
+        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
+        <target>다른 플레이어가 공유한 대시보드입니다. <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>에서 보려면 열고, 변경하려면 복사하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.anonymous" datatype="html">
+        <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
+        <target>로그인하지 않았습니다. 공개 대시보드를 열 수 있으며, 복사하거나 직접 만들려면 로그인하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.search" datatype="html">
+        <source>Search public dashboards</source>
+        <target>공개 대시보드 검색</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.searching" datatype="html">
+        <source>Searching…</source>
+        <target>검색 중…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.failed" datatype="html">
+        <source>The search failed. Try again in a moment.</source>
+        <target>검색에 실패했습니다. 잠시 후 다시 시도하세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.count" datatype="html">
+        <source>{VAR_PLURAL, plural, =0 {No dashboards} =1 {1 dashboard} other {<x id="INTERPOLATION"/> dashboards}}</source>
+        <target>{VAR_PLURAL, plural, =0 {대시보드 없음} =1 {대시보드 1개} other {대시보드 <x id="INTERPOLATION"/>개}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.none" datatype="html">
+        <source> No public dashboard matches. Try other words or another tag. </source>
+        <target>일치하는 공개 대시보드가 없습니다. 다른 단어나 태그를 사용해 보세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.updated" datatype="html">
+        <source>Updated <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></source>
+        <target><x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/> 업데이트됨</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.copies" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 copy} other {<x id="INTERPOLATION"/> copies}}</source>
+        <target>{VAR_PLURAL, plural, =1 {사본 1개} other {사본 <x id="INTERPOLATION"/>개}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.rowLabel" datatype="html">
+        <source>dashboards</source>
+        <target>대시보드</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.allSources" datatype="html">
+        <source>All</source>
+        <target>전체</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

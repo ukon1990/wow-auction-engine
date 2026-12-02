@@ -106,6 +106,8 @@ export class SelectInputComponent implements ControlValueAccessor, FormValueCont
   readonly hint = input('');
   readonly options = input<readonly SelectInputOption[]>([]);
   readonly error = input('');
+  /** Extra `aria-describedby` ids, for messages rendered outside the control. */
+  readonly describedByExtra = input('');
   readonly valueChanged = output<string>();
 
   readonly errors = input<readonly ValidationError.WithOptionalFieldTree[]>([]);
@@ -147,6 +149,7 @@ export class SelectInputComponent implements ControlValueAccessor, FormValueCont
       errorCount: this.errorLines().length,
       disabledReasons: this.showDisabledReasons(),
       hint: !!this.hint(),
+      extra: this.describedByExtra(),
     }),
   );
 

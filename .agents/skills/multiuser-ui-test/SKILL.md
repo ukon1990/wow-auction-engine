@@ -9,7 +9,7 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-12-03 (admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-03 (dashboards scenario added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
@@ -86,7 +86,13 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
    `404`.
 5. **Sessions:** user signs out from the profile page's **Session** card; the tab can no longer reach `/en/profile`. Admin's session in the other origin is
    unaffected. Back button after sign-out does not show private data.
-6. **Concurrent edits** (when the change has editable shared state): two roles save the same record; the result and
+6. **Dashboards:** user creates a dashboard and makes it public; anonymous and user2 find it under
+   `dashboards/public` (no author shown), can open it and see rows; anonymous gets "Sign in to copy", user2 copies
+   it and the copy opens in user2's editor. User then edits the original: user2's card shows "The original changed"
+   with Update from original. User makes it private: user2's copy banner disappears after Update fails with a
+   toast, and `fetch('/api/dashboards/<id>')` answers `404` for anonymous and user2. Anonymous opening
+   `dashboards/new` or `:id/edit` lands on `/login?returnTo=…`.
+7. **Concurrent edits** (when the change has editable shared state): two roles save the same record; the result and
    messages are sensible, no silent overwrite without feedback.
 
 ## 4. Known pitfalls

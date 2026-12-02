@@ -2985,6 +2985,730 @@
       <trans-unit id="selectRealm.privacyLink" datatype="html"><source>Privacy: cookieless, anonymous analytics</source><target>Конфиденциальность: анонимная аналитика без cookie</target></trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>Если запрос к нашему серверу завершается ошибкой, заметка также сохраняет случайный идентификатор этого запроса, чтобы мы могли найти сбой в журналах сервера.</target></trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>Также отмечается, как долго страница была открыта, пока вы на неё смотрели.</target></trans-unit>
+      <trans-unit id="route.dashboards" datatype="html">
+        <source>Dashboards</source>
+        <target>Панели</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.title" datatype="html">
+        <source>Public dashboards</source>
+        <target>Публичные панели</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.new" datatype="html">
+        <source>New dashboard</source>
+        <target>Новая панель</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.edit" datatype="html">
+        <source>Edit dashboard</source>
+        <target>Изменить панель</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.signInToSee" datatype="html">
+        <source>Sign in to see this dashboard.</source>
+        <target>Войдите, чтобы увидеть эту панель.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signIn" datatype="html">
+        <source>Sign in</source>
+        <target>Войти</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.error" datatype="html">
+        <source>The rows could not be loaded.</source>
+        <target>Не удалось загрузить строки.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.retry" datatype="html">
+        <source> Retry </source>
+        <target>Повторить</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.noRows" datatype="html">
+        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
+        <target>Сейчас на сервере <x id="realm" equiv-text="realm"/> нет подходящих предметов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.public" datatype="html">
+        <source>Public</source>
+        <target>Публичная</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hidden" datatype="html">
+        <source>Hidden</source>
+        <target>Скрыта</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.rowCount" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 строка} one {<x id="INTERPOLATION"/> строка} few {<x id="INTERPOLATION"/> строки} many {<x id="INTERPOLATION"/> строк} other {<x id="INTERPOLATION"/> строки}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.edit" datatype="html">
+        <source>Edit</source>
+        <target>Изменить</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePrivate" datatype="html">
+        <source>Make private</source>
+        <target>Сделать личной</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePublic" datatype="html">
+        <source>Make public</source>
+        <target>Сделать публичной</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unhide" datatype="html">
+        <source>Unhide</source>
+        <target>Показать</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hide" datatype="html">
+        <source>Hide</source>
+        <target>Скрыть</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveUp" datatype="html">
+        <source>Move up</source>
+        <target>Переместить вверх</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveDown" datatype="html">
+        <source>Move down</source>
+        <target>Переместить вниз</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.delete" datatype="html">
+        <source>Delete</source>
+        <target>Удалить</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.copyBanner" datatype="html">
+        <source>Copy of <x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>. The original changed <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>.</source>
+        <target>Копия панели <x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>. Оригинал изменён <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.pullParent" datatype="html">
+        <source> Update from original </source>
+        <target>Обновить из оригинала</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unsupported" datatype="html">
+        <source> Doesn&apos;t work on <x id="INTERPOLATION" equiv-text="{{ version }}"/>. </source>
+        <target>Не работает в <x id="INTERPOLATION" equiv-text="{{ version }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.showAll" datatype="html">
+        <source>Show all <x id="INTERPOLATION" equiv-text="{{ count }}"/></source>
+        <target>Показать все (<x id="INTERPOLATION" equiv-text="{{ count }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.open" datatype="html">
+        <source>Open</source>
+        <target>Открыть</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copy" datatype="html">
+        <source>Copy to my dashboards</source>
+        <target>Копировать в мои панели</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signInToCopy" datatype="html">
+        <source>Sign in to copy</source>
+        <target>Войдите, чтобы копировать</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moreActions" datatype="html">
+        <source>More actions for <x id="title" equiv-text="title"/></source>
+        <target>Другие действия для <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.reorder" datatype="html">
+        <source>Reorder <x id="title" equiv-text="title"/></source>
+        <target>Переместить <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.legend" datatype="html">
+        <source> Columns </source>
+        <target>Столбцы</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.add" datatype="html">
+        <source>Add column</source>
+        <target>Добавить столбец</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.choose" datatype="html">
+        <source>Choose a field</source>
+        <target>Выберите поле</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.addButton" datatype="html">
+        <source>Add</source>
+        <target>Добавить</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.full" datatype="html">
+        <source> A dashboard has at most 12 columns. </source>
+        <target>В панели не больше 12 столбцов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.moved" datatype="html">
+        <source><x id="title" equiv-text="column"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
+        <target><x id="title" equiv-text="column"/>: перемещено на позицию <x id="position" equiv-text="position"/> из <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveUp" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> up</source>
+        <target>Переместить <x id="name" equiv-text="name"/> вверх</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveDown" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> down</source>
+        <target>Переместить <x id="name" equiv-text="name"/> вниз</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.remove" datatype="html">
+        <source>Remove column <x id="name" equiv-text="name"/></source>
+        <target>Удалить столбец <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.back" datatype="html">
+        <source>Back to dashboards</source>
+        <target>Назад к панелям</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.unsaved" datatype="html">
+        <source>Unsaved changes</source>
+        <target>Несохранённые изменения</target>
+      </trans-unit>
+      <trans-unit id="common.cancel" datatype="html">
+        <source> Cancel </source>
+        <target>Отмена</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.save" datatype="html">
+        <source> Save </source>
+        <target>Сохранить</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.legend" datatype="html">
+        <source> Details </source>
+        <target>Сведения</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.title" datatype="html">
+        <source>Title</source>
+        <target>Название</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.description" datatype="html">
+        <source>Description</source>
+        <target>Описание</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.published" datatype="html">
+        <source>Published</source>
+        <target>Опубликована</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publishedHint" datatype="html">
+        <source>Everyone sees it under Defaults.</source>
+        <target>Все видят её в разделе «По умолчанию».</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.public" datatype="html">
+        <source>Public</source>
+        <target>Публичная</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publicHint" datatype="html">
+        <source>Anyone can find, open and copy it. Your name is not shown.</source>
+        <target>Любой может найти, открыть и скопировать её. Ваше имя не показывается.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.source" datatype="html">
+        <source>Source</source>
+        <target>Источник</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.noCrafting" datatype="html">
+        <source> Crafting is not available on MoP Classic. </source>
+        <target>Ремесло недоступно в MoP Classic.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.sourceHint" datatype="html">
+        <source> Changing the source clears the rules, columns and sort. </source>
+        <target>Смена источника сбрасывает правила, столбцы и сортировку.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.legend" datatype="html">
+        <source> Rules </source>
+        <target>Правила</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.explain" datatype="html">
+        <source> A row is shown when every rule in a group is true. Groups are joined by OR. </source>
+        <target>Строка показывается, когда выполняются все правила группы. Группы объединяются через ИЛИ.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.or" datatype="html">
+        <source>or</source>
+        <target>или</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.addGroup" datatype="html">
+        <source>Add group (OR)</source>
+        <target>Добавить группу (ИЛИ)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.groupsFull" datatype="html">
+        <source> A dashboard has at most 5 groups. </source>
+        <target>В панели не больше 5 групп.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.textFull" datatype="html">
+        <source> At most 2 rules can use the item name. </source>
+        <target>Название предмета могут использовать не больше 2 правил.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.legend" datatype="html">
+        <source> Sort </source>
+        <target>Сортировка</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.field" datatype="html">
+        <source>Sort by</source>
+        <target>Сортировать по</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.direction" datatype="html">
+        <source>Direction</source>
+        <target>Направление</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.market" datatype="html">
+        <source>Market</source>
+        <target>Рынок</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.crafting" datatype="html">
+        <source>Crafting</source>
+        <target>Ремесло</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.asc" datatype="html">
+        <source>Ascending</source>
+        <target>По возрастанию</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.desc" datatype="html">
+        <source>Descending</source>
+        <target>По убыванию</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.none" datatype="html">
+        <source>Item name (default)</source>
+        <target>Название предмета (по умолчанию)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleRequired" datatype="html">
+        <source>Enter a title.</source>
+        <target>Введите название.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.notFound" datatype="html">
+        <source> This dashboard does not exist or is not visible to you. </source>
+        <target>Эта панель не существует или недоступна вам.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.loading" datatype="html">
+        <source> Loading dashboard… </source>
+        <target>Загрузка панели…</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.item" datatype="html">
+        <source>Item</source>
+        <target>Предмет</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.price" datatype="html">
+        <source>Price</source>
+        <target>Цена</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.quantity" datatype="html">
+        <source>Quantity</source>
+        <target>Количество</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.vendorSellPrice" datatype="html">
+        <source>Vendor sell price</source>
+        <target>Цена продажи торговцу</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemQuality" datatype="html">
+        <source>Quality</source>
+        <target>Качество</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemClass" datatype="html">
+        <source>Item class</source>
+        <target>Класс предмета</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemSubclass" datatype="html">
+        <source>Item subclass</source>
+        <target>Подкласс предмета</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.expansion" datatype="html">
+        <source>Expansion</source>
+        <target>Дополнение</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmMarketValue" datatype="html">
+        <source>Market value (TSM)</source>
+        <target>Рыночная стоимость (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmHistorical" datatype="html">
+        <source>Historical price (TSM)</source>
+        <target>Историческая цена (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSaleRate" datatype="html">
+        <source>Sale rate (TSM)</source>
+        <target>Частота продаж (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSoldPerDay" datatype="html">
+        <source>Sold per day (TSM)</source>
+        <target>Продаж в день (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profit" datatype="html">
+        <source>Profit</source>
+        <target>Прибыль</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.roi" datatype="html">
+        <source>ROI</source>
+        <target>ROI</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.reagentCost" datatype="html">
+        <source>Reagent cost</source>
+        <target>Стоимость реагентов</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputPrice" datatype="html">
+        <source>Sell price</source>
+        <target>Цена продажи</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputListingAgeHours" datatype="html">
+        <source>Hours as cheapest listing</source>
+        <target>Часов как самый дешёвый лот</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.craftedQuantity" datatype="html">
+        <source>Crafted quantity</source>
+        <target>Количество при создании</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profession" datatype="html">
+        <source>Profession</source>
+        <target>Профессия</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.knownRecipe" datatype="html">
+        <source>Known recipe</source>
+        <target>Известный рецепт</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.gt" datatype="html">
+        <source>greater than (&gt;)</source>
+        <target>больше (&gt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ge" datatype="html">
+        <source>at least (≥)</source>
+        <target>не меньше (≥)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.eq" datatype="html">
+        <source>equal to (=)</source>
+        <target>равно (=)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.le" datatype="html">
+        <source>at most (≤)</source>
+        <target>не больше (≤)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.lt" datatype="html">
+        <source>less than (&lt;)</source>
+        <target>меньше (&lt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ne" datatype="html">
+        <source>not equal to (≠)</source>
+        <target>не равно (≠)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.contains" datatype="html">
+        <source>contains</source>
+        <target>содержит</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.notContains" datatype="html">
+        <source>does not contain</source>
+        <target>не содержит</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.true" datatype="html">
+        <source>Yes</source>
+        <target>Да</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.false" datatype="html">
+        <source>No</source>
+        <target>Нет</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.ignored" datatype="html">
+        <source><x id="field" equiv-text="field"/> cannot be used here and is ignored.</source>
+        <target><x id="field" equiv-text="field"/> нельзя использовать здесь, поле игнорируется.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.emptyGroup" datatype="html">
+        <source>Group <x id="group" equiv-text="group"/> has no rules and is left out.</source>
+        <target>В группе <x id="group" equiv-text="group"/> нет правил, она пропускается.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.unknownField" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: unknown field <x id="field" equiv-text="field"/>. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>Правило <x id="rule" equiv-text="rule"/>: неизвестное поле <x id="field" equiv-text="field"/>. Группа <x id="group" equiv-text="group"/> пропускается, пока это не исправлено.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.fieldUnavailable" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> is not available on this realm or needs sign-in. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>Правило <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> недоступно на этом сервере или требует входа. Группа <x id="group" equiv-text="group"/> пропускается, пока это не исправлено.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.invalidValue" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: check the condition and value. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>Правило <x id="rule" equiv-text="rule"/>: проверьте условие и значение. Группа <x id="group" equiv-text="group"/> пропускается, пока это не исправлено.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.of" datatype="html">
+        <source>of</source>
+        <target>от</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.confirmDiscard" datatype="html">
+        <source>Discard your unsaved changes to this dashboard?</source>
+        <target>Отменить несохранённые изменения этой панели?</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.heading" datatype="html">
+        <source> Live result </source>
+        <target>Результат в реальном времени</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rows" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 строка} one {<x id="INTERPOLATION"/> строка} few {<x id="INTERPOLATION"/> строки} many {<x id="INTERPOLATION"/> строк} other {<x id="INTERPOLATION"/> строки}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.updated" datatype="html">
+        <source>updated <x id="INTERPOLATION" equiv-text="{{ time }}"/></source>
+        <target>обновлено <x id="INTERPOLATION" equiv-text="{{ time }}"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.unsaved" datatype="html">
+        <source> Not saved yet. The table follows your edits. </source>
+        <target>Ещё не сохранено. Таблица следует за вашими изменениями.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.noRules" datatype="html">
+        <source> No rules: every item is shown. </source>
+        <target>Нет правил: показываются все предметы.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.allLeftOut" datatype="html">
+        <source> Every group is left out, so no rows are shown. Fix the problems next to the rules. </source>
+        <target>Все группы пропущены, поэтому строк нет. Исправьте проблемы рядом с правилами.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.leftOut" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 group is left out until its problems are fixed.} other {<x id="INTERPOLATION"/> groups are left out until their problems are fixed.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 группа пропускается, пока её проблемы не исправлены.} one {<x id="INTERPOLATION"/> группа пропускается, пока её проблемы не исправлены.} few {<x id="INTERPOLATION"/> группы пропускаются, пока их проблемы не исправлены.} many {<x id="INTERPOLATION"/> групп пропускаются, пока их проблемы не исправлены.} other {<x id="INTERPOLATION"/> группы пропускаются, пока их проблемы не исправлены.}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rateLimited" datatype="html">
+        <source>Too many updates. The result will refresh in a moment.</source>
+        <target>Слишком много обновлений. Результат обновится через мгновение.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.error" datatype="html">
+        <source>The result could not be loaded.</source>
+        <target>Не удалось загрузить результат.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.table" datatype="html">
+        <source>Live result rows</source>
+        <target>Строки результата в реальном времени</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyFailed" datatype="html">
+        <source>The dashboard could not be copied.</source>
+        <target>Не удалось скопировать панель.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.legend" datatype="html">
+        <source> Group <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · all of </source>
+        <target>Группа <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · все из</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.addRule" datatype="html">
+        <source>Add rule</source>
+        <target>Добавить правило</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.remove" datatype="html">
+        <source>Remove group</source>
+        <target>Удалить группу</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.rulesFull" datatype="html">
+        <source> A group has at most 10 rules. </source>
+        <target>В группе не больше 10 правил.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.field" datatype="html">
+        <source>Field</source>
+        <target>Поле</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.condition" datatype="html">
+        <source>Condition</source>
+        <target>Условие</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareWith" datatype="html">
+        <source>Compare with</source>
+        <target>Сравнить с</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percent" datatype="html">
+        <source>% of</source>
+        <target>% от</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.targetField" datatype="html">
+        <source>Field to compare</source>
+        <target>Поле для сравнения</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.value" datatype="html">
+        <source>Value</source>
+        <target>Значение</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeValue" datatype="html">
+        <source>Value</source>
+        <target>Значение</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeField" datatype="html">
+        <source>Field</source>
+        <target>Поле</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.groupLabel" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>Правило <x id="rule" equiv-text="rule"/> группы <x id="group" equiv-text="group"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.remove" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
+        <target>Удалить правило <x id="rule" equiv-text="rule"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.goldHint" datatype="html">
+        <source>Gold, such as 12g 50s or 12.5</source>
+        <target>Золото, например 12g 50s или 12.5</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentHint" datatype="html">
+        <source>Percent, such as 25 for 25%</source>
+        <target>Проценты, например 25 для 25%</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.label" datatype="html">
+        <source>Tags</source>
+        <target>Теги</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.list" datatype="html">
+        <source>Tags</source>
+        <target>Теги</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.full" datatype="html">
+        <source>A dashboard has at most 8 tags.</source>
+        <target>У панели не больше 8 тегов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.hint" datatype="html">
+        <source>Press Enter to add a tag (up to 8, 32 characters each).</source>
+        <target>Нажмите Enter, чтобы добавить тег (до 8, по 32 символа).</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.tooLong" datatype="html">
+        <source>A tag has at most 32 characters.</source>
+        <target>Тег может содержать не больше 32 символов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.duplicate" datatype="html">
+        <source>This tag is already added.</source>
+        <target>Этот тег уже добавлен.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.remove" datatype="html">
+        <source>Remove tag <x id="tag" equiv-text="tag"/></source>
+        <target>Удалить тег <x id="tag" equiv-text="tag"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleError" datatype="html">
+        <source>Enter a title of at most 120 characters.</source>
+        <target>Введите название длиной не больше 120 символов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.descriptionError" datatype="html">
+        <source>The description has at most 1000 characters.</source>
+        <target>Описание может содержать не больше 1000 символов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.tagsError" datatype="html">
+        <source>Use at most 8 different tags of at most 32 characters.</source>
+        <target>Используйте не больше 8 разных тегов длиной не больше 32 символов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.conflict" datatype="html">
+        <source>The dashboard could not be saved: you may have reached 50 dashboards, or it changed meanwhile.</source>
+        <target>Не удалось сохранить панель: возможно, у вас уже 50 панелей или она тем временем изменилась.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.failed" datatype="html">
+        <source>The dashboard could not be saved. Check the rules and try again.</source>
+        <target>Не удалось сохранить панель. Проверьте правила и попробуйте снова.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.intro" datatype="html">
+        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
+        <target>Сохранённые поиски. Каждый выполняется на выбранном сервере: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.filter" datatype="html">
+        <source>Filter dashboards by name</source>
+        <target>Фильтровать панели по названию</target>
+      </trans-unit>
+      <trans-unit id="dashboards.browsePublic" datatype="html">
+        <source>Browse public</source>
+        <target>Публичные панели</target>
+      </trans-unit>
+      <trans-unit id="dashboards.new" datatype="html">
+        <source>New dashboard</source>
+        <target>Новая панель</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loadFailed" datatype="html">
+        <source>The dashboards could not be loaded.</source>
+        <target>Не удалось загрузить панели.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loading" datatype="html">
+        <source> Loading dashboards… </source>
+        <target>Загрузка панелей…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noMatch" datatype="html">
+        <source>No dashboard matches &apos;<x id="INTERPOLATION" equiv-text="{{ query() }}"/>&apos;.</source>
+        <target>Нет панелей по запросу «<x id="INTERPOLATION" equiv-text="{{ query() }}"/>».</target>
+      </trans-unit>
+      <trans-unit id="dashboards.clearFilter" datatype="html">
+        <source> Clear filter </source>
+        <target>Сбросить фильтр</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaults" datatype="html">
+        <source> Defaults </source>
+        <target>По умолчанию</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaultsIntro" datatype="html">
+        <source> Picked by the admins. Copy one to change it. </source>
+        <target>Выбраны администраторами. Скопируйте панель, чтобы изменить её.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.own" datatype="html">
+        <source> Your dashboards </source>
+        <target>Ваши панели</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noneYet" datatype="html">
+        <source>You have no dashboards yet.</source>
+        <target>У вас пока нет панелей.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.reorderHint" datatype="html">
+        <source> Drag the handle, or use Move up and Move down in the menu, to change the order. </source>
+        <target>Перетащите за маркер или используйте «Переместить вверх» и «Переместить вниз» в меню, чтобы изменить порядок.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInHeading" datatype="html">
+        <source> Sign in to save or copy dashboards </source>
+        <target>Войдите, чтобы сохранять или копировать панели</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInText" datatype="html">
+        <source> Signed in, you can build your own dashboards, copy defaults and public ones, and share yours. </source>
+        <target>После входа вы можете создавать свои панели, копировать стандартные и публичные и делиться своими.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.showHidden" datatype="html">
+        <source>Show hidden (<x id="count" equiv-text="count"/>)</source>
+        <target>Показать скрытые (<x id="count" equiv-text="count"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.orderFailed" datatype="html">
+        <source>The new order could not be saved.</source>
+        <target>Не удалось сохранить новый порядок.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyLimit" datatype="html">
+        <source>You already have 50 dashboards. Delete one to copy another.</source>
+        <target>У вас уже 50 панелей. Удалите одну, чтобы скопировать другую.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saveFailed" datatype="html">
+        <source>The change could not be saved.</source>
+        <target>Не удалось сохранить изменение.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteConfirm" datatype="html">
+        <source>Delete &apos;<x id="title" equiv-text="title"/>&apos;? This cannot be undone.</source>
+        <target>Удалить «<x id="title" equiv-text="title"/>»? Это действие нельзя отменить.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleted" datatype="html">
+        <source>Deleted <x id="title" equiv-text="title"/>.</source>
+        <target>Панель <x id="title" equiv-text="title"/> удалена.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteFailed" datatype="html">
+        <source>The dashboard could not be deleted.</source>
+        <target>Не удалось удалить панель.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullConfirm" datatype="html">
+        <source>Replace the rules, columns and sort with the original&apos;s? Title, description and tags stay.</source>
+        <target>Заменить правила, столбцы и сортировку на оригинальные? Название, описание и теги останутся.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullGone" datatype="html">
+        <source>The original is no longer available.</source>
+        <target>Оригинал больше недоступен.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullFailed" datatype="html">
+        <source>The dashboard could not be updated.</source>
+        <target>Не удалось обновить панель.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.intro" datatype="html">
+        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
+        <target>Панели, которыми поделились другие игроки. Откройте панель, чтобы увидеть её на сервере <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, или скопируйте, чтобы изменить.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.anonymous" datatype="html">
+        <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
+        <target>Вы не вошли. Публичные панели можно открывать; войдите, чтобы копировать их или создавать свои.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.search" datatype="html">
+        <source>Search public dashboards</source>
+        <target>Поиск публичных панелей</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.searching" datatype="html">
+        <source>Searching…</source>
+        <target>Поиск…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.failed" datatype="html">
+        <source>The search failed. Try again in a moment.</source>
+        <target>Поиск не удался. Попробуйте ещё раз чуть позже.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.count" datatype="html">
+        <source>{VAR_PLURAL, plural, =0 {No dashboards} =1 {1 dashboard} other {<x id="INTERPOLATION"/> dashboards}}</source>
+        <target>{VAR_PLURAL, plural, =0 {Нет панелей} =1 {1 панель} one {<x id="INTERPOLATION"/> панель} few {<x id="INTERPOLATION"/> панели} many {<x id="INTERPOLATION"/> панелей} other {<x id="INTERPOLATION"/> панели}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.none" datatype="html">
+        <source> No public dashboard matches. Try other words or another tag. </source>
+        <target>Подходящих публичных панелей нет. Попробуйте другие слова или другой тег.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.updated" datatype="html">
+        <source>Updated <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></source>
+        <target>Обновлено <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.copies" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 copy} other {<x id="INTERPOLATION"/> copies}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 копия} one {<x id="INTERPOLATION"/> копия} few {<x id="INTERPOLATION"/> копии} many {<x id="INTERPOLATION"/> копий} other {<x id="INTERPOLATION"/> копии}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.rowLabel" datatype="html">
+        <source>dashboards</source>
+        <target>панели</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.allSources" datatype="html">
+        <source>All</source>
+        <target>Все</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-03 (analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-03 (dashboards flow added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -158,6 +158,16 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    without a listing" filter is ticked; the item cell carries profession, recipe, variant and the "Not selling"
    tag; Quantity, 24h and ROI columns appear as the window gets wider; same filter
    layout, chips and card view as the auctions.
+4a. **Dashboards** (`/en/:region/:realm/dashboards`, first nav item; Admin stays last): anonymous sees Defaults and
+   a "Sign in to save or copy dashboards" panel, cards show "Sign in to copy"; signed in: New dashboard → editor
+   (title, tags, Public, source; add groups and rules, a gold value like `12g 50s`, a field comparison with a
+   percent, columns up/down, sort); the live result refreshes about 0.6 s after an edit, problems appear under the
+   rule, and many fast edits show the "Too many updates" notice once, never a loop. Save returns to the page with
+   the card focused; card menu: Make public/private, Hide (Show hidden), Move up/down (also drag the handle),
+   Delete (asks first). Copy a default → its editor opens; `dashboards/public` search, tag chips, source and the
+   selected panel keep their query params; `dashboards/:id` pages all rows. On a MoP Classic realm crafting cards
+   say "Doesn't work on MoP Classic" and the editor's Crafting source is disabled. Leaving the editor with unsaved
+   changes asks first.
 5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
    complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).
 6. **Profile** (`/en/profile`, `/en/profile/professions`): sign out from the **Session** card; add a character

@@ -19,6 +19,7 @@ import {
 export interface PillToggleOption {
   readonly id: string;
   readonly label: string;
+  readonly disabled?: boolean;
 }
 
 @Component({
@@ -39,13 +40,14 @@ export interface PillToggleOption {
           [attr.aria-invalid]="ariaInvalid()"
           [attr.aria-label]="label()"
           [attr.aria-required]="required()"
+          [attr.aria-describedby]="describedByExtra() || null"
         >
           @for (option of options(); track option.id) {
             <button
               type="button"
               [class]="optionClass(option.id)"
               [attr.aria-pressed]="option.id === value()"
-              [disabled]="isDisabled()"
+              [disabled]="isDisabled() || option.disabled === true"
               (blur)="onBlur()"
               (click)="selectOption(option.id)"
             >
@@ -73,6 +75,8 @@ export class PillToggleComponent implements ControlValueAccessor, FormValueContr
   readonly label = input('View mode');
   readonly options = input.required<readonly PillToggleOption[]>();
   readonly error = input('');
+  /** Extra `aria-describedby` ids for the group, such as a hint rendered next to it. */
+  readonly describedByExtra = input('');
   readonly selected = output<string>();
 
   readonly errors = input<readonly ValidationError.WithOptionalFieldTree[]>([]);
@@ -129,7 +133,8 @@ export class PillToggleComponent implements ControlValueAccessor, FormValueContr
   }
 
   protected optionClass(optionId: string): string {
-    const base = 'rounded px-3 py-1.5 ee-label transition';
+    const base =
+      'rounded px-3 py-1.5 ee-label transition disabled:cursor-not-allowed disabled:opacity-50';
     return optionId === this.value()
       ? `${base} bg-primary text-on-primary ee-arcane-glow`
       : `${base} text-on-surface-variant hover:bg-white/5 hover:text-on-surface`;

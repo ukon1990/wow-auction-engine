@@ -6,6 +6,8 @@ export const SYMBOL_ICON_NAMES = [
   'account_tree',
   'add',
   'admin_panel_settings',
+  'arrow_downward',
+  'arrow_upward',
   'auto_stories',
   'category',
   'check',
@@ -14,9 +16,11 @@ export const SYMBOL_ICON_NAMES = [
   'close',
   'construction',
   'content_copy',
+  'dashboard',
   'delete',
   'deployed_code',
   'diamond',
+  'drag_indicator',
   'edit',
   'expand_more',
   'filter_alt',
@@ -38,6 +42,7 @@ export const SYMBOL_ICON_NAMES = [
   'open_in_new',
   'payments',
   'person',
+  'public',
   'query_stats',
   'receipt_long',
   'restaurant',
@@ -48,6 +53,7 @@ export const SYMBOL_ICON_NAMES = [
   'stacked_line_chart',
   'swords',
   'travel_explore',
+  'visibility_off',
   'water_medium',
 ] as const;
 
@@ -265,6 +271,34 @@ export type SymbolIconName = (typeof SYMBOL_ICON_NAMES)[number];
         }
         @case ('keyboard_double_arrow_right') {
           <path d="m12 7 5 5-5 5M6 7l5 5-5 5" />
+        }
+        @case ('arrow_downward') {
+          <path d="M12 4v16M6 14l6 6 6-6" />
+        }
+        @case ('arrow_upward') {
+          <path d="M12 20V4M6 10l6-6 6 6" />
+        }
+        @case ('dashboard') {
+          <rect x="3" y="3" width="8" height="10" rx="1.5" />
+          <rect x="13" y="3" width="8" height="6" rx="1.5" />
+          <rect x="13" y="11" width="8" height="10" rx="1.5" />
+          <rect x="3" y="15" width="8" height="6" rx="1.5" />
+        }
+        @case ('drag_indicator') {
+          <path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3.5" />
+        }
+        @case ('public') {
+          <circle cx="12" cy="12" r="9" />
+          <path
+            d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z"
+          />
+        }
+        @case ('visibility_off') {
+          <path d="M3 3l18 18" />
+          <path
+            d="M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.3-2.3 3.5M6.6 6.6C4.6 8 3.2 10.1 2.5 12c1 2.5 4.5 7 9.5 7 1.9 0 3.6-.6 5-1.6"
+          />
+          <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
         }
         @default {
           <circle cx="12" cy="12" r="9" />

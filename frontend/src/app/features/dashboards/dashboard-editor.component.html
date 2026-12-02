@@ -1,0 +1,221 @@
+<div class="flex flex-wrap items-center gap-3">
+  <a [routerLink]="backLink()" [class]="buttonClass">
+    <ee-symbol-icon name="chevron_left" />
+    <ng-container i18n="@@dashboard.editor.back">Back to dashboards</ng-container>
+  </a>
+  @if (state().dirty()) {
+    <span
+      class="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 ee-label text-primary"
+      i18n="@@dashboard.editor.unsaved"
+      >Unsaved changes</span
+    >
+  }
+  <span class="flex-1"></span>
+  <button type="button" [class]="buttonClass" (click)="cancel.emit()" i18n="@@common.cancel">
+    Cancel
+  </button>
+  <button
+    type="button"
+    [class]="primaryButtonClass"
+    [disabled]="saving()"
+    (click)="submit()"
+    i18n="@@dashboard.editor.save"
+  >
+    Save
+  </button>
+</div>
+@if (saveErrors().form; as formError) {
+  <p class="rounded-lg border border-error/40 p-3 text-sm text-error" role="alert">
+    {{ formError }}
+  </p>
+}
+<div class="grid gap-element-gap lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
+  <form class="flex min-w-0 flex-col gap-element-gap" (submit)="$event.preventDefault(); submit()">
+    <fieldset class="ee-glass flex flex-col gap-4 rounded-lg p-4">
+      <legend class="mb-2 ee-section-heading text-primary" i18n="@@dashboard.details.legend">
+        Details
+      </legend>
+      <ee-text-input
+        i18n-label="@@dashboard.details.title"
+        label="Title"
+        [required]="true"
+        [value]="draft().title"
+        [error]="titleError() || saveErrors().title || ''"
+        (valueChanged)="onTitle($event)"
+      />
+      <div>
+        <label
+          class="mb-2 block ee-label text-outline"
+          for="dashboard-description"
+          i18n="@@dashboard.details.description"
+          >Description</label
+        >
+        <textarea
+          id="dashboard-description"
+          rows="3"
+          maxlength="1000"
+          class="w-full rounded-lg border border-white/10 bg-surface-container-highest px-4 py-3 font-inter text-sm text-on-surface transition focus:outline-none focus:ring-1 focus:ring-primary"
+          [class.border-error]="!!saveErrors().description"
+          [attr.aria-invalid]="!!saveErrors().description"
+          [attr.aria-describedby]="saveErrors().description ? 'dashboard-description-error' : null"
+          [value]="draft().description"
+          (input)="onDescription($event)"
+        ></textarea>
+        @if (saveErrors().description; as descriptionError) {
+          <span
+            id="dashboard-description-error"
+            class="mt-2 block ee-data text-error"
+            role="alert"
+            >{{ descriptionError }}</span
+          >
+        }
+      </div>
+      <app-dashboard-tag-input
+        [tags]="draft().tags"
+        [serverError]="saveErrors().tags ?? ''"
+        (tagsChange)="state().patch({ tags: $event })"
+      />
+      @if (mode() === 'admin') {
+        <ee-checkbox-input
+          i18n-label="@@dashboard.details.published"
+          label="Published"
+          i18n-hint="@@dashboard.details.publishedHint"
+          hint="Everyone sees it under Defaults."
+          [checked]="draft().isPublic"
+          (checkedChanged)="state().patch({ isPublic: $event })"
+        />
+      } @else {
+        <ee-checkbox-input
+          i18n-label="@@dashboard.details.public"
+          label="Public"
+          i18n-hint="@@dashboard.details.publicHint"
+          hint="Anyone can find, open and copy it. Your name is not shown."
+          [checked]="draft().isPublic"
+          (checkedChanged)="state().patch({ isPublic: $event })"
+        />
+      }
+      <div class="flex flex-col gap-2">
+        <span class="ee-label text-outline" aria-hidden="true" i18n="@@dashboard.details.source"
+          >Source</span
+        >
+        <ee-pill-toggle
+          i18n-label="@@dashboard.details.source"
+          label="Source"
+          [options]="sourceOptions()"
+          [value]="source()"
+          [describedByExtra]="craftingAvailable() ? '' : 'dashboard-source-hint'"
+          (selected)="onSource($event)"
+        />
+        @if (!craftingAvailable()) {
+          <p
+            id="dashboard-source-hint"
+            class="text-sm text-outline"
+            i18n="@@dashboard.details.noCrafting"
+          >
+            Crafting is not available on MoP Classic.
+          </p>
+        }
+        <p class="text-sm text-outline" i18n="@@dashboard.details.sourceHint">
+          Changing the source clears the rules, columns and sort.
+        </p>
+      </div>
+    </fieldset>
+
+    <fieldset class="ee-glass flex flex-col gap-4 rounded-lg p-4">
+      <legend class="mb-2 ee-section-heading text-primary" i18n="@@dashboard.rules.legend">
+        Rules
+      </legend>
+      <p class="text-sm text-on-surface-variant" i18n="@@dashboard.rules.explain">
+        A row is shown when every rule in a group is true. Groups are joined by OR.
+      </p>
+      @for (group of definition().ruleGroups; track $index) {
+        @if (!$first) {
+          <p class="text-center ee-label text-outline" i18n="@@dashboard.rules.or">or</p>
+        }
+        <app-dashboard-rule-group
+          [group]="group"
+          [groupIndex]="$index"
+          [fields]="fields()"
+          [problems]="groupProblems($index)"
+          [textRulesFull]="textRulesFull()"
+          (ruleChange)="changeRule($index, $event)"
+          (addRule)="addRule($index)"
+          (removeRule)="removeRule($index, $event)"
+          (removeGroup)="removeGroup($index)"
+        />
+      }
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          [class]="buttonClass"
+          [disabled]="groupsFull() || fields().length === 0"
+          (click)="addGroup()"
+        >
+          <ee-symbol-icon name="add" />
+          <ng-container i18n="@@dashboard.rules.addGroup">Add group (OR)</ng-container>
+        </button>
+        @if (groupsFull()) {
+          <span class="text-sm text-outline" i18n="@@dashboard.rules.groupsFull">
+            A dashboard has at most 5 groups.
+          </span>
+        }
+        @if (textRulesFull()) {
+          <span class="text-sm text-outline" i18n="@@dashboard.rules.textFull">
+            At most 2 rules can use the item name.
+          </span>
+        }
+      </div>
+    </fieldset>
+
+    <div class="ee-glass rounded-lg p-4">
+      <app-dashboard-columns-editor
+        [columns]="definition().columns"
+        [fields]="fields()"
+        [problems]="columnProblems()"
+        (add)="addColumn($event)"
+        (remove)="removeColumn($event)"
+        (moved)="moveColumn($event)"
+      />
+    </div>
+
+    <fieldset class="ee-glass flex flex-col gap-4 rounded-lg p-4">
+      <legend class="mb-2 ee-section-heading text-primary" i18n="@@dashboard.sort.legend">
+        Sort
+      </legend>
+      @for (problem of sortProblems(); track $index) {
+        <p class="flex items-start gap-2 text-sm text-error">
+          <ee-symbol-icon class="mt-0.5 shrink-0" name="info" />
+          <span>{{ problem }}</span>
+        </p>
+      }
+      <ee-select-input
+        i18n-label="@@dashboard.sort.field"
+        label="Sort by"
+        [options]="sortOptions()"
+        [value]="definition().sort?.field ?? ''"
+        (valueChanged)="onSortField($event)"
+      />
+      @if (definition().sort; as sort) {
+        <ee-pill-toggle
+          i18n-label="@@dashboard.sort.direction"
+          label="Direction"
+          [options]="directionOptions"
+          [value]="sort.direction"
+          (selected)="onSortDirection($event)"
+        />
+      }
+    </fieldset>
+  </form>
+
+  <app-dashboard-result-panel
+    class="lg:sticky lg:top-4"
+    [definition]="definition()"
+    [status]="preview().status"
+    [rows]="result()?.rows ?? null"
+    [updatedAt]="result()?.at ?? null"
+    [realmLabel]="realmName()"
+    [dirty]="state().dirty()"
+    (retry)="retry()"
+    (pageChange)="goToPage($event)"
+  />
+</div>

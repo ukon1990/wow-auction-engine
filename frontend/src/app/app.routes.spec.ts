@@ -1,3 +1,6 @@
+import { authenticatedGuard } from '@core/guards/authenticated.guard';
+import { pendingDashboardChangesGuard } from '@features/dashboards/dashboard-pending-changes.guard';
+
 import { routes, TitledRoutes } from './app.routes';
 
 describe('routes', () => {
@@ -21,5 +24,19 @@ describe('routes', () => {
     expect(expansionsRoute?.title).toContain('Expansions');
     expect(expansionsRoute?.icon).toBe('category');
     expect(expansionsRoute?.loadComponent).toBeTruthy();
+  });
+
+  it('lists dashboards first under the realm, with guarded editor routes before the dashboard id', () => {
+    const realmRoute = routes.find((route) => route.path === ':region/:realm');
+    const children = (realmRoute?.children ?? []) as TitledRoutes;
+    const paths = children.map((route) => route.path);
+    const editRoute = children.find((route) => route.path === 'dashboards/:id/edit');
+
+    expect(children[0].path).toBe('dashboards');
+    expect(children[0].icon).toBe('dashboard');
+    expect(paths.indexOf('dashboards/public')).toBeLessThan(paths.indexOf('dashboards/:id'));
+    expect(paths.indexOf('dashboards/new')).toBeLessThan(paths.indexOf('dashboards/:id'));
+    expect(editRoute?.canActivate).toContain(authenticatedGuard);
+    expect(editRoute?.canDeactivate).toContain(pendingDashboardChangesGuard);
   });
 });

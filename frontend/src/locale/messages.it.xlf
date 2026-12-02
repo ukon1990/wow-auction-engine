@@ -2985,6 +2985,730 @@
       <trans-unit id="selectRealm.privacyLink" datatype="html"><source>Privacy: cookieless, anonymous analytics</source><target>Privacy: statistiche anonime e senza cookie</target></trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>Se una richiesta al nostro server non va a buon fine, la nota conserva anche l'identificativo casuale di quella sola richiesta, così possiamo trovare l'errore nei log del server.</target></trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>Annota anche per quanto tempo una pagina è rimasta aperta mentre la guardavi.</target></trans-unit>
+      <trans-unit id="route.dashboards" datatype="html">
+        <source>Dashboards</source>
+        <target>Dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.title" datatype="html">
+        <source>Public dashboards</source>
+        <target>Dashboard pubbliche</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.new" datatype="html">
+        <source>New dashboard</source>
+        <target>Nuova dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.edit" datatype="html">
+        <source>Edit dashboard</source>
+        <target>Modifica dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.signInToSee" datatype="html">
+        <source>Sign in to see this dashboard.</source>
+        <target>Accedi per vedere questa dashboard.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signIn" datatype="html">
+        <source>Sign in</source>
+        <target>Accedi</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.error" datatype="html">
+        <source>The rows could not be loaded.</source>
+        <target>Impossibile caricare le righe.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.retry" datatype="html">
+        <source> Retry </source>
+        <target>Riprova</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.noRows" datatype="html">
+        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
+        <target>Al momento nessun oggetto corrisponde su <x id="realm" equiv-text="realm"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.public" datatype="html">
+        <source>Public</source>
+        <target>Pubblica</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hidden" datatype="html">
+        <source>Hidden</source>
+        <target>Nascosta</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.rowCount" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 riga} other {<x id="INTERPOLATION"/> righe}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.edit" datatype="html">
+        <source>Edit</source>
+        <target>Modifica</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePrivate" datatype="html">
+        <source>Make private</source>
+        <target>Rendi privata</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePublic" datatype="html">
+        <source>Make public</source>
+        <target>Rendi pubblica</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unhide" datatype="html">
+        <source>Unhide</source>
+        <target>Mostra</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hide" datatype="html">
+        <source>Hide</source>
+        <target>Nascondi</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveUp" datatype="html">
+        <source>Move up</source>
+        <target>Sposta su</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveDown" datatype="html">
+        <source>Move down</source>
+        <target>Sposta giù</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.delete" datatype="html">
+        <source>Delete</source>
+        <target>Elimina</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.copyBanner" datatype="html">
+        <source>Copy of <x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>. The original changed <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>.</source>
+        <target>Copia di <x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>. L'originale è cambiato <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.pullParent" datatype="html">
+        <source> Update from original </source>
+        <target>Aggiorna dall'originale</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unsupported" datatype="html">
+        <source> Doesn&apos;t work on <x id="INTERPOLATION" equiv-text="{{ version }}"/>. </source>
+        <target>Non funziona su <x id="INTERPOLATION" equiv-text="{{ version }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.showAll" datatype="html">
+        <source>Show all <x id="INTERPOLATION" equiv-text="{{ count }}"/></source>
+        <target>Mostra tutti (<x id="INTERPOLATION" equiv-text="{{ count }}"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.open" datatype="html">
+        <source>Open</source>
+        <target>Apri</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copy" datatype="html">
+        <source>Copy to my dashboards</source>
+        <target>Copia nelle mie dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signInToCopy" datatype="html">
+        <source>Sign in to copy</source>
+        <target>Accedi per copiare</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moreActions" datatype="html">
+        <source>More actions for <x id="title" equiv-text="title"/></source>
+        <target>Altre azioni per <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.reorder" datatype="html">
+        <source>Reorder <x id="title" equiv-text="title"/></source>
+        <target>Riordina <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.legend" datatype="html">
+        <source> Columns </source>
+        <target>Colonne</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.add" datatype="html">
+        <source>Add column</source>
+        <target>Aggiungi colonna</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.choose" datatype="html">
+        <source>Choose a field</source>
+        <target>Scegli un campo</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.addButton" datatype="html">
+        <source>Add</source>
+        <target>Aggiungi</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.full" datatype="html">
+        <source> A dashboard has at most 12 columns. </source>
+        <target>Una dashboard ha al massimo 12 colonne.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.moved" datatype="html">
+        <source><x id="title" equiv-text="column"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
+        <target><x id="title" equiv-text="column"/> spostata in posizione <x id="position" equiv-text="position"/> di <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveUp" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> up</source>
+        <target>Sposta su <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveDown" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> down</source>
+        <target>Sposta giù <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.remove" datatype="html">
+        <source>Remove column <x id="name" equiv-text="name"/></source>
+        <target>Rimuovi la colonna <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.back" datatype="html">
+        <source>Back to dashboards</source>
+        <target>Torna alle dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.unsaved" datatype="html">
+        <source>Unsaved changes</source>
+        <target>Modifiche non salvate</target>
+      </trans-unit>
+      <trans-unit id="common.cancel" datatype="html">
+        <source> Cancel </source>
+        <target>Annulla</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.save" datatype="html">
+        <source> Save </source>
+        <target>Salva</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.legend" datatype="html">
+        <source> Details </source>
+        <target>Dettagli</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.title" datatype="html">
+        <source>Title</source>
+        <target>Titolo</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.description" datatype="html">
+        <source>Description</source>
+        <target>Descrizione</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.published" datatype="html">
+        <source>Published</source>
+        <target>Pubblicata</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publishedHint" datatype="html">
+        <source>Everyone sees it under Defaults.</source>
+        <target>Tutti la vedono in Predefinite.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.public" datatype="html">
+        <source>Public</source>
+        <target>Pubblica</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publicHint" datatype="html">
+        <source>Anyone can find, open and copy it. Your name is not shown.</source>
+        <target>Chiunque può trovarla, aprirla e copiarla. Il tuo nome non viene mostrato.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.source" datatype="html">
+        <source>Source</source>
+        <target>Origine</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.noCrafting" datatype="html">
+        <source> Crafting is not available on MoP Classic. </source>
+        <target>L'artigianato non è disponibile in MoP Classic.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.sourceHint" datatype="html">
+        <source> Changing the source clears the rules, columns and sort. </source>
+        <target>Cambiare l'origine cancella regole, colonne e ordinamento.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.legend" datatype="html">
+        <source> Rules </source>
+        <target>Regole</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.explain" datatype="html">
+        <source> A row is shown when every rule in a group is true. Groups are joined by OR. </source>
+        <target>Una riga viene mostrata quando tutte le regole di un gruppo sono vere. I gruppi sono uniti da O.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.or" datatype="html">
+        <source>or</source>
+        <target>o</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.addGroup" datatype="html">
+        <source>Add group (OR)</source>
+        <target>Aggiungi gruppo (O)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.groupsFull" datatype="html">
+        <source> A dashboard has at most 5 groups. </source>
+        <target>Una dashboard ha al massimo 5 gruppi.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.textFull" datatype="html">
+        <source> At most 2 rules can use the item name. </source>
+        <target>Al massimo 2 regole possono usare il nome dell'oggetto.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.legend" datatype="html">
+        <source> Sort </source>
+        <target>Ordinamento</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.field" datatype="html">
+        <source>Sort by</source>
+        <target>Ordina per</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.direction" datatype="html">
+        <source>Direction</source>
+        <target>Direzione</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.market" datatype="html">
+        <source>Market</source>
+        <target>Mercato</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.crafting" datatype="html">
+        <source>Crafting</source>
+        <target>Artigianato</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.asc" datatype="html">
+        <source>Ascending</source>
+        <target>Crescente</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.desc" datatype="html">
+        <source>Descending</source>
+        <target>Decrescente</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.none" datatype="html">
+        <source>Item name (default)</source>
+        <target>Nome dell'oggetto (predefinito)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleRequired" datatype="html">
+        <source>Enter a title.</source>
+        <target>Inserisci un titolo.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.notFound" datatype="html">
+        <source> This dashboard does not exist or is not visible to you. </source>
+        <target>Questa dashboard non esiste o non è visibile per te.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.loading" datatype="html">
+        <source> Loading dashboard… </source>
+        <target>Caricamento dashboard…</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.item" datatype="html">
+        <source>Item</source>
+        <target>Oggetto</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.price" datatype="html">
+        <source>Price</source>
+        <target>Prezzo</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.quantity" datatype="html">
+        <source>Quantity</source>
+        <target>Quantità</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.vendorSellPrice" datatype="html">
+        <source>Vendor sell price</source>
+        <target>Prezzo di vendita al mercante</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemQuality" datatype="html">
+        <source>Quality</source>
+        <target>Qualità</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemClass" datatype="html">
+        <source>Item class</source>
+        <target>Classe oggetto</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemSubclass" datatype="html">
+        <source>Item subclass</source>
+        <target>Sottoclasse oggetto</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.expansion" datatype="html">
+        <source>Expansion</source>
+        <target>Espansione</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmMarketValue" datatype="html">
+        <source>Market value (TSM)</source>
+        <target>Valore di mercato (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmHistorical" datatype="html">
+        <source>Historical price (TSM)</source>
+        <target>Prezzo storico (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSaleRate" datatype="html">
+        <source>Sale rate (TSM)</source>
+        <target>Tasso di vendita (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSoldPerDay" datatype="html">
+        <source>Sold per day (TSM)</source>
+        <target>Venduti al giorno (TSM)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profit" datatype="html">
+        <source>Profit</source>
+        <target>Profitto</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.roi" datatype="html">
+        <source>ROI</source>
+        <target>ROI</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.reagentCost" datatype="html">
+        <source>Reagent cost</source>
+        <target>Costo dei reagenti</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputPrice" datatype="html">
+        <source>Sell price</source>
+        <target>Prezzo di vendita</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputListingAgeHours" datatype="html">
+        <source>Hours as cheapest listing</source>
+        <target>Ore come offerta più economica</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.craftedQuantity" datatype="html">
+        <source>Crafted quantity</source>
+        <target>Quantità creata</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profession" datatype="html">
+        <source>Profession</source>
+        <target>Professione</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.knownRecipe" datatype="html">
+        <source>Known recipe</source>
+        <target>Ricetta conosciuta</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.gt" datatype="html">
+        <source>greater than (&gt;)</source>
+        <target>maggiore di (&gt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ge" datatype="html">
+        <source>at least (≥)</source>
+        <target>almeno (≥)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.eq" datatype="html">
+        <source>equal to (=)</source>
+        <target>uguale a (=)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.le" datatype="html">
+        <source>at most (≤)</source>
+        <target>al massimo (≤)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.lt" datatype="html">
+        <source>less than (&lt;)</source>
+        <target>minore di (&lt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ne" datatype="html">
+        <source>not equal to (≠)</source>
+        <target>diverso da (≠)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.contains" datatype="html">
+        <source>contains</source>
+        <target>contiene</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.notContains" datatype="html">
+        <source>does not contain</source>
+        <target>non contiene</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.true" datatype="html">
+        <source>Yes</source>
+        <target>Sì</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.false" datatype="html">
+        <source>No</source>
+        <target>No</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.ignored" datatype="html">
+        <source><x id="field" equiv-text="field"/> cannot be used here and is ignored.</source>
+        <target><x id="field" equiv-text="field"/> non può essere usato qui e viene ignorato.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.emptyGroup" datatype="html">
+        <source>Group <x id="group" equiv-text="group"/> has no rules and is left out.</source>
+        <target>Il gruppo <x id="group" equiv-text="group"/> non ha regole e viene escluso.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.unknownField" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: unknown field <x id="field" equiv-text="field"/>. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>Regola <x id="rule" equiv-text="rule"/>: campo sconosciuto <x id="field" equiv-text="field"/>. Il gruppo <x id="group" equiv-text="group"/> è escluso finché non viene corretto.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.fieldUnavailable" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> is not available on this realm or needs sign-in. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>Regola <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> non è disponibile su questo reame o richiede l'accesso. Il gruppo <x id="group" equiv-text="group"/> è escluso finché non viene corretto.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.invalidValue" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: check the condition and value. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>Regola <x id="rule" equiv-text="rule"/>: controlla la condizione e il valore. Il gruppo <x id="group" equiv-text="group"/> è escluso finché non viene corretto.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.of" datatype="html">
+        <source>of</source>
+        <target>di</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.confirmDiscard" datatype="html">
+        <source>Discard your unsaved changes to this dashboard?</source>
+        <target>Scartare le modifiche non salvate a questa dashboard?</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.heading" datatype="html">
+        <source> Live result </source>
+        <target>Risultato in tempo reale</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rows" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 riga} other {<x id="INTERPOLATION"/> righe}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.updated" datatype="html">
+        <source>updated <x id="INTERPOLATION" equiv-text="{{ time }}"/></source>
+        <target>aggiornato <x id="INTERPOLATION" equiv-text="{{ time }}"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.unsaved" datatype="html">
+        <source> Not saved yet. The table follows your edits. </source>
+        <target>Non ancora salvata. La tabella segue le tue modifiche.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.noRules" datatype="html">
+        <source> No rules: every item is shown. </source>
+        <target>Nessuna regola: vengono mostrati tutti gli oggetti.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.allLeftOut" datatype="html">
+        <source> Every group is left out, so no rows are shown. Fix the problems next to the rules. </source>
+        <target>Tutti i gruppi sono esclusi, quindi non viene mostrata nessuna riga. Correggi i problemi accanto alle regole.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.leftOut" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 group is left out until its problems are fixed.} other {<x id="INTERPOLATION"/> groups are left out until their problems are fixed.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 gruppo è escluso finché i suoi problemi non vengono corretti.} other {<x id="INTERPOLATION"/> gruppi sono esclusi finché i loro problemi non vengono corretti.}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rateLimited" datatype="html">
+        <source>Too many updates. The result will refresh in a moment.</source>
+        <target>Troppi aggiornamenti. Il risultato si aggiornerà tra un momento.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.error" datatype="html">
+        <source>The result could not be loaded.</source>
+        <target>Impossibile caricare il risultato.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.table" datatype="html">
+        <source>Live result rows</source>
+        <target>Righe del risultato in tempo reale</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyFailed" datatype="html">
+        <source>The dashboard could not be copied.</source>
+        <target>Impossibile copiare la dashboard.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.legend" datatype="html">
+        <source> Group <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · all of </source>
+        <target>Gruppo <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · tutte tra</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.addRule" datatype="html">
+        <source>Add rule</source>
+        <target>Aggiungi regola</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.remove" datatype="html">
+        <source>Remove group</source>
+        <target>Rimuovi gruppo</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.rulesFull" datatype="html">
+        <source> A group has at most 10 rules. </source>
+        <target>Un gruppo ha al massimo 10 regole.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.field" datatype="html">
+        <source>Field</source>
+        <target>Campo</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.condition" datatype="html">
+        <source>Condition</source>
+        <target>Condizione</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareWith" datatype="html">
+        <source>Compare with</source>
+        <target>Confronta con</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percent" datatype="html">
+        <source>% of</source>
+        <target>% di</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.targetField" datatype="html">
+        <source>Field to compare</source>
+        <target>Campo da confrontare</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.value" datatype="html">
+        <source>Value</source>
+        <target>Valore</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeValue" datatype="html">
+        <source>Value</source>
+        <target>Valore</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeField" datatype="html">
+        <source>Field</source>
+        <target>Campo</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.groupLabel" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>Regola <x id="rule" equiv-text="rule"/> del gruppo <x id="group" equiv-text="group"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.remove" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
+        <target>Rimuovi la regola <x id="rule" equiv-text="rule"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.goldHint" datatype="html">
+        <source>Gold, such as 12g 50s or 12.5</source>
+        <target>Oro, ad esempio 12g 50s o 12.5</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentHint" datatype="html">
+        <source>Percent, such as 25 for 25%</source>
+        <target>Percentuale, ad esempio 25 per 25%</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.label" datatype="html">
+        <source>Tags</source>
+        <target>Tag</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.list" datatype="html">
+        <source>Tags</source>
+        <target>Tag</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.full" datatype="html">
+        <source>A dashboard has at most 8 tags.</source>
+        <target>Una dashboard ha al massimo 8 tag.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.hint" datatype="html">
+        <source>Press Enter to add a tag (up to 8, 32 characters each).</source>
+        <target>Premi Invio per aggiungere un tag (fino a 8, di 32 caratteri ciascuno).</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.tooLong" datatype="html">
+        <source>A tag has at most 32 characters.</source>
+        <target>Un tag ha al massimo 32 caratteri.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.duplicate" datatype="html">
+        <source>This tag is already added.</source>
+        <target>Questo tag è già stato aggiunto.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.remove" datatype="html">
+        <source>Remove tag <x id="tag" equiv-text="tag"/></source>
+        <target>Rimuovi il tag <x id="tag" equiv-text="tag"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleError" datatype="html">
+        <source>Enter a title of at most 120 characters.</source>
+        <target>Inserisci un titolo di massimo 120 caratteri.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.descriptionError" datatype="html">
+        <source>The description has at most 1000 characters.</source>
+        <target>La descrizione ha al massimo 1000 caratteri.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.tagsError" datatype="html">
+        <source>Use at most 8 different tags of at most 32 characters.</source>
+        <target>Usa al massimo 8 tag diversi di massimo 32 caratteri.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.conflict" datatype="html">
+        <source>The dashboard could not be saved: you may have reached 50 dashboards, or it changed meanwhile.</source>
+        <target>Impossibile salvare la dashboard: potresti aver raggiunto 50 dashboard, oppure è cambiata nel frattempo.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.failed" datatype="html">
+        <source>The dashboard could not be saved. Check the rules and try again.</source>
+        <target>Impossibile salvare la dashboard. Controlla le regole e riprova.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.intro" datatype="html">
+        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
+        <target>Ricerche salvate. Ognuna viene eseguita sul reame scelto: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.filter" datatype="html">
+        <source>Filter dashboards by name</source>
+        <target>Filtra le dashboard per nome</target>
+      </trans-unit>
+      <trans-unit id="dashboards.browsePublic" datatype="html">
+        <source>Browse public</source>
+        <target>Sfoglia le pubbliche</target>
+      </trans-unit>
+      <trans-unit id="dashboards.new" datatype="html">
+        <source>New dashboard</source>
+        <target>Nuova dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loadFailed" datatype="html">
+        <source>The dashboards could not be loaded.</source>
+        <target>Impossibile caricare le dashboard.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loading" datatype="html">
+        <source> Loading dashboards… </source>
+        <target>Caricamento dashboard…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noMatch" datatype="html">
+        <source>No dashboard matches &apos;<x id="INTERPOLATION" equiv-text="{{ query() }}"/>&apos;.</source>
+        <target>Nessuna dashboard corrisponde a "<x id="INTERPOLATION" equiv-text="{{ query() }}"/>".</target>
+      </trans-unit>
+      <trans-unit id="dashboards.clearFilter" datatype="html">
+        <source> Clear filter </source>
+        <target>Cancella filtro</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaults" datatype="html">
+        <source> Defaults </source>
+        <target>Predefinite</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaultsIntro" datatype="html">
+        <source> Picked by the admins. Copy one to change it. </source>
+        <target>Scelte dagli amministratori. Copiane una per modificarla.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.own" datatype="html">
+        <source> Your dashboards </source>
+        <target>Le tue dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noneYet" datatype="html">
+        <source>You have no dashboards yet.</source>
+        <target>Non hai ancora dashboard.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.reorderHint" datatype="html">
+        <source> Drag the handle, or use Move up and Move down in the menu, to change the order. </source>
+        <target>Trascina la maniglia, oppure usa Sposta su e Sposta giù nel menu, per cambiare l'ordine.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInHeading" datatype="html">
+        <source> Sign in to save or copy dashboards </source>
+        <target>Accedi per salvare o copiare dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInText" datatype="html">
+        <source> Signed in, you can build your own dashboards, copy defaults and public ones, and share yours. </source>
+        <target>Dopo l'accesso puoi creare le tue dashboard, copiare quelle predefinite e pubbliche e condividere le tue.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.showHidden" datatype="html">
+        <source>Show hidden (<x id="count" equiv-text="count"/>)</source>
+        <target>Mostra nascoste (<x id="count" equiv-text="count"/>)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.orderFailed" datatype="html">
+        <source>The new order could not be saved.</source>
+        <target>Impossibile salvare il nuovo ordine.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyLimit" datatype="html">
+        <source>You already have 50 dashboards. Delete one to copy another.</source>
+        <target>Hai già 50 dashboard. Eliminane una per copiarne un'altra.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saveFailed" datatype="html">
+        <source>The change could not be saved.</source>
+        <target>Impossibile salvare la modifica.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteConfirm" datatype="html">
+        <source>Delete &apos;<x id="title" equiv-text="title"/>&apos;? This cannot be undone.</source>
+        <target>Eliminare "<x id="title" equiv-text="title"/>"? L'operazione non può essere annullata.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleted" datatype="html">
+        <source>Deleted <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/> eliminata.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteFailed" datatype="html">
+        <source>The dashboard could not be deleted.</source>
+        <target>Impossibile eliminare la dashboard.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullConfirm" datatype="html">
+        <source>Replace the rules, columns and sort with the original&apos;s? Title, description and tags stay.</source>
+        <target>Sostituire regole, colonne e ordinamento con quelli dell'originale? Titolo, descrizione e tag restano.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullGone" datatype="html">
+        <source>The original is no longer available.</source>
+        <target>L'originale non è più disponibile.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullFailed" datatype="html">
+        <source>The dashboard could not be updated.</source>
+        <target>Impossibile aggiornare la dashboard.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.intro" datatype="html">
+        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
+        <target>Dashboard condivise da altri giocatori. Aprine una per vederla su <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, oppure copiala per modificarla.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.anonymous" datatype="html">
+        <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
+        <target>Non hai effettuato l'accesso. Puoi aprire le dashboard pubbliche; accedi per copiarle o creare le tue.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.search" datatype="html">
+        <source>Search public dashboards</source>
+        <target>Cerca dashboard pubbliche</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.searching" datatype="html">
+        <source>Searching…</source>
+        <target>Ricerca in corso…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.failed" datatype="html">
+        <source>The search failed. Try again in a moment.</source>
+        <target>La ricerca non è riuscita. Riprova tra un momento.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.count" datatype="html">
+        <source>{VAR_PLURAL, plural, =0 {No dashboards} =1 {1 dashboard} other {<x id="INTERPOLATION"/> dashboards}}</source>
+        <target>{VAR_PLURAL, plural, =0 {Nessuna dashboard} =1 {1 dashboard} other {<x id="INTERPOLATION"/> dashboard}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.none" datatype="html">
+        <source> No public dashboard matches. Try other words or another tag. </source>
+        <target>Nessuna dashboard pubblica corrisponde. Prova altre parole o un altro tag.</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.updated" datatype="html">
+        <source>Updated <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></source>
+        <target>Aggiornata <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.copies" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 copy} other {<x id="INTERPOLATION"/> copies}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 copia} other {<x id="INTERPOLATION"/> copie}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.rowLabel" datatype="html">
+        <source>dashboards</source>
+        <target>dashboard</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.allSources" datatype="html">
+        <source>All</source>
+        <target>Tutte</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

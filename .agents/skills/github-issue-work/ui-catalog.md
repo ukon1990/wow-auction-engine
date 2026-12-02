@@ -40,6 +40,9 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 Form controls give the input an `id`, wire the label with `for`, and show errors only after the field is
 touched (or the form submitted); errors and hints are linked through `aria-describedby`. Shared logic lives in
 `forms/field-feedback.ts` (`visibleErrorLines`, `isShownInvalid`, `describedByIds`); reuse it for new controls.
+Text, select and pill-toggle inputs take `describedByExtra` for messages rendered outside the control (a
+problem under a row of controls); pill-toggle options can be `disabled` one by one. `ee-table` marks a sorted column
+with `aria-sort` even when header sorting is off (the sort comes from elsewhere).
 `ee-select-input` marks the selected `<option>` itself, so a bound `value` survives options rendering later.
 
 ## Primitives
@@ -57,7 +60,7 @@ touched (or the form submitted); errors and hints are linked through `aria-descr
 | `CopyButtonComponent`  | `primitives/copy-button`      | Copy-to-clipboard                |
 | `TooltipCardComponent` | `primitives/tooltip-card`     | Tooltip overlays                 |
 | `TooltipLayerService`  | `services/tooltip-layer.service` | Show any tooltip (template or sanitised HTML) in the fixed root layer; follows the pointer, stays on screen |
-| `SymbolIconComponent`  | `primitives/symbol-icon`      | Material symbol icons; names are typed as `SymbolIconName` (`SYMBOL_ICON_NAMES`), so add the SVG case before using a new name |
+| `SymbolIconComponent`  | `primitives/symbol-icon`      | Material symbol icons; names are typed as `SymbolIconName` (`SYMBOL_ICON_NAMES`), so add the SVG case before using a new name (dashboards added `dashboard`, `drag_indicator`, `arrow_upward`, `arrow_downward`, `visibility_off`, `public`) |
 
 ## Market & tables
 

@@ -28,10 +28,17 @@ export function isShownInvalid(state: FieldFeedbackState): boolean {
 /** Ids for `aria-describedby`: error lines, disabled reasons and hint of one field. */
 export function describedByIds(
   fieldId: string,
-  parts: { readonly errorCount: number; readonly disabledReasons: boolean; readonly hint: boolean },
+  parts: {
+    readonly errorCount: number;
+    readonly disabledReasons: boolean;
+    readonly hint: boolean;
+    /** Ids of messages outside the control, such as a problem shown under a row of controls. */
+    readonly extra?: string;
+  },
 ): string | null {
   const ids = Array.from({ length: parts.errorCount }, (_, index) => `${fieldId}-error-${index}`);
   if (parts.disabledReasons) ids.push(`${fieldId}-disabled`);
   if (parts.hint) ids.push(`${fieldId}-hint`);
+  if (parts.extra) ids.push(parts.extra);
   return ids.length > 0 ? ids.join(' ') : null;
 }

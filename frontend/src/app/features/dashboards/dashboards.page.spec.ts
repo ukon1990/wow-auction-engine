@@ -1,0 +1,156 @@
+import { signal } from '@angular/core';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
+import { vi } from 'vitest';
+
+import { Dashboard } from '@api/generated';
+import { AuthUser } from '@core/services/auth.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+
+import { authStub, dashboard, signedInUser, testRealm } from './dashboard-test-fixtures';
+import { DashboardService } from './dashboard.service';
+import { DashboardsPage } from './dashboards.page';
+
+describe('DashboardsPage', () => {
+  let service: {
+    defaults: ReturnType<typeof vi.fn>;
+    own: ReturnType<typeof vi.fn>;
+    order: ReturnType<typeof vi.fn>;
+  };
+
+  async function render(user: AuthUser | null, settle = true): Promise<HTMLElement> {
+    TestBed.configureTestingModule({
+      imports: [DashboardsPage],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+      providers: [
+        provideRouter([]),
+        authStub(user),
+        { provide: DashboardService, useValue: service },
+        { provide: RealmSelectionService, useValue: { selected: signal(testRealm) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardsPage);
+    fixture.detectChanges();
+    if (settle) await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const headings = (page: HTMLElement) =>
+    Array.from(page.querySelectorAll('h2, h3')).map((heading) => heading.textContent?.trim());
+  const button = (page: HTMLElement, name: string) =>
+    Array.from(page.querySelectorAll<HTMLElement>('button, a')).find(
+      (element) =>
+        element.getAttribute('aria-label') === name || element.textContent?.trim() === name,
+    );
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    service = {
+      defaults: vi.fn(() =>
+        of([dashboard({ id: 10, kind: 'default', title: 'Profitable crafts' })]),
+      ),
+      own: vi.fn(() => of<Dashboard[]>([])),
+      order: vi.fn(() => of(undefined)),
+    };
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows a loading message while the lists load', async () => {
+    service.defaults.mockReturnValue(new Subject());
+
+    const page = await render(signedInUser, false);
+
+    expect(page.textContent).toContain('Loading dashboards');
+  });
+
+  it('offers a retry when the lists fail to load', async () => {
+    service.defaults.mockReturnValue(throwError(() => new Error('down')));
+
+    const page = await render(signedInUser);
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+    expect(button(page, 'Retry')).toBeTruthy();
+  });
+
+  it('shows defaults and the empty own list to a signed-in user', async () => {
+    const page = await render(signedInUser);
+
+    expect(headings(page)).toEqual(['Defaults', 'Profitable crafts', 'Your dashboards']);
+    expect(page.textContent).toContain('You have no dashboards yet.');
+    expect(button(page, 'Copy to my dashboards')).toBeTruthy();
+  });
+
+  it('shows own dashboards with their actions', async () => {
+    service.own.mockReturnValue(of([dashboard({ id: 1, title: 'Cheap herbs', isPublic: true })]));
+
+    const page = await render(signedInUser);
+
+    expect(headings(page)).toContain('Cheap herbs');
+    expect(button(page, 'More actions for Cheap herbs')).toBeTruthy();
+    expect(button(page, 'Reorder Cheap herbs')).toBeTruthy();
+    expect(page.textContent).toContain('Public');
+  });
+
+  it('asks anonymous visitors to sign in instead of listing own dashboards', async () => {
+    const page = await render(null);
+
+    expect(service.own).not.toHaveBeenCalled();
+    expect(headings(page)).toEqual([
+      'Defaults',
+      'Profitable crafts',
+      'Sign in to save or copy dashboards',
+    ]);
+    expect(button(page, 'Sign in to copy')?.getAttribute('href')).toContain('/login?returnTo=');
+  });
+
+  it('says when the filter matches nothing', async () => {
+    const page = await render(signedInUser);
+    const input = page.querySelector<HTMLInputElement>('input[type="search"], input')!;
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input'));
+    TestBed.tick();
+
+    expect(page.textContent).toContain("No dashboard matches 'zzz'.");
+  });
+
+  it('moves a dashboard down from its menu and saves the new order', async () => {
+    service.own.mockReturnValue(
+      of([dashboard({ id: 1, title: 'First' }), dashboard({ id: 2, title: 'Second' })]),
+    );
+    const page = await render(signedInUser);
+
+    button(page, 'More actions for First')!.click();
+    TestBed.tick();
+    button(page, 'Move down')!.click();
+    TestBed.tick();
+
+    expect(service.order).toHaveBeenCalledWith([2, 1]);
+    expect(headings(page).slice(-2)).toEqual(['Second', 'First']);
+  });
+
+  it('puts the old order back when saving it fails', async () => {
+    service.own.mockReturnValue(
+      of([dashboard({ id: 1, title: 'First' }), dashboard({ id: 2, title: 'Second' })]),
+    );
+    service.order.mockReturnValue(throwError(() => new Error('down')));
+    const page = await render(signedInUser);
+
+    button(page, 'More actions for First')!.click();
+    TestBed.tick();
+    button(page, 'Move down')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    expect(headings(page).slice(-2)).toEqual(['First', 'Second']);
+  });
+});

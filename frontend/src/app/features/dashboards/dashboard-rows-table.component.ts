@@ -1,0 +1,86 @@
+import { isPlatformBrowser } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
+
+import { DashboardDefinition, DashboardRows } from '@api/generated';
+import { LocaleService } from '@core/services/locale.service';
+import { TableComponent } from '@ui';
+
+import {
+  createDashboardColumns,
+  dashboardGridTemplate,
+  dashboardSorting,
+  toDashboardRows,
+} from './dashboard-columns';
+
+/** Dashboard rows with the market or crafting browser cells, in the definition's column order. */
+@Component({
+  selector: 'app-dashboard-rows-table',
+  host: { class: 'flex min-w-0' },
+  imports: [TableComponent],
+  template: `
+    <ee-table
+      [cardView]="cardView()"
+      [columns]="columns()"
+      [data]="data()"
+      [rowGridTemplateColumns]="gridTemplate()"
+      [manualSorting]="true"
+      [sorting]="sorting()"
+      [loading]="loading()"
+      [skeletonRowCount]="skeletonRowCount()"
+      [emptyMessage]="emptyMessage()"
+      [sectionAriaLabel]="label()"
+      [showFooter]="paged()"
+      [showPagination]="paged()"
+      [paginationState]="rows()?.page"
+      (pageChange)="pageChange.emit($event)"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DashboardRowsTableComponent {
+  readonly definition = input.required<DashboardDefinition>();
+  readonly rows = input<DashboardRows | null>(null);
+  readonly label = input.required<string>();
+  readonly emptyMessage = input('');
+  readonly loading = input(false);
+  readonly skeletonRowCount = input(5);
+  /** Shows only the first rows (cards); without it all rows of the page show. */
+  readonly limit = input<number | undefined>(undefined);
+  readonly paged = input(false);
+  readonly pageChange = output<number>();
+
+  private readonly locale = inject(LocaleService);
+  /** Phones get the browsers' card layout (same breakpoint as the market and crafting tables). */
+  protected readonly cardView = signal(false);
+  protected readonly columns = computed(() =>
+    createDashboardColumns(this.definition(), this.locale.formatLocale()),
+  );
+  protected readonly gridTemplate = computed(() => dashboardGridTemplate(this.columns()));
+  protected readonly sorting = computed(() => dashboardSorting(this.definition()));
+  protected readonly data = computed(() => {
+    const rows = toDashboardRows(this.rows());
+    const limit = this.limit();
+    return limit === undefined ? rows : rows.slice(0, limit);
+  });
+
+  constructor() {
+    if (!isPlatformBrowser(inject(PLATFORM_ID)) || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(CARD_VIEW_QUERY);
+    const update = () => this.cardView.set(query.matches);
+    update();
+    query.addEventListener('change', update);
+    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
+  }
+}
+
+const CARD_VIEW_QUERY = '(max-width: 899px)';

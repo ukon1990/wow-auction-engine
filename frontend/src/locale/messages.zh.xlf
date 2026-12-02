@@ -2985,6 +2985,730 @@
       <trans-unit id="selectRealm.privacyLink" datatype="html"><source>Privacy: cookieless, anonymous analytics</source><target>隐私：无 Cookie 的匿名统计</target></trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>如果对我们服务器的某个请求失败，记录中还会保留该请求的随机 ID，以便我们在服务器日志中找到这个错误。</target></trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>还会记录您查看某个页面时该页面打开了多长时间。</target></trans-unit>
+      <trans-unit id="route.dashboards" datatype="html">
+        <source>Dashboards</source>
+        <target>仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.title" datatype="html">
+        <source>Public dashboards</source>
+        <target>公开仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.new" datatype="html">
+        <source>New dashboard</source>
+        <target>新建仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.edit" datatype="html">
+        <source>Edit dashboard</source>
+        <target>编辑仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.signInToSee" datatype="html">
+        <source>Sign in to see this dashboard.</source>
+        <target>登录后查看此仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signIn" datatype="html">
+        <source>Sign in</source>
+        <target>登录</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.error" datatype="html">
+        <source>The rows could not be loaded.</source>
+        <target>无法加载行。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.retry" datatype="html">
+        <source> Retry </source>
+        <target>重试</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.noRows" datatype="html">
+        <source>No items match on <x id="realm" equiv-text="realm"/> right now.</source>
+        <target><x id="realm" equiv-text="realm"/> 上目前没有匹配的物品。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.public" datatype="html">
+        <source>Public</source>
+        <target>公开</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hidden" datatype="html">
+        <source>Hidden</source>
+        <target>已隐藏</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.rowCount" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 行} other {<x id="INTERPOLATION"/> 行}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.edit" datatype="html">
+        <source>Edit</source>
+        <target>编辑</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePrivate" datatype="html">
+        <source>Make private</source>
+        <target>设为私有</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.makePublic" datatype="html">
+        <source>Make public</source>
+        <target>设为公开</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unhide" datatype="html">
+        <source>Unhide</source>
+        <target>取消隐藏</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.hide" datatype="html">
+        <source>Hide</source>
+        <target>隐藏</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveUp" datatype="html">
+        <source>Move up</source>
+        <target>上移</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moveDown" datatype="html">
+        <source>Move down</source>
+        <target>下移</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.delete" datatype="html">
+        <source>Delete</source>
+        <target>删除</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.copyBanner" datatype="html">
+        <source>Copy of <x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/>. The original changed <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>.</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ parentTitle() }}"/> 的副本。原版于 <x id="INTERPOLATION_1" equiv-text="{{ parentChangedAgo() }}"/>更改。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.pullParent" datatype="html">
+        <source> Update from original </source>
+        <target>从原版更新</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.unsupported" datatype="html">
+        <source> Doesn&apos;t work on <x id="INTERPOLATION" equiv-text="{{ version }}"/>. </source>
+        <target>不适用于 <x id="INTERPOLATION" equiv-text="{{ version }}"/>。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.showAll" datatype="html">
+        <source>Show all <x id="INTERPOLATION" equiv-text="{{ count }}"/></source>
+        <target>显示全部 <x id="INTERPOLATION" equiv-text="{{ count }}"/> 个</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.open" datatype="html">
+        <source>Open</source>
+        <target>打开</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copy" datatype="html">
+        <source>Copy to my dashboards</source>
+        <target>复制到我的仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboard.signInToCopy" datatype="html">
+        <source>Sign in to copy</source>
+        <target>登录后复制</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.moreActions" datatype="html">
+        <source>More actions for <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 的更多操作</target>
+      </trans-unit>
+      <trans-unit id="dashboard.card.reorder" datatype="html">
+        <source>Reorder <x id="title" equiv-text="title"/></source>
+        <target>调整 <x id="title" equiv-text="title"/> 的顺序</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.legend" datatype="html">
+        <source> Columns </source>
+        <target>列</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.add" datatype="html">
+        <source>Add column</source>
+        <target>添加列</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.choose" datatype="html">
+        <source>Choose a field</source>
+        <target>选择字段</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.addButton" datatype="html">
+        <source>Add</source>
+        <target>添加</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.full" datatype="html">
+        <source> A dashboard has at most 12 columns. </source>
+        <target>一个仪表板最多 12 列。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.moved" datatype="html">
+        <source><x id="title" equiv-text="column"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
+        <target><x id="title" equiv-text="column"/> 已移至第 <x id="position" equiv-text="position"/> 位，共 <x id="total" equiv-text="total"/> 位</target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveUp" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> up</source>
+        <target>上移 <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.moveDown" datatype="html">
+        <source>Move <x id="name" equiv-text="name"/> down</source>
+        <target>下移 <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.columns.remove" datatype="html">
+        <source>Remove column <x id="name" equiv-text="name"/></source>
+        <target>移除列 <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.back" datatype="html">
+        <source>Back to dashboards</source>
+        <target>返回仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.unsaved" datatype="html">
+        <source>Unsaved changes</source>
+        <target>未保存的更改</target>
+      </trans-unit>
+      <trans-unit id="common.cancel" datatype="html">
+        <source> Cancel </source>
+        <target>取消</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.save" datatype="html">
+        <source> Save </source>
+        <target>保存</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.legend" datatype="html">
+        <source> Details </source>
+        <target>详情</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.title" datatype="html">
+        <source>Title</source>
+        <target>标题</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.description" datatype="html">
+        <source>Description</source>
+        <target>描述</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.published" datatype="html">
+        <source>Published</source>
+        <target>已发布</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publishedHint" datatype="html">
+        <source>Everyone sees it under Defaults.</source>
+        <target>所有人都能在“默认”下看到它。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.public" datatype="html">
+        <source>Public</source>
+        <target>公开</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.publicHint" datatype="html">
+        <source>Anyone can find, open and copy it. Your name is not shown.</source>
+        <target>任何人都可以查找、打开和复制它。不会显示你的名字。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.source" datatype="html">
+        <source>Source</source>
+        <target>来源</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.noCrafting" datatype="html">
+        <source> Crafting is not available on MoP Classic. </source>
+        <target>MoP Classic 不提供制造功能。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.details.sourceHint" datatype="html">
+        <source> Changing the source clears the rules, columns and sort. </source>
+        <target>更改来源会清除规则、列和排序。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.legend" datatype="html">
+        <source> Rules </source>
+        <target>规则</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.explain" datatype="html">
+        <source> A row is shown when every rule in a group is true. Groups are joined by OR. </source>
+        <target>当一个组中的所有规则都成立时显示该行。各组之间以“或”连接。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.or" datatype="html">
+        <source>or</source>
+        <target>或</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.addGroup" datatype="html">
+        <source>Add group (OR)</source>
+        <target>添加组（或）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.groupsFull" datatype="html">
+        <source> A dashboard has at most 5 groups. </source>
+        <target>一个仪表板最多 5 个组。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rules.textFull" datatype="html">
+        <source> At most 2 rules can use the item name. </source>
+        <target>最多 2 条规则可以使用物品名称。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.legend" datatype="html">
+        <source> Sort </source>
+        <target>排序</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.field" datatype="html">
+        <source>Sort by</source>
+        <target>排序依据</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.direction" datatype="html">
+        <source>Direction</source>
+        <target>方向</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.market" datatype="html">
+        <source>Market</source>
+        <target>市场</target>
+      </trans-unit>
+      <trans-unit id="dashboard.source.crafting" datatype="html">
+        <source>Crafting</source>
+        <target>制造</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.asc" datatype="html">
+        <source>Ascending</source>
+        <target>升序</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.desc" datatype="html">
+        <source>Descending</source>
+        <target>降序</target>
+      </trans-unit>
+      <trans-unit id="dashboard.sort.none" datatype="html">
+        <source>Item name (default)</source>
+        <target>物品名称（默认）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleRequired" datatype="html">
+        <source>Enter a title.</source>
+        <target>请输入标题。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.notFound" datatype="html">
+        <source> This dashboard does not exist or is not visible to you. </source>
+        <target>此仪表板不存在或你无权查看。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.loading" datatype="html">
+        <source> Loading dashboard… </source>
+        <target>正在加载仪表板…</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.item" datatype="html">
+        <source>Item</source>
+        <target>物品</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.price" datatype="html">
+        <source>Price</source>
+        <target>价格</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.quantity" datatype="html">
+        <source>Quantity</source>
+        <target>数量</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.vendorSellPrice" datatype="html">
+        <source>Vendor sell price</source>
+        <target>商人收购价</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemQuality" datatype="html">
+        <source>Quality</source>
+        <target>品质</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemClass" datatype="html">
+        <source>Item class</source>
+        <target>物品类别</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.itemSubclass" datatype="html">
+        <source>Item subclass</source>
+        <target>物品子类别</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.expansion" datatype="html">
+        <source>Expansion</source>
+        <target>资料片</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmMarketValue" datatype="html">
+        <source>Market value (TSM)</source>
+        <target>市场价值（TSM）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmHistorical" datatype="html">
+        <source>Historical price (TSM)</source>
+        <target>历史价格（TSM）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSaleRate" datatype="html">
+        <source>Sale rate (TSM)</source>
+        <target>销售率（TSM）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.tsmSoldPerDay" datatype="html">
+        <source>Sold per day (TSM)</source>
+        <target>每日售出（TSM）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profit" datatype="html">
+        <source>Profit</source>
+        <target>利润</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.roi" datatype="html">
+        <source>ROI</source>
+        <target>ROI</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.reagentCost" datatype="html">
+        <source>Reagent cost</source>
+        <target>材料成本</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputPrice" datatype="html">
+        <source>Sell price</source>
+        <target>售价</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.outputListingAgeHours" datatype="html">
+        <source>Hours as cheapest listing</source>
+        <target>保持最低价的小时数</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.craftedQuantity" datatype="html">
+        <source>Crafted quantity</source>
+        <target>制造数量</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.profession" datatype="html">
+        <source>Profession</source>
+        <target>专业</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.knownRecipe" datatype="html">
+        <source>Known recipe</source>
+        <target>已学配方</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.gt" datatype="html">
+        <source>greater than (&gt;)</source>
+        <target>大于 (&gt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ge" datatype="html">
+        <source>at least (≥)</source>
+        <target>至少 (≥)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.eq" datatype="html">
+        <source>equal to (=)</source>
+        <target>等于 (=)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.le" datatype="html">
+        <source>at most (≤)</source>
+        <target>至多 (≤)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.lt" datatype="html">
+        <source>less than (&lt;)</source>
+        <target>小于 (&lt;)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.ne" datatype="html">
+        <source>not equal to (≠)</source>
+        <target>不等于 (≠)</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.contains" datatype="html">
+        <source>contains</source>
+        <target>包含</target>
+      </trans-unit>
+      <trans-unit id="dashboard.condition.notContains" datatype="html">
+        <source>does not contain</source>
+        <target>不包含</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.true" datatype="html">
+        <source>Yes</source>
+        <target>是</target>
+      </trans-unit>
+      <trans-unit id="dashboard.knownRecipe.false" datatype="html">
+        <source>No</source>
+        <target>否</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.ignored" datatype="html">
+        <source><x id="field" equiv-text="field"/> cannot be used here and is ignored.</source>
+        <target><x id="field" equiv-text="field"/> 不能在此使用，已忽略。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.emptyGroup" datatype="html">
+        <source>Group <x id="group" equiv-text="group"/> has no rules and is left out.</source>
+        <target>组 <x id="group" equiv-text="group"/> 没有规则，已排除。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.unknownField" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: unknown field <x id="field" equiv-text="field"/>. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>规则 <x id="rule" equiv-text="rule"/>：未知字段 <x id="field" equiv-text="field"/>。组 <x id="group" equiv-text="group"/> 在修复前将被排除。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.fieldUnavailable" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> is not available on this realm or needs sign-in. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>规则 <x id="rule" equiv-text="rule"/>：<x id="field" equiv-text="field"/> 在此服务器上不可用或需要登录。组 <x id="group" equiv-text="group"/> 在修复前将被排除。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.problem.invalidValue" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/>: check the condition and value. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
+        <target>规则 <x id="rule" equiv-text="rule"/>：请检查条件和值。组 <x id="group" equiv-text="group"/> 在修复前将被排除。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.of" datatype="html">
+        <source>of</source>
+        <target>的</target>
+      </trans-unit>
+      <trans-unit id="dashboard.editor.confirmDiscard" datatype="html">
+        <source>Discard your unsaved changes to this dashboard?</source>
+        <target>放弃对此仪表板的未保存更改？</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.heading" datatype="html">
+        <source> Live result </source>
+        <target>实时结果</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rows" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 row} other {<x id="INTERPOLATION"/> rows}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 行} other {<x id="INTERPOLATION"/> 行}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.updated" datatype="html">
+        <source>updated <x id="INTERPOLATION" equiv-text="{{ time }}"/></source>
+        <target>更新于 <x id="INTERPOLATION" equiv-text="{{ time }}"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.unsaved" datatype="html">
+        <source> Not saved yet. The table follows your edits. </source>
+        <target>尚未保存。表格会跟随你的编辑。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.noRules" datatype="html">
+        <source> No rules: every item is shown. </source>
+        <target>没有规则：显示所有物品。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.allLeftOut" datatype="html">
+        <source> Every group is left out, so no rows are shown. Fix the problems next to the rules. </source>
+        <target>所有组都被排除，因此没有显示任何行。请修复规则旁的问题。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.leftOut" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 group is left out until its problems are fixed.} other {<x id="INTERPOLATION"/> groups are left out until their problems are fixed.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 个组在问题修复前被排除。} other {<x id="INTERPOLATION"/> 个组在问题修复前被排除。}}</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.rateLimited" datatype="html">
+        <source>Too many updates. The result will refresh in a moment.</source>
+        <target>更新过于频繁。结果稍后将刷新。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.error" datatype="html">
+        <source>The result could not be loaded.</source>
+        <target>无法加载结果。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.result.table" datatype="html">
+        <source>Live result rows</source>
+        <target>实时结果行</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyFailed" datatype="html">
+        <source>The dashboard could not be copied.</source>
+        <target>无法复制仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.legend" datatype="html">
+        <source> Group <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · all of </source>
+        <target>组 <x id="INTERPOLATION" equiv-text="{{ groupNumber() }}"/> · 全部满足</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.addRule" datatype="html">
+        <source>Add rule</source>
+        <target>添加规则</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.remove" datatype="html">
+        <source>Remove group</source>
+        <target>移除组</target>
+      </trans-unit>
+      <trans-unit id="dashboard.group.rulesFull" datatype="html">
+        <source> A group has at most 10 rules. </source>
+        <target>一个组最多 10 条规则。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.field" datatype="html">
+        <source>Field</source>
+        <target>字段</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.condition" datatype="html">
+        <source>Condition</source>
+        <target>条件</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.compareWith" datatype="html">
+        <source>Compare with</source>
+        <target>比较对象</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percent" datatype="html">
+        <source>% of</source>
+        <target>% 的</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.targetField" datatype="html">
+        <source>Field to compare</source>
+        <target>要比较的字段</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.value" datatype="html">
+        <source>Value</source>
+        <target>值</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeValue" datatype="html">
+        <source>Value</source>
+        <target>值</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.modeField" datatype="html">
+        <source>Field</source>
+        <target>字段</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.groupLabel" datatype="html">
+        <source>Rule <x id="rule" equiv-text="rule"/> of group <x id="group" equiv-text="group"/></source>
+        <target>组 <x id="group" equiv-text="group"/> 的规则 <x id="rule" equiv-text="rule"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.remove" datatype="html">
+        <source>Remove rule <x id="rule" equiv-text="rule"/></source>
+        <target>移除规则 <x id="rule" equiv-text="rule"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.goldHint" datatype="html">
+        <source>Gold, such as 12g 50s or 12.5</source>
+        <target>金币，例如 12g 50s 或 12.5</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentHint" datatype="html">
+        <source>Percent, such as 25 for 25%</source>
+        <target>百分比，例如 25 表示 25%</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.label" datatype="html">
+        <source>Tags</source>
+        <target>标签</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.list" datatype="html">
+        <source>Tags</source>
+        <target>标签</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.full" datatype="html">
+        <source>A dashboard has at most 8 tags.</source>
+        <target>一个仪表板最多 8 个标签。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.hint" datatype="html">
+        <source>Press Enter to add a tag (up to 8, 32 characters each).</source>
+        <target>按 Enter 添加标签（最多 8 个，每个 32 个字符）。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.tooLong" datatype="html">
+        <source>A tag has at most 32 characters.</source>
+        <target>标签最多 32 个字符。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.duplicate" datatype="html">
+        <source>This tag is already added.</source>
+        <target>此标签已添加。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.tags.remove" datatype="html">
+        <source>Remove tag <x id="tag" equiv-text="tag"/></source>
+        <target>移除标签 <x id="tag" equiv-text="tag"/></target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.titleError" datatype="html">
+        <source>Enter a title of at most 120 characters.</source>
+        <target>请输入不超过 120 个字符的标题。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.descriptionError" datatype="html">
+        <source>The description has at most 1000 characters.</source>
+        <target>描述最多 1000 个字符。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.tagsError" datatype="html">
+        <source>Use at most 8 different tags of at most 32 characters.</source>
+        <target>最多使用 8 个不同的标签，每个不超过 32 个字符。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.conflict" datatype="html">
+        <source>The dashboard could not be saved: you may have reached 50 dashboards, or it changed meanwhile.</source>
+        <target>无法保存仪表板：你可能已达到 50 个仪表板，或它已在此期间被更改。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.failed" datatype="html">
+        <source>The dashboard could not be saved. Check the rules and try again.</source>
+        <target>无法保存仪表板。请检查规则后重试。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.intro" datatype="html">
+        <source> Saved searches. Each one runs on the realm you have picked: <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>. </source>
+        <target>已保存的搜索。每个搜索都在你选择的服务器上运行：<x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.filter" datatype="html">
+        <source>Filter dashboards by name</source>
+        <target>按名称筛选仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.browsePublic" datatype="html">
+        <source>Browse public</source>
+        <target>浏览公开仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.new" datatype="html">
+        <source>New dashboard</source>
+        <target>新建仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loadFailed" datatype="html">
+        <source>The dashboards could not be loaded.</source>
+        <target>无法加载仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.loading" datatype="html">
+        <source> Loading dashboards… </source>
+        <target>正在加载仪表板…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noMatch" datatype="html">
+        <source>No dashboard matches &apos;<x id="INTERPOLATION" equiv-text="{{ query() }}"/>&apos;.</source>
+        <target>没有与“<x id="INTERPOLATION" equiv-text="{{ query() }}"/>”匹配的仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.clearFilter" datatype="html">
+        <source> Clear filter </source>
+        <target>清除筛选</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaults" datatype="html">
+        <source> Defaults </source>
+        <target>默认</target>
+      </trans-unit>
+      <trans-unit id="dashboards.defaultsIntro" datatype="html">
+        <source> Picked by the admins. Copy one to change it. </source>
+        <target>由管理员挑选。复制一个即可修改。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.own" datatype="html">
+        <source> Your dashboards </source>
+        <target>你的仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.noneYet" datatype="html">
+        <source>You have no dashboards yet.</source>
+        <target>你还没有仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.reorderHint" datatype="html">
+        <source> Drag the handle, or use Move up and Move down in the menu, to change the order. </source>
+        <target>拖动手柄，或使用菜单中的“上移”和“下移”来更改顺序。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInHeading" datatype="html">
+        <source> Sign in to save or copy dashboards </source>
+        <target>登录以保存或复制仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.signInText" datatype="html">
+        <source> Signed in, you can build your own dashboards, copy defaults and public ones, and share yours. </source>
+        <target>登录后，你可以创建自己的仪表板，复制默认和公开仪表板，并分享你的仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.showHidden" datatype="html">
+        <source>Show hidden (<x id="count" equiv-text="count"/>)</source>
+        <target>显示已隐藏（<x id="count" equiv-text="count"/>）</target>
+      </trans-unit>
+      <trans-unit id="dashboard.orderFailed" datatype="html">
+        <source>The new order could not be saved.</source>
+        <target>无法保存新顺序。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.copyLimit" datatype="html">
+        <source>You already have 50 dashboards. Delete one to copy another.</source>
+        <target>你已有 50 个仪表板。请删除一个后再复制。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.saveFailed" datatype="html">
+        <source>The change could not be saved.</source>
+        <target>无法保存更改。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteConfirm" datatype="html">
+        <source>Delete &apos;<x id="title" equiv-text="title"/>&apos;? This cannot be undone.</source>
+        <target>删除“<x id="title" equiv-text="title"/>”？此操作无法撤销。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleted" datatype="html">
+        <source>Deleted <x id="title" equiv-text="title"/>.</source>
+        <target>已删除 <x id="title" equiv-text="title"/>。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.deleteFailed" datatype="html">
+        <source>The dashboard could not be deleted.</source>
+        <target>无法删除仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullConfirm" datatype="html">
+        <source>Replace the rules, columns and sort with the original&apos;s? Title, description and tags stay.</source>
+        <target>用原版的规则、列和排序替换当前内容？标题、描述和标签保持不变。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullGone" datatype="html">
+        <source>The original is no longer available.</source>
+        <target>原版已不可用。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pullFailed" datatype="html">
+        <source>The dashboard could not be updated.</source>
+        <target>无法更新仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.intro" datatype="html">
+        <source> Dashboards other players have shared. Open one to see it on <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/>, or copy it to change it. </source>
+        <target>其他玩家分享的仪表板。打开一个即可在 <x id="INTERPOLATION" equiv-text="{{ realmName() }}"/> 上查看，或复制后进行修改。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.anonymous" datatype="html">
+        <source> You are not signed in. You can open public dashboards; sign in to copy them or build your own. </source>
+        <target>你尚未登录。你可以打开公开仪表板；登录后可复制它们或创建自己的仪表板。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.search" datatype="html">
+        <source>Search public dashboards</source>
+        <target>搜索公开仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.searching" datatype="html">
+        <source>Searching…</source>
+        <target>正在搜索…</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.failed" datatype="html">
+        <source>The search failed. Try again in a moment.</source>
+        <target>搜索失败。请稍后重试。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.count" datatype="html">
+        <source>{VAR_PLURAL, plural, =0 {No dashboards} =1 {1 dashboard} other {<x id="INTERPOLATION"/> dashboards}}</source>
+        <target>{VAR_PLURAL, plural, =0 {没有仪表板} =1 {1 个仪表板} other {<x id="INTERPOLATION"/> 个仪表板}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.none" datatype="html">
+        <source> No public dashboard matches. Try other words or another tag. </source>
+        <target>没有匹配的公开仪表板。试试其他词语或标签。</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.updated" datatype="html">
+        <source>Updated <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></source>
+        <target>更新于 <x id="INTERPOLATION" equiv-text="{{ updated(dashboard) }}"/></target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.copies" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 copy} other {<x id="INTERPOLATION"/> copies}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 个副本} other {<x id="INTERPOLATION"/> 个副本}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.rowLabel" datatype="html">
+        <source>dashboards</source>
+        <target>仪表板</target>
+      </trans-unit>
+      <trans-unit id="dashboards.public.allSources" datatype="html">
+        <source>All</source>
+        <target>全部</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

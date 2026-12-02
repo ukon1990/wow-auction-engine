@@ -56,6 +56,7 @@ export type TextInputType = 'text' | 'email' | 'password' | 'number' | 'search' 
           [attr.placeholder]="placeholder()"
           [attr.name]="name() || null"
           [attr.autocomplete]="autocomplete() || null"
+          [attr.inputmode]="inputMode() || null"
           [disabled]="isDisabled()"
           [readonly]="readonly()"
           [required]="required()"
@@ -93,6 +94,8 @@ export class TextInputComponent implements ControlValueAccessor, FormValueContro
   readonly hint = input('');
   readonly type = input<TextInputType>('text');
   readonly error = input('');
+  /** Extra `aria-describedby` ids, for messages rendered outside the control. */
+  readonly describedByExtra = input('');
   readonly valueChanged = output<string>();
 
   readonly errors = input<readonly ValidationError.WithOptionalFieldTree[]>([]);
@@ -106,6 +109,7 @@ export class TextInputComponent implements ControlValueAccessor, FormValueContro
   readonly dirty = input(false);
   readonly name = input('');
   readonly autocomplete = input('');
+  readonly inputMode = input('');
   readonly required = input(false);
   readonly min = input<number | undefined>(undefined);
   readonly max = input<number | undefined>(undefined);
@@ -135,6 +139,7 @@ export class TextInputComponent implements ControlValueAccessor, FormValueContro
       errorCount: this.errorLines().length,
       disabledReasons: this.showDisabledReasons(),
       hint: !!this.hint(),
+      extra: this.describedByExtra(),
     }),
   );
 

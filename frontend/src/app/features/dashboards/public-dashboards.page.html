@@ -1,0 +1,190 @@
+<ee-page-frame
+  i18n-title="@@dashboards.public.title"
+  title="Public dashboards"
+  i18n-eyebrow="@@route.dashboards"
+  eyebrow="Dashboards"
+>
+  <a
+    class="self-start text-sm text-primary underline"
+    [routerLink]="backLink()"
+    i18n="@@dashboard.editor.back"
+  >
+    Back to dashboards
+  </a>
+  <p class="text-on-surface-variant" i18n="@@dashboards.public.intro">
+    Dashboards other players have shared. Open one to see it on {{ realmName() }}, or copy it to
+    change it.
+  </p>
+  @if (auth.loaded() && !signedIn()) {
+    <div class="ee-glass flex flex-wrap items-center gap-3 rounded-lg p-4">
+      <p class="min-w-0 flex-1 text-sm" i18n="@@dashboards.public.anonymous">
+        You are not signed in. You can open public dashboards; sign in to copy them or build your
+        own.
+      </p>
+      <a
+        [class]="primaryButtonClass"
+        routerLink="/login"
+        [queryParams]="{ returnTo: returnTo }"
+        i18n="@@dashboard.signIn"
+        >Sign in</a
+      >
+    </div>
+  }
+  <div class="flex flex-wrap items-end gap-3">
+    <ee-search-input
+      class="min-w-56 flex-1"
+      i18n-label="@@dashboards.public.search"
+      label="Search public dashboards"
+      i18n-placeholder="@@dashboards.public.search"
+      placeholder="Search public dashboards"
+      [value]="search().query"
+      (valueChanged)="onQuery($event)"
+    />
+    <ee-pill-toggle
+      i18n-label="@@dashboard.details.source"
+      label="Source"
+      [options]="sourceOptions"
+      [value]="search().source"
+      (selected)="setSearch({ source: $any($event), selected: null })"
+    />
+  </div>
+  @if (tags().length > 0) {
+    <div
+      class="flex flex-wrap items-center gap-2"
+      role="group"
+      i18n-aria-label="@@dashboard.tags.label"
+      aria-label="Tags"
+    >
+      @for (tag of tags(); track tag) {
+        <button
+          type="button"
+          [class]="tagClass(tag)"
+          [attr.aria-pressed]="search().tag === tag"
+          (click)="toggleTag(tag)"
+        >
+          {{ tag }}
+        </button>
+      }
+    </div>
+  }
+  <p class="ee-label text-outline" role="status" aria-live="polite">
+    @if (results.isLoading()) {
+      <ng-container i18n="@@dashboards.public.searching">Searching…</ng-container>
+    } @else if (results.error()) {
+      <ng-container i18n="@@dashboards.public.failed"
+        >The search failed. Try again in a moment.</ng-container
+      >
+    } @else {
+      <ng-container i18n="@@dashboards.public.count">{total(), plural,
+        =0 {No dashboards}
+        =1 {1 dashboard}
+        other {{{ total() }} dashboards}
+      }</ng-container>
+    }
+  </p>
+  <div class="grid gap-element-gap lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-start">
+    <div class="flex min-w-0 flex-col gap-3">
+      @if (!results.isLoading() && items().length === 0 && !results.error()) {
+        <p class="ee-glass rounded-lg p-6 text-on-surface-variant" i18n="@@dashboards.public.none">
+          No public dashboard matches. Try other words or another tag.
+        </p>
+      }
+      <ul class="flex flex-col gap-3">
+        @for (dashboard of items(); track dashboard.id) {
+          <li>
+            <button
+              type="button"
+              class="ee-glass flex w-full flex-col gap-2 rounded-lg border p-4 text-left transition hover:bg-white/5"
+              [class.border-primary]="search().selected === dashboard.id"
+              [attr.aria-pressed]="search().selected === dashboard.id"
+              (click)="setSearch({ selected: dashboard.id, page: search().page })"
+            >
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="min-w-0 flex-1 font-semibold text-on-surface">{{
+                  dashboard.title
+                }}</span>
+                <span [class]="chipClass">{{ sourceLabel(dashboard.definition.source) }}</span>
+              </span>
+              @if (dashboard.description) {
+                <span class="text-sm text-on-surface-variant">{{ dashboard.description }}</span>
+              }
+              @if (dashboard.tags.length > 0) {
+                <span class="flex flex-wrap gap-1">
+                  @for (tag of dashboard.tags; track tag) {
+                    <span [class]="chipClass">{{ tag }}</span>
+                  }
+                </span>
+              }
+              <span class="ee-data text-outline">
+                <span i18n="@@dashboards.public.updated">Updated {{ updated(dashboard) }}</span> ·
+                <span i18n="@@dashboards.public.copies">{dashboard.copyCount, plural,
+                  =1 {1 copy}
+                  other {{{ dashboard.copyCount }} copies}
+                }</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (results.hasValue() && results.value().page.totalPages > 1) {
+        <ee-pagination
+          [pageState]="results.value().page"
+          i18n-rowLabel="@@dashboards.public.rowLabel"
+          rowLabel="dashboards"
+          (pageChange)="setSearch({ page: $event, selected: null })"
+        />
+      }
+    </div>
+
+    @if (selected(); as dashboard) {
+      <section
+        class="ee-glass flex min-w-0 flex-col gap-3 rounded-lg p-4 lg:sticky lg:top-4"
+        aria-labelledby="public-selected-title"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="public-selected-title" class="min-w-0 flex-1 ee-section-heading text-primary">
+            {{ dashboard.title }}
+          </h2>
+          <span [class]="chipClass">{{ sourceLabel(dashboard.definition.source) }}</span>
+          @if (signedIn()) {
+            <button type="button" [class]="buttonClass" (click)="copy(dashboard)">
+              <ee-symbol-icon name="content_copy" />
+              <ng-container i18n="@@dashboard.copy">Copy to my dashboards</ng-container>
+            </button>
+          } @else {
+            <a [class]="buttonClass" routerLink="/login" [queryParams]="{ returnTo: returnTo }">
+              <ee-symbol-icon name="content_copy" />
+              <ng-container i18n="@@dashboard.signInToCopy">Sign in to copy</ng-container>
+            </a>
+          }
+        </div>
+        @if (dashboard.description) {
+          <p class="text-sm text-on-surface-variant">{{ dashboard.description }}</p>
+        }
+        <div class="text-sm">
+          <h3 class="ee-label text-outline" i18n="@@dashboard.rules.legend">Rules</h3>
+          @if (rules().length === 0) {
+            <p i18n="@@dashboard.result.noRules">No rules: every item is shown.</p>
+          }
+          @for (group of rules(); track $index) {
+            @if (!$first) {
+              <p class="ee-label text-outline" i18n="@@dashboard.rules.or">or</p>
+            }
+            <ul class="list-disc pl-5">
+              @for (rule of group; track $index) {
+                <li>{{ rule }}</li>
+              }
+            </ul>
+          }
+        </div>
+        @if (realm(); as selectedRealm) {
+          <app-dashboard-card-body
+            [dashboard]="dashboard"
+            [realm]="selectedRealm"
+            [signedIn]="signedIn()"
+          />
+        }
+      </section>
+    }
+  </div>
+</ee-page-frame>

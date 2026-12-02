@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, provideRouter, RouterStateSnapshot } from '@ang
 import { of } from 'rxjs';
 
 import { Realm, RealmApiService } from '@api/generated';
-import { MenuService } from './menu.service';
+import { adminLast, MenuService } from './menu.service';
 
 const realmFixture: Realm = {
   region: Realm.RegionEnum.Eu,
@@ -67,6 +67,24 @@ describe('MenuService', () => {
       expect(links[0].routerLink).toBe('/');
       expect(links[1].routerLink).toBe('/second');
       expect(links[0].children).toEqual([]);
+    });
+
+    it('puts Admin last although its route comes first', async () => {
+      const links = await service.getActiveRouteLinks(
+        [
+          { title: 'Admin', path: 'admin', icon: 'admin_panel_settings', loadComponent },
+          { title: 'Dashboards', path: 'dashboards', icon: 'dashboard', loadComponent },
+          { title: 'Auctions', path: 'auctions', icon: 'travel_explore', loadComponent },
+        ],
+        routeSnapshot,
+        routerState,
+      );
+
+      expect(adminLast(links).map((link) => link.label)).toEqual([
+        'Dashboards',
+        'Auctions',
+        'Admin',
+      ]);
     });
 
     it('includes link when canActivate returns true', async () => {

@@ -108,7 +108,7 @@ export class MenuService {
       '',
       selected,
     );
-    this.links.set(links);
+    this.links.set(adminLast(links));
   }
 
   private resolveSegment(path: string, selected: Realm | null): string | null {
@@ -169,4 +169,10 @@ export class MenuService {
     }
     return result;
   }
+}
+
+/** The admin route must come before `:region/:realm` for matching, but Admin is the last nav item. */
+export function adminLast(links: NavItem[]): NavItem[] {
+  const isAdmin = (link: NavItem): number => (link.id === 'admin' ? 1 : 0);
+  return [...links].sort((first, second) => isAdmin(first) - isAdmin(second));
 }

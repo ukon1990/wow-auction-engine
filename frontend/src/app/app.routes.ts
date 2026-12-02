@@ -26,6 +26,7 @@ import { UserRole } from '@api/auth/auth.model';
 import { userHasRoleGuard } from '@core/guards/user-has-role-guard';
 import { authenticatedGuard } from '@core/guards/authenticated.guard';
 import { pendingProfessionProfileChangesGuard } from '@features/profile/professions/profession-profiles.guard';
+import { pendingDashboardChangesGuard } from '@features/dashboards/dashboard-pending-changes.guard';
 import { AuctionHouseService } from '@features/admin/auction-house/auction-house.service';
 import {
   readAuctionHouseQueryState,
@@ -170,6 +171,49 @@ export const routes: TitledRoutes = [
     path: ':region/:realm',
     canActivate: [realmSelectedGuard],
     children: [
+      {
+        path: 'dashboards',
+        title: $localize`:@@route.dashboards:Dashboards`,
+        icon: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboards/dashboards.page').then((module) => module.DashboardsPage),
+      },
+      {
+        path: 'dashboards/public',
+        title: $localize`:@@dashboards.public.title:Public dashboards`,
+        loadComponent: () =>
+          import('./features/dashboards/public-dashboards.page').then(
+            (module) => module.PublicDashboardsPage,
+          ),
+      },
+      {
+        path: 'dashboards/new',
+        title: $localize`:@@dashboard.editor.new:New dashboard`,
+        canActivate: [authenticatedGuard],
+        canDeactivate: [pendingDashboardChangesGuard],
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-editor.page').then(
+            (module) => module.DashboardEditorPage,
+          ),
+      },
+      {
+        path: 'dashboards/:id/edit',
+        title: $localize`:@@dashboard.editor.edit:Edit dashboard`,
+        canActivate: [authenticatedGuard],
+        canDeactivate: [pendingDashboardChangesGuard],
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-editor.page').then(
+            (module) => module.DashboardEditorPage,
+          ),
+      },
+      {
+        path: 'dashboards/:id',
+        title: $localize`:@@route.dashboards:Dashboards`,
+        loadComponent: () =>
+          import('./features/dashboards/dashboard-rows.page').then(
+            (module) => module.DashboardRowsPage,
+          ),
+      },
       {
         path: '',
         redirectTo: 'auctions',

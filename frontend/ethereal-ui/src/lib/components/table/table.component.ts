@@ -145,6 +145,12 @@ export interface MobileSortOption {
                           >
                             {{ rendered }}
                           </ng-container>
+                          @if (header.column.getIsSorted()) {
+                            <ee-symbol-icon
+                              [class]="sortIconClass(header)"
+                              [name]="sortIconName(header)"
+                            />
+                          }
                         }
                       }
                     </div>
@@ -569,8 +575,8 @@ export class TableComponent<TData extends RowData> {
   protected headerAriaSort(
     header: Header<TData, unknown>,
   ): 'ascending' | 'descending' | 'none' | null {
-    if (!this.sortableHeader(header)) return null;
     const sortingDirection = header.column.getIsSorted();
+    if (!this.sortableHeader(header) && !sortingDirection) return null;
     if (sortingDirection === 'asc') return 'ascending';
     if (sortingDirection === 'desc') return 'descending';
     return 'none';
