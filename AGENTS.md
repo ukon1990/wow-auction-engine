@@ -101,7 +101,7 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
 
 ## Backend
 
-`backend/src/main/kotlin/net/jonasmf/auctionengine/`, feature packages (`analytics`, `auction`, `admin`, `item`, `profession`,
+`backend/src/main/kotlin/net/jonasmf/auctionengine/`, feature packages (`analytics`, `auction`, `admin`, `dashboard`, `item`, `profession`,
 `realm`, `profile`, `tsm`, `media`, `locale`, `health`) plus cross-cutting `config`, `integration` (Blizzard, TSM),
 `schedules`, `repository` (JDBC helpers), `dbo`, `domain`, `interceptor`.
 

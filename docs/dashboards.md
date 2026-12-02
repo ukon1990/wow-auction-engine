@@ -7,9 +7,12 @@ against the realm or house the viewer has selected, and the editor tests an unsa
 Approved design: <https://claude.ai/artifact/6JWkLq2gAXEg5ZZCdcprnR> (dashboards page, editor, public search,
 admin defaults, API notes).
 
+Status: implemented so far: table (`V30__dashboard.sql`) and definition schemas (#133); API, evaluation and UI
+follow in #134–#137.
+
 ## Data
 
-One table, `dashboard` (Flyway):
+One table, `dashboard` (Flyway `V30__dashboard.sql`):
 
 | Column | Notes |
 | --- | --- |
@@ -25,7 +28,7 @@ One table, `dashboard` (Flyway):
 | `parent_synced_at` | when the copy was made or last pulled from its parent |
 | `position` | order within the owner's list, or within the defaults |
 | `definition` | JSON, `DashboardDefinition` |
-| `created_at`, `updated_at` | |
+| `created_at`, `updated_at` | `updated_at` changes only on content edits (title, description, tags, definition) |
 
 Indexes: `(owner_subject, position)`, `(kind, position)`, `(is_public)`. A copy shows "the original changed" when
 the parent's `updated_at` is later than `parent_synced_at`. Public search shows how many copies a dashboard has
@@ -53,7 +56,7 @@ the parent's `updated_at` is later than `parent_synced_at`. Public search shows 
 - `condition`: `gt ge eq le lt ne contains notContains`.
 - `target`: `{ "value": "<string>" }` or `{ "field": "<id>", "percent": <1..1000, default 100> }`. Values are
   strings in the definition and parsed by the field's type on the server.
-- Limits: 5 groups, 10 rules per group, 12 columns, value ≤ 100 chars; 50 dashboards per user, 50 defaults.
+- Limits: 5 groups, 10 rules per group, 12 columns, value ≤ 100 chars, field ids ≤ 64 chars; 50 dashboards per user, 50 defaults.
 
 ## Fields
 
