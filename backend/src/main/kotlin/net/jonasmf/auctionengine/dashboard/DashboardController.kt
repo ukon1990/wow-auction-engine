@@ -2,7 +2,9 @@ package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.generated.api.DashboardApi
+import net.jonasmf.auctionengine.generated.model.Dashboard
 import net.jonasmf.auctionengine.generated.model.DashboardField
+import net.jonasmf.auctionengine.generated.model.DashboardPage
 import net.jonasmf.auctionengine.generated.model.DashboardPreviewRequest
 import net.jonasmf.auctionengine.generated.model.DashboardRows
 import org.springframework.http.ResponseEntity
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class DashboardController(
     private val dashboardService: DashboardService,
+    private val savedDashboardService: SavedDashboardService,
     private val rateLimiter: DashboardRateLimiter,
 ) : DashboardApi {
     override suspend fun listDashboardFields(
@@ -38,4 +41,15 @@ class DashboardController(
         rateLimiter.acquireRows(viewer)
         return ResponseEntity.ok(dashboardService.savedRows(id, region, realmSlug, locale, page, viewer))
     }
+
+    override suspend fun listDefaultDashboards(): ResponseEntity<List<Dashboard>> = ResponseEntity.ok(savedDashboardService.publishedDefaults())
+
+    override suspend fun searchPublicDashboards(
+        query: String?,
+        tag: String?,
+        source: String?,
+        page: Int,
+    ): ResponseEntity<DashboardPage> = ResponseEntity.ok(savedDashboardService.searchPublic(query, tag, source, page))
+
+    override suspend fun getDashboard(id: Long): ResponseEntity<Dashboard> = ResponseEntity.ok(savedDashboardService.visible(id, authenticatedSubject()))
 }

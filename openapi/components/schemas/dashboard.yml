@@ -10,6 +10,7 @@ properties:
   isHidden: { type: boolean }
   parentId: { type: integer, format: int64, nullable: true }
   parentChanged: { type: boolean, description: The parent was updated after this copy was made or last pulled. }
+  copyCount: { type: integer, format: int32, description: How many dashboards were copied from this one. }
   position: { type: integer, format: int32 }
   definition: { $ref: "../../openapi.yml#/components/schemas/DashboardDefinition" }
   createdAt: { type: string, format: date-time }

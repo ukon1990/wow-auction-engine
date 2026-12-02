@@ -62,10 +62,8 @@ class DashboardService(
         page: Int,
         viewerSubject: String?,
     ): DashboardRows {
-        val stored =
-            dashboardRepository.findVisible(id, viewerSubject)
-                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Dashboard not found")
-        return rows(stored.dashboard.definition, region, realmSlug, locale, page, viewerSubject)
+        val dashboard = dashboardRepository.findVisible(id, viewerSubject) ?: throw dashboardNotFound()
+        return rows(dashboard.definition, region, realmSlug, locale, page, viewerSubject)
     }
 
     fun rows(

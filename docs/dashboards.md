@@ -8,7 +8,8 @@ Approved design: <https://claude.ai/artifact/6JWkLq2gAXEg5ZZCdcprnR> (dashboards
 admin defaults, API notes).
 
 Status: implemented so far: table (`V30__dashboard.sql`) and definition schemas (#133); field catalogue,
-evaluation, preview and saved-dashboard rows (#134). Saving and the UI follow in #135–#137.
+evaluation, preview and saved-dashboard rows (#134); user, public and admin dashboard APIs (#135). The UI follows in
+#136–#137.
 
 ## Data
 
@@ -122,16 +123,27 @@ A dashboard "works on" the game versions all its fields share.
 | `GET /dashboards/fields?source=&gameVersion=&locale=` | anyone |
 | `POST /dashboards/preview` (definition, region, realmSlug, locale, page ≤ 10000; rate limited) | anyone |
 | `GET /dashboards/{id}/rows?region=&realmSlug=&locale=&page=` (page ≤ 10000; rate limited) | anyone for public or published default; owner for own |
-| `GET /dashboards/defaults` (published, in admin order) (#135) | anyone |
-| `GET /dashboards/public?query=&tag=&source=&page=` (#135) | anyone |
-| `GET /dashboards/{id}` (#135) | anyone for public or published default; owner for own |
-| `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` (#135) | signed in, own only |
-| `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` (#135) | signed in |
-| `GET POST /admin/dashboards`, `PUT DELETE /admin/dashboards/{id}`, `PUT /admin/dashboards/order` (#135) | `admin` |
+| `GET /dashboards/defaults` (published, in admin order) | anyone |
+| `GET /dashboards/public?query=&tag=&source=&page=` | anyone |
+| `GET /dashboards/{id}` | anyone for public or published default; owner for own |
+| `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` | signed in, own only |
+| `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` | signed in |
+| `GET POST /admin/dashboards`, `PUT DELETE /admin/dashboards/{id}`, `PUT /admin/dashboards/order` | `admin` |
 
 Preview and rows answer `{ source, marketRows | craftingRows, page, problems }`; the rows reuse the market and
-crafting search row schemas. Public, hidden and published are fields on the `PUT`. Another user's private dashboard
-answers 404. Pull-parent without a parent answers 409.
+crafting search row schemas. Public, hidden and published are fields on the `PUT`.
+
+- Every response is a `Dashboard` (no owner) with `copyCount`; public search answers `{ items, page }`, 25 per page,
+  newest content first. `query` matches title or description, `tag` one tag exactly, both case-insensitive.
+- Create and copy append at the end; the 51st dashboard (per user, or default) answers 409. Tags are trimmed;
+  blank, too long or duplicate (case-insensitive) tags answer 400. For defaults `isPublic` is published and
+  `isHidden` is ignored. Order bodies are `{ ids }` and must list every dashboard of the list exactly once (else 400).
+- A copy is private, not hidden, and keeps the source as `parentId`. Pull-parent replaces only the definition (title,
+  description, tags and switches stay) and syncs `parent_synced_at`; without a parent, or when the parent is no longer
+  visible to the caller (deleted or made private), it answers 409.
+- Another user's private dashboard and unpublished defaults answer 404 (get, update, delete, copy, pull-parent);
+  `/profile` never reaches defaults and `/admin/dashboards` never reaches user dashboards
+  (`DashboardScope` in `DashboardRepository.kt` fixes the SQL of each scope).
 
 ## Frontend
 

@@ -1,0 +1,8 @@
+type: object
+required: [ids]
+properties:
+  ids:
+    description: Every id of the list exactly once, in the new order.
+    type: array
+    maxItems: 100
+    items: { type: integer, format: int64 }

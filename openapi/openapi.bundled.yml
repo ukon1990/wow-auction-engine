@@ -34,7 +34,11 @@ tags:
   - name: AdminAnalytics
     description: Admin analytics report.
   - name: Dashboard
-    description: Dashboard field catalogue, live preview and rows.
+    description: Dashboard field catalogue, live preview, rows, defaults and public dashboards.
+  - name: ProfileDashboard
+    description: The signed-in user's own dashboards.
+  - name: AdminDashboard
+    description: Admin endpoints for default dashboards.
 paths:
   /health:
     get:
@@ -1987,6 +1991,344 @@ paths:
           description: Dashboard or realm was not found.
         '429':
           description: Too many requests.
+  /dashboards/defaults:
+    get:
+      tags:
+        - Dashboard
+      operationId: listDefaultDashboards
+      summary: Published default dashboards in admin order
+      responses:
+        '200':
+          description: Published defaults.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/dashboard'
+  /dashboards/public:
+    get:
+      tags:
+        - Dashboard
+      operationId: searchPublicDashboards
+      summary: Search public user dashboards
+      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page.'
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - market
+              - crafting
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+            default: 0
+      responses:
+        '200':
+          description: One page of public dashboards with their copy counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard-page'
+        '400':
+          description: Invalid request.
+  /dashboards/{id}:
+    get:
+      tags:
+        - Dashboard
+      operationId: getDashboard
+      summary: A dashboard the caller may see
+      description: Own dashboards, public user dashboards and published defaults. Others answer 404.
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '200':
+          description: The dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '404':
+          description: Dashboard not found.
+  /profile/dashboards:
+    get:
+      tags:
+        - ProfileDashboard
+      operationId: listProfileDashboards
+      summary: The caller's dashboards in order, hidden ones included
+      responses:
+        '200':
+          description: Own dashboards.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/dashboard'
+        '401':
+          description: Authentication required.
+    post:
+      tags:
+        - ProfileDashboard
+      operationId: createProfileDashboard
+      summary: Create a dashboard at the end of the caller's list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-request'
+      responses:
+        '201':
+          description: Created dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '400':
+          description: Invalid dashboard.
+        '401':
+          description: Authentication required.
+        '409':
+          description: The caller already has 50 dashboards.
+  /profile/dashboards/order:
+    put:
+      tags:
+        - ProfileDashboard
+      operationId: orderProfileDashboards
+      summary: Reorder the caller's dashboards
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-order'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          description: The ids are not exactly the caller's dashboards.
+        '401':
+          description: Authentication required.
+  /profile/dashboards/{id}:
+    put:
+      tags:
+        - ProfileDashboard
+      operationId: updateProfileDashboard
+      summary: Update one of the caller's dashboards
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-request'
+      responses:
+        '200':
+          description: Updated dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '400':
+          description: Invalid dashboard.
+        '401':
+          description: Authentication required.
+        '404':
+          description: Not one of the caller's dashboards.
+    delete:
+      tags:
+        - ProfileDashboard
+      operationId: deleteProfileDashboard
+      summary: Delete one of the caller's dashboards
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          description: Authentication required.
+        '404':
+          description: Not one of the caller's dashboards.
+  /profile/dashboards/{id}/copy:
+    post:
+      tags:
+        - ProfileDashboard
+      operationId: copyDashboard
+      summary: Copy a visible dashboard to the end of the caller's list
+      description: The copy is private, not hidden, and keeps the source as `parentId`.
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '201':
+          description: The copy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '401':
+          description: Authentication required.
+        '404':
+          description: Dashboard not found.
+        '409':
+          description: The caller already has 50 dashboards.
+  /profile/dashboards/{id}/pull-parent:
+    post:
+      tags:
+        - ProfileDashboard
+      operationId: pullDashboardParent
+      summary: Replace a copy's definition with its parent's current one
+      description: Title, description, tags and switches stay; `parentChanged` becomes false.
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '200':
+          description: The updated copy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '401':
+          description: Authentication required.
+        '404':
+          description: Not one of the caller's dashboards.
+        '409':
+          description: The dashboard has no parent
+          or the caller can no longer see it.: null
+  /admin/dashboards:
+    get:
+      tags:
+        - AdminDashboard
+      operationId: listAdminDashboards
+      summary: All default dashboards in order, unpublished included
+      responses:
+        '200':
+          description: Defaults.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/dashboard'
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin only.
+    post:
+      tags:
+        - AdminDashboard
+      operationId: createAdminDashboard
+      summary: Create a default dashboard at the end
+      description: '`isPublic` publishes it; `isHidden` is ignored.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-request'
+      responses:
+        '201':
+          description: Created default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '400':
+          description: Invalid dashboard.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin only.
+        '409':
+          description: There are already 50 defaults.
+  /admin/dashboards/order:
+    put:
+      tags:
+        - AdminDashboard
+      operationId: orderAdminDashboards
+      summary: Reorder the default dashboards
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-order'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          description: The ids are not exactly the defaults.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin only.
+  /admin/dashboards/{id}:
+    put:
+      tags:
+        - AdminDashboard
+      operationId: updateAdminDashboard
+      summary: Update a default dashboard
+      description: '`isPublic` publishes it; `isHidden` is ignored.'
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-request'
+      responses:
+        '200':
+          description: Updated default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dashboard'
+        '400':
+          description: Invalid dashboard.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin only.
+        '404':
+          description: Default not found.
+    delete:
+      tags:
+        - AdminDashboard
+      operationId: deleteAdminDashboard
+      summary: Delete a default dashboard
+      description: Copies keep their content and lose their `parentId`.
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin only.
+        '404':
+          description: Default not found.
   /profile/professions/trees:
     get:
       tags:
@@ -2249,6 +2591,13 @@ components:
           - forever
           - classic
         default: retail
+    DashboardId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
     CharacterId:
       name: characterId
       in: path
@@ -2541,6 +2890,10 @@ components:
       $ref: '#/components/schemas/dashboard-problem'
     DashboardRows:
       $ref: '#/components/schemas/dashboard-rows'
+    DashboardPage:
+      $ref: '#/components/schemas/dashboard-page'
+    DashboardOrder:
+      $ref: '#/components/schemas/dashboard-order'
     MarketDataSource:
       $ref: '#/components/schemas/market-data-source'
     PageMetadata:
@@ -6565,6 +6918,119 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/dashboard-problem'
+    dashboard:
+      type: object
+      required:
+        - id
+        - kind
+        - title
+        - tags
+        - isPublic
+        - isHidden
+        - parentChanged
+        - position
+        - definition
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        kind:
+          type: string
+          enum:
+            - user
+            - default
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        isPublic:
+          type: boolean
+          description: 'User dashboards: public. Defaults: published.'
+        isHidden:
+          type: boolean
+        parentId:
+          type: integer
+          format: int64
+          nullable: true
+        parentChanged:
+          type: boolean
+          description: The parent was updated after this copy was made or last pulled.
+        copyCount:
+          type: integer
+          format: int32
+          description: How many dashboards were copied from this one.
+        position:
+          type: integer
+          format: int32
+        definition:
+          $ref: '#/components/schemas/dashboard-definition'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    dashboard-page:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/dashboard'
+        page:
+          $ref: '#/components/schemas/page-metadata'
+    dashboard-request:
+      type: object
+      required:
+        - title
+        - tags
+        - isPublic
+        - isHidden
+        - definition
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        tags:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+        isPublic:
+          type: boolean
+        isHidden:
+          type: boolean
+        definition:
+          $ref: '#/components/schemas/dashboard-definition'
+    dashboard-order:
+      type: object
+      required:
+        - ids
+      properties:
+        ids:
+          description: Every id of the list exactly once, in the new order.
+          type: array
+          maxItems: 100
+          items:
+            type: integer
+            format: int64
     profession-skill-tree-prerequisite:
       type: object
       required:
@@ -6947,88 +7413,3 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/auction-market-filter'
-    dashboard:
-      type: object
-      required:
-        - id
-        - kind
-        - title
-        - tags
-        - isPublic
-        - isHidden
-        - parentChanged
-        - position
-        - definition
-        - createdAt
-        - updatedAt
-      properties:
-        id:
-          type: integer
-          format: int64
-        kind:
-          type: string
-          enum:
-            - user
-            - default
-        title:
-          type: string
-        description:
-          type: string
-          nullable: true
-        tags:
-          type: array
-          items:
-            type: string
-        isPublic:
-          type: boolean
-          description: 'User dashboards: public. Defaults: published.'
-        isHidden:
-          type: boolean
-        parentId:
-          type: integer
-          format: int64
-          nullable: true
-        parentChanged:
-          type: boolean
-          description: The parent was updated after this copy was made or last pulled.
-        position:
-          type: integer
-          format: int32
-        definition:
-          $ref: '#/components/schemas/dashboard-definition'
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-    dashboard-request:
-      type: object
-      required:
-        - title
-        - tags
-        - isPublic
-        - isHidden
-        - definition
-      properties:
-        title:
-          type: string
-          minLength: 1
-          maxLength: 120
-        description:
-          type: string
-          nullable: true
-          maxLength: 1000
-        tags:
-          type: array
-          maxItems: 8
-          items:
-            type: string
-            minLength: 1
-            maxLength: 32
-        isPublic:
-          type: boolean
-        isHidden:
-          type: boolean
-        definition:
-          $ref: '#/components/schemas/dashboard-definition'

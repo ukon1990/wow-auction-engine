@@ -39,7 +39,11 @@ tags:
   - name: AdminAnalytics
     description: Admin analytics report.
   - name: Dashboard
-    description: Dashboard field catalogue, live preview and rows.
+    description: Dashboard field catalogue, live preview, rows, defaults and public dashboards.
+  - name: ProfileDashboard
+    description: The signed-in user's own dashboards.
+  - name: AdminDashboard
+    description: Admin endpoints for default dashboards.
 paths:
   /health:
     $ref: ./paths/health.yml#/health
@@ -135,6 +139,28 @@ paths:
     $ref: ./paths/dashboard.yml#/preview
   /dashboards/{id}/rows:
     $ref: ./paths/dashboard.yml#/rows
+  /dashboards/defaults:
+    $ref: ./paths/dashboard.yml#/defaults
+  /dashboards/public:
+    $ref: ./paths/dashboard.yml#/public
+  /dashboards/{id}:
+    $ref: ./paths/dashboard.yml#/byId
+  /profile/dashboards:
+    $ref: ./paths/dashboard.yml#/profileDashboards
+  /profile/dashboards/order:
+    $ref: ./paths/dashboard.yml#/profileOrder
+  /profile/dashboards/{id}:
+    $ref: ./paths/dashboard.yml#/profileById
+  /profile/dashboards/{id}/copy:
+    $ref: ./paths/dashboard.yml#/profileCopy
+  /profile/dashboards/{id}/pull-parent:
+    $ref: ./paths/dashboard.yml#/profilePullParent
+  /admin/dashboards:
+    $ref: ./paths/dashboard.yml#/adminDashboards
+  /admin/dashboards/order:
+    $ref: ./paths/dashboard.yml#/adminOrder
+  /admin/dashboards/{id}:
+    $ref: ./paths/dashboard.yml#/adminById
   /profile/professions/trees:
     $ref: ./paths/profile.yml#/listProfessionTrees
   /profile/characters:
@@ -389,6 +415,10 @@ components:
       $ref: ./components/schemas/dashboard-problem.yml
     DashboardRows:
       $ref: ./components/schemas/dashboard-rows.yml
+    DashboardPage:
+      $ref: ./components/schemas/dashboard-page.yml
+    DashboardOrder:
+      $ref: ./components/schemas/dashboard-order.yml
     MarketDataSource:
       $ref: ./components/schemas/market-data-source.yml
     PageMetadata:

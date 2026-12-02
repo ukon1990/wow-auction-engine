@@ -367,6 +367,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
                 listOf(DashboardRuleGroup(listOf(dashboardRule("price", Condition.LT, value = "100")))),
                 listOf("item", "price"),
             )
-        return dashboardRepository.insert(owner, dashboardRequest().copy(isPublic = isPublic, definition = definition), position = 0)
+        val scope = owner?.let(DashboardScope::Owner) ?: DashboardScope.Defaults
+        return dashboardRepository.insert(scope, dashboardRequest().copy(isPublic = isPublic, definition = definition))
     }
 }

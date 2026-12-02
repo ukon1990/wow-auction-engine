@@ -113,3 +113,213 @@ rows:
         description: Dashboard or realm was not found.
       "429":
         description: Too many requests.
+defaults:
+  get:
+    tags: [Dashboard]
+    operationId: listDefaultDashboards
+    summary: Published default dashboards in admin order
+    responses:
+      "200":
+        description: Published defaults.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } } }
+public:
+  get:
+    tags: [Dashboard]
+    operationId: searchPublicDashboards
+    summary: Search public user dashboards
+    description: >-
+      `query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page.
+    parameters:
+      - { name: query, in: query, required: false, schema: { type: string, maxLength: 100 } }
+      - { name: tag, in: query, required: false, schema: { type: string, maxLength: 32 } }
+      - { name: source, in: query, required: false, schema: { type: string, enum: [market, crafting] } }
+      - { name: page, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 } }
+    responses:
+      "200":
+        description: One page of public dashboards with their copy counts.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardPage" } } }
+      "400": { description: Invalid request. }
+byId:
+  get:
+    tags: [Dashboard]
+    operationId: getDashboard
+    summary: A dashboard the caller may see
+    description: Own dashboards, public user dashboards and published defaults. Others answer 404.
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    responses:
+      "200":
+        description: The dashboard.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "404": { description: Dashboard not found. }
+profileDashboards:
+  get:
+    tags: [ProfileDashboard]
+    operationId: listProfileDashboards
+    summary: The caller's dashboards in order, hidden ones included
+    responses:
+      "200":
+        description: Own dashboards.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } } }
+      "401": { description: Authentication required. }
+  post:
+    tags: [ProfileDashboard]
+    operationId: createProfileDashboard
+    summary: Create a dashboard at the end of the caller's list
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardRequest" } } }
+    responses:
+      "201":
+        description: Created dashboard.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "400": { description: Invalid dashboard. }
+      "401": { description: Authentication required. }
+      "409": { description: The caller already has 50 dashboards. }
+profileOrder:
+  put:
+    tags: [ProfileDashboard]
+    operationId: orderProfileDashboards
+    summary: Reorder the caller's dashboards
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardOrder" } } }
+    responses:
+      "204": { description: Reordered. }
+      "400": { description: The ids are not exactly the caller's dashboards. }
+      "401": { description: Authentication required. }
+profileById:
+  put:
+    tags: [ProfileDashboard]
+    operationId: updateProfileDashboard
+    summary: Update one of the caller's dashboards
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardRequest" } } }
+    responses:
+      "200":
+        description: Updated dashboard.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "400": { description: Invalid dashboard. }
+      "401": { description: Authentication required. }
+      "404": { description: Not one of the caller's dashboards. }
+  delete:
+    tags: [ProfileDashboard]
+    operationId: deleteProfileDashboard
+    summary: Delete one of the caller's dashboards
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    responses:
+      "204": { description: Deleted. }
+      "401": { description: Authentication required. }
+      "404": { description: Not one of the caller's dashboards. }
+profileCopy:
+  post:
+    tags: [ProfileDashboard]
+    operationId: copyDashboard
+    summary: Copy a visible dashboard to the end of the caller's list
+    description: The copy is private, not hidden, and keeps the source as `parentId`.
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    responses:
+      "201":
+        description: The copy.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "401": { description: Authentication required. }
+      "404": { description: Dashboard not found. }
+      "409": { description: The caller already has 50 dashboards. }
+profilePullParent:
+  post:
+    tags: [ProfileDashboard]
+    operationId: pullDashboardParent
+    summary: Replace a copy's definition with its parent's current one
+    description: Title, description, tags and switches stay; `parentChanged` becomes false.
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    responses:
+      "200":
+        description: The updated copy.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "401": { description: Authentication required. }
+      "404": { description: Not one of the caller's dashboards. }
+      "409": { description: The dashboard has no parent, or the caller can no longer see it. }
+adminDashboards:
+  get:
+    tags: [AdminDashboard]
+    operationId: listAdminDashboards
+    summary: All default dashboards in order, unpublished included
+    responses:
+      "200":
+        description: Defaults.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } } }
+      "401": { description: Authentication required. }
+      "403": { description: Admin only. }
+  post:
+    tags: [AdminDashboard]
+    operationId: createAdminDashboard
+    summary: Create a default dashboard at the end
+    description: "`isPublic` publishes it; `isHidden` is ignored."
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardRequest" } } }
+    responses:
+      "201":
+        description: Created default.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "400": { description: Invalid dashboard. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin only. }
+      "409": { description: There are already 50 defaults. }
+adminOrder:
+  put:
+    tags: [AdminDashboard]
+    operationId: orderAdminDashboards
+    summary: Reorder the default dashboards
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardOrder" } } }
+    responses:
+      "204": { description: Reordered. }
+      "400": { description: The ids are not exactly the defaults. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin only. }
+adminById:
+  put:
+    tags: [AdminDashboard]
+    operationId: updateAdminDashboard
+    summary: Update a default dashboard
+    description: "`isPublic` publishes it; `isHidden` is ignored."
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardRequest" } } }
+    responses:
+      "200":
+        description: Updated default.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
+      "400": { description: Invalid dashboard. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin only. }
+      "404": { description: Default not found. }
+  delete:
+    tags: [AdminDashboard]
+    operationId: deleteAdminDashboard
+    summary: Delete a default dashboard
+    description: Copies keep their content and lose their `parentId`.
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    responses:
+      "204": { description: Deleted. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin only. }
+      "404": { description: Default not found. }
+components:
+  parameters:
+    DashboardId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
