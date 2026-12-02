@@ -23,3 +23,11 @@ CREATE TABLE dashboard (
     CONSTRAINT fk_dashboard_parent FOREIGN KEY (parent_id) REFERENCES dashboard (id) ON DELETE SET NULL,
     CONSTRAINT chk_dashboard_owner_kind CHECK ((kind = 'default') = (owner_subject IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Published defaults a user removed from their dashboards page.
+CREATE TABLE dashboard_hidden_default (
+    owner_subject VARCHAR(64) NOT NULL,
+    dashboard_id BIGINT NOT NULL,
+    PRIMARY KEY (owner_subject, dashboard_id),
+    CONSTRAINT fk_dashboard_hidden_default_dashboard FOREIGN KEY (dashboard_id) REFERENCES dashboard (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

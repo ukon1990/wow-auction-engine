@@ -15,6 +15,11 @@ fun validateDashboardRequest(request: DashboardRequest) {
         listOfNotNull("title: must not be blank".takeIf { request.title.isBlank() }) +
             request.tags.filter { it.isBlank() || it.trim().length > MAX_TAG_LENGTH }.map { "tags: invalid tag '${it.trim().take(MAX_TAG_LENGTH)}'" } +
             request.tags.groupBy { it.trim().lowercase() }.filterValues { it.size > 1 }.keys.map { "tags: duplicate tag '$it'" } +
-            request.definition.fieldIds().filter { it.isBlank() || it.length > MAX_FIELD_ID_LENGTH }.map { "definition: invalid field id '${it.take(MAX_FIELD_ID_LENGTH)}'" }
+            request.definition.fieldIds().filter { it.isBlank() || it.length > MAX_FIELD_ID_LENGTH }.map { "definition: invalid field id '${it.take(MAX_FIELD_ID_LENGTH)}'" } +
+            request.definition.ruleGroups.flatMapIndexed { groupIndex, group ->
+                group.rules.withIndex().filter { (_, rule) -> (rule.target.value == null) == (rule.target.field == null) }.map { (ruleIndex) ->
+                    "definition.ruleGroups[$groupIndex].rules[$ruleIndex].target: needs exactly one of value or field"
+                }
+            }
     if (problems.isNotEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, problems.take(3).joinToString("; "))
 }

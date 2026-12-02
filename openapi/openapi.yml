@@ -155,6 +155,8 @@ paths:
     $ref: ./paths/dashboard.yml#/profileCopy
   /profile/dashboards/{id}/pull-parent:
     $ref: ./paths/dashboard.yml#/profilePullParent
+  /profile/dashboards/defaults/{id}/hidden:
+    $ref: ./paths/dashboard.yml#/profileDefaultHidden
   /admin/dashboards:
     $ref: ./paths/dashboard.yml#/adminDashboards
   /admin/dashboards/order:
@@ -419,6 +421,8 @@ components:
       $ref: ./components/schemas/dashboard-page.yml
     DashboardOrder:
       $ref: ./components/schemas/dashboard-order.yml
+    DashboardHidden:
+      $ref: ./components/schemas/dashboard-hidden.yml
     MarketDataSource:
       $ref: ./components/schemas/market-data-source.yml
     PageMetadata:

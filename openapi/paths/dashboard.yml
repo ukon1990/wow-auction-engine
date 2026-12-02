@@ -113,6 +113,7 @@ defaults:
     tags: [Dashboard]
     operationId: listDefaultDashboards
     summary: Published default dashboards in admin order
+    description: "`isHidden` is whether the signed-in caller hid the default (false for anonymous callers)."
     responses:
       "200":
         description: Published defaults.
@@ -121,9 +122,10 @@ public:
   get:
     tags: [Dashboard]
     operationId: searchPublicDashboards
-    summary: Search public user dashboards
+    summary: Search public user dashboards and published defaults
     description: >-
       `query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page.
+      Defaults carry `kind: default` and the caller's `isHidden`.
       Rate limited per signed-in user or client address (own budget).
     parameters:
       - { name: query, in: query, required: false, schema: { type: string, maxLength: 100 } }
@@ -242,6 +244,20 @@ profilePullParent:
       "401": { description: Authentication required. }
       "404": { description: Not one of the caller's dashboards. }
       "409": { description: "The dashboard has no parent, or the caller can no longer see it." }
+profileDefaultHidden:
+  put:
+    tags: [ProfileDashboard]
+    operationId: setDefaultDashboardHidden
+    summary: Hide a published default from the caller's dashboards page, or show it again
+    parameters:
+      - $ref: "#/components/parameters/DashboardId"
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardHidden" } } }
+    responses:
+      "204": { description: Saved. }
+      "401": { description: Authentication required. }
+      "404": { description: Not a published default. }
 adminDashboards:
   get:
     tags: [AdminDashboard]

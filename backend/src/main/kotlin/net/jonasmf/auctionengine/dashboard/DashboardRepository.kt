@@ -132,9 +132,26 @@ class DashboardRepository(
     fun findVisible(
         id: Long,
         viewerSubject: String?,
-    ): Dashboard? = query("${select("?")} WHERE d.id = ? AND ${visibleTo("d", "?")}", viewerSubject, id, viewerSubject).firstOrNull()
+    ): Dashboard? = query("${select("?")} WHERE d.id = ? AND ${visibleTo("d", "?")}", viewerSubject, viewerSubject, id, viewerSubject).firstOrNull()
 
-    /** One page of public user dashboards, newest first, and the total count. */
+    /** Published defaults in admin order, with whether [viewerSubject] hid them. */
+    fun publishedDefaults(viewerSubject: String?): List<Dashboard> =
+        query("${select("?")} WHERE ${DashboardScope.Defaults.where} AND d.is_public ORDER BY d.position, d.id", viewerSubject, viewerSubject)
+
+    /** Hides or shows a default for [owner]; the caller checks that [id] is a published default. */
+    fun setDefaultHidden(
+        owner: DashboardScope.Owner,
+        id: Long,
+        hidden: Boolean,
+    ) {
+        if (hidden) {
+            jdbcTemplate.update("INSERT IGNORE INTO dashboard_hidden_default (owner_subject, dashboard_id) VALUES (?, ?)", owner.subject, id)
+        } else {
+            jdbcTemplate.update("DELETE FROM dashboard_hidden_default WHERE owner_subject = ? AND dashboard_id = ?", owner.subject, id)
+        }
+    }
+
+    /** One page of public user dashboards and published defaults, newest first, and the total count. */
     fun searchPublic(
         filter: PublicDashboardQuery,
         viewerSubject: String?,
@@ -145,13 +162,13 @@ class DashboardRepository(
         val args = listOf<Any?>(like, like, like, filter.tag, filter.tag, filter.source?.value, filter.source?.value)
         val where =
             """
-            WHERE d.kind = 'user' AND d.is_public
+            WHERE d.is_public
                 AND (? IS NULL OR d.title LIKE ? ESCAPE '!' OR d.description LIKE ? ESCAPE '!')
                 AND (? IS NULL OR JSON_CONTAINS(LOWER(d.tags), JSON_QUOTE(LOWER(?))))
                 AND (? IS NULL OR JSON_VALUE(d.definition, '$.source') = ?)
             """
         val total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM dashboard d $where", Long::class.java, *args.toTypedArray())!!
-        val items = query("${select("?")} $where ORDER BY d.updated_at DESC, d.id DESC LIMIT ? OFFSET ?", viewerSubject, *(args + pageSize + page * pageSize).toTypedArray())
+        val items = query("${select("?")} $where ORDER BY d.updated_at DESC, d.id DESC LIMIT ? OFFSET ?", viewerSubject, viewerSubject, *(args + pageSize + page * pageSize).toTypedArray())
         return items to total
     }
 
@@ -171,7 +188,7 @@ class DashboardRepository(
             description = getString("description"),
             tags = json.readValue(getString("tags"), STRING_LIST),
             isPublic = getBoolean("is_public"),
-            isHidden = getBoolean("is_hidden"),
+            isHidden = getBoolean("hidden"),
             parentId = getObject("visible_parent_id", Long::class.javaObjectType),
             parentChanged = getBoolean("parent_changed"),
             copyCount = getInt("copy_count"),
@@ -202,16 +219,18 @@ class DashboardRepository(
 
         /**
          * The parent is joined only when [viewer] (an SQL expression; the owner by default) can see it, so `parentId` and
-         * `parentChanged` never point at a dashboard the caller cannot open. When [viewer] is `?`, it is the first
-         * parameter of the statement. UNIX_TIMESTAMP keeps the instants independent of the JVM and session time zones.
+         * `parentChanged` never point at a dashboard the caller cannot open; `hidden` is the owner's switch or, for a
+         * default, whether [viewer] hid it. When [viewer] is `?`, it is the first two parameters of the statement.
+         * UNIX_TIMESTAMP keeps the instants independent of the JVM and session time zones.
          */
         fun select(viewer: String = "d.owner_subject") =
             """
-            SELECT d.*, parent.id AS visible_parent_id,
+            SELECT d.*, parent.id AS visible_parent_id, (d.is_hidden OR hidden.dashboard_id IS NOT NULL) AS hidden,
                 UNIX_TIMESTAMP(d.created_at) * 1000 AS created_ms, UNIX_TIMESTAMP(d.updated_at) * 1000 AS updated_ms,
                 COALESCE(parent.updated_at > d.parent_synced_at, FALSE) AS parent_changed,
                 (SELECT COUNT(*) FROM dashboard child WHERE child.parent_id = d.id) AS copy_count
             FROM dashboard d LEFT JOIN dashboard parent ON parent.id = d.parent_id AND ${visibleTo("parent", viewer)}
+                LEFT JOIN dashboard_hidden_default hidden ON hidden.dashboard_id = d.id AND hidden.owner_subject = $viewer
             """
 
         // MariaDB applies SET left to right, so updated_at compares against the old content first (binary, not collation).

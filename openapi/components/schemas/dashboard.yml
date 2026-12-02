@@ -7,7 +7,7 @@ properties:
   description: { type: string, nullable: true }
   tags: { type: array, items: { type: string } }
   isPublic: { type: boolean, description: "User dashboards: public. Defaults: published." }
-  isHidden: { type: boolean }
+  isHidden: { type: boolean, description: "User dashboards: hidden by the owner. Defaults: hidden by the signed-in caller." }
   parentId: { type: integer, format: int64, nullable: true, description: The dashboard it was copied from; null when the caller cannot see it. }
   parentChanged: { type: boolean, description: The visible parent was updated after this copy was made or last pulled. }
   copyCount: { type: integer, format: int32, description: How many dashboards were copied from this one. }

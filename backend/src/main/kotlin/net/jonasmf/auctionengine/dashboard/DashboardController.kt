@@ -42,7 +42,7 @@ class DashboardController(
         return ResponseEntity.ok(dashboardService.savedRows(id, region, realmSlug, locale, page, viewer))
     }
 
-    override suspend fun listDefaultDashboards(): ResponseEntity<List<Dashboard>> = ResponseEntity.ok(savedDashboardService.publishedDefaults())
+    override suspend fun listDefaultDashboards(): ResponseEntity<List<Dashboard>> = ResponseEntity.ok(savedDashboardService.publishedDefaults(authenticatedSubject()))
 
     override suspend fun searchPublicDashboards(
         query: String?,

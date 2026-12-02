@@ -1992,6 +1992,7 @@ paths:
         - Dashboard
       operationId: listDefaultDashboards
       summary: Published default dashboards in admin order
+      description: '`isHidden` is whether the signed-in caller hid the default (false for anonymous callers).'
       responses:
         '200':
           description: Published defaults.
@@ -2006,8 +2007,8 @@ paths:
       tags:
         - Dashboard
       operationId: searchPublicDashboards
-      summary: Search public user dashboards
-      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page. Rate limited per signed-in user or client address (own budget).'
+      summary: Search public user dashboards and published defaults
+      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page. Defaults carry `kind: default` and the caller''s `isHidden`. Rate limited per signed-in user or client address (own budget).'
       parameters:
         - name: query
           in: query
@@ -2211,6 +2212,27 @@ paths:
           description: Not one of the caller's dashboards.
         '409':
           description: The dashboard has no parent, or the caller can no longer see it.
+  /profile/dashboards/defaults/{id}/hidden:
+    put:
+      tags:
+        - ProfileDashboard
+      operationId: setDefaultDashboardHidden
+      summary: Hide a published default from the caller's dashboards page, or show it again
+      parameters:
+        - $ref: '#/components/parameters/DashboardId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dashboard-hidden'
+      responses:
+        '204':
+          description: Saved.
+        '401':
+          description: Authentication required.
+        '404':
+          description: Not a published default.
   /admin/dashboards:
     get:
       tags:
@@ -2890,6 +2912,8 @@ components:
       $ref: '#/components/schemas/dashboard-page'
     DashboardOrder:
       $ref: '#/components/schemas/dashboard-order'
+    DashboardHidden:
+      $ref: '#/components/schemas/dashboard-hidden'
     MarketDataSource:
       $ref: '#/components/schemas/market-data-source'
     PageMetadata:
@@ -6758,7 +6782,8 @@ components:
             $ref: '#/components/schemas/dashboard-field-option'
     dashboard-rule-target:
       type: object
-      description: Either a literal `value` (parsed by the field's type on the server) or another `field` scaled by `percent`.
+      description: Exactly one of a literal `value` (parsed by the field's type on the server) or another `field` scaled by `percent`.
+      x-class-extra-annotation: '@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)'
       properties:
         value:
           type: string
@@ -6968,6 +6993,7 @@ components:
           description: 'User dashboards: public. Defaults: published.'
         isHidden:
           type: boolean
+          description: 'User dashboards: hidden by the owner. Defaults: hidden by the signed-in caller.'
         parentId:
           type: integer
           format: int64
@@ -7054,6 +7080,14 @@ components:
           items:
             type: integer
             format: int64
+    dashboard-hidden:
+      type: object
+      required:
+        - hidden
+      properties:
+        hidden:
+          type: boolean
+          description: True removes the default from the caller's dashboards page.
     profession-skill-tree-prerequisite:
       type: object
       required:

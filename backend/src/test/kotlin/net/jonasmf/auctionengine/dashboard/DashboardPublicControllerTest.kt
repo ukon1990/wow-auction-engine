@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
+import net.jonasmf.auctionengine.generated.model.DashboardHidden
 import net.jonasmf.auctionengine.generated.model.DashboardRule
 import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import org.hamcrest.Matchers.contains
@@ -50,18 +51,23 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
     }
 
     @Test
-    fun `searches public user dashboards by query, tag and source`() {
+    fun `searches public user dashboards and published defaults by query, tag and source`() {
         create(user, publicRequest("Cheap herbs").copy(description = "Below vendor", tags = listOf("Herbs")))
         create(otherUser, publicRequest("Crafts").copy(tags = listOf("gold"), definition = dashboardDefinition().copy(source = DashboardDefinition.Source.CRAFTING)))
         create(user, dashboardRequest("Private herbs"))
-        createDefault(publicRequest("Default herbs"))
+        val published = createDefault(publicRequest("Default herbs").copy(tags = listOf("herbs")))
+        createDefault(dashboardRequest("Draft herbs"))
+        mvcPut("/api/profile/dashboards/defaults/$published/hidden", DashboardHidden(true), user).andExpect(status().isNoContent)
 
         listOf(null, user, otherUser, admin).forEach { actor ->
-            mvcGet("/api/dashboards/public", actor).andExpect(jsonPath("$.items[*].title", contains("Crafts", "Cheap herbs")))
+            mvcGet("/api/dashboards/public", actor)
+                .andExpect(jsonPath("$.items[*].title", contains("Default herbs", "Crafts", "Cheap herbs")))
+                .andExpect(jsonPath("$.items[0].kind").value("default"))
+                .andExpect(jsonPath("$.items[0].isHidden").value(actor == user))
         }
-        mvcGet("/api/dashboards/public?query=HERBS", null).andExpect(jsonPath("$.items[*].title", contains("Cheap herbs")))
+        mvcGet("/api/dashboards/public?query=HERBS", null).andExpect(jsonPath("$.items[*].title", contains("Default herbs", "Cheap herbs")))
         mvcGet("/api/dashboards/public?query=vendor", null).andExpect(jsonPath("$.items[*].title", contains("Cheap herbs")))
-        mvcGet("/api/dashboards/public?tag=herbs", null).andExpect(jsonPath("$.items[*].title", contains("Cheap herbs")))
+        mvcGet("/api/dashboards/public?tag=herbs", null).andExpect(jsonPath("$.items[*].title", contains("Default herbs", "Cheap herbs")))
         mvcGet("/api/dashboards/public?tag=herb", null).andExpect(jsonPath("$.items.length()").value(0))
         mvcGet("/api/dashboards/public?source=crafting", null).andExpect(jsonPath("$.items[*].title", contains("Crafts")))
         mvcGet("/api/dashboards/public?source=auctions", null).andExpect(status().isBadRequest)

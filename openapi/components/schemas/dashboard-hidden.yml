@@ -1,0 +1,4 @@
+type: object
+required: [hidden]
+properties:
+  hidden: { type: boolean, description: True removes the default from the caller's dashboards page. }

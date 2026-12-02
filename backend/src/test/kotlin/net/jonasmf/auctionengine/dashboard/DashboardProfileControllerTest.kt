@@ -1,6 +1,8 @@
 package net.jonasmf.auctionengine.dashboard
 
+import net.jonasmf.auctionengine.generated.model.DashboardHidden
 import net.jonasmf.auctionengine.generated.model.DashboardOrder
+import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.nullValue
@@ -21,6 +23,7 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
             mvcPut("/api/profile/dashboards/order", DashboardOrder(listOf(1L)), null),
             mvcPost("/api/profile/dashboards/1/copy", null, null),
             mvcPost("/api/profile/dashboards/1/pull-parent", null, null),
+            mvcPut("/api/profile/dashboards/defaults/1/hidden", DashboardHidden(true), null),
         ).forEach { it.andExpect(status().isUnauthorized) }
     }
 
@@ -170,6 +173,38 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
         mvcPost("/api/profile/dashboards", dashboardRequest().copy(title = ""), user)
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("title"))
+        listOf(dashboardRule(target = null, percent = null), dashboardRule(value = "1", target = "vendorSellPrice")).forEach { rule ->
+            val empty = dashboardRequest().copy(definition = dashboardDefinition().copy(ruleGroups = listOf(DashboardRuleGroup(listOf(dashboardRule(), rule)))))
+            mvcPut("/api/profile/dashboards/$id", empty, user)
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.detail", containsString("ruleGroups[0].rules[1].target")))
+            mvcPost("/api/admin/dashboards", empty, admin).andExpect(status().isBadRequest)
+        }
+        mvcGet("/api/profile/dashboards", user).andExpect(jsonPath("$[0].definition.ruleGroups[0].rules[0].target.value").doesNotExist())
+    }
+
+    @Test
+    fun `users hide published defaults for themselves only`() {
+        val published = createDefault(publicRequest("Published"))
+        val draft = createDefault(dashboardRequest("Draft"))
+        val own = create(user)
+
+        listOf(user, admin).forEach { actor ->
+            mvcPut("/api/profile/dashboards/defaults/$published/hidden", DashboardHidden(true), actor).andExpect(status().isNoContent)
+            mvcPut("/api/profile/dashboards/defaults/$published/hidden", DashboardHidden(true), actor).andExpect(status().isNoContent)
+            listOf(draft, own, 999999L).forEach { id ->
+                mvcPut("/api/profile/dashboards/defaults/$id/hidden", DashboardHidden(true), actor).andExpect(status().isNotFound)
+            }
+        }
+        mvcGet("/api/dashboards/defaults", user).andExpect(jsonPath("$[0].isHidden").value(true))
+        mvcGet("/api/dashboards/$published", user).andExpect(jsonPath("$.isHidden").value(true))
+        mvcGet("/api/dashboards/defaults", otherUser).andExpect(jsonPath("$[0].isHidden").value(false))
+        mvcGet("/api/dashboards/defaults", null).andExpect(jsonPath("$[0].isHidden").value(false))
+        mvcGet("/api/admin/dashboards", admin).andExpect(jsonPath("$[0].isHidden").value(false))
+
+        mvcPut("/api/profile/dashboards/defaults/$published/hidden", DashboardHidden(false), user).andExpect(status().isNoContent)
+        mvcGet("/api/dashboards/defaults", user).andExpect(jsonPath("$[0].isHidden").value(false))
+        mvcGet("/api/dashboards/defaults", admin).andExpect(jsonPath("$[0].isHidden").value(true))
     }
 
     @Test

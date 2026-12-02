@@ -14,7 +14,7 @@ evaluation, preview and saved-dashboard rows (#134); user, public and admin dash
 
 ## Data
 
-One table, `dashboard` (Flyway `V31__dashboard.sql`):
+Two tables (Flyway `V31__dashboard.sql`). `dashboard`:
 
 | Column | Notes |
 | --- | --- |
@@ -25,12 +25,15 @@ One table, `dashboard` (Flyway `V31__dashboard.sql`):
 | `description` | ≤ 1000 chars, nullable |
 | `tags` | JSON array, ≤ 8 tags of ≤ 32 chars |
 | `is_public` | user: public; default: published |
-| `is_hidden` | hidden from the owner's page unless "Show hidden" |
+| `is_hidden` | user dashboards: hidden from the owner's page unless "Show hidden"; always false for defaults |
 | `parent_id` | dashboard it was copied from; `ON DELETE SET NULL` |
 | `parent_synced_at` | when the copy was made or last pulled from its parent |
 | `position` | order within the owner's list, or within the defaults |
 | `definition` | JSON, `DashboardDefinition` |
 | `created_at`, `updated_at` | `updated_at` changes only on content edits (title, description, tags, definition) |
+
+`dashboard_hidden_default (owner_subject, dashboard_id)`: the published defaults a user removed from their page
+(primary key on both; deleting the default deletes its rows).
 
 Indexes: `(owner_subject, position)`, `(kind, position)`, `(is_public)`. A copy shows "the original changed" when
 the parent's `updated_at` is later than `parent_synced_at`. Public search shows how many copies a dashboard has
@@ -56,8 +59,9 @@ the parent's `updated_at` is later than `parent_synced_at`. Public search shows 
 - `source`: `market` or `crafting`.
 - Rule groups are joined by OR; rules in a group by AND. No groups: every row of the source matches.
 - `condition`: `gt ge eq le lt ne contains notContains`.
-- `target`: `{ "value": "<string>" }` or `{ "field": "<id>", "percent": <1..1000, default 100> }`. Values are
-  strings in the definition and parsed by the field's type on the server.
+- `target`: `{ "value": "<string>" }` or `{ "field": "<id>", "percent": <1..1000, default 100> }`, exactly one of
+  `value` and `field` (saving anything else answers 400; responses omit absent members). Values are strings in the
+  definition and parsed by the field's type on the server.
 - Limits: 5 groups, 10 rules per group, 2 text (`item`) rules per definition, 12 columns, value ≤ 100 chars, field
   ids ≤ 64 chars; 50 dashboards per user, 50 defaults.
 
@@ -127,11 +131,12 @@ A dashboard "works on" the game versions all its fields share.
 | `GET /dashboards/fields?source=&gameVersion=&locale=` | anyone |
 | `POST /dashboards/preview` (definition, region, realmSlug, locale, page ≤ 10000; rate limited) | anyone |
 | `GET /dashboards/{id}/rows?region=&realmSlug=&locale=&page=` (page ≤ 10000; rate limited) | anyone for public or published default; owner for own |
-| `GET /dashboards/defaults` (published, in admin order) | anyone |
+| `GET /dashboards/defaults` (published, in admin order; `isHidden` per caller) | anyone |
 | `GET /dashboards/public?query=&tag=&source=&page=` (rate limited) | anyone |
 | `GET /dashboards/{id}` | anyone for public or published default; owner for own |
 | `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` | signed in, own only |
 | `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` | signed in |
+| `PUT /profile/dashboards/defaults/{id}/hidden` (`{ hidden }`, 204; 404 unless a published default) | signed in, own state only |
 | `GET POST /admin/dashboards`, `PUT DELETE /admin/dashboards/{id}`, `PUT /admin/dashboards/order` | `admin` |
 
 Preview and rows answer `{ source, marketRows | craftingRows, page, problems }`; the rows reuse the market and
@@ -139,7 +144,11 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
 
 - Dashboards in responses carry `copyCount` and `gameVersions` (the versions the source and every known field of the
   definition support, as in "works on"), never the owner.
-- Public search answers `{ items, page }`, 25 per page, newest content first. `query` (≤ 100 chars) matches title or
+- Defaults are never hidden for everyone: each signed-in user hides published defaults for themselves. On defaults,
+  `isHidden` is the caller's choice (false for anonymous callers and in `/admin/dashboards`); the defaults list and
+  public search still return hidden defaults, and the UI filters them.
+- Public search covers public user dashboards and published defaults (`kind: default`); filters and paging apply to
+  both. It answers `{ items, page }`, 25 per page, newest content first. `query` (≤ 100 chars) matches title or
   description, `tag` (≤ 32) one tag exactly, both case-insensitive; `page` ≤ 10000; an unknown `source` answers 400.
 - `parentId` and `parentChanged` follow the parent only while the caller can see it (on own lists, the owner):
   otherwise `parentId` is null and `parentChanged` false. `parentChanged` means the parent changed after the copy was

@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.dashboard
 import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.generated.api.ProfileDashboardApi
 import net.jonasmf.auctionengine.generated.model.Dashboard
+import net.jonasmf.auctionengine.generated.model.DashboardHidden
 import net.jonasmf.auctionengine.generated.model.DashboardOrder
 import net.jonasmf.auctionengine.generated.model.DashboardRequest
 import org.springframework.http.HttpStatus
@@ -36,6 +37,14 @@ class ProfileDashboardController(
     }
 
     override suspend fun copyDashboard(id: Long): ResponseEntity<Dashboard> = ResponseEntity.status(HttpStatus.CREATED).body(service.copy(owner(), id))
+
+    override suspend fun setDefaultDashboardHidden(
+        id: Long,
+        dashboardHidden: DashboardHidden,
+    ): ResponseEntity<Unit> {
+        service.setDefaultHidden(owner(), id, dashboardHidden.hidden)
+        return ResponseEntity.noContent().build()
+    }
 
     override suspend fun pullDashboardParent(id: Long): ResponseEntity<Dashboard> = ResponseEntity.ok(service.pullParent(owner(), id))
 }

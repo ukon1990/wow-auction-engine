@@ -22,7 +22,17 @@ class SavedDashboardService(
 ) {
     fun list(scope: DashboardScope): List<Dashboard> = repository.list(scope)
 
-    fun publishedDefaults(): List<Dashboard> = repository.list(DashboardScope.Defaults).filter { it.isPublic }
+    fun publishedDefaults(viewerSubject: String?): List<Dashboard> = repository.publishedDefaults(viewerSubject)
+
+    /** Hides a published default from [owner]'s dashboards page, or shows it again. */
+    fun setDefaultHidden(
+        owner: DashboardScope.Owner,
+        id: Long,
+        hidden: Boolean,
+    ) {
+        if (repository.findVisible(id, null)?.kind != Dashboard.Kind.DEFAULT) throw dashboardNotFound()
+        repository.setDefaultHidden(owner, id, hidden)
+    }
 
     fun visible(
         id: Long,
