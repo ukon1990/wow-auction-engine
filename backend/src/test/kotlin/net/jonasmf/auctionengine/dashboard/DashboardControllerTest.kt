@@ -11,8 +11,8 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import net.jonasmf.auctionengine.generated.model.DashboardSort
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.hasItem
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -38,11 +38,6 @@ class DashboardControllerTest : DashboardApiTestBase() {
         AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)
         jdbcTemplate.update("UPDATE tsm_region_metric SET market_value = 950")
-    }
-
-    @AfterEach
-    fun restoreClock() {
-        rateLimiter.clock = Clock.systemUTC()
     }
 
     @ParameterizedTest(name = "{0} {1} {2} matches {3} rows")
@@ -309,6 +304,27 @@ class DashboardControllerTest : DashboardApiTestBase() {
         preview(emptyList(), realm = "missing", actor = user).andExpect(status().isNotFound)
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:01:00Z"), ZoneOffset.UTC)
         preview(emptyList(), realm = "missing", actor = flooder).andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `every preset shows rows on a retail realm and on a Forever house where its fields exist`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        seedAlchemyProfile(user.subject)
+        jdbcTemplate.update("UPDATE auction SET cheapest_since = last_seen")
+        jdbcTemplate.update("UPDATE item SET sell_price = 5000 WHERE id = 19050")
+        jdbcTemplate.update("INSERT INTO locale (id, en_gb, source_type, source_key, source_field) VALUES (9, 'Tradeskill', 'ITEM_CLASS', '7', 'name')")
+        jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 9)")
+        jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = 19019")
+        jdbcTemplate.update("UPDATE tsm_region_metric SET market_value = 2000, sold_per_day = 10")
+
+        DASHBOARD_PRESETS.forEach { preset ->
+            val forever = listOf("forever-normal-alliance").filter { GameVersion.FOREVER in preset.definition.gameVersions() }
+            (listOf("argent-dawn") + forever).forEach { realm ->
+                mvcPost("/api/dashboards/preview", DashboardPreviewRequest(preset.definition, DashboardPreviewRequest.Region.EU, realm), user)
+                    .andExpect(jsonPath("$.problems").isEmpty)
+                    .andExpect(jsonPath("$.page.totalItems").value(greaterThan(0)))
+            }
+        }
     }
 
     private fun preview(

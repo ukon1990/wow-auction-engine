@@ -9,6 +9,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.DefaultApplicationArguments
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -20,6 +21,9 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
 
     @Autowired
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    lateinit var savedDashboardService: SavedDashboardService
 
     private val user1 = Owner("user-1")
     private val user2 = Owner("user-2")
@@ -121,5 +125,21 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
         val copy = repository.find(user1, copyId)!!
         assertThat(copy.parentId).isNull()
         assertThat(copy.parentChanged).isFalse()
+    }
+
+    @Test
+    fun `the preset seeder fills empty defaults once and never touches existing ones`() {
+        val seeder = DashboardPresetSeeder(savedDashboardService)
+
+        seeder.run(DefaultApplicationArguments())
+        seeder.run(DefaultApplicationArguments())
+
+        val seeded = repository.list(Defaults)
+        assertThat(seeded.map { it.title }).containsExactlyElementsOf(DASHBOARD_PRESETS.map { it.title })
+        assertThat(seeded).allMatch { it.isPublic }
+
+        seeded.drop(1).forEach { repository.delete(Defaults, it.id) }
+        seeder.run(DefaultApplicationArguments())
+        assertThat(repository.list(Defaults)).hasSize(1)
     }
 }

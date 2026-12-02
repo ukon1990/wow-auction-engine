@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.Clock
 
 /** Shared helpers for the dashboard endpoints; rate limits start fresh in every test. */
 abstract class DashboardApiTestBase : MVCIntegrationTest() {
@@ -16,7 +17,10 @@ abstract class DashboardApiTestBase : MVCIntegrationTest() {
     protected lateinit var rateLimiter: DashboardRateLimiter
 
     @BeforeEach
-    fun resetRateLimits() = rateLimiter.reset()
+    fun resetRateLimits() {
+        rateLimiter.reset()
+        rateLimiter.clock = Clock.systemUTC()
+    }
 
     /** Creates a dashboard of [actor] through the API and returns its id. */
     protected fun create(

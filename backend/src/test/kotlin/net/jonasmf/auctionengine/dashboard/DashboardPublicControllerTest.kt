@@ -6,8 +6,13 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 
 class DashboardPublicControllerTest : DashboardApiTestBase() {
     @Test
@@ -111,5 +116,17 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
         val knownRule = DashboardRuleGroup(listOf(dashboardRule("knownRecipe", DashboardRule.Condition.EQ, value = "true")))
         val known = create(user, publicRequest().copy(definition = dashboardDefinition(groups = 0).copy(source = DashboardDefinition.Source.CRAFTING, ruleGroups = listOf(knownRule))))
         mvcGet("/api/dashboards/$known", null).andExpect(jsonPath("$.gameVersions", contains("retail")))
+    }
+
+    @Test
+    fun `public search answers 429 once the viewer's search budget is spent`() {
+        rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC)
+
+        repeat(120) { mvcGet("/api/dashboards/public", user).andExpect(status().isOk) }
+
+        mvcGet("/api/dashboards/public", user)
+            .andExpect(status().isTooManyRequests)
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        mvcGet("/api/dashboards/public", otherUser).andExpect(status().isOk)
     }
 }

@@ -8,8 +8,8 @@ Approved design: <https://claude.ai/artifact/6JWkLq2gAXEg5ZZCdcprnR> (dashboards
 admin defaults, API notes).
 
 Status: implemented so far: table (`V30__dashboard.sql`) and definition schemas (#133); field catalogue,
-evaluation, preview and saved-dashboard rows (#134); user, public and admin dashboard APIs (#135). The UI follows in
-#136–#137.
+evaluation, preview and saved-dashboard rows (#134); user, public and admin dashboard APIs (#135); seeded presets
+(#137). The UI follows in #136–#137.
 
 ## Data
 
@@ -170,6 +170,20 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
 
 ## Presets
 
-Created by a repeatable seed through the admin repository (not migration data), so admins can edit them:
-Profitable crafts, Profitable crafts you know, Below vendor sell price, Potential deals, Cheap reagents for your
-professions, Milling and prospecting.
+`dashboard/DashboardPresets.kt` seeds them through `SavedDashboardService` (not migration data), so admins edit,
+unpublish, reorder or delete them like any default. The seed runs on backend start (not in the `test` profile, which
+disables scheduling) and inserts the presets only when there are no defaults at all, logging one line. Admin edits are
+never overwritten; deleting every default re-seeds the presets on the next start. "Works on" follows from the fields.
+
+| Preset | Source | Rules (one group) | Columns | Sort | Works on |
+| --- | --- | --- | --- | --- | --- |
+| Profitable crafts | crafting | `profit > 0`, `roi >= 10`, `outputListingAgeHours < 24` | item profit roi reagentCost outputPrice | profit desc | retail, forever |
+| Profitable crafts you know | crafting | the same and `knownRecipe = true` (sign-in) | as above | profit desc | retail |
+| Below vendor sell price | market | `price < vendorSellPrice` | item price vendorSellPrice quantity | price asc | all |
+| Potential deals | market | `price <= 70 % of tsmMarketValue`, `tsmSoldPerDay >= 5` | item price tsmMarketValue tsmSoldPerDay quantity | tsmSoldPerDay desc | retail |
+| Cheap trade goods | market | `itemClass = 7` (Tradeskill), `price <= 80 % of tsmMarketValue` | item price tsmMarketValue tsmSoldPerDay quantity | price asc | retail |
+
+All are published. "Cheap reagents for your professions" became "Cheap trade goods": no market field ties an item
+to the viewer's professions. "Milling and prospecting" is left out: the catalogue's mass mill and prospect recipes
+list one arbitrary output (sometimes the herb or ore itself) and no field names the recipe, so profit rules on them
+would mislead.
