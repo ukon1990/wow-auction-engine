@@ -1,15 +1,19 @@
 import { isPlatformBrowser } from '@angular/common';
-import { DestroyRef, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 
 import { Realm, RealmApiService, RealmDetail } from '@api/generated';
+import { isForeverRealm } from '@core/utils/forever-realm';
 
 const STORAGE_KEY = 'wae.selectedRealm';
 
 /** Matches `/:region/:slug` at the start of the URL (region = Blizzard API code). */
 const REALM_PATH = /^\/(us|eu|kr|tw)\/([^/]+)/i;
+
+/** Forever slugs `forever-<ruleset>-<faction>`, mirroring backend `ForeverHouses.House.slug`. */
+const FOREVER_SLUG = /^forever-(.+)-([a-z]+)$/;
 
 interface PersistedSelection {
   readonly region: Realm.RegionEnum;
@@ -40,6 +44,7 @@ export class RealmSelectionService {
   readonly realms = this.realmsSignal.asReadonly();
   private readonly selectedSignal = signal<Realm | null>(null);
   readonly selected = this.selectedSignal.asReadonly();
+  readonly isForever = computed(() => isForeverRealm(this.selectedSignal()));
   /** Composed from selected-realm and commodity `lastModified`; null until `getRealm` succeeds in the browser. */
   private readonly marketDataVersionSignal = signal<string | null>(null);
   /** When set, market browser may serve cached search/filter responses for this snapshot. */
@@ -166,10 +171,14 @@ export class RealmSelectionService {
   }
 
   private placeholderRealm(region: Realm.RegionEnum, slug: string): Realm {
+    const [, ruleset, faction] = FOREVER_SLUG.exec(slug) ?? [];
     return {
       region,
       slug,
       name: slug,
+      gameVersion: faction ? Realm.GameVersionEnum.Forever : Realm.GameVersionEnum.Retail,
+      ruleset: ruleset as Realm.RulesetEnum | undefined,
+      faction: faction as Realm.FactionEnum | undefined,
       category: '',
       locale: '',
       timezone: '',

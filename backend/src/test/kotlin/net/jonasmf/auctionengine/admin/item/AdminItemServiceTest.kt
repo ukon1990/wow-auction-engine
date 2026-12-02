@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.admin.item
 
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.constant.GameVersion.RETAIL
 import net.jonasmf.auctionengine.domain.item.InventoryType
 import net.jonasmf.auctionengine.domain.item.Item
 import net.jonasmf.auctionengine.domain.item.ItemClass
@@ -38,6 +40,7 @@ class AdminItemServiceTest {
             )
 
         service.upsertOverride(
+            RETAIL,
             500000,
             AdminItemOverrideRequest(
                 nameLocales = GameLocale(enUS = "Manual item"),
@@ -65,6 +68,7 @@ class AdminItemServiceTest {
         val error =
             assertThrows(ResponseStatusException::class.java) {
                 service.createOverrideOnly(
+                    RETAIL,
                     AdminItemCreateRequest(
                         id = 500000,
                         nameLocales = GameLocale(),
@@ -113,7 +117,7 @@ class AdminItemServiceTest {
             )
         itemApiClient.items[171374] = item(171374)
 
-        val result = service.compareWithApi(171374)
+        val result = service.compareWithApi(RETAIL, 171374)
 
         assertEquals("COMMON", result.fields.getValue("qualityType").base)
         assertEquals("RARE", result.fields.getValue("qualityType").`override`)
@@ -133,6 +137,7 @@ class AdminItemServiceTest {
         repository.recipeIds += 338995
 
         service.upsertRecipeAssociation(
+            RETAIL,
             171374,
             338995,
             AdminRecipeAssociationRequest(craftedItemId = 171374, craftedQuantity = 2),
@@ -145,7 +150,7 @@ class AdminItemServiceTest {
     fun `search items accepts class and subclass filters without reference lookup`() {
         repository.itemSubclassExists = false
 
-        val result = service.searchItems(null, null, null, null, 1, 1, null, null, 1, 25)
+        val result = service.searchItems(RETAIL, null, null, null, null, 1, 1, null, null, 1, 25)
 
         assertEquals(0, result.items.size)
         assertEquals(1, repository.lastSearch?.itemClassId)
@@ -165,6 +170,7 @@ class AdminItemServiceTest {
         val error =
             assertThrows(ResponseStatusException::class.java) {
                 service.upsertRecipeAssociation(
+                    RETAIL,
                     171374,
                     338995,
                     AdminRecipeAssociationRequest(craftedItemId = 19019, craftedQuantity = 1),
@@ -211,7 +217,10 @@ private data class AdminItemSearchCall(
 private class FakeItemApiLookup : ItemApiLookup {
     val items = mutableMapOf<Int, Item>()
 
-    override fun getById(id: Int): Item = items.getValue(id)
+    override fun getById(
+        id: Int,
+        gameVersion: GameVersion,
+    ): Item = items.getValue(id)
 }
 
 private class FakeAdminItemRepository : AdminItemRepositoryPort {
@@ -226,6 +235,7 @@ private class FakeAdminItemRepository : AdminItemRepositoryPort {
     var itemSubclassExists = true
 
     override fun searchItems(
+        gameVersion: GameVersion,
         query: String?,
         hasBase: Boolean?,
         hasOverride: Boolean?,
@@ -260,15 +270,25 @@ private class FakeAdminItemRepository : AdminItemRepositoryPort {
     ): PageMetadata = PageMetadata(page = page, pageSize = pageSize, totalItems = totalItems, totalPages = 0)
 
     override fun findItemRows(
+        gameVersion: GameVersion,
         id: Int,
         localeColumnSuffix: String,
     ): AdminItemRows? = itemRows[id]
 
-    override fun hasAnyItemRow(id: Int): Boolean = itemRows.containsKey(id)
+    override fun hasAnyItemRow(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean = itemRows.containsKey(id)
 
-    override fun hasBaseItem(id: Int): Boolean = id in baseItemIds
+    override fun hasBaseItem(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean = id in baseItemIds
 
-    override fun hasOverrideItem(id: Int): Boolean = itemRows[id]?.override != null
+    override fun hasOverrideItem(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean = itemRows[id]?.override != null
 
     override fun qualityId(type: String): Long? = 1
 
@@ -286,6 +306,7 @@ private class FakeAdminItemRepository : AdminItemRepositoryPort {
     override fun expansionExists(expansionId: Int): Boolean = true
 
     override fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminItemOverrideRequest,
         itemSubclassInternalId: Long?,
@@ -294,15 +315,23 @@ private class FakeAdminItemRepository : AdminItemRepositoryPort {
     }
 
     override fun createOverrideOnly(
+        gameVersion: GameVersion,
         request: AdminItemCreateRequest,
         itemSubclassInternalId: Long,
     ) = Unit
 
-    override fun deleteOverride(id: Int): Boolean = itemRows.remove(id) != null
+    override fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean = itemRows.remove(id) != null
 
-    override fun recipeExists(recipeId: Int): Boolean = recipeId in recipeIds
+    override fun recipeExists(
+        gameVersion: GameVersion,
+        recipeId: Int,
+    ): Boolean = recipeId in recipeIds
 
     override fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         limit: Int,
         localeColumnSuffix: String,
@@ -312,6 +341,7 @@ private class FakeAdminItemRepository : AdminItemRepositoryPort {
     }
 
     override fun updateRecipeCraftedItem(
+        gameVersion: GameVersion,
         recipeId: Int,
         craftedItemId: Int?,
         craftedQuantity: Int?,

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.recipe
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AdminRecipe
 import net.jonasmf.auctionengine.generated.model.AdminRecipeFields
 import net.jonasmf.auctionengine.generated.model.AdminRecipeOutput
@@ -16,71 +17,12 @@ import java.time.ZoneOffset
 import kotlin.collections.get
 import kotlin.math.ceil
 
-data class AdminRecipeSearchRows(
-    val recipes: List<AdminRecipe>,
-    val totalItems: Long,
-)
-
-data class AdminRecipeRows(
-    val effective: AdminRecipeFields,
-    val base: AdminRecipeFields?,
-    val override: AdminRecipeFields?,
-) {
-    fun toAdminRecipe(
-        includeBase: Boolean,
-        includeOverride: Boolean,
-    ): AdminRecipe =
-        AdminRecipe(
-            id = effective.id ?: error("Effective recipe id is missing"),
-            hasBase = base != null,
-            hasOverride = override != null,
-            effective = effective,
-            base = base.takeIf { includeBase },
-            `override` = override.takeIf { includeOverride },
-        )
-}
-
-interface AdminRecipeRepositoryPort {
-    fun searchRecipes(
-        query: String?,
-        hasOverride: Boolean?,
-        professionId: Int?,
-        itemClassId: Int?,
-        itemSubclassId: Int?,
-        expansionId: Int?,
-        associatedItemId: Int?,
-        associationType: String?,
-        page: Int,
-        pageSize: Int,
-        localeColumnSuffix: String,
-    ): AdminRecipeSearchRows
-
-    fun pageMetadata(
-        page: Int,
-        pageSize: Int,
-        totalItems: Long,
-    ): PageMetadata
-
-    fun findRecipeRows(
-        id: Int,
-        localeColumnSuffix: String,
-    ): AdminRecipeRows?
-
-    fun hasBaseRecipe(id: Int): Boolean
-
-    fun upsertOverride(
-        id: Int,
-        request: AdminRecipeOverrideRequest,
-    )
-
-    fun deleteOverride(id: Int): Boolean
-}
-
 @Repository
 class AdminRecipeRepository(
     private val jdbcTemplate: JdbcTemplate,
 ) : AdminRecipeRepositoryPort {
     override fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         hasOverride: Boolean?,
         professionId: Int?,
@@ -96,6 +38,7 @@ class AdminRecipeRepository(
         val params = mutableListOf<Any?>()
         val whereSql =
             recipeWhereSql(
+                gameVersion,
                 query,
                 hasOverride,
                 professionId,
@@ -112,10 +55,11 @@ class AdminRecipeRepository(
                 """
                 SELECT COUNT(*)
                 FROM v_recipe r
-                    LEFT JOIN recipe override_recipe ON override_recipe.id = r.id AND override_recipe.is_override = TRUE
+                    LEFT JOIN recipe override_recipe
+                        ON override_recipe.id = r.id AND override_recipe.is_override = TRUE AND override_recipe.game_version_id = ${gameVersion.id}
                     LEFT JOIN locale name_l ON name_l.id = r.name_id
                     LEFT JOIN profession_category pc ON pc.internal_id = r.profession_category_id
-                    LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id
+                    LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id AND st.game_version_id = ${gameVersion.id}
                 $whereSql
                 """.trimIndent(),
                 Long::class.java,
@@ -125,7 +69,7 @@ class AdminRecipeRepository(
         val rows =
             jdbcTemplate.query(
                 """
-                ${recipeSelectSql("v_recipe", localeColumnSuffix)}
+                ${recipeSelectSql(gameVersion, "v_recipe", localeColumnSuffix)}
                 $whereSql
                 ORDER BY profession_name, skill_tier_name, profession_category_name, recipe_name, r.id
                 LIMIT ? OFFSET ?
@@ -135,7 +79,7 @@ class AdminRecipeRepository(
                         id = rs.getInt("id"),
                         hasBase = rs.getBoolean("has_base"),
                         hasOverride = rs.getBoolean("has_override"),
-                        effective = rs.toRecipeFields().withRecipeCollections(localeColumnSuffix),
+                        effective = rs.toRecipeFields().withRecipeCollections(gameVersion, localeColumnSuffix),
                     )
                 },
                 *(params + pageSize + ((page - 1) * pageSize)).toTypedArray(),
@@ -156,39 +100,47 @@ class AdminRecipeRepository(
         )
 
     override fun findRecipeRows(
+        gameVersion: GameVersion,
         id: Int,
         localeColumnSuffix: String,
     ): AdminRecipeRows? {
         val effective =
-            findFields("v_recipe", "r.id = ?", localeColumnSuffix, id)
-                ?.withRecipeCollections(localeColumnSuffix)
+            findFields(gameVersion, "v_recipe", "r.id = ?", localeColumnSuffix, id)
+                ?.withRecipeCollections(gameVersion, localeColumnSuffix)
                 ?: return null
         return AdminRecipeRows(
             effective = effective,
             base =
-                findFields("recipe", "r.id = ? AND r.is_override = FALSE", localeColumnSuffix, id)
-                    ?.withBaseRecipeCollections(localeColumnSuffix),
+                findFields(gameVersion, "recipe", "r.id = ? AND r.is_override = FALSE", localeColumnSuffix, id)
+                    ?.withBaseRecipeCollections(gameVersion, localeColumnSuffix),
             override =
-                findFields("recipe", "r.id = ? AND r.is_override = TRUE", localeColumnSuffix, id)
-                    ?.withOverrideRecipeCollections(localeColumnSuffix),
+                findFields(gameVersion, "recipe", "r.id = ? AND r.is_override = TRUE", localeColumnSuffix, id)
+                    ?.withOverrideRecipeCollections(gameVersion, localeColumnSuffix),
         )
     }
 
-    override fun hasBaseRecipe(id: Int): Boolean =
+    override fun hasBaseRecipe(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM recipe WHERE id = ? AND is_override = FALSE",
+            "SELECT COUNT(*) FROM recipe WHERE id = ? AND is_override = FALSE AND game_version_id = ${gameVersion.id}",
             Long::class.java,
             id,
         )!! > 0
 
-    fun hasOverrideRecipe(id: Int): Boolean =
+    fun hasOverrideRecipe(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM recipe WHERE id = ? AND is_override = TRUE",
+            "SELECT COUNT(*) FROM recipe WHERE id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}",
             Long::class.java,
             id,
         )!! > 0
 
     override fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminRecipeOverrideRequest,
     ) {
@@ -196,13 +148,14 @@ class AdminRecipeRepository(
             """
             INSERT INTO recipe (
                 id,
+                game_version_id,
                 is_override,
                 crafted_item_id,
                 crafted_quantity,
                 rank,
                 required_skill_level,
                 override_note
-            ) VALUES (?, TRUE, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, TRUE, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 crafted_item_id = VALUES(crafted_item_id),
                 crafted_quantity = VALUES(crafted_quantity),
@@ -211,44 +164,54 @@ class AdminRecipeRepository(
                 override_note = VALUES(override_note)
             """.trimIndent(),
             id,
+            gameVersion.id,
             request.craftedItemId,
             request.craftedQuantity,
             request.rank,
             request.requiredSkillLevel,
             request.overrideNote,
         )
-        request.outputs?.let { replaceOutputs(id, it) }
-        request.reagents?.let { replaceReagents(id, it) }
+        request.outputs?.let { replaceOutputs(gameVersion, id, it) }
+        request.reagents?.let { replaceReagents(gameVersion, id, it) }
     }
 
-    override fun deleteOverride(id: Int): Boolean {
+    override fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean {
         val deletedOutputs =
             jdbcTemplate.update(
-                "DELETE FROM recipe_crafted_output WHERE recipe_id = ? AND is_override = TRUE",
+                "DELETE FROM recipe_crafted_output WHERE recipe_id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}",
                 id,
             )
         val deletedReagents =
             jdbcTemplate.update(
-                "DELETE FROM recipe_reagent WHERE recipe_id = ? AND is_override = TRUE",
+                "DELETE FROM recipe_reagent WHERE recipe_id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}",
                 id,
             )
-        val deletedRecipe = jdbcTemplate.update("DELETE FROM recipe WHERE id = ? AND is_override = TRUE", id)
+        val deletedRecipe = jdbcTemplate.update("DELETE FROM recipe WHERE id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}", id)
         return deletedRecipe + deletedOutputs + deletedReagents > 0
     }
 
     private fun replaceOutputs(
+        gameVersion: GameVersion,
         recipeId: Int,
         outputs: List<AdminRecipeOutput>,
     ) {
-        jdbcTemplate.update("DELETE FROM recipe_crafted_output WHERE recipe_id = ? AND is_override = TRUE", recipeId)
+        jdbcTemplate.update(
+            "DELETE FROM recipe_crafted_output WHERE recipe_id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}",
+            recipeId,
+        )
         outputs.forEachIndexed { index, output ->
             jdbcTemplate.update(
                 """
                 INSERT INTO recipe_crafted_output (
-                    recipe_id, sort_order, is_override, crafted_item_id, crafted_quantity, required_skill_level
-                ) VALUES (?, ?, TRUE, ?, ?, ?)
+                    recipe_id, game_version_id, sort_order, is_override, crafted_item_id, crafted_quantity,
+                    required_skill_level
+                ) VALUES (?, ?, ?, TRUE, ?, ?, ?)
                 """.trimIndent(),
                 recipeId,
+                gameVersion.id,
                 output.sortOrder.takeIf { it >= 0 } ?: index,
                 output.craftedItemId,
                 output.craftedQuantity,
@@ -258,19 +221,24 @@ class AdminRecipeRepository(
     }
 
     private fun replaceReagents(
+        gameVersion: GameVersion,
         recipeId: Int,
         reagents: List<AdminRecipeReagent>,
     ) {
-        jdbcTemplate.update("DELETE FROM recipe_reagent WHERE recipe_id = ? AND is_override = TRUE", recipeId)
+        jdbcTemplate.update(
+            "DELETE FROM recipe_reagent WHERE recipe_id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}",
+            recipeId,
+        )
         reagents.forEachIndexed { index, reagent ->
             jdbcTemplate.update(
                 """
-                INSERT INTO recipe_reagent (item_id, quantity, recipe_id, sort_order, is_override)
-                VALUES (?, ?, ?, ?, TRUE)
+                INSERT INTO recipe_reagent (item_id, quantity, recipe_id, game_version_id, sort_order, is_override)
+                VALUES (?, ?, ?, ?, ?, TRUE)
                 """.trimIndent(),
                 reagent.itemId,
                 reagent.quantity,
                 recipeId,
+                gameVersion.id,
                 reagent.sortOrder.takeIf { it >= 0 } ?: index,
             )
             val reagentId = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long::class.java)!!
@@ -290,6 +258,7 @@ class AdminRecipeRepository(
     }
 
     private fun findFields(
+        gameVersion: GameVersion,
         source: String,
         predicate: String,
         localeColumnSuffix: String,
@@ -298,32 +267,42 @@ class AdminRecipeRepository(
         jdbcTemplate
             .query(
                 """
-                ${recipeSelectSql(source, localeColumnSuffix)}
-                WHERE $predicate
+                ${recipeSelectSql(gameVersion, source, localeColumnSuffix)}
+                WHERE r.game_version_id = ${gameVersion.id} AND $predicate
                 """.trimIndent(),
                 { rs, _ -> rs.toRecipeFields() },
                 id,
             ).firstOrNull()
 
-    private fun AdminRecipeFields.withRecipeCollections(localeColumnSuffix: String): AdminRecipeFields =
+    private fun AdminRecipeFields.withRecipeCollections(
+        gameVersion: GameVersion,
+        localeColumnSuffix: String,
+    ): AdminRecipeFields =
         copy(
-            outputs = outputs(id ?: return this, "v_recipe_crafted_output", localeColumnSuffix),
-            reagents = reagents(id, "v_recipe_reagent", localeColumnSuffix),
+            outputs = outputs(gameVersion, id ?: return this, "v_recipe_crafted_output", localeColumnSuffix),
+            reagents = reagents(gameVersion, id, "v_recipe_reagent", localeColumnSuffix),
         )
 
-    private fun AdminRecipeFields.withBaseRecipeCollections(localeColumnSuffix: String): AdminRecipeFields =
+    private fun AdminRecipeFields.withBaseRecipeCollections(
+        gameVersion: GameVersion,
+        localeColumnSuffix: String,
+    ): AdminRecipeFields =
         copy(
-            outputs = outputs(id ?: return this, "recipe", localeColumnSuffix),
-            reagents = reagents(id, "recipe_reagent", localeColumnSuffix, isOverride = false),
+            outputs = outputs(gameVersion, id ?: return this, "recipe", localeColumnSuffix),
+            reagents = reagents(gameVersion, id, "recipe_reagent", localeColumnSuffix, isOverride = false),
         )
 
-    private fun AdminRecipeFields.withOverrideRecipeCollections(localeColumnSuffix: String): AdminRecipeFields =
+    private fun AdminRecipeFields.withOverrideRecipeCollections(
+        gameVersion: GameVersion,
+        localeColumnSuffix: String,
+    ): AdminRecipeFields =
         copy(
-            outputs = outputs(id ?: return this, "recipe_crafted_output", localeColumnSuffix, isOverride = true),
-            reagents = reagents(id, "recipe_reagent", localeColumnSuffix, isOverride = true),
+            outputs = outputs(gameVersion, id ?: return this, "recipe_crafted_output", localeColumnSuffix, isOverride = true),
+            reagents = reagents(gameVersion, id, "recipe_reagent", localeColumnSuffix, isOverride = true),
         )
 
     private fun outputs(
+        gameVersion: GameVersion,
         recipeId: Int,
         source: String,
         localeColumnSuffix: String,
@@ -349,9 +328,9 @@ class AdminRecipeRepository(
                 o.required_skill_level,
                 COALESCE(item_l.$localeColumnSuffix, item_l.en_gb, item_l.en_us, CAST(o.crafted_item_id AS CHAR)) AS item_name
             FROM $fromSql
-                LEFT JOIN v_item item ON item.id = o.crafted_item_id
+                LEFT JOIN v_item item ON item.id = o.crafted_item_id AND item.game_version_id = ${gameVersion.id}
                 LEFT JOIN locale item_l ON item_l.id = item.name_id
-            WHERE $whereSql
+            WHERE o.game_version_id = ${gameVersion.id} AND $whereSql
             ORDER BY sort_order, crafted_item_id
             """.trimIndent(),
             { rs, _ ->
@@ -369,6 +348,7 @@ class AdminRecipeRepository(
     }
 
     private fun reagents(
+        gameVersion: GameVersion,
         recipeId: Int,
         source: String,
         localeColumnSuffix: String,
@@ -389,10 +369,10 @@ class AdminRecipeRepository(
                     rr.sort_order,
                     COALESCE(item_l.$localeColumnSuffix, item_l.en_gb, item_l.en_us, reagent_l.$localeColumnSuffix, reagent_l.en_gb, reagent_l.en_us, CAST(rr.item_id AS CHAR)) AS item_name
                 FROM $source rr
-                    LEFT JOIN v_item item ON item.id = rr.item_id
+                    LEFT JOIN v_item item ON item.id = rr.item_id AND item.game_version_id = ${gameVersion.id}
                     LEFT JOIN locale item_l ON item_l.id = item.name_id
                     LEFT JOIN locale reagent_l ON reagent_l.id = rr.name_id
-                WHERE $whereSql
+                WHERE rr.game_version_id = ${gameVersion.id} AND $whereSql
                 ORDER BY rr.sort_order, rr.internal_id
                 """.trimIndent(),
                 { rs, _ ->
@@ -437,6 +417,7 @@ class AdminRecipeRepository(
 }
 
 private fun recipeSelectSql(
+    gameVersion: GameVersion,
     source: String,
     localeColumnSuffix: String,
 ): String =
@@ -460,20 +441,23 @@ private fun recipeSelectSql(
         r.created_at,
         r.updated_at
     FROM $source r
-        LEFT JOIN recipe base_recipe ON base_recipe.id = r.id AND base_recipe.is_override = FALSE
-        LEFT JOIN recipe override_recipe ON override_recipe.id = r.id AND override_recipe.is_override = TRUE
+        LEFT JOIN recipe base_recipe
+            ON base_recipe.id = r.id AND base_recipe.is_override = FALSE AND base_recipe.game_version_id = ${gameVersion.id}
+        LEFT JOIN recipe override_recipe
+            ON override_recipe.id = r.id AND override_recipe.is_override = TRUE AND override_recipe.game_version_id = ${gameVersion.id}
         LEFT JOIN locale name_l ON name_l.id = r.name_id
         LEFT JOIN profession_category pc ON pc.internal_id = r.profession_category_id
         LEFT JOIN locale pc_l ON pc_l.id = pc.name_id
-        LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id
+        LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id AND st.game_version_id = ${gameVersion.id}
         LEFT JOIN locale st_l ON st_l.id = st.name_id
-        LEFT JOIN profession p ON p.id = st.profession_id
+        LEFT JOIN profession p ON p.id = st.profession_id AND p.game_version_id = ${gameVersion.id}
         LEFT JOIN locale p_l ON p_l.id = p.name_id
-        LEFT JOIN v_item crafted_item ON crafted_item.id = r.crafted_item_id
+        LEFT JOIN v_item crafted_item ON crafted_item.id = r.crafted_item_id AND crafted_item.game_version_id = ${gameVersion.id}
         LEFT JOIN locale item_l ON item_l.id = crafted_item.name_id
     """.trimIndent()
 
 private fun recipeWhereSql(
+    gameVersion: GameVersion,
     query: String?,
     hasOverride: Boolean?,
     professionId: Int?,
@@ -485,13 +469,14 @@ private fun recipeWhereSql(
     localeColumnSuffix: String,
     params: MutableList<Any?>,
 ): String {
-    val clauses = mutableListOf<String>()
+    val clauses = mutableListOf("r.game_version_id = ${gameVersion.id}")
     appendRecipeBaseFilters(clauses, params, query, hasOverride, professionId, localeColumnSuffix)
     if (listOf(itemClassId, itemSubclassId, expansionId, associatedItemId).any { it != null } ||
         associationType != null
     ) {
         clauses +=
             recipeAssociationClause(
+                gameVersion,
                 itemClassId,
                 itemSubclassId,
                 expansionId,
@@ -500,7 +485,7 @@ private fun recipeWhereSql(
                 params,
             )
     }
-    return if (clauses.isEmpty()) "" else clauses.joinToString(prefix = "WHERE ", separator = "\n  AND ")
+    return clauses.joinToString(prefix = "WHERE ", separator = "\n  AND ")
 }
 
 private fun appendRecipeBaseFilters(
@@ -534,6 +519,7 @@ private fun appendRecipeBaseFilters(
 }
 
 private fun recipeAssociationClause(
+    gameVersion: GameVersion,
     itemClassId: Int?,
     itemSubclassId: Int?,
     expansionId: Int?,
@@ -546,7 +532,8 @@ private fun recipeAssociationClause(
         associationTypes.map { type ->
             val itemIdExpression = if (type == "crafted") "association.crafted_item_id" else "association.item_id"
             val source = if (type == "crafted") "v_recipe_crafted_output" else "v_recipe_reagent"
-            val predicates = mutableListOf("association.recipe_id = r.id")
+            val predicates =
+                mutableListOf("association.recipe_id = r.id", "association.game_version_id = ${gameVersion.id}", "associated_item.game_version_id = ${gameVersion.id}")
             associatedItemId?.let {
                 predicates += "$itemIdExpression = ?"
                 params += it

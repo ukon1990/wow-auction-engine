@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.profession
 
 import net.jonasmf.auctionengine.config.IntegrationTestBase
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.domain.profession.ModifiedCraftingCategory
 import net.jonasmf.auctionengine.domain.profession.ModifiedCraftingSlot
 import net.jonasmf.auctionengine.domain.profession.Profession
@@ -127,6 +128,31 @@ class ProfessionRecipeBulkSyncServiceTest : IntegrationTestBase() {
         assertEquals(listOf(2004, 2005), recipeRepository.findDistinctReagentItemIds().sorted())
         assertEquals(listOf(11002), recipeRepository.findDistinctCraftedItemIds().sorted())
         assertEquals(listOf(2004, 2005, 11002), recipeRepository.findDistinctReferencedItemIds())
+    }
+
+    @Test
+    fun `removing a Forever recipe keeps the retail recipe with the same id and its modified slot`() {
+        val category = ModifiedCraftingCategory(3004, locale("Optional Category"))
+        val slot = ModifiedCraftingSlot(4004, locale("Optional Slot"), listOf(category))
+        val profession = professionWithRecipe(104, 1004)
+        val tier = profession.skillTiers.single()
+        val recipe = recipeDetail(1004, reagentIds = emptyList(), includeSlot = true)
+        professionRecipeBulkSyncService.sync(listOf(profession), listOf(recipe), listOf(category), listOf(slot))
+        val foreverProfession = profession.copy(skillTiers = emptyList())
+        professionRecipeBulkSyncService.syncProfessionSkillTier(
+            foreverProfession,
+            tier,
+            listOf(recipe.copy(modifiedCraftingSlots = emptyList())),
+            emptyList(),
+            GameVersion.FOREVER,
+        )
+
+        val noRecipes = tier.copy(categories = emptyList())
+        professionRecipeBulkSyncService.syncProfessionSkillTier(foreverProfession, noRecipes, emptyList(), emptyList(), GameVersion.FOREVER)
+
+        assertEquals(0, countRowsWhere("recipe", "game_version_id = 2"))
+        assertEquals(1, countRowsWhere("recipe", "game_version_id = 1"))
+        assertEquals(1, countRows("modified_crafting_slot"))
     }
 
     private fun professionWithRecipe(

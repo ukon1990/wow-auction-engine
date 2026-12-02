@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.item
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.dbo.rds.LocaleSourceType
 import net.jonasmf.auctionengine.generated.model.AdminItem
 import net.jonasmf.auctionengine.generated.model.AdminItemCreateRequest
@@ -20,6 +21,7 @@ class AdminItemRepository(
     private val localeJdbcRepository: LocaleJdbcRepository,
 ) : AdminItemRepositoryPort {
     override fun searchItems(
+        gameVersion: GameVersion,
         query: String?,
         hasBase: Boolean?,
         hasOverride: Boolean?,
@@ -34,6 +36,7 @@ class AdminItemRepository(
         val params = mutableListOf<Any?>()
         val whereSql =
             itemSearchWhereSql(
+                gameVersion,
                 query,
                 hasBase,
                 hasOverride,
@@ -49,8 +52,10 @@ class AdminItemRepository(
                 """
                 SELECT COUNT(*)
                 FROM v_item i
-                    LEFT JOIN `item` base_item ON base_item.id = i.id AND base_item.is_override = FALSE
-                    LEFT JOIN `item` override_item ON override_item.id = i.id AND override_item.is_override = TRUE
+                    LEFT JOIN `item` base_item
+                        ON base_item.id = i.id AND base_item.is_override = FALSE AND base_item.game_version_id = ${gameVersion.id}
+                    LEFT JOIN `item` override_item
+                        ON override_item.id = i.id AND override_item.is_override = TRUE AND override_item.game_version_id = ${gameVersion.id}
                     LEFT JOIN locale name_l ON name_l.id = i.name_id
                 $whereSql
                 """.trimIndent(),
@@ -65,7 +70,7 @@ class AdminItemRepository(
         val items =
             jdbcTemplate.query(
                 """
-                ${itemSelectSql("v_item", localeColumnSuffix)}
+                ${itemSelectSql(gameVersion, "v_item", localeColumnSuffix)}
                 $whereSql
                 ORDER BY i.id
                 LIMIT ? OFFSET ?
@@ -81,7 +86,7 @@ class AdminItemRepository(
                 *itemParams.toTypedArray(),
             )
         return AdminItemSearchResult(
-            items = items.withRecipes(localeColumnSuffix),
+            items = items.withRecipes(gameVersion, localeColumnSuffix),
             totalItems = count,
         )
     }
@@ -99,37 +104,47 @@ class AdminItemRepository(
         )
 
     override fun findItemRows(
+        gameVersion: GameVersion,
         id: Int,
         localeColumnSuffix: String,
     ): AdminItemRows? {
         val effective =
-            findFields("v_item", "i.id = ?", localeColumnSuffix, id)
-                ?.withRecipes(localeColumnSuffix)
+            findFields(gameVersion, "v_item", "i.id = ?", localeColumnSuffix, id)
+                ?.withRecipes(gameVersion, localeColumnSuffix)
                 ?: return null
         return AdminItemRows(
             effective = effective,
-            base = findFields("`item`", "i.id = ? AND i.is_override = FALSE", localeColumnSuffix, id),
-            override = findFields("`item`", "i.id = ? AND i.is_override = TRUE", localeColumnSuffix, id),
+            base = findFields(gameVersion, "`item`", "i.id = ? AND i.is_override = FALSE", localeColumnSuffix, id),
+            override = findFields(gameVersion, "`item`", "i.id = ? AND i.is_override = TRUE", localeColumnSuffix, id),
         )
     }
 
-    override fun hasAnyItemRow(id: Int): Boolean =
+    override fun hasAnyItemRow(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM `item` WHERE id = ?",
+            "SELECT COUNT(*) FROM `item` WHERE id = ? AND game_version_id = ${gameVersion.id}",
             Long::class.java,
             id,
         )!! > 0
 
-    override fun hasBaseItem(id: Int): Boolean =
+    override fun hasBaseItem(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM `item` WHERE id = ? AND is_override = FALSE",
+            "SELECT COUNT(*) FROM `item` WHERE id = ? AND is_override = FALSE AND game_version_id = ${gameVersion.id}",
             Long::class.java,
             id,
         )!! > 0
 
-    override fun hasOverrideItem(id: Int): Boolean =
+    override fun hasOverrideItem(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM `item` WHERE id = ? AND is_override = TRUE",
+            "SELECT COUNT(*) FROM `item` WHERE id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}",
             Long::class.java,
             id,
         )!! > 0
@@ -167,6 +182,7 @@ class AdminItemRepository(
         )!! > 0
 
     override fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminItemOverrideRequest,
         itemSubclassInternalId: Long?,
@@ -175,7 +191,7 @@ class AdminItemRepository(
             request.nameLocales?.let {
                 localeJdbcRepository.upsert(
                     LocaleSourceType.ITEM,
-                    overrideLocaleSourceKey(id),
+                    gameVersion.localeKey("override", id),
                     "name",
                     it.toLocaleDTO(),
                 )
@@ -184,6 +200,7 @@ class AdminItemRepository(
             """
             INSERT INTO `item` (
                 id,
+                game_version_id,
                 is_override,
                 name_id,
                 quality_id,
@@ -203,7 +220,7 @@ class AdminItemRepository(
                 purchase_quantity,
                 expansion_id,
                 override_note
-            ) VALUES (?, TRUE, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, TRUE, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 name_id = VALUES(name_id),
                 quality_id = VALUES(quality_id),
@@ -225,6 +242,7 @@ class AdminItemRepository(
                 override_note = VALUES(override_note)
             """.trimIndent(),
             id,
+            gameVersion.id,
             nameId,
             request.qualityType?.let { qualityId(it) },
             request.level,
@@ -247,10 +265,12 @@ class AdminItemRepository(
     }
 
     override fun createOverrideOnly(
+        gameVersion: GameVersion,
         request: AdminItemCreateRequest,
         itemSubclassInternalId: Long,
     ) {
         upsertOverride(
+            gameVersion,
             request.id,
             AdminItemOverrideRequest(
                 nameLocales = request.nameLocales,
@@ -276,17 +296,24 @@ class AdminItemRepository(
         )
     }
 
-    override fun deleteOverride(id: Int): Boolean =
-        jdbcTemplate.update("DELETE FROM `item` WHERE id = ? AND is_override = TRUE", id) > 0
+    override fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean =
+        jdbcTemplate.update("DELETE FROM `item` WHERE id = ? AND is_override = TRUE AND game_version_id = ${gameVersion.id}", id) > 0
 
-    override fun recipeExists(recipeId: Int): Boolean =
+    override fun recipeExists(
+        gameVersion: GameVersion,
+        recipeId: Int,
+    ): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM recipe WHERE id = ?",
+            "SELECT COUNT(*) FROM recipe WHERE id = ? AND game_version_id = ${gameVersion.id}",
             Long::class.java,
             recipeId,
         )!! > 0
 
     override fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         limit: Int,
         localeColumnSuffix: String,
@@ -309,13 +336,13 @@ class AdminItemRepository(
                 LEFT JOIN locale r_l ON r_l.id = r.name_id
                 LEFT JOIN profession_category pc ON pc.internal_id = r.profession_category_id
                 LEFT JOIN locale pc_l ON pc_l.id = pc.name_id
-                LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id
+                LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id AND st.game_version_id = ${gameVersion.id}
                 LEFT JOIN locale st_l ON st_l.id = st.name_id
-                LEFT JOIN profession p ON p.id = st.profession_id
+                LEFT JOIN profession p ON p.id = st.profession_id AND p.game_version_id = ${gameVersion.id}
                 LEFT JOIN locale p_l ON p_l.id = p.name_id
-                LEFT JOIN v_item crafted_item ON crafted_item.id = r.crafted_item_id
+                LEFT JOIN v_item crafted_item ON crafted_item.id = r.crafted_item_id AND crafted_item.game_version_id = ${gameVersion.id}
                 LEFT JOIN locale item_l ON item_l.id = crafted_item.name_id
-            $whereSql
+            WHERE r.game_version_id = ${gameVersion.id} $whereSql
             ORDER BY profession_name, skill_tier_name, profession_category_name, recipe_name, r.id
             LIMIT ?
             """.trimIndent(),
@@ -336,6 +363,7 @@ class AdminItemRepository(
     }
 
     override fun updateRecipeCraftedItem(
+        gameVersion: GameVersion,
         recipeId: Int,
         craftedItemId: Int?,
         craftedQuantity: Int?,
@@ -344,7 +372,7 @@ class AdminItemRepository(
             """
             UPDATE recipe
             SET crafted_item_id = ?, crafted_quantity = ?
-            WHERE id = ? AND is_override = FALSE
+            WHERE id = ? AND is_override = FALSE AND game_version_id = ${gameVersion.id}
             """.trimIndent(),
             craftedItemId,
             craftedQuantity,
@@ -363,6 +391,7 @@ class AdminItemRepository(
             ).firstOrNull()
 
     private fun findFields(
+        gameVersion: GameVersion,
         tableName: String,
         whereSql: String,
         localeColumnSuffix: String,
@@ -371,24 +400,31 @@ class AdminItemRepository(
         jdbcTemplate
             .query(
                 """
-                ${itemSelectSql(tableName, localeColumnSuffix)}
-                WHERE $whereSql
+                ${itemSelectSql(gameVersion, tableName, localeColumnSuffix)}
+                WHERE i.game_version_id = ${gameVersion.id} AND $whereSql
                 """.trimIndent(),
                 { rs, _ -> rs.toAdminItemFields() },
                 *params,
             ).firstOrNull()
 
-    private fun AdminItemFields.withRecipes(localeColumnSuffix: String): AdminItemFields =
-        copy(recipes = recipesByItemId(listOf(id ?: return this), localeColumnSuffix)[id].orEmpty())
+    private fun AdminItemFields.withRecipes(
+        gameVersion: GameVersion,
+        localeColumnSuffix: String,
+    ): AdminItemFields =
+        copy(recipes = recipesByItemId(gameVersion, listOf(id ?: return this), localeColumnSuffix)[id].orEmpty())
 
-    private fun List<AdminItem>.withRecipes(localeColumnSuffix: String): List<AdminItem> {
-        val recipesByItemId = recipesByItemId(map { it.id }, localeColumnSuffix)
+    private fun List<AdminItem>.withRecipes(
+        gameVersion: GameVersion,
+        localeColumnSuffix: String,
+    ): List<AdminItem> {
+        val recipesByItemId = recipesByItemId(gameVersion, map { it.id }, localeColumnSuffix)
         return map { item ->
             item.copy(effective = item.effective.copy(recipes = recipesByItemId[item.id].orEmpty()))
         }
     }
 
     private fun recipesByItemId(
+        gameVersion: GameVersion,
         itemIds: List<Int>,
         localeColumnSuffix: String,
     ): Map<Int, List<AdminItemRecipe>> {
@@ -403,13 +439,14 @@ class AdminItemRepository(
                     COALESCE(r_l.$localeColumnSuffix, r_l.en_gb, r_l.en_us, CAST(r.id AS CHAR)) AS recipe_name,
                     COALESCE(p_l.$localeColumnSuffix, p_l.en_gb, p_l.en_us, CAST(p.id AS CHAR), 'Unknown profession') AS profession_name
                 FROM v_recipe r
-                    INNER JOIN v_recipe_crafted_output o ON o.recipe_id = r.id
+                    INNER JOIN v_recipe_crafted_output o
+                        ON o.recipe_id = r.id AND o.game_version_id = ${gameVersion.id}
                     LEFT JOIN locale r_l ON r_l.id = r.name_id
                     LEFT JOIN profession_category pc ON pc.internal_id = r.profession_category_id
-                    LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id
-                    LEFT JOIN profession p ON p.id = st.profession_id
+                    LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id AND st.game_version_id = ${gameVersion.id}
+                    LEFT JOIN profession p ON p.id = st.profession_id AND p.game_version_id = ${gameVersion.id}
                     LEFT JOIN locale p_l ON p_l.id = p.name_id
-                WHERE o.crafted_item_id IN ($placeholders)
+                WHERE r.game_version_id = ${gameVersion.id} AND o.crafted_item_id IN ($placeholders)
                 ORDER BY o.crafted_item_id, profession_name, recipe_name, r.id
                 """.trimIndent(),
                 { rs, _ ->
@@ -425,6 +462,7 @@ class AdminItemRepository(
     }
 
     private fun itemSearchWhereSql(
+        gameVersion: GameVersion,
         query: String?,
         hasBase: Boolean?,
         hasOverride: Boolean?,
@@ -435,7 +473,7 @@ class AdminItemRepository(
         localeColumnSuffix: String,
         params: MutableList<Any?>,
     ): String {
-        val clauses = mutableListOf<String>()
+        val clauses = mutableListOf("i.game_version_id = ${gameVersion.id}")
         val normalizedQuery = query?.trim().orEmpty()
         if (normalizedQuery.isNotEmpty()) {
             normalizedQuery.toIntOrNull()?.let { itemId ->
@@ -486,12 +524,12 @@ class AdminItemRepository(
         if (hasRecipe != null) {
             clauses +=
                 if (hasRecipe) {
-                    "EXISTS (SELECT 1 FROM v_recipe_crafted_output r WHERE r.crafted_item_id = i.id)"
+                    "EXISTS (SELECT 1 FROM v_recipe_crafted_output r WHERE r.crafted_item_id = i.id AND r.game_version_id = ${gameVersion.id})"
                 } else {
-                    "NOT EXISTS (SELECT 1 FROM v_recipe_crafted_output r WHERE r.crafted_item_id = i.id)"
+                    "NOT EXISTS (SELECT 1 FROM v_recipe_crafted_output r WHERE r.crafted_item_id = i.id AND r.game_version_id = ${gameVersion.id})"
                 }
         }
-        return if (clauses.isEmpty()) "" else "WHERE ${clauses.joinToString(" AND ")}"
+        return "WHERE ${clauses.joinToString(" AND ")}"
     }
 
     private fun recipeSearchWhereSql(
@@ -503,108 +541,18 @@ class AdminItemRepository(
         if (normalizedQuery.isEmpty()) return ""
         normalizedQuery.toIntOrNull()?.let { recipeId ->
             params += recipeId
-            return "WHERE r.id = ?"
+            return "AND r.id = ?"
         }
         val likeQuery = "%$normalizedQuery%"
         params += likeQuery
         params += likeQuery
         params += likeQuery
         return """
-            WHERE (
+            AND (
                 r_l.$localeColumnSuffix LIKE ?
                 OR r_l.en_gb LIKE ?
                 OR r_l.en_us LIKE ?
             )
             """.trimIndent()
     }
-
-    private fun itemSelectSql(
-        tableName: String,
-        localeColumnSuffix: String,
-    ): String =
-        """
-        SELECT
-            i.id,
-            base_item.id IS NOT NULL AS has_base,
-            override_item.id IS NOT NULL AS has_override,
-            i.name_id,
-            COALESCE(name_l.$localeColumnSuffix, name_l.en_gb, name_l.en_us) AS item_name,
-            name_l.en_us,
-            name_l.en_gb,
-            name_l.de_de,
-            name_l.es_es,
-            name_l.es_mx,
-            name_l.fr_fr,
-            name_l.it_it,
-            name_l.ko_kr,
-            name_l.pt_br,
-            name_l.pt_pt,
-            name_l.ru_ru,
-            name_l.zh_cn,
-            name_l.zh_tw,
-            q.internal_id AS quality_id,
-            q.type AS quality_type,
-            COALESCE(q_l.$localeColumnSuffix, q_l.en_gb, q_l.en_us, q.type) AS quality_name,
-            i.level,
-            i.rank,
-            i.required_level,
-            i.media_url,
-            i.media_source_url,
-            c.id AS item_class_id,
-            COALESCE(c_l.$localeColumnSuffix, c_l.en_gb, c_l.en_us) AS item_class_name,
-            sc.internal_id AS item_subclass_internal_id,
-            sc.subclass_id AS item_subclass_id,
-            COALESCE(sc_l.$localeColumnSuffix, sc_l.en_gb, sc_l.en_us) AS item_subclass_name,
-            inv.internal_id AS inventory_type_id,
-            inv.type AS inventory_type,
-            COALESCE(inv_l.$localeColumnSuffix, inv_l.en_gb, inv_l.en_us, inv.type) AS inventory_type_name,
-            b.internal_id AS binding_id,
-            b.type AS binding_type,
-            COALESCE(b_l.$localeColumnSuffix, b_l.en_gb, b_l.en_us, b.type) AS binding_name,
-            i.purchase_price,
-            i.sell_price,
-            i.max_count,
-            i.is_equippable,
-            i.is_stackable,
-            i.purchase_quantity,
-            e.id AS expansion_id,
-            e.slug AS expansion_slug,
-            e.major_version AS expansion_major_version,
-            e.display_order AS expansion_display_order,
-            COALESCE(e_l.$localeColumnSuffix, e_l.en_gb, e_l.en_us, e.slug) AS expansion_name,
-            e_l.en_us AS expansion_en_us,
-            e_l.en_gb AS expansion_en_gb,
-            e_l.de_de AS expansion_de_de,
-            e_l.es_es AS expansion_es_es,
-            e_l.es_mx AS expansion_es_mx,
-            e_l.fr_fr AS expansion_fr_fr,
-            e_l.it_it AS expansion_it_it,
-            e_l.ko_kr AS expansion_ko_kr,
-            e_l.pt_br AS expansion_pt_br,
-            e_l.pt_pt AS expansion_pt_pt,
-            e_l.ru_ru AS expansion_ru_ru,
-            e_l.zh_cn AS expansion_zh_cn,
-            e_l.zh_tw AS expansion_zh_tw,
-            i.override_note,
-            i.created_at,
-            i.updated_at
-        FROM $tableName i
-            LEFT JOIN `item` base_item ON base_item.id = i.id AND base_item.is_override = FALSE
-            LEFT JOIN `item` override_item ON override_item.id = i.id AND override_item.is_override = TRUE
-            LEFT JOIN locale name_l ON name_l.id = i.name_id
-            LEFT JOIN item_quality q ON q.internal_id = i.quality_id
-            LEFT JOIN locale q_l ON q_l.id = q.name_id
-            LEFT JOIN item_class c ON c.id = i.item_class_id
-            LEFT JOIN locale c_l ON c_l.id = c.name_id
-            LEFT JOIN item_subclass sc ON sc.internal_id = i.item_subclass_id
-            LEFT JOIN locale sc_l ON sc_l.id = sc.display_name_id
-            LEFT JOIN inventory_type inv ON inv.internal_id = i.inventory_type_id
-            LEFT JOIN locale inv_l ON inv_l.id = inv.name_id
-            LEFT JOIN item_binding b ON b.internal_id = i.binding_id
-            LEFT JOIN locale b_l ON b_l.id = b.name_id
-            LEFT JOIN expansion e ON e.id = i.expansion_id
-            LEFT JOIN locale e_l ON e_l.id = e.name_id
-        """.trimIndent()
 }
-
-fun overrideLocaleSourceKey(id: Int): String = "override:$id"

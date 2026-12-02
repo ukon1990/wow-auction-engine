@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profession
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.dbo.rds.LocaleSourceType
 import net.jonasmf.auctionengine.dbo.rds.localeSourceKey
 import net.jonasmf.auctionengine.domain.profession.ModifiedCraftingCategory
@@ -74,6 +75,7 @@ class ProfessionRecipeBulkSyncService(
                         skillTier,
                         recipes,
                         modifiedCraftingSlots,
+                        GameVersion.RETAIL,
                     )
                 professionsUpserted += summary.professionsUpserted
                 skillTiersUpserted += summary.skillTiersUpserted
@@ -111,11 +113,12 @@ class ProfessionRecipeBulkSyncService(
         skillTier: SkillTier,
         recipes: List<Recipe>,
         modifiedCraftingSlots: List<ModifiedCraftingSlot>,
+        gameVersion: GameVersion,
     ): ProfessionRecipePersistenceSummary {
         val recipesById = recipes.associateBy { it.id }
         val slotsById = modifiedCraftingSlots.associateBy { it.id }
         val enrichedSkillTier = skillTier.resolveRecipeDetails(recipesById, slotsById)
-        professionRecipeJdbcRepository.syncProfessionSkillTier(profession, enrichedSkillTier)
+        professionRecipeJdbcRepository.syncProfessionSkillTier(profession, enrichedSkillTier, gameVersion)
 
         val enrichedRecipes = enrichedSkillTier.categories.flatMap(ProfessionCategory::recipes)
         val summary =
@@ -422,6 +425,6 @@ class ProfessionRecipeBulkSyncService(
                 },
         )
 
-    fun shouldPerformInitialSyncForRegion(): Boolean =
-        professionRecipeJdbcRepository.shouldPerformInitialSyncForRegion()
+    fun shouldPerformInitialSyncForRegion(gameVersion: GameVersion): Boolean =
+        professionRecipeJdbcRepository.shouldPerformInitialSyncForRegion(gameVersion)
 }

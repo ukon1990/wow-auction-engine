@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.admin.profession
 import net.jonasmf.auctionengine.admin.AdminJobOperations
 import net.jonasmf.auctionengine.admin.AdminJobDomain
 import net.jonasmf.auctionengine.generated.model.AdminJob
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.admin.AdminJobRepository
 import net.jonasmf.auctionengine.profession.ProfessionRecipeSyncGuard
 import net.jonasmf.auctionengine.profession.ProfessionRecipeSyncLock
@@ -77,6 +78,7 @@ class AdminProfessionSyncService(
         try {
             val result =
                 professionRecipeSyncService.syncConfiguredStaticDataRegion(
+                    gameVersion = GameVersion.RETAIL,
                     lockCheck = syncLock::ensureActive,
                     onProgress = { progress ->
                         adminJobRepository.updateJobProgress(jobId, progress.toSummaryMap())

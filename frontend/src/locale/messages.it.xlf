@@ -2864,6 +2864,66 @@
           <context context-type="linenumber">299</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="gameVersion.retail" datatype="html">
+        <source>Retail</source>
+        <target>Retail</target>
+      </trans-unit>
+      <trans-unit id="gameVersion.forever" datatype="html">
+        <source>Forever</source>
+        <target>Forever</target>
+      </trans-unit>
+      <trans-unit id="realm.foreverLabel" datatype="html">
+        <source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source>
+        <target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
+      </trans-unit>
+      <trans-unit id="faction.neutralNote" datatype="html">
+        <source>Neutral, cross-faction</source>
+        <target>Neutrale, tra le fazioni</target>
+      </trans-unit>
+      <trans-unit id="ruleset.pvp" datatype="html">
+        <source>PvP</source>
+        <target>PvP</target>
+      </trans-unit>
+      <trans-unit id="ruleset.rp" datatype="html">
+        <source>RP</source>
+        <target>GdR</target>
+      </trans-unit>
+      <trans-unit id="ruleset.rpPvp" datatype="html">
+        <source>RP-PvP</source>
+        <target>GdR PvP</target>
+      </trans-unit>
+      <trans-unit id="ruleset.hardcore" datatype="html">
+        <source>Hardcore</source>
+        <target>Hardcore</target>
+      </trans-unit>
+      <trans-unit id="ruleset.normal" datatype="html">
+        <source>Normal</source>
+        <target>Normale</target>
+      </trans-unit>
+      <trans-unit id="faction.alliance" datatype="html">
+        <source>Alliance</source>
+        <target>Alleanza</target>
+      </trans-unit>
+      <trans-unit id="faction.horde" datatype="html">
+        <source>Horde</source>
+        <target>Orda</target>
+      </trans-unit>
+      <trans-unit id="faction.blackwater" datatype="html">
+        <source>Blackwater</source>
+        <target>Blackwater</target>
+      </trans-unit>
+      <trans-unit id="realmPicker.gameVersionLabel" datatype="html">
+        <source>Game version</source>
+        <target>Versione del gioco</target>
+      </trans-unit>
+      <trans-unit id="realmPicker.blackwaterNote" datatype="html">
+        <source> Blackwater is the neutral cross-faction auction house. </source>
+        <target> Blackwater è la casa d'aste neutrale tra le fazioni. </target>
+      </trans-unit>
+      <trans-unit id="realmPicker.foreverEmpty" datatype="html">
+        <source> No Forever auction houses are available yet. </source>
+        <target> Nessuna casa d'aste Forever ancora disponibile. </target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

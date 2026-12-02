@@ -2,18 +2,11 @@
 CREATE OR REPLACE VIEW v_auction_market_item_details AS
 SELECT
     i.id AS item_id,
+    i.game_version_id AS game_version_id,
     i.media_url AS item_media_url,
     i.expansion_id AS expansion_id,
-    -- Position among items with the same name (effective item.rank, override first); NULL for the first or only
-    -- item with that name. Read from `item` because this repeatable migration runs before R__create_v_item, so
-    -- v_item may not have the rank column yet on a fresh database.
-    (
-        SELECT CASE WHEN ranked.rank > 1 THEN ranked.rank END
-        FROM item ranked
-        WHERE ranked.id = i.id AND ranked.rank IS NOT NULL
-        ORDER BY ranked.is_override DESC
-        LIMIT 1
-    ) AS item_rank,
+    -- Position among items with the same name (effective item.rank); NULL for the first or only item with that name.
+    CASE WHEN i.rank > 1 THEN i.rank END AS item_rank,
     i_l.de_de AS item_name_de_de,
     i_l.en_gb AS item_name_en_gb,
     i_l.en_us AS item_name_en_us,
@@ -100,6 +93,7 @@ FROM v_item i
             SELECT
                 recipe_id,
                 crafted_item_id,
+                game_version_id,
                 media_url,
                 rank,
                 name_id
@@ -107,16 +101,18 @@ FROM v_item i
                 SELECT
                     output.recipe_id,
                     output.crafted_item_id,
+                    output.game_version_id,
                     recipe.media_url,
                     recipe.rank,
                     recipe.name_id,
                     ROW_NUMBER() OVER (
-                        PARTITION BY output.crafted_item_id
+                        PARTITION BY output.crafted_item_id, output.game_version_id
                         ORDER BY output.sort_order, output.recipe_id
                     ) AS rn
                 FROM v_recipe_crafted_output output
-                    INNER JOIN v_recipe recipe ON recipe.id = output.recipe_id
+                    INNER JOIN v_recipe recipe
+                        ON recipe.id = output.recipe_id AND recipe.game_version_id = output.game_version_id
             ) ranked_recipe
             WHERE rn = 1
-         ) reci ON reci.crafted_item_id = i.id
+         ) reci ON reci.crafted_item_id = i.id AND reci.game_version_id = i.game_version_id
          LEFT JOIN locale reci_l ON reci.name_id = reci_l.id;

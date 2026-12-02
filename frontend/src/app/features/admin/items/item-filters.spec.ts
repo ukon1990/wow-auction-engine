@@ -28,6 +28,14 @@ describe('admin item filters', () => {
     });
   });
 
+  it('ignores a deep-linked expansion on Forever, where the filter is hidden', () => {
+    const filters = { ...defaultAdminItemFilters(), expansionId: '11' };
+    expect(toAdminItemSearchParams(filters).expansionId).toBe(11);
+    expect(
+      toAdminItemSearchParams({ ...filters, gameVersion: 'forever' }).expansionId,
+    ).toBeUndefined();
+  });
+
   it('uses item ID query before name when both are present', () => {
     const filters = {
       ...defaultAdminItemFilters(),
@@ -107,6 +115,7 @@ describe('admin item filters', () => {
         pageSize: 50,
       }),
     ).toEqual({
+      gameVersion: 'retail',
       name: 'potion',
       itemId: null,
       qualityId: null,
@@ -121,8 +130,9 @@ describe('admin item filters', () => {
     });
   });
 
-  it('omits default query params', () => {
+  it('omits default query params but always keeps the game version', () => {
     expect(toAdminItemQueryParams(defaultAdminItemFilters())).toEqual({
+      gameVersion: 'retail',
       name: null,
       itemId: null,
       qualityId: null,
@@ -135,6 +145,15 @@ describe('admin item filters', () => {
       page: null,
       pageSize: null,
     });
+  });
+
+  it('reads the game version from the URL and falls back to the given default', () => {
+    const read = (params: Record<string, string>) =>
+      readAdminItemFilters(convertToParamMap(params), 'forever').gameVersion;
+
+    expect(read({})).toBe('forever');
+    expect(read({ gameVersion: 'unknown' })).toBe('forever');
+    expect(read({ gameVersion: 'retail' })).toBe('retail');
   });
 
   it('maps recipe and expansion filters to search params', () => {

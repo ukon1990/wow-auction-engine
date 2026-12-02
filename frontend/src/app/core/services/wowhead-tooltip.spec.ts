@@ -19,6 +19,7 @@ describe('WowheadTooltipService', () => {
     name: 'R',
     slug: 'r',
     category: 'c',
+    gameVersion: 'retail',
     locale: 'de_DE',
     timezone: 't',
   };

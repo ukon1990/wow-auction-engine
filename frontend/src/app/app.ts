@@ -13,6 +13,7 @@ import { WowheadTooltipLayer } from '@core/components/wowhead-tooltip-layer/wowh
 import { AuthService } from '@core/services/auth.service';
 import { MenuService } from '@core/services/menu.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { realmDisplayName } from '@core/utils/forever-realm';
 import { LocaleService } from '@core/services/locale.service';
 import { AppLocale, isAppLocale } from '@core/services/locale-support';
 import { ToastRegion } from '@core/components/toast-region/toast-region';
@@ -100,7 +101,7 @@ export class App {
     if (!realm) return FALLBACK_CHARACTER;
     return {
       ...FALLBACK_CHARACTER,
-      realm: `${realm.name}-${realm.region.toUpperCase()}`,
+      realm: `${realmDisplayName(realm)}-${realm.region.toUpperCase()}`,
     };
   });
 

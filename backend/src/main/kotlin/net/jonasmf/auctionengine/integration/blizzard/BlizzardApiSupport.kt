@@ -1,8 +1,7 @@
 package net.jonasmf.auctionengine.integration.blizzard
 
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
-import net.jonasmf.auctionengine.constant.GameBuildVersion
-import net.jonasmf.auctionengine.constant.NameSpace
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -61,20 +60,26 @@ class BlizzardApiSupport(
 
     fun defaultRegion(): Region = getPropertyRegionOrFallback()
 
-    fun dynamicNamespaceForRegion(region: Region = getPropertyRegionOrFallback()): NameSpace =
-        NameSpace.getDynamicForRegion(region)
+    fun dynamicNamespace(
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): String = namespace("dynamic", region, gameVersion)
 
-    fun staticNamespaceForRegion(region: Region = getPropertyRegionOrFallback()): NameSpace =
-        NameSpace.getStaticForRegion(region)
+    fun staticNamespace(
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): String = namespace("static", region, gameVersion)
 
-    fun profileNamespaceForRegion(region: Region = getPropertyRegionOrFallback()): NameSpace =
-        NameSpace.getProfileForRegion(region)
+    fun profileNamespace(
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): String = namespace("profile", region, gameVersion)
 
-    fun namespaceForBuild(gameBuild: GameBuildVersion): NameSpace =
-        when (gameBuild) {
-            GameBuildVersion.CLASSIC -> NameSpace.DYNAMIC_CLASSIC
-            GameBuildVersion.RETAIL -> NameSpace.DYNAMIC_RETAIL
-        }
+    private fun namespace(
+        kind: String,
+        region: Region,
+        gameVersion: GameVersion,
+    ): String = listOfNotNull(kind, gameVersion.code.takeIf { gameVersion != GameVersion.RETAIL }, region.code).joinToString("-")
 
     private fun normalizePathForBaseUrl(path: String): String {
         val normalizedPath = "/${path.removePrefix("/")}"

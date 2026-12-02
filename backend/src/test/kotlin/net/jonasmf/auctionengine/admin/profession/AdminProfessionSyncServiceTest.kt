@@ -36,7 +36,7 @@ class AdminProfessionSyncServiceTest {
 
     @Test
     fun `completes job with profession sync diagnostics`() {
-        every { professionRecipeSyncService.syncConfiguredStaticDataRegion(any(), any()) } returns syncResult()
+        every { professionRecipeSyncService.syncConfiguredStaticDataRegion(any(), any(), any()) } returns syncResult()
         service.runSyncJob(42, syncLock)
 
         verify {
@@ -84,7 +84,7 @@ class AdminProfessionSyncServiceTest {
 
     @Test
     fun `marks job failed and releases guard after top-level failure`() {
-        every { professionRecipeSyncService.syncConfiguredStaticDataRegion(any(), any()) } throws
+        every { professionRecipeSyncService.syncConfiguredStaticDataRegion(any(), any(), any()) } throws
             IllegalStateException("private upstream detail")
         service.runSyncJob(42, syncLock)
 
@@ -101,7 +101,7 @@ class AdminProfessionSyncServiceTest {
         val jobId = AtomicReference<String?>()
         every { guard.tryAcquire() } returns syncLock
         every { adminJobRepository.createJob(any(), any(), any()) } returns job
-        every { professionRecipeSyncService.syncConfiguredStaticDataRegion(any(), any()) } answers {
+        every { professionRecipeSyncService.syncConfiguredStaticDataRegion(any(), any(), any()) } answers {
             correlationId.set(MDC.get("correlationId"))
             jobId.set(MDC.get("adminJobId"))
             started.countDown()

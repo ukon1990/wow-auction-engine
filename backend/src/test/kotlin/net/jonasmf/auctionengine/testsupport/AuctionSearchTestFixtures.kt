@@ -503,6 +503,76 @@ object AuctionSearchTestFixtures {
         )
     }
 
+    /** WoW Forever EU "Normal – Alliance" house; its commodity house is the negative id. */
+    const val FOREVER_HOUSE = 2_000_111
+
+    /**
+     * Forever house `forever-normal-alliance` with its own catalogue under the retail ids: item 19019 is
+     * "Forever Draught" (retail: Healing Potion), crafted by Forever recipe 7001 from 2x "Forever Herb" (19050),
+     * which is only listed on the house's commodity house. Use after [seedAuctionData] and [addCraftingData].
+     */
+    fun seedForeverHouse(jdbcTemplate: JdbcTemplate) {
+        val lastModified = "2026-05-01 12:00:00"
+        insertAuctionHouse(jdbcTemplate, id = 102, connectedId = FOREVER_HOUSE, lastModified = lastModified)
+        insertAuctionHouse(jdbcTemplate, id = 103, connectedId = -FOREVER_HOUSE, lastModified = lastModified)
+        jdbcTemplate.update(
+            "INSERT INTO connected_realm (id, auction_house_id, game_version_id) VALUES (?, 102, 2), (?, 103, 2)",
+            FOREVER_HOUSE,
+            -FOREVER_HOUSE,
+        )
+        jdbcTemplate.update(
+            """
+            INSERT INTO realm (id, category, game_build, game_version_id, locale, name, slug, timezone, region_id)
+            VALUES (201, 'Forever', 1, 2, 5, 'Normal – Alliance', 'forever-normal-alliance', 'UTC', 2)
+            """.trimIndent(),
+        )
+        jdbcTemplate.update("INSERT INTO connected_realm_realms (connected_realm_id, realms_id) VALUES (?, 201)", FOREVER_HOUSE)
+        insertUpdateHistory(jdbcTemplate, id = 3_001, connectedRealmId = FOREVER_HOUSE, lastModified = lastModified)
+        insertUpdateHistory(jdbcTemplate, id = 4_001, connectedRealmId = -FOREVER_HOUSE, lastModified = lastModified)
+
+        val draught = insertLocale(jdbcTemplate, 300, "Forever Draught", "Ewiger Trank", "ITEM", "forever:19019", "name")
+        val herb = insertLocale(jdbcTemplate, 301, "Forever Herb", "Ewiges Kraut", "ITEM", "forever:19050", "name")
+        val recipe = insertLocale(jdbcTemplate, 302, "Recipe: Forever Draught", "Rezept: Ewiger Trank", "RECIPE", "forever:7001", "name")
+        jdbcTemplate.update(
+            """
+            INSERT INTO item (
+                id, game_version_id, is_equippable, is_stackable, level, max_count, media_url, purchase_price,
+                purchase_quantity, required_level, sell_price, item_class_id, item_subclass_id, name_id, quality_id
+            ) VALUES (19019, 2, 0, 1, 1, 0, NULL, 0, 1, 1, 0, 2, 501, ?, 3),
+                     (19050, 2, 0, 1, 1, 0, NULL, 0, 1, 1, 0, 2, 501, ?, 3)
+            """.trimIndent(),
+            draught,
+            herb,
+        )
+        jdbcTemplate.update(
+            "INSERT INTO recipe (id, game_version_id, crafted_item_id, crafted_quantity, name_id, rank) VALUES (7001, 2, 19019, 1, ?, 1)",
+            recipe,
+        )
+        jdbcTemplate.update("INSERT INTO recipe_reagent (item_id, quantity, recipe_id, game_version_id) VALUES (19050, 2, 7001, 2)")
+
+        insertAuction(jdbcTemplate, "forever-19019", FOREVER_HOUSE, 19019, 3_000, quantity = 1, lastSeen = lastModified, updateHistoryId = 3_001)
+        insertAuction(jdbcTemplate, "forever-19050", -FOREVER_HOUSE, 19050, 100, quantity = 50, lastSeen = lastModified, updateHistoryId = 4_001)
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_hourly (
+                connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, price12, quantity12
+            ) VALUES (?, 19019, '2026-05-01', -1, '', '', 3000, 1), (?, 19050, '2026-05-01', -1, '', '', 100, 50)
+            """.trimIndent(),
+            FOREVER_HOUSE,
+            -FOREVER_HOUSE,
+        )
+    }
+
+    /** A Forever listing for item 19999, which has no Forever catalogue entry (Blizzard answers 404). */
+    fun seedUncataloguedForeverListing(jdbcTemplate: JdbcTemplate) {
+        insertAuction(jdbcTemplate, "forever-19999", FOREVER_HOUSE, 19999, 500, quantity = 1, lastSeen = "2026-05-01 12:00:00", updateHistoryId = 3_001)
+        jdbcTemplate.update(
+            "INSERT INTO auction_stats_hourly (connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, price12, quantity12) " +
+                "VALUES (?, 19999, '2026-05-01', -1, '', '', 500, 1)",
+            FOREVER_HOUSE,
+        )
+    }
+
     private fun insertUpdateHistory(
         jdbcTemplate: JdbcTemplate,
         id: Long,

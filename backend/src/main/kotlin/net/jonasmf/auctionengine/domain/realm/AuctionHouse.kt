@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.domain.realm
 
-import net.jonasmf.auctionengine.constant.GameBuildVersion
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import kotlin.time.Instant
 import net.jonasmf.auctionengine.constant.Region as RegionConstant
@@ -11,7 +11,7 @@ class AuctionHouse(
     var autoUpdate: Boolean = false,
     var avgDelay: Long = 0,
     var connectedId: Int = 0,
-    var gameBuild: Int = 0,
+    var gameVersion: GameVersion = GameVersion.RETAIL,
     var highestDelay: Long = 0,
     var lastDailyPriceUpdate: Instant? = null,
     var lastAuctionPriceDeleteEvent: Instant? = null,
@@ -33,7 +33,7 @@ class Realm(
     val category: String,
     val locale: Locale,
     val timezone: String,
-    val gameBuild: GameBuildVersion,
+    val gameVersion: GameVersion = GameVersion.RETAIL,
 )
 
 class Region(

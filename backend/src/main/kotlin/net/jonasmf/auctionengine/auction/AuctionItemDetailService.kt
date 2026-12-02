@@ -122,8 +122,15 @@ class AuctionItemDetailService(
                 ),
             )
 
+        val hasPrices =
+            with(repositoryRows) {
+                (dailyRealm + dailyCommodity).any { it.minPrice != null } ||
+                    (hourlyRealm + hourlyCommodity).any { it.minPrice != null }
+            }
         val header =
             repositoryRows.header
+                // Listed but without a Blizzard catalogue entry: named like the market list does.
+                ?: AuctionItemHeaderRow(itemId = itemId, itemName = "Item #$itemId").takeIf { hasPrices }
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found: $itemId")
         val dailyRealm = repositoryRows.dailyRealm.map { it.toDetailPoint() }
         val dailyCommodity = repositoryRows.dailyCommodity.map { it.toDetailPoint() }
@@ -211,7 +218,9 @@ class AuctionItemDetailService(
         }
 
     private fun loadHeader(parameters: DetailLoadParameters): AuctionItemHeaderRow? =
-        detailRepository.loadItemHeader(parameters.itemId, parameters.context.localeColumnSuffix, parameters.context.region)
+        detailRepository.loadItemHeader(
+            parameters.itemId, parameters.context.localeColumnSuffix, parameters.context.gameVersion, parameters.context.tsmRegion,
+        )
 
     private suspend fun loadPriceSeries(parameters: DetailLoadParameters): PriceSeriesRows =
         coroutineScope {
@@ -261,13 +270,13 @@ class AuctionItemDetailService(
                 context.selectedSnapshot.connectedRealmId, context.commoditySnapshot.connectedRealmId, parameters.itemId,
                 context.selectedSnapshot.date, context.commoditySnapshot.date, context.selectedSnapshot.hour,
                 context.commoditySnapshot.hour, parameters.variant, parameters.bonusKey, parameters.modifierKey,
-                parameters.petSpeciesId, parameters.preferredRecipeId, context.localeColumnSuffix,
+                parameters.petSpeciesId, parameters.preferredRecipeId, context.localeColumnSuffix, context.gameVersion,
             )
         val reagentRows =
             detailRepository.loadCraftingReagents(
                 context.selectedSnapshot.connectedRealmId, context.commoditySnapshot.connectedRealmId, parameters.itemId,
                 craftingRows.map { it.recipeId }, context.selectedSnapshot.date, context.commoditySnapshot.date,
-                context.selectedSnapshot.hour, context.commoditySnapshot.hour, context.localeColumnSuffix,
+                context.selectedSnapshot.hour, context.commoditySnapshot.hour, context.localeColumnSuffix, context.gameVersion,
             ).groupBy { it.recipeId }
         return craftingRows to reagentRows
     }
@@ -351,7 +360,7 @@ class AuctionItemDetailService(
         localeOverride: String?,
     ): AuctionMarketItemCraftingAnalyticsResponse {
         val context = auctionContextService.resolve(regionCode, realmSlug, localeOverride)
-        if (!detailRepository.recipeProducesItem(recipeId = recipeId, itemId = itemId)) {
+        if (!detailRepository.recipeProducesItem(recipeId, itemId, context.gameVersion)) {
             throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "No recipe with id=$recipeId produces item with id=$itemId",
@@ -375,6 +384,7 @@ class AuctionItemDetailService(
                 bonusKey,
                 modifierKey,
                 petSpeciesId,
+                context.gameVersion,
             )
         val heatmap =
             detailRepository.loadCraftingAnalyticsHeatmap(
@@ -388,6 +398,7 @@ class AuctionItemDetailService(
                 bonusKey,
                 modifierKey,
                 petSpeciesId,
+                context.gameVersion,
             )
         return AuctionMarketItemCraftingAnalyticsResponse(
             dailySeries = daily.map { it.toAnalyticsPoint() },

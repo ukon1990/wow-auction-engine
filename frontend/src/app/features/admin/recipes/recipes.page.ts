@@ -16,6 +16,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AdminJob, AdminRecipe, AdminRecipeOverrideRequest } from '@api/generated';
 import { AdminModalComponent } from '@features/admin/shared/admin-modal.component';
 import { AdminItemTypeaheadComponent } from '@features/admin/shared/admin-item-typeahead.component';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+import {
+  gameVersionOf,
+  gameVersionOptions,
+  hasExpansions,
+  readGameVersion,
+} from '@core/utils/forever-realm';
 import { AdminExpansionService } from '@features/admin/expansions/admin-expansion.service';
 import {
   ADMIN_JOB_DOMAIN_PROFESSION,
@@ -29,6 +36,7 @@ import {
 import {
   PageFrameComponent,
   PaginationState,
+  PillToggleComponent,
   SearchInputComponent,
   SelectInputComponent,
   SelectInputOption,
@@ -66,6 +74,7 @@ const standaloneModel = { standalone: true };
     AdminRecipeComparePanelComponent,
     AdminRecipeOverrideFormComponent,
     PageFrameComponent,
+    PillToggleComponent,
     SearchInputComponent,
     SelectInputComponent,
     TableComponent,
@@ -82,6 +91,7 @@ export class RecipesPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly realmSelection = inject(RealmSelectionService);
 
   protected readonly loading = this.service.loading.asReadonly();
   protected readonly mutationLoading = this.service.mutationLoading.asReadonly();
@@ -107,6 +117,8 @@ export class RecipesPage {
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
   protected readonly cardView = computed(() => this.viewportWidth() <= MOBILE_CARD_VIEW_MAX_WIDTH);
   protected readonly standaloneModel = standaloneModel;
+  protected readonly gameVersionOptions = gameVersionOptions();
+  protected readonly hasExpansions = hasExpansions;
 
   protected readonly pageTitle = $localize`:@@route.admin.recipes:Recipes`;
   protected readonly pageEyebrow = $localize`:@@route.admin.title:Admin`;
@@ -247,7 +259,9 @@ export class RecipesPage {
     }
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((paramMap) => {
-      this.filters.set(readAdminRecipeFilters(paramMap));
+      this.filters.set(
+        readAdminRecipeFilters(paramMap, gameVersionOf(this.realmSelection.selected())),
+      );
       void this.reload();
     });
     void firstValueFrom(this.expansionService.load()).catch(() => undefined);
@@ -274,12 +288,25 @@ export class RecipesPage {
     this.filters.update((current) => ({ ...current, classId: value, subclassId: '', page: 0 }));
   }
 
+  protected selectGameVersion(value: string): void {
+    this.closePanel();
+    const gameVersion = readGameVersion(value, this.filters().gameVersion);
+    // The associated item and expansion belong to the previous version's catalogue.
+    this.syncFilters({
+      ...this.filters(),
+      gameVersion,
+      associatedItemId: null,
+      expansionId: '',
+      page: 0,
+    });
+  }
+
   protected applyFilters(): void {
     this.syncFilters({ ...this.filters(), page: 0 });
   }
 
   protected resetFilters(): void {
-    this.syncFilters(defaultAdminRecipeFilters());
+    this.syncFilters({ ...defaultAdminRecipeFilters(), gameVersion: this.filters().gameVersion });
   }
 
   protected onPageChange(page: number): void {
@@ -296,7 +323,9 @@ export class RecipesPage {
     this.formError.set(null);
     this.panelMode.set('compare');
     this.service.clearSelection();
-    await firstValueFrom(this.service.compareWithApi(recipe.id)).catch(() => undefined);
+    await firstValueFrom(this.service.compareWithApi(recipe.id, this.filters().gameVersion)).catch(
+      () => undefined,
+    );
   }
 
   protected closePanel(): void {
@@ -385,6 +414,8 @@ export class RecipesPage {
   }
 
   private loadRecipe(id: number): Promise<AdminRecipe | undefined> {
-    return firstValueFrom(this.service.loadRecipe(id)).catch(() => undefined);
+    return firstValueFrom(this.service.loadRecipe(id, this.filters().gameVersion)).catch(
+      () => undefined,
+    );
   }
 }

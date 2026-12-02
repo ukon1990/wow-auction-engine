@@ -25,7 +25,10 @@ class WowheadHostComponent {}
 class WowheadBonusKeyHostComponent {}
 
 describe('WowheadItemTooltipDirective', () => {
+  let gameVersion: Realm.GameVersionEnum;
+
   beforeEach(() => {
+    gameVersion = 'retail';
     TestBed.configureTestingModule({
       imports: [WowheadHostComponent],
       providers: [
@@ -40,6 +43,7 @@ describe('WowheadItemTooltipDirective', () => {
               name: 'x',
               slug: 'x',
               category: 'c',
+              gameVersion,
               locale: 'en_US',
               timezone: 't',
             }),
@@ -68,6 +72,18 @@ describe('WowheadItemTooltipDirective', () => {
     httpMock.verify();
   });
 
+  it('does nothing on a Forever realm', () => {
+    gameVersion = 'forever';
+    const fixture = TestBed.createComponent(WowheadHostComponent);
+    fixture.detectChanges();
+
+    const span = (fixture.nativeElement as HTMLElement).querySelector('span')!;
+    span.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+
+    expect(span.hasAttribute('aria-describedby')).toBe(false);
+    TestBed.inject(HttpTestingController).verify();
+  });
+
   it('appends bonus query from bonusKey when bonusIds empty', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -84,6 +100,7 @@ describe('WowheadItemTooltipDirective', () => {
               name: 'x',
               slug: 'x',
               category: 'c',
+              gameVersion: 'retail',
               locale: 'en_US',
               timezone: 't',
             }),

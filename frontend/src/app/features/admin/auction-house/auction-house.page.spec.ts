@@ -15,6 +15,8 @@ import {
   defaultAuctionHouseQueryState,
 } from './auction-house.service';
 
+const retailQuery = { ...defaultAuctionHouseQueryState, gameVersion: 'retail' as const };
+
 describe('AuctionHousePage', () => {
   const house: AuctionHouse = {
     id: 1,
@@ -25,6 +27,7 @@ describe('AuctionHousePage', () => {
         region: 'eu',
         name: 'Bloodhoof',
         category: '',
+        gameVersion: 'retail',
         slug: 'bloodhoof',
         locale: 'en_US',
         timezone: 'Europe/Oslo',
@@ -81,17 +84,17 @@ describe('AuctionHousePage', () => {
   });
 
   it('loads 25 rows per page and requests new pages and sorts from the backend', async () => {
-    expect(service.getPageByQuery).toHaveBeenCalledWith(defaultAuctionHouseQueryState);
+    expect(service.getPageByQuery).toHaveBeenCalledWith(retailQuery);
     page.onPageChange(1);
     TestBed.flushEffects();
     expect(service.getPageByQuery).toHaveBeenLastCalledWith({
-      ...defaultAuctionHouseQueryState,
+      ...retailQuery,
       page: 1,
     });
     page.onSortingChange([{ id: AuctionHousePageSortBy.AvgDelay, desc: true }]);
     TestBed.flushEffects();
     expect(service.getPageByQuery).toHaveBeenLastCalledWith({
-      ...defaultAuctionHouseQueryState,
+      ...retailQuery,
       page: 0,
       sortBy: AuctionHousePageSortBy.AvgDelay,
       sortDirection: 'desc',
@@ -160,7 +163,7 @@ describe('AuctionHousePage', () => {
     page.onSortingChange([{ id: AuctionHousePageSortBy.Name, desc: true }]);
     TestBed.flushEffects();
     expect(service.getPageByQuery).toHaveBeenLastCalledWith({
-      ...defaultAuctionHouseQueryState,
+      ...retailQuery,
       page: 0,
       sortBy: AuctionHousePageSortBy.Name,
       sortDirection: 'desc',
@@ -172,13 +175,21 @@ describe('AuctionHousePage', () => {
     expect(query()).toEqual(defaultAuctionHouseQueryState);
   });
 
+  it('defaults to retail without a selected realm and reloads the chosen game version', () => {
+    page.selectGameVersion('forever');
+    TestBed.flushEffects();
+    expect(service.getPageByQuery).toHaveBeenLastCalledWith({
+      ...retailQuery,
+      gameVersion: 'forever',
+    });
+    expect(page.gameVersion()).toBe('forever');
+  });
+
   it('disables Update now when auto update is off and refreshes after a successful action', async () => {
     await page.updateNow({ ...house, autoUpdate: false });
     expect(service.update).not.toHaveBeenCalled();
     await page.updateNow(house);
-    expect(service.update).toHaveBeenCalledWith(1080, {
-      nextUpdate: expect.any(String),
-    });
+    expect(service.update).toHaveBeenCalledWith(1080, { nextUpdate: expect.any(String) }, 'retail');
     expect(service.clearPages).toHaveBeenCalled();
     expect(service.getPageByQuery).toHaveBeenCalledTimes(2);
   });
@@ -186,21 +197,22 @@ describe('AuctionHousePage', () => {
   it('sends the new auto update value and reports a failed update', async () => {
     service.update.mockImplementationOnce(() => throwError(() => new Error('failed')));
     await page.toggleAutoUpdate(house);
-    expect(service.update).toHaveBeenCalledWith(1080, { autoUpdate: false });
+    expect(service.update).toHaveBeenCalledWith(1080, { autoUpdate: false }, 'retail');
     expect(toast.error).toHaveBeenCalled();
     expect(service.clearPages).not.toHaveBeenCalled();
   });
 
   it('loads the selected record and saves supported detail fields', async () => {
     await page.openDetails(house);
-    expect(service.fetchById).toHaveBeenCalledWith(1080);
+    expect(service.fetchById).toHaveBeenCalledWith(1080, 'retail');
     page.autoUpdateInput.set(false);
     page.nextUpdateInput.set('2026-09-27T10:00');
     await page.saveDetails();
-    expect(service.update).toHaveBeenCalledWith(1080, {
-      autoUpdate: false,
-      nextUpdate: new Date('2026-09-27T10:00').toISOString(),
-    });
+    expect(service.update).toHaveBeenCalledWith(
+      1080,
+      { autoUpdate: false, nextUpdate: new Date('2026-09-27T10:00').toISOString() },
+      'retail',
+    );
   });
 
   it('keeps a load error visible until retry succeeds', async () => {

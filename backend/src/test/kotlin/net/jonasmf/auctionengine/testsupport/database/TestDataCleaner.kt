@@ -17,7 +17,7 @@ class TestDataCleaner(
                 FROM information_schema.tables
                 WHERE table_schema = DATABASE()
                   AND table_type = 'BASE TABLE'
-                  AND table_name <> 'flyway_schema_history'
+                  AND table_name NOT IN ('flyway_schema_history', 'game_version')
                 """.trimIndent(),
                 String::class.java,
             )

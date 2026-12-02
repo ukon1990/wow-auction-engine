@@ -88,6 +88,7 @@ describe('AdminItemTypeaheadComponent', () => {
     fixture.detectChanges();
     expect(api.searchAdminItems).toHaveBeenCalledTimes(1);
     expect(api.searchAdminItems).toHaveBeenCalledWith(
+      'retail',
       '224025',
       'en_US',
       undefined,
@@ -107,7 +108,7 @@ describe('AdminItemTypeaheadComponent', () => {
     await vitest.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
 
-    expect(api.getAdminItem).toHaveBeenCalledWith(224025, 'en_US', false, false);
+    expect(api.getAdminItem).toHaveBeenCalledWith(224025, 'retail', 'en_US', false, false);
     expect((fixture.nativeElement.querySelector('input') as HTMLInputElement).value).toBe(
       'Core Alloy',
     );

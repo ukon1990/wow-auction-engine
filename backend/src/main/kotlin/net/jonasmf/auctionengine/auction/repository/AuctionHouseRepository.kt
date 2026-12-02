@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
 import org.springframework.data.domain.Pageable
@@ -20,8 +21,9 @@ interface AuctionHouseRepository : JpaRepository<AuctionHouse, Int> {
 
     fun findAllByRegion(region: Region): List<AuctionHouse>
 
-    fun findAllByRegionAndNextUpdateLessThanEqualAndAutoUpdateOrderByNextUpdateAsc(
+    fun findAllByRegionAndGameVersionAndNextUpdateLessThanEqualAndAutoUpdateOrderByNextUpdateAsc(
         region: Region,
+        gameVersion: GameVersion,
         nextUpdate: Instant,
         autoUpdate: Boolean,
         pageable: Pageable,

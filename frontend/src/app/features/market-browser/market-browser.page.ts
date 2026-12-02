@@ -33,6 +33,8 @@ import {
   marketBrowserSkeletonRowClass,
 } from './market-browser-table.columns';
 import { AuctionItemService } from '@core/services/auction-item.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { withoutTsmFields } from '@core/utils/forever-realm';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 const DEFAULT_VIEWPORT_WIDTH = 1280;
@@ -62,6 +64,7 @@ export class MarketBrowserPage {
   protected readonly mobileNavOpen = signal(false);
   protected readonly mobileFiltersOpen = signal(false);
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
+  private readonly isForever = inject(RealmSelectionService).isForever;
   protected readonly marketColumns = createMarketBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
   protected readonly activeMarketColumns = computed(() =>
@@ -70,7 +73,10 @@ export class MarketBrowserPage {
     ),
   );
   protected readonly marketTableColumns = computed(() =>
-    this.cardView() ? this.marketColumns : this.activeMarketColumns(),
+    withoutTsmFields(
+      this.cardView() ? this.marketColumns : this.activeMarketColumns(),
+      this.isForever(),
+    ),
   );
   protected readonly marketRowGridTemplate = computed(() =>
     marketBrowserRowGridTemplateColumns(this.marketTableColumns()),
@@ -79,7 +85,7 @@ export class MarketBrowserPage {
   protected readonly marketTableMinWidth = 'min-w-0 w-full';
   protected readonly marketTableHeaderRow = marketBrowserHeaderRowClass();
   protected readonly marketSkeletonRowClass = marketBrowserSkeletonRowClass();
-  protected readonly marketMobileSortOptions = [
+  private readonly allMarketSortOptions = [
     { id: 'itemName', label: $localize`:@@market.column.item:Item` },
     { id: 'selectedPrice', label: $localize`:@@market.column.price:Price` },
     { id: 'selectedQuantity', label: $localize`:@@market.column.quantity:Quantity` },
@@ -89,6 +95,9 @@ export class MarketBrowserPage {
     { id: 'itemClass', label: $localize`:@@market.column.class:Class` },
     { id: 'itemSubclass', label: $localize`:@@market.column.subclass:Subclass` },
   ];
+  protected readonly marketMobileSortOptions = computed(() =>
+    withoutTsmFields(this.allMarketSortOptions, this.isForever()),
+  );
   private readonly auctionService = inject(AuctionItemService);
   protected readonly marketTableSorting = computed<SortingState>(() => {
     const params = this.auctionService.queryParams();

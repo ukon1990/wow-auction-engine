@@ -1,0 +1,28 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/ruleset/2/auctions/112?namespace=dynamic-forever-eu"
+    }
+  },
+  "id": 111,
+  "name": {
+    "en_US": "Alliance Auction House",
+    "es_MX": "Casa de subastas: Alianza",
+    "pt_BR": "Casa de Leilões da Aliança",
+    "de_DE": "Auktionshaus der Allianz",
+    "en_GB": "Alliance Auction House",
+    "es_ES": "Casa de subastas de la Alianza",
+    "fr_FR": "Hôtel des ventes de l’Alliance",
+    "it_IT": "Casa d'Aste dell'Alleanza",
+    "ru_RU": "Аукционный дом Альянса",
+    "ko_KR": "얼라이언스 경매장",
+    "zh_TW": "聯盟拍賣場",
+    "zh_CN": "联盟拍卖行"
+  },
+  "commodities": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-eu"
+  },
+  "ruleset": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-eu"
+  }
+}

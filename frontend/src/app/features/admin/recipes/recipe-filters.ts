@@ -1,10 +1,12 @@
 import { ParamMap, Params } from '@angular/router';
+import { GameVersion, hasExpansions, readGameVersion } from '@core/utils/forever-realm';
 
 const DEFAULT_PAGE = 0;
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
 
 export type AdminRecipeFilterState = {
+  readonly gameVersion: GameVersion;
   readonly page: number;
   readonly pageSize: number;
   readonly recipeId: string;
@@ -30,6 +32,7 @@ export type AdminRecipeSearchParams = {
 };
 
 export const defaultAdminRecipeFilters = (): AdminRecipeFilterState => ({
+  gameVersion: 'retail',
   page: DEFAULT_PAGE,
   pageSize: DEFAULT_PAGE_SIZE,
   recipeId: '',
@@ -53,7 +56,10 @@ export function toAdminRecipeSearchParams(
     query: query.length > 0 ? query : undefined,
     itemClassId: parseOptionalInt(filters.classId),
     itemSubclassId: parseOptionalInt(filters.subclassId),
-    expansionId: parseOptionalInt(filters.expansionId),
+    // A deep-linked expansion is ignored where the filter is hidden.
+    expansionId: hasExpansions(filters.gameVersion)
+      ? parseOptionalInt(filters.expansionId)
+      : undefined,
     associatedItemId: filters.associatedItemId ?? undefined,
     associationType:
       filters.associationType === 'crafted' || filters.associationType === 'reagent'
@@ -65,10 +71,14 @@ export function toAdminRecipeSearchParams(
   };
 }
 
-export function readAdminRecipeFilters(queryParamMap: ParamMap): AdminRecipeFilterState {
+export function readAdminRecipeFilters(
+  queryParamMap: ParamMap,
+  defaultGameVersion: GameVersion = 'retail',
+): AdminRecipeFilterState {
   const hasOverride = queryParamMap.get('hasOverride');
   return {
     ...defaultAdminRecipeFilters(),
+    gameVersion: readGameVersion(queryParamMap.get('gameVersion'), defaultGameVersion),
     page: clampPage(nullableNumber(queryParamMap.get('page'))),
     pageSize: clampPageSize(nullableNumber(queryParamMap.get('pageSize'))),
     recipeId: queryParamMap.get('recipeId') ?? '',
@@ -86,6 +96,7 @@ export function readAdminRecipeFilters(queryParamMap: ParamMap): AdminRecipeFilt
 
 export function toAdminRecipeQueryParams(filters: AdminRecipeFilterState): Params {
   return {
+    gameVersion: filters.gameVersion,
     recipeId: trimmedOrNull(filters.recipeId),
     name: trimmedOrNull(filters.name),
     classId: filters.classId || null,

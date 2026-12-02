@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { GameVersion } from '@core/utils/forever-realm';
 import {
   AdminRecipe,
   AdminRecipeOutput,
@@ -37,6 +38,7 @@ const REAGENT_RANKS = [1, 2, 3] as const;
           <h4 class="font-semibold text-primary-container">{{ scalarSectionLabel }}</h4>
           <div class="grid gap-3 md:grid-cols-2">
             <app-admin-item-typeahead
+              [gameVersion]="gameVersion()"
               [label]="craftedItemIdLabel"
               [placeholder]="itemSearchPlaceholder"
               [itemId]="craftedItemId()"
@@ -94,6 +96,7 @@ const REAGENT_RANKS = [1, 2, 3] as const;
           @for (output of outputs(); track $index) {
             <div class="admin-row-grid">
               <app-admin-item-typeahead
+                [gameVersion]="gameVersion()"
                 [label]="outputItemIdLabel"
                 [placeholder]="itemSearchPlaceholder"
                 [itemId]="output.craftedItemId"
@@ -144,6 +147,7 @@ const REAGENT_RANKS = [1, 2, 3] as const;
           @for (reagent of reagents(); track $index) {
             <div class="admin-row-grid">
               <app-admin-item-typeahead
+                [gameVersion]="gameVersion()"
                 [label]="reagentItemIdLabel"
                 [placeholder]="itemSearchPlaceholder"
                 [itemId]="reagent.itemId"
@@ -196,6 +200,7 @@ const REAGENT_RANKS = [1, 2, 3] as const;
                         {{ rankNumberLabel(rankValue) }}
                       </p>
                       <app-admin-item-typeahead
+                        [gameVersion]="gameVersion()"
                         [label]="rankItemIdLabel"
                         [placeholder]="itemSearchPlaceholder"
                         [itemId]="rankItemId($index, rankValue)"
@@ -252,6 +257,7 @@ export class AdminRecipeOverrideFormComponent {
   protected readonly reagentRanks = REAGENT_RANKS;
 
   readonly recipe = input.required<AdminRecipe>();
+  readonly gameVersion = input<GameVersion>('retail');
   readonly submitting = input(false);
   readonly submitError = input<string | null>(null);
   readonly submitted = output<AdminRecipeOverrideRequest>();

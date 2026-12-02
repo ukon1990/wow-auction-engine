@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profession.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.dbo.rds.LocaleSourceType
 import net.jonasmf.auctionengine.dbo.rds.localeSourceKey
 import net.jonasmf.auctionengine.domain.profession.ModifiedCraftingSlot
@@ -26,7 +27,9 @@ class ProfessionRecipeJdbcRepository(
     private val categoryInsert =
         SimpleJdbcInsert(
             jdbcTemplate,
-        ).withTableName("profession_category").usingGeneratedKeyColumns("internal_id")
+        ).withTableName("profession_category")
+            .usingColumns("name_id", "skill_tier_id", "game_version_id")
+            .usingGeneratedKeyColumns("internal_id")
     private val slotInsert =
         SimpleJdbcInsert(
             jdbcTemplate,
@@ -40,11 +43,12 @@ class ProfessionRecipeJdbcRepository(
     fun syncProfessionSkillTier(
         profession: Profession,
         skillTier: SkillTier,
+        gameVersion: GameVersion,
     ) {
-        upsertProfession(profession)
-        upsertSkillTier(profession.id, skillTier)
+        upsertProfession(profession, gameVersion)
+        upsertSkillTier(profession.id, skillTier, gameVersion)
 
-        val oldCategoryIds = findCategoryIds(skillTier.id)
+        val oldCategoryIds = findCategoryIds(skillTier.id, gameVersion)
         val oldRecipeIds = findRecipeIdsByCategoryIds(oldCategoryIds)
 
         val currentRecipeIds =
@@ -52,22 +56,25 @@ class ProfessionRecipeJdbcRepository(
                 .flatMap(ProfessionCategory::recipes)
                 .map(Recipe::id)
                 .toSet()
-        val retainedCategoryIds = upsertCategoriesAndUpsertRecipes(skillTier.id, skillTier.categories)
+        val retainedCategoryIds = upsertCategoriesAndUpsertRecipes(skillTier.id, skillTier.categories, gameVersion)
 
         val removedRecipeIds = oldRecipeIds - currentRecipeIds
-        deleteRecipes(removedRecipeIds)
+        deleteRecipes(removedRecipeIds, gameVersion)
         deleteCategories(oldCategoryIds - retainedCategoryIds)
     }
 
-    private fun upsertProfession(profession: Profession) {
-        val sourceKey = localeSourceKey(profession.id)
+    private fun upsertProfession(
+        profession: Profession,
+        gameVersion: GameVersion,
+    ) {
+        val sourceKey = gameVersion.localeKey(profession.id)
         val nameId = upsertLocale(LocaleSourceType.PROFESSION, sourceKey, "name", profession.name)
         val descriptionId = upsertLocale(LocaleSourceType.PROFESSION, sourceKey, "description", profession.description)
 
         jdbcTemplate.update(
             """
-            INSERT INTO profession (id, name_id, description_id, media_url, media_source_url, last_modified)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO profession (id, game_version_id, name_id, description_id, media_url, media_source_url, last_modified)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 name_id = VALUES(name_id),
                 description_id = VALUES(description_id),
@@ -76,6 +83,7 @@ class ProfessionRecipeJdbcRepository(
                 last_modified = VALUES(last_modified)
             """.trimIndent(),
             profession.id,
+            gameVersion.id,
             nameId,
             descriptionId,
             profession.mediaUrl,
@@ -87,13 +95,14 @@ class ProfessionRecipeJdbcRepository(
     private fun upsertSkillTier(
         professionId: Int,
         skillTier: SkillTier,
+        gameVersion: GameVersion,
     ) {
-        val nameId = upsertLocale(LocaleSourceType.SKILL_TIER, localeSourceKey(skillTier.id), "name", skillTier.name)
+        val nameId = upsertLocale(LocaleSourceType.SKILL_TIER, gameVersion.localeKey(skillTier.id), "name", skillTier.name)
 
         jdbcTemplate.update(
             """
-            INSERT INTO skill_tier (id, name_id, minimum_skill_level, maximum_skill_level, profession_id)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO skill_tier (id, game_version_id, name_id, minimum_skill_level, maximum_skill_level, profession_id)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 name_id = VALUES(name_id),
                 minimum_skill_level = VALUES(minimum_skill_level),
@@ -101,6 +110,7 @@ class ProfessionRecipeJdbcRepository(
                 profession_id = VALUES(profession_id)
             """.trimIndent(),
             skillTier.id,
+            gameVersion.id,
             nameId,
             skillTier.minimumSkillLevel,
             skillTier.maximumSkillLevel,
@@ -116,8 +126,9 @@ class ProfessionRecipeJdbcRepository(
     private fun upsertCategoriesAndUpsertRecipes(
         skillTierId: Int,
         categories: List<ProfessionCategory>,
+        gameVersion: GameVersion,
     ): Set<Long> {
-        val existingCategories = findExistingCategories(skillTierId)
+        val existingCategories = findExistingCategories(skillTierId, gameVersion)
         val retainedCategoryIds = mutableSetOf<Long>()
 
         categories.forEachIndexed { index, category ->
@@ -127,7 +138,7 @@ class ProfessionRecipeJdbcRepository(
                     updateLocale(
                         existingCategory.localeId,
                         LocaleSourceType.PROFESSION_CATEGORY,
-                        localeSourceKey(skillTierId, index),
+                        gameVersion.localeKey(skillTierId, index),
                         "name",
                         category.name,
                     )
@@ -136,7 +147,7 @@ class ProfessionRecipeJdbcRepository(
                     val categoryLocaleId =
                         insertLocale(
                             LocaleSourceType.PROFESSION_CATEGORY,
-                            localeSourceKey(skillTierId, index),
+                            gameVersion.localeKey(skillTierId, index),
                             "name",
                             category.name,
                         )
@@ -144,11 +155,12 @@ class ProfessionRecipeJdbcRepository(
                         .executeAndReturnKey(
                             MapSqlParameterSource()
                                 .addValue("name_id", categoryLocaleId)
-                                .addValue("skill_tier_id", skillTierId),
+                                .addValue("skill_tier_id", skillTierId)
+                                .addValue("game_version_id", gameVersion.id),
                         ).toLong()
                 }
             retainedCategoryIds += categoryId
-            category.recipes.forEach { recipe -> upsertRecipe(categoryId, recipe) }
+            category.recipes.forEach { recipe -> upsertRecipe(categoryId, recipe, gameVersion) }
         }
 
         return retainedCategoryIds
@@ -157,16 +169,18 @@ class ProfessionRecipeJdbcRepository(
     private fun upsertRecipe(
         categoryId: Long,
         recipe: Recipe,
+        gameVersion: GameVersion,
     ) {
         val existingDescriptionId =
             jdbcTemplate
                 .query(
-                    "SELECT description_id FROM recipe WHERE id = ? AND is_override = FALSE",
+                    "SELECT description_id FROM recipe WHERE id = ? AND game_version_id = ? AND is_override = FALSE",
                     { rs, _ -> rs.getLong("description_id").takeIf { !rs.wasNull() } },
                     recipe.id,
+                    gameVersion.id,
                 ).firstOrNull()
 
-        val sourceKey = localeSourceKey(recipe.id)
+        val sourceKey = gameVersion.localeKey(recipe.id)
         val nameId = upsertLocale(LocaleSourceType.RECIPE, sourceKey, "name", recipe.name)
         val descriptionId =
             recipe.description?.let {
@@ -182,6 +196,7 @@ class ProfessionRecipeJdbcRepository(
             """
             INSERT INTO recipe (
                 id,
+                game_version_id,
                 name_id,
                 description_id,
                 media_url,
@@ -191,7 +206,7 @@ class ProfessionRecipeJdbcRepository(
                 crafted_item_id,
                 crafted_quantity,
                 profession_category_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 name_id = VALUES(name_id),
                 description_id = VALUES(description_id),
@@ -204,6 +219,7 @@ class ProfessionRecipeJdbcRepository(
                 profession_category_id = VALUES(profession_category_id)
             """.trimIndent(),
             recipe.id,
+            gameVersion.id,
             nameId,
             descriptionId,
             recipe.mediaUrl,
@@ -219,32 +235,39 @@ class ProfessionRecipeJdbcRepository(
             deleteLocaleIds(setOf(existingDescriptionId))
         }
 
-        replaceRecipeReagents(recipe.id, recipe.reagents)
-        replaceRecipeModifiedCraftingSlots(recipe.id, recipe.modifiedCraftingSlots)
+        replaceRecipeReagents(recipe.id, recipe.reagents, gameVersion)
+        // Modified crafting slots are keyed by recipe id only and exist for retail alone.
+        if (gameVersion == GameVersion.RETAIL) replaceRecipeModifiedCraftingSlots(recipe.id, recipe.modifiedCraftingSlots)
     }
 
     private fun replaceRecipeReagents(
         recipeId: Int,
         reagents: List<RecipeReagent>,
+        gameVersion: GameVersion,
     ) {
-        jdbcTemplate.update("DELETE FROM recipe_reagent WHERE recipe_id = ? AND is_override = FALSE", recipeId)
+        jdbcTemplate.update(
+            "DELETE FROM recipe_reagent WHERE recipe_id = ? AND game_version_id = ? AND is_override = FALSE",
+            recipeId,
+            gameVersion.id,
+        )
         reagents.forEachIndexed { index, reagent ->
             val localeId =
                 upsertLocale(
                     LocaleSourceType.RECIPE_REAGENT,
-                    localeSourceKey(recipeId, index, reagent.itemId),
+                    gameVersion.localeKey(recipeId, index, reagent.itemId),
                     "name",
                     reagent.name,
                 )
             jdbcTemplate.update(
                 """
-                INSERT INTO recipe_reagent (item_id, name_id, quantity, recipe_id, sort_order, is_override)
-                VALUES (?, ?, ?, ?, ?, FALSE)
+                INSERT INTO recipe_reagent (item_id, name_id, quantity, recipe_id, game_version_id, sort_order, is_override)
+                VALUES (?, ?, ?, ?, ?, ?, FALSE)
                 """.trimIndent(),
                 reagent.itemId,
                 localeId,
                 reagent.quantity,
                 recipeId,
+                gameVersion.id,
                 index,
             )
         }
@@ -300,19 +323,24 @@ class ProfessionRecipeJdbcRepository(
         }
     }
 
-    private fun findCategoryIds(skillTierId: Int): Set<Long> =
-        jdbcTemplate
-            .query(
-                "SELECT internal_id FROM profession_category WHERE skill_tier_id = ?",
-                { rs, _ -> rs.getLong("internal_id") },
-                skillTierId,
-            ).toSet()
+    private fun findCategoryIds(
+        skillTierId: Int,
+        gameVersion: GameVersion,
+    ): Set<Long> = findExistingCategories(skillTierId, gameVersion).map(ExistingCategory::internalId).toSet()
 
-    private fun findExistingCategories(skillTierId: Int): List<ExistingCategory> =
+    private fun findExistingCategories(
+        skillTierId: Int,
+        gameVersion: GameVersion,
+    ): List<ExistingCategory> =
         jdbcTemplate.query(
-            "SELECT internal_id, name_id FROM profession_category WHERE skill_tier_id = ? ORDER BY internal_id",
+            """
+            SELECT internal_id, name_id FROM profession_category
+            WHERE skill_tier_id = ? AND game_version_id = ?
+            ORDER BY internal_id
+            """.trimIndent(),
             { rs, _ -> ExistingCategory(rs.getLong("internal_id"), rs.getLong("name_id")) },
             skillTierId,
+            gameVersion.id,
         )
 
     private fun findRecipeIdsByCategoryIds(categoryIds: Set<Long>): Set<Int> {
@@ -326,75 +354,87 @@ class ProfessionRecipeJdbcRepository(
             ).toSet()
     }
 
-    private fun deleteRecipes(recipeIds: Set<Int>) {
+    private fun deleteRecipes(
+        recipeIds: Set<Int>,
+        gameVersion: GameVersion,
+    ) {
         if (recipeIds.isEmpty()) return
         recipeIds.chunked(PROFESSION_RECIPE_JDBC_CHUNK_SIZE).forEach { chunk ->
             val placeholders = chunk.joinToString(",") { "?" }
-            val existingSlotIds =
-                jdbcTemplate.query(
-                    "SELECT internal_id FROM modified_crafting_slot WHERE recipe_id IN ($placeholders)",
-                    { rs, _ -> rs.getLong("internal_id") },
-                    *chunk.toTypedArray(),
-                )
+            val params = arrayOf(gameVersion.id, *chunk.toTypedArray())
             val localeIds = mutableSetOf<Long>()
+            if (gameVersion == GameVersion.RETAIL) localeIds += deleteModifiedCraftingSlots(chunk, placeholders)
             localeIds +=
                 jdbcTemplate.query(
-                    "SELECT name_id FROM recipe_reagent WHERE recipe_id IN ($placeholders) AND is_override = FALSE",
+                    "SELECT name_id FROM recipe_reagent WHERE game_version_id = ? AND recipe_id IN ($placeholders) AND is_override = FALSE",
                     { rs, _ -> rs.getLong("name_id") },
-                    *chunk.toTypedArray(),
+                    *params,
                 )
             localeIds +=
                 jdbcTemplate.query(
-                    "SELECT description_id FROM modified_crafting_slot WHERE recipe_id IN ($placeholders)",
-                    { rs, _ -> rs.getLong("description_id") },
-                    *chunk.toTypedArray(),
-                )
-            if (existingSlotIds.isNotEmpty()) {
-                val slotPlaceholders = existingSlotIds.joinToString(",") { "?" }
-                localeIds +=
-                    jdbcTemplate.query(
-                        "SELECT name_id FROM modified_crafting_category WHERE modified_crafting_slot_id IN ($slotPlaceholders)",
-                        { rs, _ -> rs.getLong("name_id") },
-                        *existingSlotIds.toTypedArray(),
-                    )
-                existingSlotIds.forEach { slotId ->
-                    jdbcTemplate.update(
-                        "DELETE FROM modified_crafting_category WHERE modified_crafting_slot_id = ?",
-                        slotId,
-                    )
-                }
-            }
-            localeIds +=
-                jdbcTemplate.query(
-                    "SELECT name_id FROM recipe WHERE id IN ($placeholders) AND is_override = FALSE",
+                    "SELECT name_id FROM recipe WHERE game_version_id = ? AND id IN ($placeholders) AND is_override = FALSE",
                     { rs, _ -> rs.getLong("name_id") },
-                    *chunk.toTypedArray(),
+                    *params,
                 )
             localeIds +=
                 jdbcTemplate.query(
                     """
                     SELECT description_id FROM recipe
-                    WHERE id IN ($placeholders)
+                    WHERE game_version_id = ?
+                      AND id IN ($placeholders)
                       AND is_override = FALSE
                       AND description_id IS NOT NULL
                     """.trimIndent(),
                     { rs, _ -> rs.getLong("description_id") },
-                    *chunk.toTypedArray(),
+                    *params,
                 )
             jdbcTemplate.update(
-                "DELETE FROM modified_crafting_slot WHERE recipe_id IN ($placeholders)",
-                *chunk.toTypedArray(),
+                "DELETE FROM recipe_reagent WHERE game_version_id = ? AND recipe_id IN ($placeholders) AND is_override = FALSE",
+                *params,
             )
             jdbcTemplate.update(
-                "DELETE FROM recipe_reagent WHERE recipe_id IN ($placeholders) AND is_override = FALSE",
-                *chunk.toTypedArray(),
-            )
-            jdbcTemplate.update(
-                "DELETE FROM recipe WHERE id IN ($placeholders) AND is_override = FALSE",
-                *chunk.toTypedArray(),
+                "DELETE FROM recipe WHERE game_version_id = ? AND id IN ($placeholders) AND is_override = FALSE",
+                *params,
             )
             deleteLocaleIds(localeIds)
         }
+    }
+
+    /** Deletes the retail modified crafting slots of [recipeIds] and returns their now unused locale ids. */
+    private fun deleteModifiedCraftingSlots(
+        recipeIds: List<Int>,
+        placeholders: String,
+    ): Set<Long> {
+        val existingSlotIds =
+            jdbcTemplate.query(
+                "SELECT internal_id FROM modified_crafting_slot WHERE recipe_id IN ($placeholders)",
+                { rs, _ -> rs.getLong("internal_id") },
+                *recipeIds.toTypedArray(),
+            )
+        val localeIds = mutableSetOf<Long>()
+        localeIds +=
+            jdbcTemplate.query(
+                "SELECT description_id FROM modified_crafting_slot WHERE recipe_id IN ($placeholders)",
+                { rs, _ -> rs.getLong("description_id") },
+                *recipeIds.toTypedArray(),
+            )
+        if (existingSlotIds.isNotEmpty()) {
+            val slotPlaceholders = existingSlotIds.joinToString(",") { "?" }
+            localeIds +=
+                jdbcTemplate.query(
+                    "SELECT name_id FROM modified_crafting_category WHERE modified_crafting_slot_id IN ($slotPlaceholders)",
+                    { rs, _ -> rs.getLong("name_id") },
+                    *existingSlotIds.toTypedArray(),
+                )
+            existingSlotIds.forEach { slotId ->
+                jdbcTemplate.update("DELETE FROM modified_crafting_category WHERE modified_crafting_slot_id = ?", slotId)
+            }
+        }
+        jdbcTemplate.update(
+            "DELETE FROM modified_crafting_slot WHERE recipe_id IN ($placeholders)",
+            *recipeIds.toTypedArray(),
+        )
+        return localeIds
     }
 
     private fun deleteCategories(categoryIds: Set<Long>) {
@@ -514,11 +554,10 @@ class ProfessionRecipeJdbcRepository(
         }
     }
 
-    fun shouldPerformInitialSyncForRegion(): Boolean =
+    fun shouldPerformInitialSyncForRegion(gameVersion: GameVersion): Boolean =
         jdbcTemplate.queryForObject(
-            """
-            SELECT COUNT(*) FROM profession
-            """.trimIndent(),
+            "SELECT COUNT(*) FROM profession WHERE game_version_id = ?",
             Long::class.java,
+            gameVersion.id,
         ) == 0L
 }

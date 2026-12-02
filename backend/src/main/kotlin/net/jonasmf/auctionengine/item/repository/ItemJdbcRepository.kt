@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.item.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.domain.item.Item
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
@@ -59,7 +60,10 @@ class ItemJdbcRepository(
 ) {
     private val itemPersistenceWriter = ItemJdbcPersistenceWriter(jdbcTemplate)
 
-    fun findItemFetchFailureStates(itemIds: Collection<Int>): Map<Int, ItemFetchFailureState> {
+    fun findItemFetchFailureStates(
+        itemIds: Collection<Int>,
+        gameVersion: GameVersion,
+    ): Map<Int, ItemFetchFailureState> {
         if (itemIds.isEmpty()) return emptyMap()
         val states = linkedMapOf<Int, ItemFetchFailureState>()
         itemIds
@@ -77,7 +81,7 @@ class ItemJdbcRepository(
                         next_retry_at,
                         manual_disabled
                     FROM item_fetch_failure
-                    WHERE item_id IN (${placeholders(chunk.size)})
+                    WHERE game_version_id = ? AND item_id IN (${placeholders(chunk.size)})
                     """.trimIndent(),
                     { resultSet, _ ->
                         ItemFetchFailureState(
@@ -90,6 +94,7 @@ class ItemJdbcRepository(
                             manualDisabled = resultSet.getBoolean("manual_disabled"),
                         )
                     },
+                    gameVersion.id,
                     *chunk.toTypedArray(),
                 ).forEach { state -> states[state.itemId] = state }
             }
@@ -99,6 +104,7 @@ class ItemJdbcRepository(
     fun classifyItemRetryEligibility(
         itemIds: Collection<Int>,
         now: OffsetDateTime,
+        gameVersion: GameVersion,
     ): ItemRetryEligibility {
         if (itemIds.isEmpty()) {
             return ItemRetryEligibility(
@@ -107,7 +113,7 @@ class ItemJdbcRepository(
                 manualDisabledIds = emptyList(),
             )
         }
-        val states = findItemFetchFailureStates(itemIds)
+        val states = findItemFetchFailureStates(itemIds, gameVersion)
         val retryable = mutableListOf<Int>()
         val cooldownSkipped = mutableListOf<Int>()
         val manualDisabled = mutableListOf<Int>()
@@ -137,18 +143,20 @@ class ItemJdbcRepository(
         lastFailedAt: OffsetDateTime,
         nextRetryAt: OffsetDateTime?,
         manualDisabled: Boolean,
+        gameVersion: GameVersion,
     ) {
         jdbcTemplate.update(
             """
             INSERT INTO item_fetch_failure (
                 item_id,
+                game_version_id,
                 failure_count,
                 last_error_status,
                 last_error_message,
                 last_failed_at,
                 next_retry_at,
                 manual_disabled
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 failure_count = VALUES(failure_count),
                 last_error_status = VALUES(last_error_status),
@@ -158,6 +166,7 @@ class ItemJdbcRepository(
                 manual_disabled = VALUES(manual_disabled)
             """.trimIndent(),
             itemId,
+            gameVersion.id,
             failureCount,
             lastErrorStatus,
             lastErrorMessage,
@@ -167,20 +176,28 @@ class ItemJdbcRepository(
         )
     }
 
-    fun clearItemFetchFailureStates(itemIds: Collection<Int>) {
+    fun clearItemFetchFailureStates(
+        itemIds: Collection<Int>,
+        gameVersion: GameVersion,
+    ) {
         if (itemIds.isEmpty()) return
         itemIds
             .distinct()
             .chunked(ITEM_JDBC_CHUNK_SIZE)
             .forEach { chunk ->
                 jdbcTemplate.update(
-                    "DELETE FROM item_fetch_failure WHERE item_id IN (${placeholders(chunk.size)})",
+                    "DELETE FROM item_fetch_failure WHERE game_version_id = ? AND item_id IN (${placeholders(chunk.size)})",
+                    gameVersion.id,
                     *chunk.toTypedArray(),
                 )
             }
     }
 
-    fun findMissingItemIdsForDate(date: LocalDate): ItemSourceDiscovery {
+    /** Missing items of one game version: only its auction houses' stats and its own recipes count as sources. */
+    fun findMissingItemIdsForDate(
+        date: LocalDate,
+        gameVersion: GameVersion,
+    ): ItemSourceDiscovery {
         val missingItemIds = mutableListOf<Int>()
         var auctionSourceCount = 0
         var recipeCraftedSourceCount = 0
@@ -191,23 +208,25 @@ class ItemJdbcRepository(
         jdbcTemplate.query(
             """
             WITH auction_source AS (
-                SELECT item_id
-                FROM auction_stats_hourly
-                WHERE date = ?
-                  AND item_id > 0
-                  AND (pet_species_id IS NULL OR pet_species_id IN (-1, 0))
-                GROUP BY item_id
+                SELECT stats.item_id
+                FROM auction_stats_hourly stats
+                    JOIN connected_realm cr ON cr.id = stats.connected_realm_id
+                WHERE stats.date = ?
+                  AND cr.game_version_id = ?
+                  AND stats.item_id > 0
+                  AND (stats.pet_species_id IS NULL OR stats.pet_species_id IN (-1, 0))
+                GROUP BY stats.item_id
             ),
             crafted_source AS (
                 SELECT crafted_item_id AS item_id
                 FROM v_recipe_crafted_output
-                WHERE crafted_item_id IS NOT NULL
+                WHERE crafted_item_id IS NOT NULL AND game_version_id = ?
                 GROUP BY crafted_item_id
             ),
             reagent_source AS (
                 SELECT item_id
                 FROM v_recipe_reagent
-                WHERE item_id IS NOT NULL
+                WHERE item_id IS NOT NULL AND game_version_id = ?
                 GROUP BY item_id
             ),
             source_ids AS (
@@ -237,6 +256,7 @@ class ItemJdbcRepository(
                 LEFT JOIN (
                     SELECT DISTINCT id
                     FROM `item`
+                    WHERE game_version_id = ?
                 ) existing_item ON existing_item.id = aggregated.item_id
             ),
             summary AS (
@@ -296,6 +316,10 @@ class ItemJdbcRepository(
                 }
             },
             date,
+            gameVersion.id,
+            gameVersion.id,
+            gameVersion.id,
+            gameVersion.id,
         )
 
         return ItemSourceDiscovery(
@@ -308,15 +332,19 @@ class ItemJdbcRepository(
         )
     }
 
-    fun findExistingItemIds(itemIds: Collection<Int>): Set<Int> {
+    fun findExistingItemIds(
+        itemIds: Collection<Int>,
+        gameVersion: GameVersion,
+    ): Set<Int> {
         if (itemIds.isEmpty()) return emptySet()
         return itemIds
             .distinct()
             .chunked(ITEM_JDBC_CHUNK_SIZE)
             .flatMap { chunk ->
                 jdbcTemplate.query(
-                    "SELECT DISTINCT id FROM `item` WHERE id IN (${placeholders(chunk.size)})",
+                    "SELECT DISTINCT id FROM `item` WHERE game_version_id = ? AND id IN (${placeholders(chunk.size)})",
                     { resultSet, _ -> resultSet.getInt("id") },
+                    gameVersion.id,
                     *chunk.toTypedArray(),
                 )
             }.toSet()
@@ -339,7 +367,7 @@ class ItemJdbcRepository(
                 }
             },
         )
-        val existingIds = findExistingItemIds(candidateIds)
+        val existingIds = findExistingItemIds(candidateIds, GameVersion.RETAIL)
         return ExpansionRangeItemDiscovery(
             candidateItemCount = candidateIds.size,
             existingItemCount = existingIds.size,
@@ -348,7 +376,10 @@ class ItemJdbcRepository(
     }
 
     @Transactional
-    fun syncItems(items: List<Item>): ItemPersistenceSummary = itemPersistenceWriter.syncItems(items)
+    fun syncItems(
+        items: List<Item>,
+        gameVersion: GameVersion,
+    ): ItemPersistenceSummary = itemPersistenceWriter.syncItems(items, gameVersion)
 
     private fun placeholders(count: Int): String = List(count) { "?" }.joinToString(",")
 }

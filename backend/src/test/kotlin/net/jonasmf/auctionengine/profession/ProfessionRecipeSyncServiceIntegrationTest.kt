@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profession
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import tools.jackson.databind.node.ObjectNode
 import net.jonasmf.auctionengine.config.JsonMappers
 import net.jonasmf.auctionengine.constant.Region
@@ -53,7 +54,7 @@ class ProfessionRecipeSyncServiceIntegrationTest {
 
     @Test
     fun `syncRegion downloads and persists full profession recipe graph`() {
-        val result = professionRecipeSyncService.syncRegion(Region.Europe)
+        val result = professionRecipeSyncService.syncRegion(Region.Europe, GameVersion.RETAIL)
         val categoryMetadataLocaleTable = referencedLocaleTable("modified_crafting_category_metadata", "name_id")
         val slotMetadataLocaleTable = referencedLocaleTable("modified_crafting_slot_metadata", "description_id")
 

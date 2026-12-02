@@ -26,7 +26,7 @@ class BlizzardConnectedRealmApiClient(
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = CONNECTED_REALM_INDEX_PATH,
-                namespace = blizzardApiSupport.dynamicNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.dynamicNamespace(region),
                 locale = defaultLocaleFor(region),
             )
 
@@ -54,7 +54,7 @@ class BlizzardConnectedRealmApiClient(
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = "connected-realm/$id",
-                namespace = blizzardApiSupport.dynamicNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.dynamicNamespace(region),
                 locale = defaultLocaleFor(region),
             )
 

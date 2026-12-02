@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.item
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.media.BlizzardMediaService
 import io.mockk.every
 import io.mockk.mockk
@@ -52,11 +53,20 @@ class ItemSyncServiceTest {
         )
 
     @Test
+    fun `a failing retail item sync does not skip Forever`() {
+        every { itemJdbcRepository.findMissingItemIdsForDate(any(), any()) } throws RuntimeException("boom")
+
+        assertEquals(emptyList<ItemSyncResult>(), createService().syncConfiguredStaticDataRegion())
+
+        verify(exactly = 1) { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.FOREVER) }
+    }
+
+    @Test
     fun `syncRegion deduplicates sources and skips existing items before fetch`() {
         val service = createService()
         val item = item(1001)
 
-        every { itemJdbcRepository.findMissingItemIdsForDate(any()) } returns
+        every { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) } returns
             ItemSourceDiscovery(
                 auctionSourceCount = 2,
                 recipeCraftedSourceCount = 2,
@@ -65,22 +75,22 @@ class ItemSyncServiceTest {
                 existingItemCount = 2,
                 missingItemIds = listOf(1001, 1003),
             )
-        every { itemJdbcRepository.findExistingItemIds(listOf(1001)) } returns setOf(1001)
+        every { itemJdbcRepository.findExistingItemIds(listOf(1001), GameVersion.RETAIL) } returns setOf(1001)
         every { itemApiClient.getById(1001, Region.Europe) } returns item
         every { itemApiClient.getById(1003, Region.Europe) } throws RuntimeException("boom")
-        every { blizzardMediaService.resolveItem(Region.Europe, item) } returns item
-        every { itemBulkSyncService.syncItems(listOf(item)) } returns summary(items = 1)
-        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(1001, 1003), any()) } returns
+        every { blizzardMediaService.resolveItem(Region.Europe, item, GameVersion.RETAIL) } returns item
+        every { itemBulkSyncService.syncItems(listOf(item), GameVersion.RETAIL) } returns summary(items = 1)
+        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(1001, 1003), any(), GameVersion.RETAIL) } returns
             ItemRetryEligibility(
                 retryableIds = listOf(1001, 1003),
                 cooldownSkippedIds = emptyList(),
                 manualDisabledIds = emptyList(),
             )
-        every { itemJdbcRepository.findItemFetchFailureStates(listOf(1001, 1003)) } returns emptyMap()
-        every { itemJdbcRepository.upsertItemFetchFailureState(1003, 1, null, "boom", any(), any(), false) } returns Unit
-        every { itemJdbcRepository.clearItemFetchFailureStates(listOf(1001)) } returns Unit
+        every { itemJdbcRepository.findItemFetchFailureStates(listOf(1001, 1003), GameVersion.RETAIL) } returns emptyMap()
+        every { itemJdbcRepository.upsertItemFetchFailureState(1003, 1, null, "boom", any(), any(), false, GameVersion.RETAIL) } returns Unit
+        every { itemJdbcRepository.clearItemFetchFailureStates(listOf(1001), GameVersion.RETAIL) } returns Unit
 
-        val result = service.syncRegion(Region.Europe)
+        val result = service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         assertEquals(2, result.auctionSourceCount)
         assertEquals(2, result.recipeCraftedSourceCount)
@@ -103,7 +113,7 @@ class ItemSyncServiceTest {
         val service = createService()
         val item = item(2001)
 
-        every { itemJdbcRepository.findMissingItemIdsForDate(any()) } returns
+        every { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) } returns
             ItemSourceDiscovery(
                 auctionSourceCount = 1,
                 recipeCraftedSourceCount = 0,
@@ -112,20 +122,20 @@ class ItemSyncServiceTest {
                 existingItemCount = 0,
                 missingItemIds = listOf(2001),
             )
-        every { itemJdbcRepository.findExistingItemIds(listOf(2001)) } returns setOf(2001)
+        every { itemJdbcRepository.findExistingItemIds(listOf(2001), GameVersion.RETAIL) } returns setOf(2001)
         every { itemApiClient.getById(2001, Region.Europe) } returns item
-        every { blizzardMediaService.resolveItem(Region.Europe, item) } returns item
-        every { itemBulkSyncService.syncItems(listOf(item)) } returns summary(items = 1)
-        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(2001), any()) } returns
+        every { blizzardMediaService.resolveItem(Region.Europe, item, GameVersion.RETAIL) } returns item
+        every { itemBulkSyncService.syncItems(listOf(item), GameVersion.RETAIL) } returns summary(items = 1)
+        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(2001), any(), GameVersion.RETAIL) } returns
             ItemRetryEligibility(
                 retryableIds = listOf(2001),
                 cooldownSkippedIds = emptyList(),
                 manualDisabledIds = emptyList(),
             )
-        every { itemJdbcRepository.findItemFetchFailureStates(listOf(2001)) } returns emptyMap()
-        every { itemJdbcRepository.clearItemFetchFailureStates(listOf(2001)) } returns Unit
+        every { itemJdbcRepository.findItemFetchFailureStates(listOf(2001), GameVersion.RETAIL) } returns emptyMap()
+        every { itemJdbcRepository.clearItemFetchFailureStates(listOf(2001), GameVersion.RETAIL) } returns Unit
 
-        val result = service.syncRegion(Region.Europe)
+        val result = service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         assertEquals(1, result.auctionSourceCount)
         assertEquals(0, result.recipeCraftedSourceCount)
@@ -134,14 +144,14 @@ class ItemSyncServiceTest {
         assertEquals(0, result.skippedManualDisabledCount)
         assertEquals(1, result.fetchedItemCount)
         assertEquals(1, result.persistedItemCount)
-        verify(exactly = 1) { itemJdbcRepository.findMissingItemIdsForDate(any()) }
+        verify(exactly = 1) { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) }
     }
 
     @Test
     fun `syncRegion skips non-retryable items`() {
         val service = createService()
 
-        every { itemJdbcRepository.findMissingItemIdsForDate(any()) } returns
+        every { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) } returns
             ItemSourceDiscovery(
                 auctionSourceCount = 2,
                 recipeCraftedSourceCount = 0,
@@ -150,22 +160,22 @@ class ItemSyncServiceTest {
                 existingItemCount = 0,
                 missingItemIds = listOf(3001, 3002),
             )
-        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(3001, 3002), any()) } returns
+        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(3001, 3002), any(), GameVersion.RETAIL) } returns
             ItemRetryEligibility(
                 retryableIds = emptyList(),
                 cooldownSkippedIds = listOf(3001),
                 manualDisabledIds = listOf(3002),
             )
-        every { itemJdbcRepository.findItemFetchFailureStates(emptyList()) } returns emptyMap()
-        every { itemJdbcRepository.findExistingItemIds(emptyList()) } returns emptySet()
+        every { itemJdbcRepository.findItemFetchFailureStates(emptyList(), GameVersion.RETAIL) } returns emptyMap()
+        every { itemJdbcRepository.findExistingItemIds(emptyList(), GameVersion.RETAIL) } returns emptySet()
 
-        val result = service.syncRegion(Region.Europe)
+        val result = service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         assertEquals(2, result.missingItemCount)
         assertEquals(1, result.skippedByBackoffCount)
         assertEquals(1, result.skippedManualDisabledCount)
         assertEquals(0, result.fetchedItemCount)
-        verify(exactly = 0) { itemApiClient.getById(any(), any()) }
+        verify(exactly = 0) { itemApiClient.getById(any(), any<Region>(), any()) }
     }
 
     @Test
@@ -179,18 +189,18 @@ class ItemSyncServiceTest {
                 existingItemCount = 1,
                 missingItemIds = listOf(4001),
             )
-        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(4001), any()) } returns
+        every { itemJdbcRepository.classifyItemRetryEligibility(listOf(4001), any(), GameVersion.RETAIL) } returns
             ItemRetryEligibility(
                 retryableIds = listOf(4001),
                 cooldownSkippedIds = emptyList(),
                 manualDisabledIds = emptyList(),
             )
-        every { itemJdbcRepository.findItemFetchFailureStates(listOf(4001)) } returns emptyMap()
+        every { itemJdbcRepository.findItemFetchFailureStates(listOf(4001), GameVersion.RETAIL) } returns emptyMap()
         every { itemApiClient.getById(4001, Region.Europe) } returns item
-        every { blizzardMediaService.resolveItem(Region.Europe, item) } returns item
-        every { itemBulkSyncService.syncItems(listOf(item)) } returns summary(items = 1)
-        every { itemJdbcRepository.clearItemFetchFailureStates(listOf(4001)) } returns Unit
-        every { itemJdbcRepository.findExistingItemIds(listOf(4001)) } returns setOf(4001)
+        every { blizzardMediaService.resolveItem(Region.Europe, item, GameVersion.RETAIL) } returns item
+        every { itemBulkSyncService.syncItems(listOf(item), GameVersion.RETAIL) } returns summary(items = 1)
+        every { itemJdbcRepository.clearItemFetchFailureStates(listOf(4001), GameVersion.RETAIL) } returns Unit
+        every { itemJdbcRepository.findExistingItemIds(listOf(4001), GameVersion.RETAIL) } returns setOf(4001)
 
         val result = service.syncMissingItemsFromEnabledExpansionRanges(Region.Europe)
 

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -50,6 +51,7 @@ class ItemDetailLocalProfileIntegrationTest {
                 petSpeciesId = -1,
                 preferredRecipeId = recipeId,
                 localeColumnSuffix = "en_gb",
+                gameVersion = GameVersion.RETAIL,
             )
         }
 
@@ -68,6 +70,7 @@ class ItemDetailLocalProfileIntegrationTest {
                 petSpeciesId = -1,
                 preferredRecipeId = recipeId,
                 localeColumnSuffix = "en_gb",
+                gameVersion = GameVersion.RETAIL,
             )
         profile("loadCraftingReagents") {
             repository.loadCraftingReagents(
@@ -80,6 +83,7 @@ class ItemDetailLocalProfileIntegrationTest {
                 hourOfDay = ctx.selectedHour,
                 commodityHourOfDay = ctx.commodityHour,
                 localeColumnSuffix = "en_gb",
+                gameVersion = GameVersion.RETAIL,
             )
         }
 
@@ -110,6 +114,7 @@ class ItemDetailLocalProfileIntegrationTest {
                 bonusKey = "",
                 modifierKey = "",
                 petSpeciesId = -1,
+                gameVersion = GameVersion.RETAIL,
             )
         }
 
@@ -125,6 +130,7 @@ class ItemDetailLocalProfileIntegrationTest {
                 bonusKey = "",
                 modifierKey = "",
                 petSpeciesId = -1,
+                gameVersion = GameVersion.RETAIL,
             )
         }
     }

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.item
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AdminItem
 import net.jonasmf.auctionengine.generated.model.AdminItemCreateRequest
 import net.jonasmf.auctionengine.generated.model.AdminItemFields
@@ -33,6 +34,7 @@ data class AdminItemRows(
 
 interface AdminItemRepositoryPort {
     fun searchItems(
+        gameVersion: GameVersion,
         query: String?,
         hasBase: Boolean?,
         hasOverride: Boolean?,
@@ -52,15 +54,25 @@ interface AdminItemRepositoryPort {
     ): PageMetadata
 
     fun findItemRows(
+        gameVersion: GameVersion,
         id: Int,
         localeColumnSuffix: String,
     ): AdminItemRows?
 
-    fun hasAnyItemRow(id: Int): Boolean
+    fun hasAnyItemRow(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean
 
-    fun hasBaseItem(id: Int): Boolean
+    fun hasBaseItem(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean
 
-    fun hasOverrideItem(id: Int): Boolean
+    fun hasOverrideItem(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean
 
     fun qualityId(type: String): Long?
 
@@ -78,27 +90,37 @@ interface AdminItemRepositoryPort {
     fun expansionExists(expansionId: Int): Boolean
 
     fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminItemOverrideRequest,
         itemSubclassInternalId: Long?,
     )
 
     fun createOverrideOnly(
+        gameVersion: GameVersion,
         request: AdminItemCreateRequest,
         itemSubclassInternalId: Long,
     )
 
-    fun deleteOverride(id: Int): Boolean
+    fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean
 
-    fun recipeExists(recipeId: Int): Boolean
+    fun recipeExists(
+        gameVersion: GameVersion,
+        recipeId: Int,
+    ): Boolean
 
     fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         limit: Int,
         localeColumnSuffix: String,
     ): List<AdminRecipeSearchResult>
 
     fun updateRecipeCraftedItem(
+        gameVersion: GameVersion,
         recipeId: Int,
         craftedItemId: Int?,
         craftedQuantity: Int?,

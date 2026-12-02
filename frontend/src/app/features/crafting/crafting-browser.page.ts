@@ -25,6 +25,8 @@ import {
 } from '@ui';
 
 import { CraftingItemService } from '@core/services/crafting-item.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { withoutTsmFields } from '@core/utils/forever-realm';
 
 import type { CraftingTableRow } from './crafting-browser.models';
 import {
@@ -59,6 +61,7 @@ export class CraftingBrowserPage {
   readonly searchField = new FormControl();
   protected readonly mobileFiltersOpen = signal(false);
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
+  private readonly isForever = inject(RealmSelectionService).isForever;
   protected readonly allColumns = createCraftingBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
   protected readonly activeColumns = computed(() =>
@@ -67,7 +70,7 @@ export class CraftingBrowserPage {
     ),
   );
   protected readonly tableColumns = computed(() =>
-    this.cardView() ? this.allColumns : this.activeColumns(),
+    withoutTsmFields(this.cardView() ? this.allColumns : this.activeColumns(), this.isForever()),
   );
   protected readonly rowGridTemplate = computed(() =>
     craftingBrowserRowGridTemplateColumns(this.tableColumns()),
@@ -76,7 +79,7 @@ export class CraftingBrowserPage {
   protected readonly tableMinWidth = 'min-w-0 w-full';
   protected readonly headerRowClass = craftingBrowserHeaderRowClass();
   protected readonly skeletonRowClass = craftingBrowserSkeletonRowClass();
-  protected readonly mobileSortOptions = [
+  private readonly allSortOptions = [
     { id: 'itemName', label: $localize`:@@crafting.column.item:Item` },
     { id: 'outputPrice', label: $localize`:@@crafting.column.buyout:Buyout` },
     { id: 'profit', label: $localize`:@@crafting.column.profit:Profit` },
@@ -87,6 +90,9 @@ export class CraftingBrowserPage {
     { id: 'outputPriceChangePercent', label: $localize`:@@crafting.column.trend:Trend` },
     { id: 'professionName', label: $localize`:@@crafting.column.profession:Profession` },
   ];
+  protected readonly mobileSortOptions = computed(() =>
+    withoutTsmFields(this.allSortOptions, this.isForever()),
+  );
   private readonly craftingService = inject(CraftingItemService);
   protected readonly tableSorting = computed<SortingState>(() => {
     const params = this.craftingService.queryParams();

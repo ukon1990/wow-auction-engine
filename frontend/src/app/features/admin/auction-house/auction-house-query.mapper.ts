@@ -1,5 +1,6 @@
 import { ParamMap, Params } from '@angular/router';
 import { AuctionHousePageSortBy } from '@api/generated';
+import { readGameVersion } from '@core/utils/forever-realm';
 import { AuctionHouseQueryState, defaultAuctionHouseQueryState } from './auction-house.service';
 
 export function readAuctionHouseQueryState(params: ParamMap): AuctionHouseQueryState {
@@ -12,6 +13,7 @@ export function readAuctionHouseQueryState(params: ParamMap): AuctionHouseQueryS
     pageSize: Number.isInteger(pageSize) && pageSize >= 1 && pageSize <= 100 ? pageSize : 25,
     sortBy: sortBy ?? defaultAuctionHouseQueryState.sortBy,
     sortDirection: params.get('sortDirection') === 'desc' ? 'desc' : 'asc',
+    gameVersion: readGameVersion(params.get('gameVersion'), undefined),
   };
 }
 
@@ -21,5 +23,6 @@ export function toAuctionHouseQueryParams(state: AuctionHouseQueryState): Params
     pageSize: state.pageSize === 25 ? null : state.pageSize,
     sortBy: state.sortBy === defaultAuctionHouseQueryState.sortBy ? null : state.sortBy,
     sortDirection: state.sortDirection === 'asc' ? null : state.sortDirection,
+    gameVersion: state.gameVersion ?? null,
   };
 }

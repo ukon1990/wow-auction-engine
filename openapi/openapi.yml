@@ -129,6 +129,8 @@ components:
       $ref: ./components/parameters/correlation-id.yml
     ClientSessionId:
       $ref: ./components/parameters/client-session-id.yml
+    GameVersion:
+      $ref: ./components/parameters/game-version.yml
   headers:
     CorrelationId:
       $ref: ./components/headers/correlation-id.yml

@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.admin.recipe
 
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.constant.GameVersion.RETAIL
 import net.jonasmf.auctionengine.domain.profession.Recipe
 import net.jonasmf.auctionengine.domain.profession.RecipeReagent
 import net.jonasmf.auctionengine.locale.LocaleDTO
@@ -28,7 +30,7 @@ class AdminRecipeServiceTest {
     fun `upsert override rejects missing base recipe`() {
         val error =
             assertThrows(ResponseStatusException::class.java) {
-                service.upsertOverride(42, AdminRecipeOverrideRequest(craftedQuantity = 1))
+                service.upsertOverride(RETAIL, 42, AdminRecipeOverrideRequest(craftedQuantity = 1))
             }
 
         assertEquals(404, error.statusCode.value())
@@ -42,6 +44,7 @@ class AdminRecipeServiceTest {
         val error =
             assertThrows(ResponseStatusException::class.java) {
                 service.upsertOverride(
+                    RETAIL,
                     338995,
                     AdminRecipeOverrideRequest(
                         reagents =
@@ -64,6 +67,7 @@ class AdminRecipeServiceTest {
         val error =
             assertThrows(ResponseStatusException::class.java) {
                 service.upsertOverride(
+                    RETAIL,
                     338995,
                     AdminRecipeOverrideRequest(
                         reagents =
@@ -115,7 +119,7 @@ class AdminRecipeServiceTest {
             )
         recipeApiClient.recipes[338995] = recipe(338995)
 
-        val result = service.compareWithApi(338995)
+        val result = service.compareWithApi(RETAIL, 338995)
 
         assertEquals("1", result.fields.getValue("rank").base)
         assertEquals("2", result.fields.getValue("rank").`override`)
@@ -134,6 +138,7 @@ class AdminRecipeServiceTest {
         val error =
             assertThrows(ResponseStatusException::class.java) {
                 service.bulkUpsertOverrides(
+                    RETAIL,
                     AdminRecipeBulkOverrideRequest(
                         overrides =
                             listOf(
@@ -171,7 +176,10 @@ class AdminRecipeServiceTest {
 private class FakeRecipeApiClient : RecipeApiLookup {
     val recipes = mutableMapOf<Int, Recipe>()
 
-    override fun getById(id: Int): Recipe = recipes.getValue(id)
+    override fun getById(
+        id: Int,
+        gameVersion: GameVersion,
+    ): Recipe = recipes.getValue(id)
 }
 
 private class FakeAdminRecipeRepository : AdminRecipeRepositoryPort {
@@ -181,6 +189,7 @@ private class FakeAdminRecipeRepository : AdminRecipeRepositoryPort {
     var lastUpsert: Pair<Int, AdminRecipeOverrideRequest>? = null
 
     override fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         hasOverride: Boolean?,
         professionId: Int?,
@@ -201,13 +210,18 @@ private class FakeAdminRecipeRepository : AdminRecipeRepositoryPort {
     ): PageMetadata = PageMetadata(page = page, pageSize = pageSize, totalItems = totalItems, totalPages = 0)
 
     override fun findRecipeRows(
+        gameVersion: GameVersion,
         id: Int,
         localeColumnSuffix: String,
     ): AdminRecipeRows? = recipeRows[id]
 
-    override fun hasBaseRecipe(id: Int): Boolean = id in baseRecipeIds
+    override fun hasBaseRecipe(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean = id in baseRecipeIds
 
     override fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminRecipeOverrideRequest,
     ) {
@@ -215,5 +229,8 @@ private class FakeAdminRecipeRepository : AdminRecipeRepositoryPort {
         overrideIds += id
     }
 
-    override fun deleteOverride(id: Int): Boolean = overrideIds.remove(id)
+    override fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ): Boolean = overrideIds.remove(id)
 }

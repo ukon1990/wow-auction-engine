@@ -5,7 +5,6 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.testsupport.loadFixture
 import org.junit.jupiter.api.AfterEach
@@ -48,10 +47,10 @@ class BlizzardAuctionApiClientTest {
 
         val client = BlizzardAuctionApiClient(createSupport(webClient))
 
-        val result = client.getLatestAuctionDump(123, Region.Europe, GameBuildVersion.CLASSIC).block()!!
+        val result = client.getLatestAuctionDump(123, Region.Europe).block()!!
 
         assertEquals(
-            "https://eu.api.blizzard.test/data/wow/connected-realm/123/auctions/index?namespace=dynamic-eu&locale=en_US",
+            "https://eu.api.blizzard.test/data/wow/connected-realm/123/auctions?namespace=dynamic-eu&locale=en_US",
             result.url,
         )
         assertEquals(
@@ -78,6 +77,44 @@ class BlizzardAuctionApiClientTest {
             result.url,
         )
         assertEquals(result.url, capturedRequest!!.url().toString())
+    }
+
+    @Test
+    fun `getLatestAuctionDump builds Forever house and commodity uris from the synthetic id`() {
+        val client = BlizzardAuctionApiClient(createSupport(webClient { response(auctionDumpMetadataBody(), 1) }))
+
+        assertEquals(
+            "https://eu.api.blizzard.test/data/wow/ruleset/2/auctions/111?namespace=dynamic-forever-eu&locale=en_US",
+            client.getLatestAuctionDump(2_000_111, Region.Europe).block()!!.url,
+        )
+        assertEquals(
+            "https://eu.api.blizzard.test/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-eu&locale=en_US",
+            client.getLatestAuctionDump(-2_000_111, Region.Europe).block()!!.url,
+        )
+    }
+
+    @Test
+    fun `downloadAuctionData accepts an empty Forever house without an auctions array`() {
+        val emptyHouse = loadFixture(this, "/blizzard/forever/ruleset/2/auctions/112-response.json")
+        val client = BlizzardAuctionApiClient(createSupport(webClient { response(emptyHouse) }))
+
+        val result = client.downloadAuctionData("https://eu.api.blizzard.test/data/wow/ruleset/2/auctions/112", true).block()!!
+        filesToDelete.add(result.path)
+
+        assertTrue(Files.size(result.path) > 0)
+    }
+
+    @Test
+    fun `downloadAuctionData rejects a retail payload without an auctions array`() {
+        val emptyHouse = loadFixture(this, "/blizzard/forever/ruleset/2/auctions/112-response.json")
+        val client = BlizzardAuctionApiClient(createSupport(webClient { response(emptyHouse) }))
+
+        val error =
+            assertThrows(BlizzardApiClientException::class.java) {
+                client.downloadAuctionData("https://eu.api.blizzard.test/data/wow/connected-realm/123/auctions").block()
+            }
+
+        assertTrue(error.summary.contains("did not contain an 'auctions' array"))
     }
 
     @Test

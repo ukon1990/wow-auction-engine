@@ -1,0 +1,63 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/profession/197/skill-tier/2948?namespace=static-1.60.1_70399-forever-eu"
+    }
+  },
+  "id": 2948,
+  "name": {
+    "en_US": "Tailoring",
+    "es_MX": "Sastrería",
+    "pt_BR": "Alfaiataria",
+    "de_DE": "Schneiderei",
+    "en_GB": "Tailoring",
+    "es_ES": "Sastrería",
+    "fr_FR": "Couture",
+    "it_IT": "Tailoring",
+    "ru_RU": "Портняжное дело",
+    "ko_KR": "재봉술",
+    "zh_TW": "裁縫",
+    "zh_CN": "裁缝"
+  },
+  "minimum_skill_level": 1,
+  "maximum_skill_level": 75,
+  "categories": [
+    {
+      "name": {
+        "en_US": "Reagents",
+        "es_MX": "Componentes",
+        "pt_BR": "Reagentes",
+        "de_DE": "Reagenzien",
+        "en_GB": "Reagents",
+        "es_ES": "Componentes",
+        "fr_FR": "Composants",
+        "ru_RU": "Реагенты",
+        "ko_KR": "재료",
+        "zh_TW": "材料",
+        "zh_CN": "材料"
+      },
+      "recipes": [
+        {
+          "key": {
+            "href": "https://eu.api.blizzard.com/data/wow/recipe/2359?namespace=static-1.60.1_70399-forever-eu"
+          },
+          "name": {
+            "en_US": "Bolt of Linen Cloth",
+            "es_MX": "Madeja de paño de lino",
+            "pt_BR": "Peça de Linho",
+            "de_DE": "Leinenstoffballen",
+            "en_GB": "Bolt of Linen Cloth",
+            "es_ES": "Madeja de paño de lino",
+            "fr_FR": "Rouleau d'étoffe de lin",
+            "it_IT": "Rotolo di Lino",
+            "ru_RU": "Рулон льняной ткани",
+            "ko_KR": "리넨 두루마리",
+            "zh_TW": "亞麻布卷",
+            "zh_CN": "亚麻布卷"
+          },
+          "id": 2359
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.admin.auctionhouse
 
-import net.jonasmf.auctionengine.constant.GameBuildVersion
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.realm.AuctionHouse
@@ -12,7 +12,6 @@ import kotlin.time.toKotlinInstant
 import net.jonasmf.auctionengine.domain.realm.Region as RegionDomain
 
 data class AdminAuctionHouseRow(
-    val pageTotalItems: Long,
     val auctionHouseId: Int? = null,
     val auctionHouseConnectedId: Int,
     val auctionHouseAutoUpdate: Boolean,
@@ -34,7 +33,7 @@ data class AdminAuctionHouseRow(
     val realmName: String,
     val realmLocale: Int,
     val realmCategory: String,
-    val realmGameBuild: Int,
+    val realmGameVersionId: Int,
     val realmTimeZone: String,
 )
 
@@ -51,7 +50,7 @@ fun AdminAuctionHouseRow.toRealmDomain(): Realm =
         category = realmCategory,
         locale = Locale.fromOrdinalInt(realmLocale),
         timezone = realmTimeZone,
-        gameBuild = GameBuildVersion.RETAIL, // TODO:Create helper .valueOf(realmGameBuild),
+        gameVersion = GameVersion.fromId(realmGameVersionId),
         slug = realmSlug,
     )
 

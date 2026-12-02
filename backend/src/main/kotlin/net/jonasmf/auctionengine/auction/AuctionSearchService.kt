@@ -100,7 +100,8 @@ class AuctionSearchService(
         val normalizedSortDirection = if (sortDirection.equals("desc", ignoreCase = true)) "desc" else "asc"
         val request =
             AuctionSearchRequest(
-                region = context.region,
+                gameVersion = context.gameVersion,
+                tsmRegion = context.tsmRegion,
                 selectedConnectedRealmId = context.selectedSnapshot.connectedRealmId,
                 selectedDate = context.selectedSnapshot.date,
                 selectedHour = context.selectedSnapshot.hour,
@@ -122,10 +123,10 @@ class AuctionSearchService(
                 maxPrice = maxPrice,
                 minQuantity = minQuantity,
                 maxQuantity = maxQuantity,
-                minSaleRatePercent = minSaleRatePercent,
-                maxSaleRatePercent = maxSaleRatePercent,
-                minSoldPerDay = minSoldPerDay,
-                maxSoldPerDay = maxSoldPerDay,
+                minSaleRatePercent = context.tsmFilter(minSaleRatePercent),
+                maxSaleRatePercent = context.tsmFilter(maxSaleRatePercent),
+                minSoldPerDay = context.tsmFilter(minSoldPerDay),
+                maxSoldPerDay = context.tsmFilter(maxSoldPerDay),
             )
         val repositoryStartNanos = System.nanoTime()
         val result = auctionSearchRepository.search(request)
@@ -248,7 +249,8 @@ class AuctionSearchService(
         filtersCache.entries.removeIf { now.isAfter(it.value.expiresAt) }
         val request =
             AuctionSearchRequest(
-                region = context.region,
+                gameVersion = context.gameVersion,
+                tsmRegion = context.tsmRegion,
                 selectedConnectedRealmId = context.selectedSnapshot.connectedRealmId,
                 selectedDate = context.selectedSnapshot.date,
                 selectedHour = context.selectedSnapshot.hour,
@@ -301,7 +303,9 @@ class AuctionSearchService(
                     val expansionDef =
                         async {
                             withAuctionMdc(mdcSnapshot) {
-                                auctionSearchRepository.expansionOptions(request).toDtoOptions()
+                                auctionSearchRepository
+                                    .expansionOptions(context.localeColumnSuffix, context.gameVersion)
+                                    .toDtoOptions()
                             }
                         }
                     FiltersRepositoryRows(
@@ -379,7 +383,7 @@ class AuctionSearchService(
                             label = "Has Recipe",
                             type = AuctionMarketFilter.Type.BOOLEAN,
                         ),
-                    ),
+                    ).availableIn(context),
             )
         log.info(
             "Auction market filters service completed in {}ms (correlationId={} resolveContext={}ms parallelFilters={}ms region={} realmSlug={} qualityOptionsCount={} itemClassOptionsCount={} itemSubclassOptionsCount={} expansionOptionsCount={})",

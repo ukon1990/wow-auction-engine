@@ -1,0 +1,76 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/recipe/2359?namespace=static-1.60.1_70399-forever-eu"
+    }
+  },
+  "id": 2359,
+  "name": {
+    "en_US": "Bolt of Linen Cloth",
+    "es_MX": "Madeja de paño de lino",
+    "pt_BR": "Peça de Linho",
+    "de_DE": "Leinenstoffballen",
+    "en_GB": "Bolt of Linen Cloth",
+    "es_ES": "Madeja de paño de lino",
+    "fr_FR": "Rouleau d'étoffe de lin",
+    "it_IT": "Rotolo di Lino",
+    "ru_RU": "Рулон льняной ткани",
+    "ko_KR": "리넨 두루마리",
+    "zh_TW": "亞麻布卷",
+    "zh_CN": "亚麻布卷"
+  },
+  "media": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/data/wow/media/recipe/2359?namespace=static-1.60.1_70399-forever-eu"
+    },
+    "id": 2359
+  },
+  "crafted_item": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/data/wow/item/2996?namespace=static-1.60.1_70399-forever-eu"
+    },
+    "name": {
+      "en_US": "Bolt of Linen Cloth",
+      "es_MX": "Madeja de paño de lino",
+      "pt_BR": "Peça de Linho",
+      "de_DE": "Leinenstoffballen",
+      "en_GB": "Bolt of Linen Cloth",
+      "es_ES": "Madeja de paño de lino",
+      "fr_FR": "Rouleau d'étoffe en lin",
+      "it_IT": "Rotolo di Lino",
+      "ru_RU": "Рулон льняной ткани",
+      "ko_KR": "리넨 두루마리",
+      "zh_TW": "亞麻布卷",
+      "zh_CN": "亚麻布卷"
+    },
+    "id": 2996
+  },
+  "reagents": [
+    {
+      "reagent": {
+        "key": {
+          "href": "https://eu.api.blizzard.com/data/wow/item/2589?namespace=static-1.60.1_70399-forever-eu"
+        },
+        "name": {
+          "en_US": "Linen Cloth",
+          "es_MX": "Paño de lino",
+          "pt_BR": "Linho",
+          "de_DE": "Leinenstoff",
+          "en_GB": "Linen Cloth",
+          "es_ES": "Paño de lino",
+          "fr_FR": "Etoffe de lin",
+          "it_IT": "Tessuto di Lino",
+          "ru_RU": "Льняной материал",
+          "ko_KR": "리넨 옷감",
+          "zh_TW": "亞麻布",
+          "zh_CN": "亚麻布"
+        },
+        "id": 2589
+      },
+      "quantity": 2
+    }
+  ],
+  "crafted_quantity": {
+    "value": 1.0
+  }
+}

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.item
 
+import net.jonasmf.auctionengine.constant.GameVersion.RETAIL
 import net.jonasmf.auctionengine.config.IntegrationTestBase
 import net.jonasmf.auctionengine.admin.item.AdminItemRepository
 import net.jonasmf.auctionengine.admin.item.AdminItemSearchResult
@@ -60,8 +61,20 @@ class AdminItemRepositoryIntegrationTest : IntegrationTestBase() {
         ).isEqualTo(2)
     }
 
+    @Test
+    fun `ignores Forever items with the same id`() {
+        jdbcTemplate.update(
+            "INSERT INTO item (id, game_version_id, is_override, override_note) VALUES (224025, 2, TRUE, '')",
+        )
+
+        assertThat(searchItems("224025").items.single().hasOverride).isFalse()
+        assertThat(repository.hasOverrideItem(RETAIL, 224_025)).isFalse()
+        assertThat(repository.deleteOverride(RETAIL, 224_025)).isFalse()
+    }
+
     private fun searchItems(query: String): AdminItemSearchResult =
         repository.searchItems(
+            gameVersion = RETAIL,
             query = query,
             hasBase = null,
             hasOverride = null,

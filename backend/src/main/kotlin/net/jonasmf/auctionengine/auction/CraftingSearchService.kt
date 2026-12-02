@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.auction.repository.AuctionSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRequest
 import net.jonasmf.auctionengine.auction.repository.CraftingSqlRow
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AuctionListingKey
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilter
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilterOption
@@ -97,7 +98,8 @@ class CraftingSearchService(
         val commodityPreviousDate = context.commoditySnapshot.date.minusDays(1)
         val request =
             CraftingSearchRequest(
-                region = context.region,
+                gameVersion = context.gameVersion,
+                tsmRegion = context.tsmRegion,
                 selectedConnectedRealmId = context.selectedSnapshot.connectedRealmId,
                 selectedDate = context.selectedSnapshot.date,
                 selectedHour = context.selectedSnapshot.hour,
@@ -119,10 +121,10 @@ class CraftingSearchService(
                 maxProfit = maxProfit,
                 minRoiPercent = minRoiPercent,
                 maxRoiPercent = maxRoiPercent,
-                minSaleRatePercent = minSaleRatePercent,
-                maxSaleRatePercent = maxSaleRatePercent,
-                minSoldPerDay = minSoldPerDay,
-                maxSoldPerDay = maxSoldPerDay,
+                minSaleRatePercent = context.tsmFilter(minSaleRatePercent),
+                maxSaleRatePercent = context.tsmFilter(maxSaleRatePercent),
+                minSoldPerDay = context.tsmFilter(minSoldPerDay),
+                maxSoldPerDay = context.tsmFilter(maxSoldPerDay),
                 minReagentCost = minReagentCost,
                 maxReagentCost = maxReagentCost,
                 minOutputPrice = minOutputPrice,
@@ -132,8 +134,10 @@ class CraftingSearchService(
                 requireCompleteReagentPricing = requireCompleteReagentPricing,
             )
         val result = craftingSearchRepository.search(request)
+        // Profiles and admin crafting rules are keyed by retail recipe/profession ids only.
+        val profileSubject = actorSubject.takeIf { context.gameVersion == GameVersion.RETAIL }
         val candidatesByRecipeProfession =
-            actorSubject
+            profileSubject
                 ?.let { subject ->
                     profileRepository
                         .findCraftingCandidates(
@@ -142,7 +146,7 @@ class CraftingSearchService(
                         ).groupBy { candidate -> candidate.professionId to candidate.expansionId }
                 }.orEmpty()
         val recipeRulesById =
-            actorSubject
+            profileSubject
                 ?.let {
                     recipeCraftingRuleRepository.findByRecipeIds(result.rows.map { it.recipeId }.toSet())
                 }.orEmpty()
@@ -228,7 +232,7 @@ class CraftingSearchService(
                             row.profileFit(
                                 candidatesByRecipeProfession,
                                 recipeRulesById,
-                                actorSubject != null,
+                                profileSubject != null,
                             ),
                         saleRate = row.saleRate,
                         soldPerDay = row.soldPerDay,
@@ -317,7 +321,7 @@ class CraftingSearchService(
         val context = auctionContextService.resolve(regionCode, realmSlug, localeOverride)
         val professionOptions =
             craftingSearchRepository
-                .professionOptions(context.localeColumnSuffix)
+                .professionOptions(context.localeColumnSuffix, context.gameVersion)
                 .map {
                     AuctionMarketFilterOption(
                         id = it.id,
@@ -326,8 +330,8 @@ class CraftingSearchService(
                     )
                 }
         val expansionOptions =
-            craftingSearchRepository
-                .expansionOptions(context.localeColumnSuffix)
+            auctionSearchRepository
+                .expansionOptions(context.localeColumnSuffix, context.gameVersion)
                 .map {
                     AuctionMarketFilterOption(
                         id = it.id,
@@ -421,7 +425,7 @@ class CraftingSearchService(
                         label = "Complete reagent pricing only",
                         type = AuctionMarketFilter.Type.BOOLEAN,
                     ),
-                ),
+                ).availableIn(context),
         )
     }
 

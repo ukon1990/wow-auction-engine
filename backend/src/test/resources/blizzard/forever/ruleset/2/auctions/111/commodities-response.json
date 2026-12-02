@@ -1,0 +1,54 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-eu"
+    }
+  },
+  "auctions": [
+    {
+      "id": 357576699,
+      "item": {
+        "id": 2836
+      },
+      "quantity": 3,
+      "unit_price": 398,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357576951,
+      "item": {
+        "id": 6358
+      },
+      "quantity": 8,
+      "unit_price": 138,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577031,
+      "item": {
+        "id": 3770
+      },
+      "quantity": 3,
+      "unit_price": 25,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577478,
+      "item": {
+        "id": 10620
+      },
+      "quantity": 9,
+      "unit_price": 1880,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577517,
+      "item": {
+        "id": 2318
+      },
+      "quantity": 100,
+      "unit_price": 500,
+      "time_left": "SHORT"
+    }
+  ]
+}

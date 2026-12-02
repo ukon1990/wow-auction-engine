@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import java.sql.Date
@@ -113,8 +114,9 @@ class AuctionItemDetailRepository(
         petSpeciesId: Int,
         preferredRecipeId: Int?,
         localeColumnSuffix: String,
+        gameVersion: GameVersion,
     ): List<AuctionItemCraftingRow> {
-        val recipeIds = findRecipeIdsCrafting(itemId)
+        val recipeIds = findRecipeIdsCrafting(itemId, gameVersion)
         if (recipeIds.isEmpty()) return emptyList()
         val (sql, params) =
             buildCraftingSqlAndArgs(
@@ -132,14 +134,18 @@ class AuctionItemDetailRepository(
                 petSpeciesId,
                 preferredRecipeId,
                 localeColumnSuffix,
+                gameVersion,
             )
         return jdbcTemplate.query(sql, AuctionItemDetailRowMappers.craftingRowMapper, *params)
     }
 
-    private fun findRecipeIdsCrafting(itemId: Int): List<Int> =
+    private fun findRecipeIdsCrafting(
+        itemId: Int,
+        gameVersion: GameVersion,
+    ): List<Int> =
         jdbcTemplate
             .queryForList(
-                "SELECT DISTINCT recipe_id FROM v_recipe_crafted_output WHERE crafted_item_id = ?",
+                "SELECT DISTINCT recipe_id FROM v_recipe_crafted_output WHERE crafted_item_id = ? AND game_version_id = ${gameVersion.id}",
                 Int::class.java,
                 itemId,
             ).filterNotNull()
@@ -154,6 +160,7 @@ class AuctionItemDetailRepository(
         hourOfDay: Int,
         commodityHourOfDay: Int,
         localeColumnSuffix: String,
+        gameVersion: GameVersion,
     ): List<AuctionItemCraftingReagentRow> {
         if (recipeIds.isEmpty()) return emptyList()
         val placeholders = recipeIds.joinToString(",") { "?" }
@@ -162,10 +169,10 @@ class AuctionItemDetailRepository(
         val sql =
             """
             WITH pricing_item_ids AS (
-                ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(placeholders)}
+                ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(placeholders, gameVersion)}
             ),
             ${AuctionItemDetailSql.reagentPriceCtesSql(hourSuffix, commodityHourSuffix)},
-            ${RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN ($placeholders)")}
+            ${RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN ($placeholders)", gameVersion)}
             SELECT
                 rl.recipe_id,
                 rl.pricing_item_id AS item_id,
@@ -177,7 +184,7 @@ class AuctionItemDetailRepository(
                 rl.purchase_rank
             FROM recipe_reagent_lines rl
             LEFT JOIN reagent_price rp ON rp.item_id = rl.pricing_item_id
-            LEFT JOIN v_item i ON i.id = rl.pricing_item_id
+            LEFT JOIN v_item i ON i.id = rl.pricing_item_id AND i.game_version_id = ${gameVersion.id}
             LEFT JOIN locale i_l ON i_l.id = i.name_id
             WHERE rl.recipe_reagent_id IS NOT NULL
             ORDER BY rl.recipe_id, name, rl.pricing_item_id
@@ -209,6 +216,7 @@ class AuctionItemDetailRepository(
         bonusKey: String,
         modifierKey: String,
         petSpeciesId: Int,
+        gameVersion: GameVersion,
     ): List<AuctionItemCraftingAnalyticsDailyRow> {
         val hourSuffix = hourColumnSuffix(hourOfDay)
         val commodityHourSuffix = hourColumnSuffix(commodityHourOfDay)
@@ -221,7 +229,7 @@ class AuctionItemDetailRepository(
                 SELECT DATE_ADD(stat_date, INTERVAL 1 DAY) FROM date_spine WHERE stat_date < ?
             ),
             recipe_reagent_ids AS (
-                ${RecipeReagentPricingSql.pricingItemIdsForRecipeSql()}
+                ${RecipeReagentPricingSql.pricingItemIdsForRecipeSql(gameVersion)}
             ),
             reagent_sel_base AS (
                 SELECT STRAIGHT_JOIN ds.stat_date, ash.item_id, ash.price$hourSuffix AS price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
@@ -271,8 +279,8 @@ class AuctionItemDetailRepository(
                        SUM(CASE WHEN rp.price IS NULL THEN 1 ELSE 0 END) AS missing_reagents,
                        SUM(COALESCE(rp.price, 0) * rr.quantity) AS partial_cost
                 FROM date_spine ds
-                JOIN v_recipe r ON r.id = ?
-                JOIN v_recipe_reagent rr ON rr.recipe_id = r.id
+                JOIN v_recipe r ON r.id = ? AND r.game_version_id = ${gameVersion.id}
+                JOIN v_recipe_reagent rr ON rr.recipe_id = r.id AND rr.game_version_id = r.game_version_id
                 LEFT JOIN recipe_reagent_rank rrk
                     ON rrk.recipe_reagent_id = rr.internal_id
                    AND rrk.rank = COALESCE(NULLIF(r.rank, 0), 1)
@@ -324,7 +332,7 @@ class AuctionItemDetailRepository(
                 LEFT JOIN output_com oc ON oc.stat_date = ds.stat_date
             ),
             recipe_dim AS (
-                SELECT COALESCE(NULLIF(crafted_quantity, 0), 1) AS crafted_quantity FROM v_recipe_crafted_output WHERE recipe_id = ? AND crafted_item_id = ?
+                SELECT COALESCE(NULLIF(crafted_quantity, 0), 1) AS crafted_quantity FROM v_recipe_crafted_output WHERE recipe_id = ? AND crafted_item_id = ? AND game_version_id = ${gameVersion.id}
             )
             SELECT ds.stat_date,
                    CASE WHEN rc.missing_reagents = 0 THEN rc.partial_cost ELSE NULL END AS reagent_cost,
@@ -385,6 +393,7 @@ class AuctionItemDetailRepository(
         bonusKey: String,
         modifierKey: String,
         petSpeciesId: Int,
+        gameVersion: GameVersion,
     ): List<AuctionItemCraftingHeatmapRow> {
         val variantWhere =
             if (variant) {
@@ -402,7 +411,7 @@ class AuctionItemDetailRepository(
             ),
             hours_t AS (${hoursCteSql()}),
             recipe_reagent_ids AS (
-                ${RecipeReagentPricingSql.pricingItemIdsForRecipeSql()}
+                ${RecipeReagentPricingSql.pricingItemIdsForRecipeSql(gameVersion)}
             ),
             reagent_sel_priced AS (
                 SELECT STRAIGHT_JOIN ds.stat_date, h.hour_of_day, ash.item_id,
@@ -469,8 +478,8 @@ class AuctionItemDetailRepository(
                        SUM(COALESCE(rp.price, 0) * rr.quantity) AS partial_cost
                 FROM date_spine ds
                 CROSS JOIN hours_t h
-                JOIN v_recipe r ON r.id = ?
-                JOIN v_recipe_reagent rr ON rr.recipe_id = r.id
+                JOIN v_recipe r ON r.id = ? AND r.game_version_id = ${gameVersion.id}
+                JOIN v_recipe_reagent rr ON rr.recipe_id = r.id AND rr.game_version_id = r.game_version_id
                 LEFT JOIN recipe_reagent_rank rrk
                     ON rrk.recipe_reagent_id = rr.internal_id
                    AND rrk.rank = COALESCE(NULLIF(r.rank, 0), 1)
@@ -538,7 +547,7 @@ class AuctionItemDetailRepository(
             ),
             recipe_dim AS (
                 SELECT COALESCE(NULLIF(crafted_quantity, 0), 1) AS crafted_quantity
-                FROM v_recipe_crafted_output WHERE recipe_id = ? AND crafted_item_id = ?
+                FROM v_recipe_crafted_output WHERE recipe_id = ? AND crafted_item_id = ? AND game_version_id = ${gameVersion.id}
             ),
             cells AS (
                 SELECT WEEKDAY(ds.stat_date) AS day_of_week,

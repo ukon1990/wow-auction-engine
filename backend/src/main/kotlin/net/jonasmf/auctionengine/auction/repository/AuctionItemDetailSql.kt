@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import java.sql.Date
 import java.time.LocalDate
 
@@ -429,9 +430,11 @@ internal object AuctionItemDetailSql {
         petSpeciesId: Int,
         preferredRecipeId: Int?,
         localeColumnSuffix: String,
+        gameVersion: GameVersion,
     ): Pair<String, Array<Any?>> {
         require(recipeIds.isNotEmpty()) { "recipeIds must not be empty" }
         val recipeIdList = recipeIds.joinToString(",")
+        val gv = gameVersion.id
         val targetRankExpr =
             RecipeReagentPricingSql.craftingTargetRankExpr(
                 recipeAlias = "r",
@@ -451,18 +454,20 @@ internal object AuctionItemDetailSql {
             """
             WITH
             pricing_item_ids AS (
-                ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(recipeIdList)}
+                ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(recipeIdList, gameVersion)}
             ),
             ${reagentPriceCtesSql(hourSuffix, commodityHourSuffix)},
             recipe_outputs AS (
                 SELECT
                     ro.recipe_id,
                     ro.crafted_item_id,
+                    ro.game_version_id,
                     ro.sort_order,
                     COALESCE(NULLIF(ro.crafted_quantity, 0), 1) AS crafted_qty
                 FROM v_recipe_crafted_output ro
                 WHERE ro.crafted_item_id = ?
                   AND ro.recipe_id IN ($recipeIdList)
+                  AND ro.game_version_id = $gv
             ),
             ${RecipeReagentPricingSql.recipeReagentLinesCte(
                 rankExpr =
@@ -536,6 +541,8 @@ internal object AuctionItemDetailSql {
             FROM v_recipe r
             INNER JOIN v_recipe_crafted_output target_output
                 ON target_output.recipe_id = r.id
+                AND target_output.game_version_id = r.game_version_id
+                AND r.game_version_id = $gv
                 AND target_output.crafted_item_id = ?
                 AND target_output.recipe_id IN ($recipeIdList)
             LEFT JOIN recipe_reagent_cost rrc

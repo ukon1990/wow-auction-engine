@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.integration.blizzard
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.item.Item
 import net.jonasmf.auctionengine.item.dto.ItemDTO
@@ -16,7 +17,10 @@ private val ITEM_API_RETRY_BACKOFF: Duration = Duration.ofSeconds(2)
 const val ITEM_BASE_PATH = "/data/wow/item"
 
 interface ItemApiLookup {
-    fun getById(id: Int): Item
+    fun getById(
+        id: Int,
+        gameVersion: GameVersion,
+    ): Item
 }
 
 @Component
@@ -25,17 +29,21 @@ class ItemApiClient(
 ) : ItemApiLookup {
     private val logger: Logger = LoggerFactory.getLogger(ItemApiClient::class.java)
 
-    override fun getById(id: Int): Item = getById(id, blizzardApiSupport.defaultRegion())
+    override fun getById(
+        id: Int,
+        gameVersion: GameVersion,
+    ): Item = getById(id, blizzardApiSupport.defaultRegion(), gameVersion)
 
     fun getById(
         id: Int,
         region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ): Item {
         val uri =
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = "$ITEM_BASE_PATH/$id",
-                namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
             )
         val item =
             blizzardApiSupport

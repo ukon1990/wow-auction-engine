@@ -1,7 +1,8 @@
 package net.jonasmf.auctionengine.integration.blizzard
 
+import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
 import net.jonasmf.auctionengine.config.JsonMappers
-import net.jonasmf.auctionengine.constant.GameBuildVersion
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.auction.dto.AuctionDTO
 import net.jonasmf.auctionengine.auction.dto.AuctionDataResponse
@@ -38,20 +39,21 @@ class BlizzardAuctionApiClient(
     fun getLatestAuctionDump(
         id: Int,
         region: Region,
-        gameBuild: GameBuildVersion = GameBuildVersion.RETAIL,
     ): Mono<AuctionDataResponse> {
+        val foreverHouse = ForeverHouses.byConnectedId(id)
         val path =
-            if (id < 0) {
-                "auctions/commodities"
-            } else {
-                "connected-realm/$id/auctions${if (gameBuild == GameBuildVersion.CLASSIC) "/index" else ""}"
+            when {
+                foreverHouse != null ->
+                    "ruleset/${foreverHouse.ruleset.id}/auctions/${foreverHouse.ahId}" + if (id < 0) "/commodities" else ""
+                id < 0 -> "auctions/commodities"
+                else -> "connected-realm/$id/auctions"
             }
-        val namespace = blizzardApiSupport.dynamicNamespaceForRegion(region)
+        val gameVersion = if (foreverHouse != null) GameVersion.FOREVER else GameVersion.RETAIL
         val url =
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = path,
-                namespace = namespace.value,
+                namespace = blizzardApiSupport.dynamicNamespace(region, gameVersion),
                 locale = AUCTION_DEFAULT_LOCALE,
             )
 
@@ -79,14 +81,17 @@ class BlizzardAuctionApiClient(
                 AuctionDataResponse(
                     lastModified = response.headers.lastModified,
                     url = url,
-                    gameBuild = gameBuild,
                 )
             }.doOnNext {
                 logger.info("Fetched latest auction dump metadata for id={} with lastModified={}", id, it.lastModified)
             }.subscribeOn(Schedulers.boundedElastic())
     }
 
-    fun downloadAuctionData(url: String): Mono<DownloadedAuctionPayload> =
+    /** Empty Forever houses answer without an `auctions` key; [allowMissingAuctions] accepts that. */
+    fun downloadAuctionData(
+        url: String,
+        allowMissingAuctions: Boolean = false,
+    ): Mono<DownloadedAuctionPayload> =
         Mono
             .fromCallable { createTempFile(prefix = "auction-payload-", suffix = ".json") }
             .flatMap { tempFile ->
@@ -129,7 +134,7 @@ class BlizzardAuctionApiClient(
                         Mono.error(error)
                     }.flatMap { payload ->
                         try {
-                            validateDownloadedPayload(payload)
+                            validateDownloadedPayload(payload, allowMissingAuctions)
                             Mono.just(payload)
                         } catch (error: Exception) {
                             payload.path.toFile().delete()
@@ -154,7 +159,10 @@ class BlizzardAuctionApiClient(
                 logger.logBlizzardHttpFailure(error)
             }
 
-    private fun validateDownloadedPayload(payload: DownloadedAuctionPayload) {
+    private fun validateDownloadedPayload(
+        payload: DownloadedAuctionPayload,
+        allowMissingAuctions: Boolean,
+    ) {
         val mapper = JsonMappers.storage
         payload.path.toFile().inputStream().use { input ->
             mapper.createParser(input).use { parser ->
@@ -177,7 +185,7 @@ class BlizzardAuctionApiClient(
                         parser.skipChildren()
                     }
                 }
-                require(foundAuctionsArray) { "Auction payload did not contain an 'auctions' array" }
+                require(foundAuctionsArray || allowMissingAuctions) { "Auction payload did not contain an 'auctions' array" }
             }
         }
     }

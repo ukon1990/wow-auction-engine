@@ -9,6 +9,7 @@ import {
   AdminJob,
   PageMetadata,
 } from '@api/generated';
+import { GameVersion } from '@core/utils/forever-realm';
 import { LocaleService } from '@core/services/locale.service';
 import { ToastService } from '@core/services/toast.service';
 import { catchError, finalize, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
@@ -48,6 +49,7 @@ export class AdminRecipeService {
 
     return this.api
       .searchAdminRecipes(
+        filters.gameVersion,
         params.query,
         locale,
         undefined,
@@ -80,12 +82,12 @@ export class AdminRecipeService {
       );
   }
 
-  loadRecipe(id: number): Observable<AdminRecipe> {
+  loadRecipe(id: number, gameVersion: GameVersion): Observable<AdminRecipe> {
     this.detailLoading.set(true);
     this.detailError.set(null);
     const locale = this.localeService.apiLocaleOverride();
 
-    return this.api.getAdminRecipe(id, locale, true, true).pipe(
+    return this.api.getAdminRecipe(id, gameVersion, locale, true, true).pipe(
       tap({
         next: (recipe) => this.selectedRecipe.set(recipe),
         error: (error: unknown) => {
@@ -106,24 +108,28 @@ export class AdminRecipeService {
     request: AdminRecipeOverrideRequest,
     filters: AdminRecipeFilterState,
   ): Observable<AdminRecipe> {
-    return this.mutate(() => this.api.upsertAdminRecipeOverride(id, request), filters).pipe(
-      switchMap(() => this.loadRecipe(id)),
-    );
+    return this.mutate(
+      () => this.api.upsertAdminRecipeOverride(id, request, filters.gameVersion),
+      filters,
+    ).pipe(switchMap(() => this.loadRecipe(id, filters.gameVersion)));
   }
 
   deleteOverride(id: number, filters: AdminRecipeFilterState): Observable<void> {
-    return this.mutate(() => this.api.deleteAdminRecipeOverride(id), filters).pipe(
-      switchMap(() => this.loadRecipe(id)),
+    return this.mutate(
+      () => this.api.deleteAdminRecipeOverride(id, filters.gameVersion),
+      filters,
+    ).pipe(
+      switchMap(() => this.loadRecipe(id, filters.gameVersion)),
       map(() => undefined),
     );
   }
 
-  compareWithApi(id: number): Observable<AdminRecipeCompareResponse> {
+  compareWithApi(id: number, gameVersion: GameVersion): Observable<AdminRecipeCompareResponse> {
     this.compareLoading.set(true);
     this.compareError.set(null);
     this.compare.set(null);
 
-    return this.api.compareAdminRecipeWithApi(id).pipe(
+    return this.api.compareAdminRecipeWithApi(id, gameVersion).pipe(
       tap({
         next: (result) => this.compare.set(result),
         error: (error: unknown) => {

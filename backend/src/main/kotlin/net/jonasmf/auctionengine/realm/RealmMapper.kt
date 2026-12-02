@@ -12,7 +12,7 @@ fun RealmDomain.toDbo() =
         name = name,
         slug = slug,
         category = category,
-        gameBuild = gameBuild,
+        gameVersion = gameVersion,
         region = region.toDbo(),
         timezone = timezone,
     )
@@ -24,7 +24,7 @@ fun RealmDbo.toDomain() =
         name = name,
         slug = slug,
         category = category,
-        gameBuild = gameBuild,
+        gameVersion = gameVersion,
         region = region.toDomain(),
         timezone = timezone,
     )
@@ -37,4 +37,5 @@ fun RealmDomain.toDto() =
         category = category,
         region = Region.toDto(region.type),
         timezone = timezone,
+        gameVersion = Realm.GameVersion.forValue(gameVersion.code),
     )

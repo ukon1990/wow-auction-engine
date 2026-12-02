@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.realm
 
+import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.generated.model.AuctionHouseStatus
 import net.jonasmf.auctionengine.generated.model.RealmDetail
@@ -84,25 +86,23 @@ class RealmQueryService(
         )
     }
 
-    private fun RealmCatalogRow.toDto(): RealmDto =
-        RealmDto(
+    private fun RealmCatalogRow.toDto(): RealmDto {
+        val house = ForeverHouses.byConnectedId(connectedRealmId)
+        return RealmDto(
             region = regionId.toRegion().toDtoEnum(),
             name = name,
             category = category,
             slug = slug,
             locale = locale,
             timezone = timezone,
+            gameVersion = RealmDto.GameVersion.forValue(GameVersion.fromId(gameVersionId).code),
+            ruleset = house?.let { RealmDto.Ruleset.forValue(it.ruleset.slug) },
+            faction = house?.let { RealmDto.Faction.forValue(it.faction.slug) },
         )
+    }
 
     private fun RealmDetailRow.toRealmDto(): RealmDto =
-        RealmDto(
-            region = regionId.toRegion().toDtoEnum(),
-            name = name,
-            category = category,
-            slug = slug,
-            locale = locale,
-            timezone = timezone,
-        )
+        RealmCatalogRow(connectedRealmId, gameVersionId, regionId, name, category, slug, locale, timezone).toDto()
 
     private fun RealmDetailRow.toAuctionHouseStatus(): AuctionHouseStatus =
         AuctionHouseStatus(

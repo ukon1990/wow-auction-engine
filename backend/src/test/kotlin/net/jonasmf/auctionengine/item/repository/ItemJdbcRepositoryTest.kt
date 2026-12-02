@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.realm.repository.ConnectedRealmRepository
 import net.jonasmf.auctionengine.config.JsonMappers
 import tools.jackson.module.kotlin.readValue
 import net.jonasmf.auctionengine.config.IntegrationTestBase
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.item.dto.ItemDTO
@@ -41,8 +42,8 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
         val firstItem = loadItem(171374)
         val secondItem = loadItem(171391)
 
-        itemJdbcRepository.syncItems(listOf(firstItem, secondItem))
-        itemJdbcRepository.syncItems(listOf(firstItem, secondItem))
+        itemJdbcRepository.syncItems(listOf(firstItem, secondItem), GameVersion.RETAIL)
+        itemJdbcRepository.syncItems(listOf(firstItem, secondItem), GameVersion.RETAIL)
 
         assertEquals(2, countRows("`item`"))
         assertEquals(1, countRows("item_quality"))
@@ -168,9 +169,9 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
             2,
             5001,
         )
-        itemJdbcRepository.syncItems(listOf(loadItem(171374)))
+        itemJdbcRepository.syncItems(listOf(loadItem(171374)), GameVersion.RETAIL)
 
-        val discovery = itemJdbcRepository.findMissingItemIdsForDate(today)
+        val discovery = itemJdbcRepository.findMissingItemIdsForDate(today, GameVersion.RETAIL)
 
         assertEquals(1, discovery.auctionSourceCount)
         assertEquals(2, discovery.recipeCraftedSourceCount)
@@ -181,10 +182,41 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `findExistingItemIds returns only ids already in canonical item table`() {
-        itemJdbcRepository.syncItems(listOf(loadItem(171374), loadItem(171391)))
+    fun `findMissingItemIdsForDate only uses auction houses and recipes of the requested game version`() {
+        val today = LocalDate.of(2026, 4, 14)
+        mapOf(1 to GameVersion.RETAIL, 2000111 to GameVersion.FOREVER).forEach { (id, gameVersion) ->
+            connectedRealmRepository.save(
+                ConnectedRealm(id = id, auctionHouse = AuctionHouse(gameVersion = gameVersion), gameVersion = gameVersion),
+            )
+        }
+        mapOf(1 to 1001, 2000111 to 9001).forEach { (connectedRealmId, itemId) ->
+            jdbcTemplate.update(
+                """
+                INSERT INTO auction_stats_hourly (connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key)
+                VALUES (?, ?, ?, -1, '', '')
+                """.trimIndent(),
+                connectedRealmId,
+                itemId,
+                today,
+            )
+        }
+        jdbcTemplate.update(
+            "INSERT INTO recipe (id, game_version_id, crafted_item_id) VALUES (5001, 1, 3001), (5001, 2, 9002), (5002, 1, 171374)",
+        )
+        itemJdbcRepository.syncItems(listOf(loadItem(171374)), GameVersion.FOREVER)
 
-        val existingIds = itemJdbcRepository.findExistingItemIds(listOf(171374, 171391, 999999))
+        assertEquals(
+            listOf(1001, 3001, 171374),
+            itemJdbcRepository.findMissingItemIdsForDate(today, GameVersion.RETAIL).missingItemIds,
+        )
+        assertEquals(listOf(9001, 9002), itemJdbcRepository.findMissingItemIdsForDate(today, GameVersion.FOREVER).missingItemIds)
+    }
+
+    @Test
+    fun `findExistingItemIds returns only ids already in canonical item table`() {
+        itemJdbcRepository.syncItems(listOf(loadItem(171374), loadItem(171391)), GameVersion.RETAIL)
+
+        val existingIds = itemJdbcRepository.findExistingItemIds(listOf(171374, 171391, 999999), GameVersion.RETAIL)
 
         assertEquals(setOf(171374, 171391), existingIds)
     }
@@ -200,7 +232,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
             "placeholder override",
         )
 
-        val existingIds = itemJdbcRepository.findExistingItemIds(listOf(999999, 1000000))
+        val existingIds = itemJdbcRepository.findExistingItemIds(listOf(999999, 1000000), GameVersion.RETAIL)
 
         assertEquals(setOf(999999), existingIds)
     }
@@ -208,7 +240,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
     @Test
     fun `v_item returns sparse override values over base item and sync only updates base row`() {
         val item = loadItem(171374)
-        itemJdbcRepository.syncItems(listOf(item))
+        itemJdbcRepository.syncItems(listOf(item), GameVersion.RETAIL)
         val overrideNameId =
             insertLocale(
                 id = 900001,
@@ -259,7 +291,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
         assertEquals("https://media.example/corrected.png", marketDetail["item_media_url"])
         assertEquals(baseItemQualityId(171374), marketDetail["quality_id"])
 
-        itemJdbcRepository.syncItems(listOf(item.copy(mediaUrl = "https://media.example/base-updated.png")))
+        itemJdbcRepository.syncItems(listOf(item.copy(mediaUrl = "https://media.example/base-updated.png")), GameVersion.RETAIL)
 
         assertEquals("https://media.example/base-updated.png", itemMediaUrl(171374, isOverride = false))
         assertEquals("https://media.example/corrected.png", itemMediaUrl(171374, isOverride = true))
@@ -267,7 +299,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
 
     @Test
     fun `findMissingItemIdsForEnabledExpansionRanges returns missing ids covered by ranges`() {
-        itemJdbcRepository.syncItems(listOf(loadItem(171374)))
+        itemJdbcRepository.syncItems(listOf(loadItem(171374)), GameVersion.RETAIL)
         ensureExpansionExists(
             id = 1,
             slug = "vanilla",

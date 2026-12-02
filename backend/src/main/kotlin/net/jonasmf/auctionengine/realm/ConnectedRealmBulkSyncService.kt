@@ -62,6 +62,7 @@ class ConnectedRealmBulkSyncService(
             uniqueConnectedRealms.map { connectedRealm ->
                 ConnectedRealmUpsertRow(
                     id = connectedRealm.id,
+                    gameVersionId = connectedRealm.gameVersion.id,
                     auctionHouseId =
                         existingAuctionHouseIds[connectedRealm.id]
                             ?: error("Missing auction house mapping for connected realm ${connectedRealm.id}"),
@@ -80,7 +81,7 @@ class ConnectedRealmBulkSyncService(
                         category = realm.category,
                         locale = realm.locale.ordinal,
                         timezone = realm.timezone,
-                        gameBuild = realm.gameBuild.ordinal,
+                        gameVersionId = realm.gameVersion.id,
                         slug = realm.slug,
                     )
                 }
@@ -121,6 +122,7 @@ class ConnectedRealmBulkSyncService(
         return auctionHouse.apply {
             connectedId = connectedRealm.id
             region = resolvedRegion
+            gameVersion = connectedRealm.gameVersion
             lastModified = lastModified ?: Instant.EPOCH
             nextUpdate = nextUpdate ?: Instant.EPOCH
             lowestDelay = lowestDelay

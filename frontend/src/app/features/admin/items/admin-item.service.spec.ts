@@ -104,16 +104,18 @@ describe('AdminItemService', () => {
     service = TestBed.inject(AdminItemService);
   });
 
-  it('searches items with generated API parameters', () => {
+  it('searches items of the selected game version with generated API parameters', () => {
     service
       .search({
         ...defaultAdminItemFilters(),
+        gameVersion: 'forever',
         name: 'thunder',
         hasOverride: 'true',
       })
       .subscribe();
 
     expect(api.searchAdminItems).toHaveBeenCalledWith(
+      'forever',
       'thunder',
       'en_US',
       undefined,
@@ -130,9 +132,9 @@ describe('AdminItemService', () => {
   });
 
   it('loads item details with base and override rows', () => {
-    service.loadItem(19019).subscribe();
+    service.loadItem(19019, 'forever').subscribe();
 
-    expect(api.getAdminItem).toHaveBeenCalledWith(19019, 'en_US', true, true);
+    expect(api.getAdminItem).toHaveBeenCalledWith(19019, 'forever', 'en_US', true, true);
     expect(service.selectedItem()).toEqual(itemFixture);
   });
 
@@ -147,15 +149,16 @@ describe('AdminItemService', () => {
 
     service.upsertOverride(19019, request, defaultAdminItemFilters()).subscribe();
 
-    expect(api.upsertAdminItemOverride).toHaveBeenCalledWith(19019, request);
+    expect(api.upsertAdminItemOverride).toHaveBeenCalledWith(19019, request, 'retail');
     expect(api.searchAdminItems).toHaveBeenCalledOnce();
-    expect(api.getAdminItem).toHaveBeenCalledWith(19019, 'en_US', true, true);
+    expect(api.getAdminItem).toHaveBeenCalledWith(19019, 'retail', 'en_US', true, true);
   });
 
   it('searches recipes with locale and limit', () => {
-    service.searchRecipes('craft thunder', 10).subscribe();
+    service.searchRecipes('craft thunder', 'forever', 10).subscribe();
 
     expect(api.searchAdminRecipes).toHaveBeenCalledWith(
+      'forever',
       'craft thunder',
       'en_US',
       undefined,
@@ -175,9 +178,14 @@ describe('AdminItemService', () => {
 
     service.upsertRecipeAssociation(19019, 338995, request, defaultAdminItemFilters()).subscribe();
 
-    expect(api.upsertAdminItemRecipeAssociation).toHaveBeenCalledWith(19019, 338995, request);
+    expect(api.upsertAdminItemRecipeAssociation).toHaveBeenCalledWith(
+      19019,
+      338995,
+      request,
+      'retail',
+    );
     expect(api.searchAdminItems).toHaveBeenCalledOnce();
-    expect(api.getAdminItem).toHaveBeenCalledWith(19019, 'en_US', true, true);
+    expect(api.getAdminItem).toHaveBeenCalledWith(19019, 'retail', 'en_US', true, true);
   });
 
   it('stores and reports search errors', () => {

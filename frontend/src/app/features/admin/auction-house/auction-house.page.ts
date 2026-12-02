@@ -7,6 +7,7 @@ import {
   inject,
   PLATFORM_ID,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,8 @@ import {
   UpdateAuctionHouse,
 } from '@api/generated';
 import { QueryService } from '@core/services/query.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { gameVersionOf, gameVersionOptions, readGameVersion } from '@core/utils/forever-realm';
 import { ToastService } from '@core/services/toast.service';
 import { firstValueFrom, fromEvent, map, startWith } from 'rxjs';
 import type { SortingState } from '@tanstack/table-core';
@@ -24,6 +27,7 @@ import {
   LocaleDatePipe,
   PageFrameComponent,
   PaginationState,
+  PillToggleComponent,
   SlideOverPanelComponent,
   TableComponent,
 } from '@ui';
@@ -41,6 +45,7 @@ import {
     FormsModule,
     LocaleDatePipe,
     PageFrameComponent,
+    PillToggleComponent,
     SlideOverPanelComponent,
     TableComponent,
   ],
@@ -51,6 +56,7 @@ export class AuctionHousePage {
   private readonly service = inject(AuctionHouseService);
   private readonly queryService = inject(QueryService<AuctionHouseQueryState>);
   private readonly toast = inject(ToastService);
+  private readonly realmSelection = inject(RealmSelectionService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private loadId = 0;
@@ -98,6 +104,15 @@ export class AuctionHousePage {
   });
   readonly rows = computed(() => this.page()?.items ?? []);
   readonly query = computed(() => this.queryService.queryParams() ?? defaultAuctionHouseQueryState);
+  /** From the URL, else the selected realm's version (retail without a realm). */
+  readonly gameVersion = computed(
+    () => this.query().gameVersion ?? gameVersionOf(this.realmSelection.selected()),
+  );
+  private readonly effectiveQuery = computed(() => ({
+    ...this.query(),
+    gameVersion: this.gameVersion(),
+  }));
+  protected readonly gameVersionOptions = gameVersionOptions();
   readonly pagination = computed<PaginationState>(
     () =>
       this.page()?.page ?? {
@@ -132,7 +147,12 @@ export class AuctionHousePage {
         )
         .subscribe((width) => this.viewportWidth.set(width));
     }
-    effect(() => void this.loadPage(this.query()));
+    effect(() => void this.loadPage(this.effectiveQuery()));
+    // An open panel belongs to the previous version's list (the toggle or the selected realm changed it).
+    effect(() => {
+      this.gameVersion();
+      untracked(() => this.closeDetails());
+    });
   }
 
   onPageChange(page: number): void {
@@ -140,7 +160,12 @@ export class AuctionHousePage {
   }
 
   retryLoad(): void {
-    void this.loadPage(this.query());
+    void this.loadPage(this.effectiveQuery());
+  }
+
+  selectGameVersion(value: string): void {
+    const gameVersion = readGameVersion(value, this.gameVersion());
+    this.queryService.navigateWithState({ ...this.query(), gameVersion, page: 0 }, false);
   }
 
   onSortingChange(sorting: SortingState): void {
@@ -169,7 +194,9 @@ export class AuctionHousePage {
     this.detailLoading.set(true);
     const requestId = ++this.detailLoadId;
     try {
-      const fresh = await firstValueFrom(this.service.fetchById(house.connectedRealmId));
+      const fresh = await firstValueFrom(
+        this.service.fetchById(house.connectedRealmId, this.gameVersion()),
+      );
       if (requestId !== this.detailLoadId) return;
       this.setDetail(fresh);
     } catch {
@@ -239,11 +266,13 @@ export class AuctionHousePage {
     this.savingId.set(house.connectedRealmId);
     this.formError.set(null);
     try {
-      const updated = await firstValueFrom(this.service.update(house.connectedRealmId, update));
+      const updated = await firstValueFrom(
+        this.service.update(house.connectedRealmId, update, this.gameVersion()),
+      );
       this.service.clearPages();
       if (this.selectedHouse()?.connectedRealmId === house.connectedRealmId)
         this.setDetail(updated);
-      await this.loadPage(this.query());
+      await this.loadPage(this.effectiveQuery());
       this.toast.success($localize`:@@admin.auction-house.saved:Auction house updated.`);
     } catch {
       const message = $localize`:@@admin.auction-house.saveError:Could not update auction house. Please try again.`;

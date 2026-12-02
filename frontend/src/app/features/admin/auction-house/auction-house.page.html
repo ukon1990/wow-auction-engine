@@ -1,4 +1,13 @@
 <ee-page-frame title="Auction houses" i18n-title="@@admin.auction-house.title">
+  <div class="mb-4 flex justify-end">
+    <ee-pill-toggle
+      i18n-label="@@realmPicker.gameVersionLabel"
+      label="Game version"
+      [options]="gameVersionOptions"
+      [value]="gameVersion()"
+      (selected)="selectGameVersion($event)"
+    />
+  </div>
   @if (loadError(); as error) {
     <div
       role="alert"

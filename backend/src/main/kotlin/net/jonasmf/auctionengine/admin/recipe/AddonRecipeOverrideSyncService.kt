@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.recipe
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperRecipe
 import net.jonasmf.auctionengine.admin.recipe.AdminRecipeRepository
 import org.slf4j.LoggerFactory
@@ -32,7 +33,7 @@ class AddonRecipeOverrideSyncService(
                 skippedNoData++
                 return@forEach
             }
-            if (!adminRecipeRepository.hasBaseRecipe(recipe.recipeId)) {
+            if (!adminRecipeRepository.hasBaseRecipe(GameVersion.RETAIL, recipe.recipeId)) {
                 skippedNoBaseRecipe++
                 log.debug(
                     "Skipping addon recipe override for recipeId={} because no base recipe exists",
@@ -48,7 +49,7 @@ class AddonRecipeOverrideSyncService(
                         skippedNoData++
                         return@forEach
                     }
-            adminRecipeRepository.upsertOverride(recipe.recipeId, request)
+            adminRecipeRepository.upsertOverride(GameVersion.RETAIL, recipe.recipeId, request)
             applied++
         }
 

@@ -1,10 +1,9 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
-import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
-import net.jonasmf.auctionengine.auction.snapshot.AuctionHouseService
-import net.jonasmf.auctionengine.auction.snapshot.BlizzardAuctionService
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.health.RuntimeHealthTracker
+import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
@@ -20,46 +19,49 @@ class AuctionHouseSchedule(
     private val backgroundWorkLauncher: BackgroundWorkLauncher,
 ) {
     val logger: Logger = LoggerFactory.getLogger(AuctionHouseSchedule::class.java)
-    private val updateBatchRunning = AtomicBoolean(false)
+    private val retailBatchRunning = AtomicBoolean(false)
+    private val foreverBatchRunning = AtomicBoolean(false)
 
     @Scheduled(
         fixedDelayString = "PT1M",
         initialDelayString = "\${app.scheduling.initial-delay:PT30S}",
     )
-    fun checkForUpdates() {
-        backgroundWorkLauncher.launchSingleFlight(updateBatchRunning, "auction-house-update") {
-            val batchStartTime = System.currentTimeMillis()
-            logger.info("Starting scheduled auction house update check...")
-            runtimeHealthTracker.markUpdateBatchStarted(properties.configuredRegions)
+    fun checkForUpdates() = runBatch(GameVersion.RETAIL, retailBatchRunning)
+
+    /** Forever houses run in their own single-flight loop so retail never waits on Forever downloads. */
+    @Scheduled(
+        fixedDelayString = "PT1M",
+        initialDelayString = "\${app.scheduling.initial-delay:PT30S}",
+    )
+    fun checkForForeverUpdates() = runBatch(GameVersion.FOREVER, foreverBatchRunning)
+
+    private fun runBatch(
+        gameVersion: GameVersion,
+        running: AtomicBoolean,
+    ) {
+        // Only the retail batch drives the stalled-update health check.
+        val health = runtimeHealthTracker.takeIf { gameVersion == GameVersion.RETAIL }
+        backgroundWorkLauncher.launchSingleFlight(running, "${gameVersion.code}-auction-house-update") {
+            val startTime = System.currentTimeMillis()
+            health?.markUpdateBatchStarted(properties.configuredRegions)
             try {
-                var housesFound = false
-                properties.configuredRegions.forEach { region ->
-                    runtimeHealthTracker.markUpdateBatchProgress("load-ready-auctions", region = region)
-                    val auctionHousesToUpdate = auctionHouseService.getReadyForUpdate(region)
-                    if (auctionHousesToUpdate.isEmpty()) {
-                        logger.info("No auction houses found for update in region {}.", region)
-                        return@forEach
+                val updated =
+                    properties.configuredRegions.sumOf { region ->
+                        health?.markUpdateBatchProgress("load-ready-auctions", region = region)
+                        val houses = auctionHouseService.getReadyForUpdate(region, gameVersion)
+                        if (houses.isNotEmpty()) {
+                            health?.markUpdateBatchProgress("update-auctions", region = region)
+                            blizzardAuctionService.updateAuctionHouses(region, houses)
+                        }
+                        houses.size
                     }
-                    housesFound = true
-                    logger.info(
-                        "Found {} auction houses ready for update in region {}.",
-                        auctionHousesToUpdate.size,
-                        region,
-                    )
-                    runtimeHealthTracker.markUpdateBatchProgress("update-auctions", region = region)
-                    blizzardAuctionService.updateAuctionHouses(region, auctionHousesToUpdate)
+                if (updated > 0) {
+                    val elapsed = System.currentTimeMillis() - startTime
+                    logger.info("Updated {} {} auction houses in {}ms.", updated, gameVersion.code, elapsed)
                 }
-                if (!housesFound) {
-                    logger.info("No auction houses found for update.")
-                    runtimeHealthTracker.markUpdateBatchCompleted()
-                    return@launchSingleFlight
-                }
-                logger.info(
-                    "Completed scheduled auction house update batch in ${System.currentTimeMillis() - batchStartTime}ms.",
-                )
-                runtimeHealthTracker.markUpdateBatchCompleted()
+                health?.markUpdateBatchCompleted()
             } catch (exception: Exception) {
-                runtimeHealthTracker.markUpdateBatchFailed("auction-house-schedule")
+                health?.markUpdateBatchFailed("auction-house-schedule")
                 throw exception
             }
         }

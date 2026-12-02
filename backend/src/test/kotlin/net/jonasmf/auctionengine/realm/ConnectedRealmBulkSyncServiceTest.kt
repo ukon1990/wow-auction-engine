@@ -1,7 +1,6 @@
 package net.jonasmf.auctionengine.realm
 
 import net.jonasmf.auctionengine.config.IntegrationTestBase
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
@@ -204,7 +203,6 @@ class ConnectedRealmBulkSyncServiceTest : IntegrationTestBase() {
             category = "Normal",
             locale = Locale.EN_GB,
             timezone = "UTC",
-            gameBuild = GameBuildVersion.RETAIL,
             slug = slug,
         )
 

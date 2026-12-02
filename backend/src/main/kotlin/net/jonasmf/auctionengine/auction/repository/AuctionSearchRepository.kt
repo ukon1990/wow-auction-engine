@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.auction.repository
 
 import net.jonasmf.auctionengine.auction.ItemQualityOrder
+import net.jonasmf.auctionengine.constant.GameVersion
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.jdbc.core.JdbcTemplate
@@ -102,15 +103,20 @@ class AuctionSearchRepository(
             auctionOptionRowMapper,
         )
 
-    fun expansionOptions(request: AuctionSearchRequest): List<AuctionFilterOptionRow> =
+    /** Only expansions that have items in [gameVersion], so a version without expansion data gets none. */
+    fun expansionOptions(
+        localeColumnSuffix: String,
+        gameVersion: GameVersion,
+    ): List<AuctionFilterOptionRow> =
         jdbcTemplate.query(
             """
             SELECT
                 CAST(e.id AS CHAR) AS id,
-                COALESCE(l.${request.localeColumnSuffix}, l.en_gb, l.en_us, e.slug) AS label,
+                COALESCE(l.$localeColumnSuffix, l.en_gb, l.en_us, e.slug) AS label,
                 NULL AS parent_id
             FROM expansion e
                 LEFT JOIN locale l ON l.id = e.name_id
+            WHERE EXISTS (SELECT 1 FROM item i WHERE i.expansion_id = e.id AND i.game_version_id = ${gameVersion.id})
             ORDER BY e.display_order, e.id
             """.trimIndent(),
             auctionOptionRowMapper,
@@ -121,14 +127,14 @@ class AuctionSearchRepository(
         val keysCte = buildSearchKeysCte(request, params)
         params.add(request.pageSize)
         params.add(request.page * request.pageSize)
-        params.add(request.region.name)
+        params.add(request.tsmRegion)
         val loc = request.localeColumnSuffix
         val sql =
             """
             $keysCte
             SELECT
-                d.item_id,
-                COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us) AS item_name,
+                page.item_id,
+                COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us, CONCAT('Item #', page.item_id)) AS item_name,
                 d.item_media_url,
                 d.item_rank,
                 d.quality_id,
@@ -160,7 +166,9 @@ class AuctionSearchRepository(
                 LIMIT ? OFFSET ?
             ) page
                 STRAIGHT_JOIN auction a ON a.id = page.id
-                STRAIGHT_JOIN v_auction_market_item_details d ON d.item_id = page.item_id
+                -- LEFT JOIN: items Blizzard has no catalogue entry for still list, named "Item #id".
+                LEFT JOIN v_auction_market_item_details d
+                    ON d.item_id = page.item_id AND d.game_version_id = ${request.gameVersion.id}
                 LEFT JOIN tsm_region_metric tsm
                     ON tsm.region = ?
                     AND tsm.subject_type = 'ITEM'
@@ -181,16 +189,19 @@ class AuctionSearchRepository(
         params: MutableList<Any?>,
     ): String {
         val loc = request.localeColumnSuffix
+        val gameVersionId = request.gameVersion.id
         val sortColumn = MARKET_SORT_COLUMNS[request.sortBy]
         val dimensionSortColumn = DIMENSION_SORT_COLUMNS[request.sortBy]
         val hasQuery = !request.query.isNullOrBlank()
         val (nameJoin, itemName) =
             when {
                 hasQuery || dimensionSortColumn != null ->
-                    "INNER JOIN v_auction_market_item_details d ON d.item_id = a.item_id" to
-                        "COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us)"
+                    "LEFT JOIN v_auction_market_item_details d ON d.item_id = a.item_id AND d.game_version_id = $gameVersionId" to
+                        "COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us, CONCAT('Item #', a.item_id))"
                 sortColumn != null -> "" to "NULL"
-                else -> "LEFT JOIN locale i_l ON i_l.id = i.name_id" to "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us)"
+                else ->
+                    "LEFT JOIN locale i_l ON i_l.id = i.name_id" to
+                        "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
             }
         val dimensionSort =
             dimensionSortColumn?.let { "COALESCE(d.${it}_$loc, d.${it}_en_gb, d.${it}_en_us)" } ?: "NULL"
@@ -201,7 +212,7 @@ class AuctionSearchRepository(
         val rangeParams = ArrayList<Any?>()
         addRangePredicates(request, predicates, rangeParams)
         val usesTsm = sortColumn in TSM_COLUMNS || predicates.any { "tsm." in it }
-        if (usesTsm) params.add(request.region.name)
+        if (usesTsm) params.add(request.tsmRegion)
         if (hasQuery) {
             val recipeName = "COALESCE(d.recipe_name_$loc, d.recipe_name_en_gb, d.recipe_name_en_us)"
             predicates.add("($itemName LIKE ? ESCAPE '!' OR $recipeName LIKE ? ESCAPE '!')")
@@ -243,7 +254,7 @@ class AuctionSearchRepository(
                     INNER JOIN latest_history lh
                         ON lh.connected_realm_id = a.connected_realm_id
                         AND lh.update_history_id = a.update_history_id
-                    INNER JOIN v_item i ON i.id = a.item_id
+                    LEFT JOIN v_item i ON i.id = a.item_id AND i.game_version_id = $gameVersionId
                     $nameJoin
                     $tsmJoin
                 WHERE ${predicates.joinToString(" AND ")}
@@ -286,7 +297,9 @@ class AuctionSearchRepository(
             parts.add("i.expansion_id IN (${request.expansionIds.joinToString(",") { "?" }})")
         }
         if (request.recipeOnly == true) {
-            parts.add("EXISTS (SELECT 1 FROM v_recipe_crafted_output r WHERE r.crafted_item_id = i.id)")
+            parts.add(
+                "EXISTS (SELECT 1 FROM v_recipe_crafted_output r WHERE r.crafted_item_id = i.id AND r.game_version_id = i.game_version_id)",
+            )
         }
         return if (parts.isEmpty()) "" else "  AND " + parts.joinToString(" AND ")
     }
@@ -323,11 +336,6 @@ class AuctionSearchRepository(
         add("tsm.sold_per_day >= ?", request.minSoldPerDay)
         add("tsm.sold_per_day <= ?", request.maxSoldPerDay)
     }
-
-    private fun String.escapeLike(): String =
-        replace("!", "!!")
-            .replace("%", "!%")
-            .replace("_", "!_")
 
     private fun elapsedMs(startNanos: Long): Long = (System.nanoTime() - startNanos) / 1_000_000
 
@@ -407,3 +415,9 @@ private val DIMENSION_SORT_COLUMNS =
 
 /** Names are `TEXT`; a bounded `CHAR` sort key keeps the sort in memory. Longest item name is under 70. */
 private const val SORT_NAME_LENGTH = 120
+
+/** Escapes LIKE wildcards for `LIKE ? ESCAPE '!'`; shared with the crafting search. */
+internal fun String.escapeLike(): String =
+    replace("!", "!!")
+        .replace("%", "!%")
+        .replace("_", "!_")

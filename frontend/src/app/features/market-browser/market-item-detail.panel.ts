@@ -42,6 +42,7 @@ import {
   MarketItemDetailService,
 } from '@core/services/market-item-detail.service';
 import { LocaleService } from '@core/services/locale.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { ItemLinkComponent, type ItemLinkMode } from '@shared/item-link/item-link.component';
 import {
   craftingAnalyticsToChartSeries,
@@ -120,6 +121,7 @@ export class MarketItemDetailPanelComponent {
   protected readonly commodityLoading = signal(false);
   protected readonly error = signal(false);
   protected readonly detail = signal<AuctionMarketItemDetailResponse | null>(null);
+  protected readonly isForever = inject(RealmSelectionService).isForever;
   protected readonly contentLoading = computed(() => this.loading() || !this.detail());
   protected readonly realmCurrentListings = signal<readonly AuctionMarketItemCurrentListing[]>([]);
   protected readonly commodityCurrentListings = signal<readonly AuctionMarketItemCurrentListing[]>(

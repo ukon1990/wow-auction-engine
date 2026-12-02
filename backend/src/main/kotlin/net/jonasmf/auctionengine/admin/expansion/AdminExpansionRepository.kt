@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.expansion
 
+import net.jonasmf.auctionengine.admin.RETAIL_ONLY
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.dbo.rds.LocaleSourceType
 import net.jonasmf.auctionengine.generated.model.AdminExpansion
@@ -284,7 +285,7 @@ class AdminExpansionRepository(
                         INNER JOIN expansion_item_range r
                             ON r.enabled = TRUE
                             AND i.id BETWEEN r.start_item_id AND r.end_item_id
-                    WHERE i.is_override = FALSE
+                    WHERE i.is_override = FALSE AND i.$RETAIL_ONLY
                     GROUP BY i.id
                     HAVING COUNT(DISTINCT r.expansion_id) > 1
                 ) conflicts
@@ -301,7 +302,7 @@ class AdminExpansionRepository(
                         INNER JOIN expansion_item_range r
                             ON r.enabled = TRUE
                             AND i.id BETWEEN r.start_item_id AND r.end_item_id
-                    WHERE i.is_override = FALSE
+                    WHERE i.is_override = FALSE AND i.$RETAIL_ONLY
                     GROUP BY i.id
                     HAVING COUNT(DISTINCT r.expansion_id) = 1
                 ) matched
@@ -318,11 +319,12 @@ class AdminExpansionRepository(
                             INNER JOIN expansion_item_range r
                                 ON r.enabled = TRUE
                                 AND i2.id BETWEEN r.start_item_id AND r.end_item_id
-                        WHERE i2.is_override = FALSE
+                        WHERE i2.is_override = FALSE AND i2.$RETAIL_ONLY
                         GROUP BY i2.id
                         HAVING COUNT(DISTINCT r.expansion_id) = 1
                     ) matched ON matched.item_id = i.id
                         AND i.is_override = FALSE
+                        AND i.$RETAIL_ONLY
                 SET i.expansion_id = matched.expansion_id
                 """.trimIndent(),
             )

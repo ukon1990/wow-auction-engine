@@ -3,7 +3,6 @@ package net.jonasmf.auctionengine.auction.stats
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
@@ -51,7 +50,6 @@ class AuctionStatsHourlyServiceTest {
                         category = "Normal",
                         locale = Locale.EN_GB,
                         timezone = timezone,
-                        gameBuild = GameBuildVersion.RETAIL,
                         slug = "realm-1",
                     ),
                 ),

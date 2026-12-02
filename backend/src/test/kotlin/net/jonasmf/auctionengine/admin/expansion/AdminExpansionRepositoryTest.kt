@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.expansion
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.item.repository.ItemJdbcRepository
 import net.jonasmf.auctionengine.config.JsonMappers
 import tools.jackson.module.kotlin.readValue
@@ -118,7 +119,7 @@ class AdminExpansionRepositoryTest : IntegrationTestBase() {
 
     @Test
     fun `applyEnabledRanges updates matched items and reports conflicts`() {
-        itemJdbcRepository.syncItems(listOf(loadItem(171374), loadItem(171391)))
+        itemJdbcRepository.syncItems(listOf(loadItem(171374), loadItem(171391)), GameVersion.RETAIL)
         jdbcTemplate.update(
             """
             INSERT INTO `item` (id, is_override, override_note)

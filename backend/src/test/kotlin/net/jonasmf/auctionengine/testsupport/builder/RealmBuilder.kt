@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.testsupport.builder
 
-import net.jonasmf.auctionengine.constant.GameBuildVersion
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.domain.realm.AuctionHouse
 import net.jonasmf.auctionengine.domain.realm.ConnectedRealm
@@ -17,7 +17,7 @@ fun buildRealm(
     category: String = "Normal",
     locale: Locale = Locale.EN_GB,
     timezone: String = "UTC",
-    gameBuild: GameBuildVersion = GameBuildVersion.RETAIL,
+    gameVersion: GameVersion = GameVersion.RETAIL,
 ): Realm =
     Realm(
         id = id,
@@ -27,14 +27,13 @@ fun buildRealm(
         category = category,
         locale = locale,
         timezone = timezone,
-        gameBuild = gameBuild,
+        gameVersion = gameVersion,
     )
 
 fun buildAuctionHouse(
     id: Int = 1,
     connectedId: Int = 1,
     region: RegionConstant = RegionConstant.Europe,
-    gameBuild: Int = 0,
     autoUpdate: Boolean = true,
     lowestDelay: Long = 60,
     avgDelay: Long = 60,
@@ -57,7 +56,6 @@ fun buildAuctionHouse(
         avgDelay = avgDelay,
         highestDelay = highestDelay,
         connectedId = connectedId,
-        gameBuild = gameBuild,
         lastDailyPriceUpdate = lastDailyPriceUpdate,
         lastAuctionPriceDeleteEvent = lastAuctionPriceDeleteEvent,
         lastHistoryDeleteEvent = lastHistoryDeleteEvent,

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.auction.repository.AuctionHouseStateRepository
@@ -27,6 +28,12 @@ class AuctionHouseService(
         private const val DEFAULT_DELAY_MINUTES = 45L
         private const val MINIMUM_DELAY_FLOOR_MINUTES = 30L
         private const val MAXIMUM_DELAY_CEILING_MINUTES = 120L
+
+        /**
+         * Blizzard publishes hourly. Scheduling further out would only ever observe that longer gap again (after a
+         * pause, or for a new house), so the learned delay could never come back down.
+         */
+        private const val MAXIMUM_NEXT_UPDATE_MINUTES = 60L
     }
 
     val log: Logger = LoggerFactory.getLogger(this.javaClass)
@@ -82,7 +89,7 @@ class AuctionHouseService(
             auctionHouse.lowestDelay = lowestDelay
             auctionHouse.avgDelay = avgDelay
             auctionHouse.highestDelay = highestDelay
-            auctionHouse.nextUpdate = newLastModified.plus(lowestDelay.minutes)
+            auctionHouse.nextUpdate = newLastModified.plus(min(lowestDelay, MAXIMUM_NEXT_UPDATE_MINUTES).minutes)
         } else {
             val now = Clock.System.now()
             auctionHouse.updateAttempts += 1
@@ -101,7 +108,7 @@ class AuctionHouseService(
     private fun getUpdateStats(id: Int): Triple<Long, Long, Long> {
         val stats = connectedRealmUpdateHistoryRepository.findDelayStatsByConnectedId(id)
         // All three values get the floor and ceiling: after a pause the only interval in the window is the pause
-        // itself, and an uncapped lowest delay would park the house for as long again (it schedules the next update).
+        // itself. Scheduling caps the lowest delay further (MAXIMUM_NEXT_UPDATE_MINUTES).
         val lowestDelay =
             stats.getMinDelayMinutes()?.coerceIn(MINIMUM_DELAY_FLOOR_MINUTES, MAXIMUM_DELAY_CEILING_MINUTES)
                 ?: DEFAULT_DELAY_MINUTES
@@ -153,7 +160,10 @@ class AuctionHouseService(
         lastDeletedTime: OffsetDateTime,
     ) = auctionHouseEntityRepository.updateLastHistoryDeleteEventDaily(connectedRealmId, lastDeletedTime.toInstant())
 
-    fun getReadyForUpdate(region: Region) = repository.findReadyForUpdateByRegionAndAutoUpdate(region)
+    fun getReadyForUpdate(
+        region: Region,
+        gameVersion: GameVersion,
+    ) = repository.findReadyForUpdateByRegionAndAutoUpdate(region, gameVersion)
 
     fun getReadyForHourlyStatsCleanup(hourlyTTL: OffsetDateTime) =
         repository.findAllByLastHistoryDeleteEventBefore(hourlyTTL)

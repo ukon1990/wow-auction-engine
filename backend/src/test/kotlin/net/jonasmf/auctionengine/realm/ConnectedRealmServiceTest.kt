@@ -5,7 +5,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
@@ -13,11 +12,14 @@ import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.dbo.rds.realm.Realm
 import net.jonasmf.auctionengine.dbo.rds.realm.RegionDBO
 import net.jonasmf.auctionengine.integration.blizzard.BlizzardConnectedRealmApiClient
+import net.jonasmf.auctionengine.integration.blizzard.BlizzardRulesetApiClient
+import net.jonasmf.auctionengine.realm.dto.ConnectedRealmIndex
 import net.jonasmf.auctionengine.realm.repository.ConnectedRealmRepository
 import net.jonasmf.auctionengine.realm.repository.RegionRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import reactor.core.publisher.Mono
 import java.util.Optional
 import net.jonasmf.auctionengine.auction.repository.AuctionHouseRepository as AuctionHouseEntityRepository
 
@@ -48,7 +50,6 @@ class ConnectedRealmServiceTest {
                             category = "Normal",
                             locale = Locale.EN_GB,
                             timezone = "UTC",
-                            gameBuild = GameBuildVersion.RETAIL,
                             slug = "realm-1604",
                         ),
                     ),
@@ -64,6 +65,7 @@ class ConnectedRealmServiceTest {
             ConnectedRealmService(
                 properties = properties,
                 blizzardConnectedRealmApiClient = mockk<BlizzardConnectedRealmApiClient>(),
+                blizzardRulesetApiClient = mockk(),
                 regionService = mockk<RegionService>(),
                 connectedRealmRepository = connectedRealmRepository,
                 regionRepository = mockk<RegionRepository>(),
@@ -98,6 +100,7 @@ class ConnectedRealmServiceTest {
             ConnectedRealmService(
                 properties = properties,
                 blizzardConnectedRealmApiClient = mockk<BlizzardConnectedRealmApiClient>(),
+                blizzardRulesetApiClient = mockk(),
                 regionService = mockk<RegionService>(),
                 connectedRealmRepository = connectedRealmRepository,
                 regionRepository = mockk<RegionRepository>(),
@@ -111,5 +114,33 @@ class ConnectedRealmServiceTest {
         assertSame(connectedRealm, result)
         assertEquals(1091, result?.auctionHouse?.connectedId)
         verify(exactly = 0) { connectedRealmRepository.save(any()) }
+    }
+
+    @Test
+    fun `a failing Forever ruleset lookup still syncs retail realms and the regional commodity house`() {
+        val connectedRealmApiClient = mockk<BlizzardConnectedRealmApiClient>()
+        val rulesetApiClient = mockk<BlizzardRulesetApiClient>()
+        val regionRepository = mockk<RegionRepository>()
+        val bulkSyncService = mockk<ConnectedRealmBulkSyncService>()
+        val auctionHouseService = mockk<AuctionHouseService>(relaxed = true)
+        every { regionRepository.findById(2) } returns Optional.of(RegionDBO(id = 2, name = "Europe", type = Region.Europe))
+        every { rulesetApiClient.getRulesetIds(Region.Europe) } throws RuntimeException("ruleset index down")
+        every { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe) } returns Mono.just(ConnectedRealmIndex(emptyList()))
+        every { bulkSyncService.sync(any()) } answers { firstArg() }
+
+        ConnectedRealmService(
+            properties = properties,
+            blizzardConnectedRealmApiClient = connectedRealmApiClient,
+            blizzardRulesetApiClient = rulesetApiClient,
+            regionService = mockk(relaxed = true),
+            connectedRealmRepository = mockk(),
+            regionRepository = regionRepository,
+            auctionHouseService = auctionHouseService,
+            connectedRealmBulkSyncService = bulkSyncService,
+            auctionHouseEntityRepository = mockk(),
+        ).updateRealms()
+
+        verify(exactly = 1) { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe) }
+        verify(exactly = 1) { auctionHouseService.createIfMissing(match { it.id == -2 }) }
     }
 }

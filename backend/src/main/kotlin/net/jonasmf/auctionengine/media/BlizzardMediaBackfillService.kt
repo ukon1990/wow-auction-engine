@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.media
 
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.media.repository.BlizzardMediaFetchEntityKind
 import net.jonasmf.auctionengine.media.repository.BlizzardMediaFetchFailureRepository
@@ -98,6 +99,7 @@ class BlizzardMediaBackfillService(
                         itemJdbcRepository.classifyItemRetryEligibility(
                             rows.map(MediaBackfillRow::id),
                             now,
+                            GameVersion.RETAIL,
                         )
                     val retryableIds = eligibility.retryableIds.toSet()
                     rows.filter { retryableIds.contains(it.id) } to
@@ -139,7 +141,7 @@ class BlizzardMediaBackfillService(
             val existingItemFailureStates =
                 if (tableName == "item") {
                     itemJdbcRepository
-                        .findItemFetchFailureStates(retryableRows.map(MediaBackfillRow::id))
+                        .findItemFetchFailureStates(retryableRows.map(MediaBackfillRow::id), GameVersion.RETAIL)
                         .toMutableMap()
                 } else {
                     mutableMapOf()
@@ -215,6 +217,10 @@ class BlizzardMediaBackfillService(
             .count { it }
     }
 
+    /** Forever media is resolved during its catalogue sync; the backfill only repairs retail rows. */
+    private fun retailOnly(tableName: String): String =
+        if (tableName == "item_appearance") "" else " AND game_version_id = ${GameVersion.RETAIL.id}"
+
     private fun readCandidateRows(
         tableName: String,
         afterId: Int,
@@ -230,7 +236,7 @@ class BlizzardMediaBackfillService(
             SELECT id, $mediaLookupExpression AS media_lookup_id, media_url, media_source_url
             FROM `$tableName`
             WHERE $NEEDS_MEDIA_BACKFILL_SQL
-              AND id > ?
+              AND id > ?${retailOnly(tableName)}
             ORDER BY id
             LIMIT ?
             """.trimIndent(),
@@ -257,20 +263,20 @@ class BlizzardMediaBackfillService(
         existingMediaFetchFailures: MutableMap<Int, MediaFetchFailureState>,
     ): Boolean {
         val sourceHref = sourceHref(row)
-        val resolved = blizzardMediaService.resolve(region, type, row.mediaLookupId, sourceHref, row.id)
+        val resolved = blizzardMediaService.resolve(region, type, row.mediaLookupId, GameVersion.RETAIL, sourceHref, row.id)
         if (resolved != null) {
             jdbcTemplate.update(
                 """
                 UPDATE `$tableName`
                 SET media_url = ?, media_source_url = ?
-                WHERE id = ?
+                WHERE id = ?${retailOnly(tableName)}
                 """.trimIndent(),
                 resolved.mediaUrl,
                 resolved.mediaSourceUrl,
                 row.id,
             )
             if (tableName == "item") {
-                itemJdbcRepository.clearItemFetchFailureStates(listOf(row.id))
+                itemJdbcRepository.clearItemFetchFailureStates(listOf(row.id), GameVersion.RETAIL)
             } else if (mediaFetchKind != null) {
                 blizzardMediaFetchFailureRepository.clearFailureStates(mediaFetchKind, listOf(row.id))
             }
@@ -307,6 +313,7 @@ class BlizzardMediaBackfillService(
             lastFailedAt = failedAt,
             nextRetryAt = nextRetryAt,
             manualDisabled = manualDisabled,
+            gameVersion = GameVersion.RETAIL,
         )
         existingFailureStates[itemId] =
             ItemFetchFailureState(

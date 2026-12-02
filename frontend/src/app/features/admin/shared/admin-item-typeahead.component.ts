@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminItemApiService, AdminItem } from '@api/generated';
 import { LocaleService } from '@core/services/locale.service';
+import { GameVersion } from '@core/utils/forever-realm';
 import {
   catchError,
   debounce,
@@ -101,6 +102,7 @@ export class AdminItemTypeaheadComponent {
   readonly placeholder = input('');
   readonly itemId = input<number | null>(null);
   readonly itemName = input<string | null>(null);
+  readonly gameVersion = input<GameVersion>('retail');
   readonly debounceWait = input(200);
   readonly itemChange = output<AdminItemSelection | null>();
 
@@ -126,6 +128,7 @@ export class AdminItemTypeaheadComponent {
         switchMap((query) =>
           this.api
             .searchAdminItems(
+              this.gameVersion(),
               query,
               this.locale.apiLocaleOverride(),
               undefined,
@@ -191,7 +194,13 @@ export class AdminItemTypeaheadComponent {
 
   private async resolveItemName(itemId: number): Promise<void> {
     const item = await firstValueFrom(
-      this.api.getAdminItem(itemId, this.locale.apiLocaleOverride(), false, false),
+      this.api.getAdminItem(
+        itemId,
+        this.gameVersion(),
+        this.locale.apiLocaleOverride(),
+        false,
+        false,
+      ),
     ).catch(() => null);
     if (!item || this.selectedId !== itemId || this.query().trim().length > 0) return;
     this.selectedName = item.effective.name ?? null;

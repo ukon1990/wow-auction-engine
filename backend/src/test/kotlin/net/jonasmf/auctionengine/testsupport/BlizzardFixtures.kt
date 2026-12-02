@@ -28,6 +28,13 @@ object BlizzardFixtures {
 
         val resourcePath =
             when {
+                // Forever house data is identical through every ruleset, so the fixtures only hold ruleset 2.
+                uri.query.orEmpty().contains("-forever-") ->
+                    if (request.headers().containsHeader(HttpHeaders.IF_MODIFIED_SINCE)) {
+                        "auction/auction-dump-metadata"
+                    } else {
+                        "forever/" + blizzardPath.replace(Regex("^ruleset/\\d+/auctions"), "ruleset/2/auctions")
+                    }
                 blizzardPath in INDEX_FIXTURE_PATHS -> INDEX_FIXTURE_PATHS.getValue(blizzardPath)
                 CONNECTED_REALM_AUCTIONS_PATH.matches(blizzardPath) -> auctionFixturePath(request)
                 blizzardPath == "auctions/commodities" -> {

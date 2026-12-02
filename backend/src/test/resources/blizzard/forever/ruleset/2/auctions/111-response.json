@@ -1,0 +1,94 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/ruleset/2/auctions/111?namespace=dynamic-forever-eu"
+    }
+  },
+  "auctions": [
+    {
+      "id": 357576928,
+      "item": {
+        "id": 12019,
+        "bonus_lists": [
+          12746
+        ]
+      },
+      "buyout": 22998,
+      "quantity": 1,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577260,
+      "item": {
+        "id": 6548,
+        "bonus_lists": [
+          12721
+        ]
+      },
+      "buyout": 3000,
+      "quantity": 1,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577482,
+      "item": {
+        "id": 6548,
+        "bonus_lists": [
+          12721
+        ]
+      },
+      "buyout": 3000,
+      "quantity": 1,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577702,
+      "item": {
+        "id": 1754,
+        "context": 1,
+        "modifiers": [
+          {
+            "type": 28,
+            "value": 5242
+          }
+        ]
+      },
+      "buyout": 365,
+      "quantity": 1,
+      "time_left": "SHORT"
+    },
+    {
+      "id": 357577781,
+      "item": {
+        "id": 2077,
+        "bonus_lists": [
+          12727
+        ]
+      },
+      "buyout": 17050,
+      "quantity": 1,
+      "time_left": "SHORT"
+    }
+  ],
+  "id": 111,
+  "name": {
+    "en_US": "Alliance Auction House",
+    "es_MX": "Casa de subastas: Alianza",
+    "pt_BR": "Casa de Leilões da Aliança",
+    "de_DE": "Auktionshaus der Allianz",
+    "en_GB": "Alliance Auction House",
+    "es_ES": "Casa de subastas de la Alianza",
+    "fr_FR": "Hôtel des ventes de l’Alliance",
+    "it_IT": "Casa d'Aste dell'Alleanza",
+    "ru_RU": "Аукционный дом Альянса",
+    "ko_KR": "얼라이언스 경매장",
+    "zh_TW": "聯盟拍賣場",
+    "zh_CN": "联盟拍卖行"
+  },
+  "commodities": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-eu"
+  },
+  "ruleset": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-eu"
+  }
+}

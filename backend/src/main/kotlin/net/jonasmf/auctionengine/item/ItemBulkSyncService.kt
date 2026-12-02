@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.item
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.domain.item.Item
 import net.jonasmf.auctionengine.item.repository.ItemJdbcRepository
 import net.jonasmf.auctionengine.item.repository.ItemPersistenceSummary
@@ -11,5 +12,8 @@ class ItemBulkSyncService(
     private val itemJdbcRepository: ItemJdbcRepository,
 ) {
     @Transactional
-    fun syncItems(items: List<Item>): ItemPersistenceSummary = itemJdbcRepository.syncItems(items)
+    fun syncItems(
+        items: List<Item>,
+        gameVersion: GameVersion,
+    ): ItemPersistenceSummary = itemJdbcRepository.syncItems(items, gameVersion)
 }

@@ -9,6 +9,11 @@ export const UNCHANGED_SOURCE_STRINGS = new Set([
   'ID',
   'SQL',
   'TSM',
+  'Forever',
+  'Blackwater',
+  'PvP',
+  'RP',
+  'Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/>',
 ]);
 
 /**

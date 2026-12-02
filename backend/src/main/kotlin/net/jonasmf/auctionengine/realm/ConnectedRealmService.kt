@@ -2,13 +2,16 @@ package net.jonasmf.auctionengine.realm
 
 import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
 import net.jonasmf.auctionengine.auction.snapshot.AuctionHouseService
+import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
-import net.jonasmf.auctionengine.constant.GameBuildVersion
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.dbo.rds.realm.Realm
+import net.jonasmf.auctionengine.dbo.rds.realm.RegionDBO
+import net.jonasmf.auctionengine.integration.blizzard.BlizzardRulesetApiClient
 import net.jonasmf.auctionengine.integration.blizzard.dto.Href
 import net.jonasmf.auctionengine.integration.blizzard.BlizzardConnectedRealmApiClient
 import net.jonasmf.auctionengine.realm.repository.ConnectedRealmRepository
@@ -30,6 +33,7 @@ import net.jonasmf.auctionengine.auction.repository.AuctionHouseRepository as Au
 class ConnectedRealmService(
     private val properties: BlizzardApiProperties,
     private val blizzardConnectedRealmApiClient: BlizzardConnectedRealmApiClient,
+    private val blizzardRulesetApiClient: BlizzardRulesetApiClient,
     private val regionService: RegionService,
     private val connectedRealmRepository: ConnectedRealmRepository,
     private val regionRepository: RegionRepository,
@@ -44,15 +48,12 @@ class ConnectedRealmService(
     fun updateRealms() {
         regionService.ensureRegionsExist()
         val configuredRegions = properties.configuredRegions
-        val commodityRealms =
-            connectedRealmBulkSyncService.sync(
-                configuredRegions.mapNotNull(::buildCommodityRealmForRegion),
-            )
+        val syntheticRealms = connectedRealmBulkSyncService.sync(configuredRegions.flatMap(::buildSyntheticRealms))
 
         log.info("Checking for updates for configured regions: {}", configuredRegions)
         val connectedRealms =
             listOf(
-                commodityRealms,
+                syntheticRealms,
                 configuredRegions.flatMap { region ->
                     getAndUpdate(region).block() ?: emptyList<ConnectedRealm>()
                 },
@@ -63,47 +64,77 @@ class ConnectedRealmService(
         }
     }
 
-    private fun buildCommodityRealmForRegion(region: Region): ConnectedRealm? {
+    /** The regional commodity house plus one house and one commodity house per WoW Forever auction house. */
+    private fun buildSyntheticRealms(region: Region): List<ConnectedRealm> {
         val commodityId = CommodityRealms.idFor(region)
-        val regionDbo = regionRepository.findById(commodityId * -1).orElse(null)
-        if (regionDbo == null) {
-            log.error(
-                "Region with id {} not found. Cannot create or repair ConnectedRealm for commodity id {}",
-                commodityId * -1,
-                commodityId,
-            )
-            return null
+        val regionDbo =
+            regionRepository.findById(-commodityId).orElse(null) ?: run {
+                log.error("Region with id {} not found. Cannot create synthetic realms for {}", -commodityId, region)
+                return emptyList()
+            }
+        val commodity = syntheticRealm(regionDbo, commodityId, "Commodity", "commodity", GameVersion.RETAIL)
+        val forever =
+            foreverHouses(region).flatMap { house ->
+                val id = ForeverHouses.connectedId(requireNotNull(regionDbo.id), house.ahId)
+                listOf(
+                    syntheticRealm(regionDbo, id, house.name, house.slug, GameVersion.FOREVER),
+                    syntheticRealm(regionDbo, -id, "${house.name} Commodity", "${house.slug}-commodity", GameVersion.FOREVER),
+                )
+            }
+        return listOf(commodity) + forever
+    }
+
+    /** Known houses of the rulesets Blizzard lists; the house index is the same on every ruleset. */
+    private fun foreverHouses(region: Region): List<ForeverHouses.House> =
+        runCatching {
+            val rulesetIds = blizzardRulesetApiClient.getRulesetIds(region)
+            val ahIds = rulesetIds.firstOrNull()?.let { blizzardRulesetApiClient.getAuctionHouseIds(region, it) }.orEmpty()
+            val unknownIds = ahIds.filter { ForeverHouses.byAhId(it) == null }
+            if (unknownIds.isNotEmpty()) log.warn("Skipping unknown Forever auction houses {} in {}", unknownIds, region)
+            val houses = ahIds.mapNotNull(ForeverHouses::byAhId).filter { it.ruleset.id in rulesetIds }
+            log.info("Discovered {} Forever auction houses in {}", houses.size, region)
+            houses
+        }.getOrElse { error ->
+            log.error("Failed to discover Forever auction houses for region {}: {}", region, error.toString())
+            emptyList()
         }
 
-        return ConnectedRealm(
-            id = commodityId,
-            realms =
-                mutableListOf(
-                    Realm(
-                        id = commodityId,
-                        name = "Commodity",
-                        slug = "commodity",
-                        locale = Locale.EN_GB,
-                        region = regionDbo,
-                        timezone = "UTC",
-                        category = "Commodity",
-                        gameBuild = GameBuildVersion.RETAIL,
-                    ),
+    private fun syntheticRealm(
+        regionDbo: RegionDBO,
+        id: Int,
+        name: String,
+        slug: String,
+        gameVersion: GameVersion,
+    ) = ConnectedRealm(
+        id = id,
+        gameVersion = gameVersion,
+        realms =
+            mutableListOf(
+                Realm(
+                    id = id,
+                    name = name,
+                    slug = slug,
+                    locale = Locale.EN_GB,
+                    region = regionDbo,
+                    timezone = "UTC",
+                    category = if (id < 0) "Commodity" else "Forever",
+                    gameVersion = gameVersion,
                 ),
-            auctionHouse =
-                AuctionHouse(
-                    connectedId = commodityId,
-                    region = regionDbo.type,
-                    lastModified = seededAt,
-                    lastRequested = null,
-                    nextUpdate = seededAt,
-                    lowestDelay = 60,
-                    avgDelay = 60,
-                    highestDelay = 60,
-                    updateAttempts = 0,
-                ),
-        )
-    }
+            ),
+        auctionHouse =
+            AuctionHouse(
+                connectedId = id,
+                region = regionDbo.type,
+                lastModified = seededAt,
+                lastRequested = null,
+                nextUpdate = seededAt,
+                lowestDelay = 60,
+                avgDelay = 60,
+                highestDelay = 60,
+                updateAttempts = 0,
+                gameVersion = gameVersion,
+            ),
+    )
 
     fun updateLatestDump(
         connectedId: Int,

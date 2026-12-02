@@ -1,5 +1,5 @@
 type: object
-required: [region, name, category, slug, locale, timezone]
+required: [region, name, category, slug, locale, timezone, gameVersion]
 properties:
   region:
     type: string
@@ -16,3 +16,14 @@ properties:
     description: Blizzard locale, e.g. en_US
   timezone:
     type: string
+  gameVersion:
+    type: string
+    enum: [retail, forever]
+  ruleset:
+    type: string
+    enum: [pvp, normal, hardcore, rp, rp-pvp]
+    description: WoW Forever auction house ruleset; absent for retail realms.
+  faction:
+    type: string
+    enum: [alliance, horde, blackwater]
+    description: WoW Forever auction house faction; absent for retail realms.

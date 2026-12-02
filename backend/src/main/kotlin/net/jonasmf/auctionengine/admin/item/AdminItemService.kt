@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.item
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.domain.item.Item
 import net.jonasmf.auctionengine.generated.model.AdminItem
 import net.jonasmf.auctionengine.generated.model.AdminItemBulkOverrideRequest
@@ -31,6 +32,7 @@ class AdminItemService(
     private val itemApiClient: ItemApiLookup,
 ) {
     fun searchItems(
+        gameVersion: GameVersion,
         query: String?,
         locale: String?,
         hasBase: Boolean?,
@@ -49,6 +51,7 @@ class AdminItemService(
         expansionId?.let { requireExpansion(it) }
         val result =
             adminItemRepository.searchItems(
+                gameVersion = gameVersion,
                 query = query,
                 hasBase = hasBase,
                 hasOverride = hasOverride,
@@ -67,15 +70,17 @@ class AdminItemService(
     }
 
     fun getItem(
+        gameVersion: GameVersion,
         id: Int,
         locale: String?,
         includeBase: Boolean,
         includeOverride: Boolean,
     ): AdminItem =
-        findItem(id, locale)
+        findItem(gameVersion, id, locale)
             .toAdminItem(includeBase = includeBase, includeOverride = includeOverride)
 
     fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         locale: String?,
         limit: Int,
@@ -84,6 +89,7 @@ class AdminItemService(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "limit must be between 1 and 50")
         }
         return adminItemRepository.searchRecipes(
+            gameVersion = gameVersion,
             query = query,
             limit = limit,
             localeColumnSuffix = AdminExpansionRepository.resolveLocaleColumnSuffix(locale),
@@ -92,31 +98,33 @@ class AdminItemService(
 
     @Transactional
     fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminItemOverrideRequest,
     ): AdminItem {
-        if (!adminItemRepository.hasAnyItemRow(id)) {
+        if (!adminItemRepository.hasAnyItemRow(gameVersion, id)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found: $id")
         }
         validateOverrideRequest(id, request)
-        if (!adminItemRepository.hasBaseItem(id)) {
+        if (!adminItemRepository.hasBaseItem(gameVersion, id)) {
             validateOverrideOnlyRequest(request)
         }
         val subclassInternalId = resolveOverrideSubclassId(request)
-        adminItemRepository.upsertOverride(id, request, subclassInternalId)
-        return getItem(id, locale = null, includeBase = true, includeOverride = true)
+        adminItemRepository.upsertOverride(gameVersion, id, request, subclassInternalId)
+        return getItem(gameVersion, id, locale = null, includeBase = true, includeOverride = true)
     }
 
     @Transactional
     fun upsertRecipeAssociation(
+        gameVersion: GameVersion,
         id: Int,
         recipeId: Int,
         request: AdminRecipeAssociationRequest,
     ): AdminItem {
-        if (!adminItemRepository.hasAnyItemRow(id)) {
+        if (!adminItemRepository.hasAnyItemRow(gameVersion, id)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found: $id")
         }
-        if (!adminItemRepository.recipeExists(recipeId)) {
+        if (!adminItemRepository.recipeExists(gameVersion, recipeId)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found: $recipeId")
         }
 
@@ -125,7 +133,7 @@ class AdminItemService(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "craftedItemId must match path item id")
         }
         if (craftedItemId == null) {
-            adminItemRepository.updateRecipeCraftedItem(recipeId, craftedItemId = null, craftedQuantity = null)
+            adminItemRepository.updateRecipeCraftedItem(gameVersion, recipeId, craftedItemId = null, craftedQuantity = null)
         } else {
             val craftedQuantity =
                 request.craftedQuantity
@@ -133,14 +141,17 @@ class AdminItemService(
             if (craftedQuantity < 1) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "craftedQuantity must be at least 1")
             }
-            adminItemRepository.updateRecipeCraftedItem(recipeId, craftedItemId = id, craftedQuantity = craftedQuantity)
+            adminItemRepository.updateRecipeCraftedItem(gameVersion, recipeId, craftedItemId = id, craftedQuantity = craftedQuantity)
         }
 
-        return getItem(id, locale = null, includeBase = true, includeOverride = true)
+        return getItem(gameVersion, id, locale = null, includeBase = true, includeOverride = true)
     }
 
     @Transactional
-    fun bulkUpsertOverrides(request: AdminItemBulkOverrideRequest): List<AdminItem> {
+    fun bulkUpsertOverrides(
+        gameVersion: GameVersion,
+        request: AdminItemBulkOverrideRequest,
+    ): List<AdminItem> {
         if (request.overrides.size > MAX_ADMIN_ITEM_PAGE_SIZE) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Bulk override request cannot exceed 100 items")
         }
@@ -149,43 +160,53 @@ class AdminItemService(
             if (!seenIds.add(override.id)) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate item override id: ${override.id}")
             }
-            if (!adminItemRepository.hasBaseItem(override.id)) {
+            if (!adminItemRepository.hasBaseItem(gameVersion, override.id)) {
                 throw ResponseStatusException(HttpStatus.NOT_FOUND, "Base item not found: ${override.id}")
             }
             validateOverrideRequest(override.id, override.`override`)
         }
         request.overrides.forEach { override ->
             adminItemRepository.upsertOverride(
+                gameVersion,
                 override.id,
                 override.`override`,
                 resolveOverrideSubclassId(override.`override`),
             )
         }
-        return request.overrides.map { getItem(it.id, locale = null, includeBase = true, includeOverride = true) }
+        return request.overrides.map { getItem(gameVersion, it.id, locale = null, includeBase = true, includeOverride = true) }
     }
 
     @Transactional
-    fun deleteOverride(id: Int) {
-        if (!adminItemRepository.deleteOverride(id)) {
+    fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ) {
+        if (!adminItemRepository.deleteOverride(gameVersion, id)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Override item not found: $id")
         }
     }
 
     @Transactional
-    fun createOverrideOnly(request: AdminItemCreateRequest): AdminItem {
+    fun createOverrideOnly(
+        gameVersion: GameVersion,
+        request: AdminItemCreateRequest,
+    ): AdminItem {
         validateCreateRequest(request)
-        if (adminItemRepository.hasAnyItemRow(request.id)) {
+        if (adminItemRepository.hasAnyItemRow(gameVersion, request.id)) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Item already exists: ${request.id}")
         }
         val subclassInternalId = requireItemSubclass(request.itemClassId, request.itemSubclassId)
-        adminItemRepository.createOverrideOnly(request, subclassInternalId)
-        return getItem(request.id, locale = null, includeBase = true, includeOverride = true)
+        adminItemRepository.createOverrideOnly(gameVersion, request, subclassInternalId)
+        return getItem(gameVersion, request.id, locale = null, includeBase = true, includeOverride = true)
     }
 
-    fun compareWithApi(id: Int): AdminItemCompareResponse {
-        val local = findItem(id, locale = null)
+    fun compareWithApi(
+        gameVersion: GameVersion,
+        id: Int,
+    ): AdminItemCompareResponse {
+        val local = findItem(gameVersion, id, locale = null)
         val apiItem =
-            runCatching { itemApiClient.getById(id) }
+            runCatching { itemApiClient.getById(id, gameVersion) }
                 .getOrElse { error ->
                     throw ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -213,9 +234,11 @@ class AdminItemService(
     }
 
     private fun findItem(
+        gameVersion: GameVersion,
         id: Int,
         locale: String?,
     ) = adminItemRepository.findItemRows(
+        gameVersion = gameVersion,
         id = id,
         localeColumnSuffix = AdminExpansionRepository.resolveLocaleColumnSuffix(locale),
     ) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found: $id")

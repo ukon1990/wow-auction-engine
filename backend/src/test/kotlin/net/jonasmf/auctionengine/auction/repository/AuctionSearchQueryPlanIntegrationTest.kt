@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.config.IntegrationTestBase
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
@@ -44,7 +45,8 @@ class AuctionSearchQueryPlanIntegrationTest : IntegrationTestBase() {
 
     private fun sampleRequest(): AuctionSearchRequest =
         AuctionSearchRequest(
-            region = Region.Europe,
+            gameVersion = GameVersion.RETAIL,
+            tsmRegion = Region.Europe.name,
             selectedConnectedRealmId = 1084,
             selectedDate = LocalDate.parse("2026-05-01"),
             selectedHour = 11,

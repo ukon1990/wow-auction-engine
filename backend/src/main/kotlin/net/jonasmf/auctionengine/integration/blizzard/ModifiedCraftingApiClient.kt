@@ -73,7 +73,7 @@ class ModifiedCraftingApiClient(
         blizzardApiSupport.buildRegionalUri(
             region = region,
             path = path,
-            namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+            namespace = blizzardApiSupport.staticNamespace(region),
         )
 
     private inline fun <reified T : Any> fetch(

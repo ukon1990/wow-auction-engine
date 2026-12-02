@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.recipe
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AdminItemCompareField
 import net.jonasmf.auctionengine.generated.model.AdminRecipe
 import net.jonasmf.auctionengine.generated.model.AdminRecipeBulkOverrideRequest
@@ -23,6 +24,7 @@ class AdminRecipeService(
     private val recipeApiClient: RecipeApiLookup,
 ) {
     fun searchRecipes(
+        gameVersion: GameVersion,
         query: String?,
         locale: String?,
         professionId: Int?,
@@ -44,6 +46,7 @@ class AdminRecipeService(
         }
         val result =
             adminRecipeRepository.searchRecipes(
+                gameVersion = gameVersion,
                 query = query,
                 hasOverride = hasOverride,
                 professionId = professionId,
@@ -63,29 +66,34 @@ class AdminRecipeService(
     }
 
     fun getRecipe(
+        gameVersion: GameVersion,
         id: Int,
         locale: String?,
         includeBase: Boolean,
         includeOverride: Boolean,
     ): AdminRecipe =
-        findRecipe(id, locale)
+        findRecipe(gameVersion, id, locale)
             .toAdminRecipe(includeBase = includeBase, includeOverride = includeOverride)
 
     @Transactional
     fun upsertOverride(
+        gameVersion: GameVersion,
         id: Int,
         request: AdminRecipeOverrideRequest,
     ): AdminRecipe {
-        if (!adminRecipeRepository.hasBaseRecipe(id)) {
+        if (!adminRecipeRepository.hasBaseRecipe(gameVersion, id)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Base recipe not found: $id")
         }
         validateOverride(request)
-        adminRecipeRepository.upsertOverride(id, request)
-        return getRecipe(id, locale = null, includeBase = true, includeOverride = true)
+        adminRecipeRepository.upsertOverride(gameVersion, id, request)
+        return getRecipe(gameVersion, id, locale = null, includeBase = true, includeOverride = true)
     }
 
     @Transactional
-    fun bulkUpsertOverrides(request: AdminRecipeBulkOverrideRequest): List<AdminRecipe> {
+    fun bulkUpsertOverrides(
+        gameVersion: GameVersion,
+        request: AdminRecipeBulkOverrideRequest,
+    ): List<AdminRecipe> {
         if (request.overrides.size > MAX_ADMIN_RECIPE_PAGE_SIZE) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Bulk override request cannot exceed 100 recipes")
         }
@@ -94,28 +102,34 @@ class AdminRecipeService(
             if (!seenIds.add(override.id)) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate recipe override id: ${override.id}")
             }
-            if (!adminRecipeRepository.hasBaseRecipe(override.id)) {
+            if (!adminRecipeRepository.hasBaseRecipe(gameVersion, override.id)) {
                 throw ResponseStatusException(HttpStatus.NOT_FOUND, "Base recipe not found: ${override.id}")
             }
             validateOverride(override.`override`)
         }
         request.overrides.forEach { override ->
-            adminRecipeRepository.upsertOverride(override.id, override.`override`)
+            adminRecipeRepository.upsertOverride(gameVersion, override.id, override.`override`)
         }
-        return request.overrides.map { getRecipe(it.id, locale = null, includeBase = true, includeOverride = true) }
+        return request.overrides.map { getRecipe(gameVersion, it.id, locale = null, includeBase = true, includeOverride = true) }
     }
 
     @Transactional
-    fun deleteOverride(id: Int) {
-        if (!adminRecipeRepository.deleteOverride(id)) {
+    fun deleteOverride(
+        gameVersion: GameVersion,
+        id: Int,
+    ) {
+        if (!adminRecipeRepository.deleteOverride(gameVersion, id)) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe override not found: $id")
         }
     }
 
-    fun compareWithApi(id: Int): AdminRecipeCompareResponse {
-        val local = findRecipe(id, locale = null)
+    fun compareWithApi(
+        gameVersion: GameVersion,
+        id: Int,
+    ): AdminRecipeCompareResponse {
+        val local = findRecipe(gameVersion, id, locale = null)
         val apiRecipe =
-            runCatching { recipeApiClient.getById(id) }
+            runCatching { recipeApiClient.getById(id, gameVersion) }
                 .getOrElse { error ->
                     throw ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -151,9 +165,11 @@ class AdminRecipeService(
     }
 
     private fun findRecipe(
+        gameVersion: GameVersion,
         id: Int,
         locale: String?,
     ) = adminRecipeRepository.findRecipeRows(
+        gameVersion = gameVersion,
         id = id,
         localeColumnSuffix = AdminExpansionRepository.resolveLocaleColumnSuffix(locale),
     ) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found: $id")

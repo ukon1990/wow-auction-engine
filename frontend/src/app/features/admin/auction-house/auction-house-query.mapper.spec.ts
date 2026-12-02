@@ -4,6 +4,7 @@ import {
   readAuctionHouseQueryState,
   toAuctionHouseQueryParams,
 } from './auction-house-query.mapper';
+import { defaultAuctionHouseQueryState } from './auction-house.service';
 
 describe('auction house query mapping', () => {
   it('uses valid defaults and rejects unsupported sort fields', () => {
@@ -39,6 +40,16 @@ describe('auction house query mapping', () => {
         sortDirection: 'asc',
       })['sortBy'],
     ).toBeNull();
+  });
+
+  it('round trips the game version and leaves it unset when missing or unknown', () => {
+    const state = { ...defaultAuctionHouseQueryState, gameVersion: 'forever' as const };
+    expect(readAuctionHouseQueryState(convertToParamMap(toAuctionHouseQueryParams(state)))).toEqual(
+      state,
+    );
+    expect(
+      readAuctionHouseQueryState(convertToParamMap({ gameVersion: 'bogus' })).gameVersion,
+    ).toBe(undefined);
   });
 
   it('round trips page and backend sort state', () => {

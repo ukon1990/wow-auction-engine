@@ -23,6 +23,21 @@
     }
   </header>
 
+  <div class="flex flex-col items-center gap-2 text-center">
+    <ee-pill-toggle
+      i18n-label="@@realmPicker.gameVersionLabel"
+      label="Game version"
+      [options]="gameVersionOptions"
+      [value]="gameVersion()"
+      (selected)="onGameVersionSelected($event)"
+    />
+    @if (showingForever()) {
+      <p class="ee-data text-outline" i18n="@@realmPicker.blackwaterNote">
+        Blackwater is the neutral cross-faction auction house.
+      </p>
+    }
+  </div>
+
   <ee-search-input
     i18n-label="@@realmPicker.searchLabel"
     label="Search realms"
@@ -38,10 +53,16 @@
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden" [eeSkeleton]="loading()">
       <div class="flex items-baseline justify-between">
         <h2 class="ee-section-heading text-on-surface" i18n="@@realmPicker.realms">Realms</h2>
-        <span class="ee-data text-outline">{{ loading() ? '—' : resultsLabel() }}</span>
+        <span class="ee-data text-outline" aria-live="polite">{{
+          loading() ? '—' : resultsLabel()
+        }}</span>
       </div>
 
-      @if (!loading() && filtered().length === 0) {
+      @if (!loading() && showingForever() && realms().length === 0) {
+        <p class="text-center text-outline" i18n="@@realmPicker.foreverEmpty">
+          No Forever auction houses are available yet.
+        </p>
+      } @else if (!loading() && filtered().length === 0) {
         <p class="text-center text-outline" i18n="@@realmPicker.empty">
           No realms match your search.
         </p>
@@ -72,14 +93,18 @@
                 <a
                   class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-surface-container-highest px-4 py-3 text-left transition hover:border-primary/40 hover:bg-surface-container-high focus:outline-none focus:ring-1 focus:ring-primary"
                   [routerLink]="['/', realm.region, realm.slug]"
-                  [attr.aria-label]="realm.name + ', ' + realm.region.toUpperCase()"
+                  [attr.aria-label]="displayName(realm) + ', ' + realm.region.toUpperCase()"
                   (click)="rememberSelection(realm)"
                 >
                   <span class="flex flex-col">
-                    <span class="font-cinzel text-base text-on-surface">{{ realm.name }}</span>
-                    <span class="ee-data text-outline"
-                      >{{ realm.category }} · {{ realm.timezone }}</span
-                    >
+                    <span class="font-cinzel text-base text-on-surface">{{
+                      displayName(realm)
+                    }}</span>
+                    <span class="ee-data text-outline">{{
+                      showingForever()
+                        ? factionNote(realm)
+                        : realm.category + ' · ' + realm.timezone
+                    }}</span>
                   </span>
                   <span class="ee-data text-primary-container">{{
                     realm.region.toUpperCase()

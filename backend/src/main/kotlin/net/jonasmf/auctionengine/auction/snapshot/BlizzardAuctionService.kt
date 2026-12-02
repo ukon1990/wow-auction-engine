@@ -166,7 +166,7 @@ class BlizzardAuctionService(
             val downloadStartTime = System.currentTimeMillis()
             val downloadedPayload =
                 blizzardAuctionApiClient
-                    .downloadAuctionData(url)
+                    .downloadAuctionData(url, allowMissingAuctions = ForeverHouses.byConnectedId(connectedRealmId) != null)
                     .block() ?: run {
                     logger.error("Auction data download returned no payload for realm {}", connectedRealmId)
                     markAuctionUpdateFailed(connectedRealmId, lastModified)

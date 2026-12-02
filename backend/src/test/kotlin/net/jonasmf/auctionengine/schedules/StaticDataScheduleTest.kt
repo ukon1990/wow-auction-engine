@@ -57,7 +57,7 @@ class StaticDataScheduleTest {
         verify(exactly = 0) { items.syncConfiguredStaticDataRegion() }
         verify(exactly = 0) { media.backfillConfiguredStaticDataRegion() }
         verify(exactly = 0) { tsm.syncConfiguredRegions() }
-        verify(exactly = 0) { recipes.syncConfiguredStaticDataRegion(any()) }
+        verify(exactly = 0) { recipes.syncConfiguredStaticDataRegion(any(), any(), any()) }
     }
 
     @Test

@@ -1,0 +1,29 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/profession/?namespace=static-1.60.1_70399-forever-eu"
+    }
+  },
+  "professions": [
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/profession/197?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": {
+        "en_US": "Tailoring",
+        "es_MX": "Sastrería",
+        "pt_BR": "Alfaiataria",
+        "de_DE": "Schneiderei",
+        "en_GB": "Tailoring",
+        "es_ES": "Costura",
+        "fr_FR": "Couture",
+        "it_IT": "Sartoria",
+        "ru_RU": "Портняжное дело",
+        "ko_KR": "재봉술",
+        "zh_TW": "裁縫",
+        "zh_CN": "裁缝"
+      },
+      "id": 197
+    }
+  ]
+}

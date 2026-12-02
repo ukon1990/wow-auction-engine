@@ -1,10 +1,10 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.realm.ConnectedRealmService
 import net.jonasmf.auctionengine.realm.ConnectedRealmUpdateHistoryService
 import aws.sdk.kotlin.services.s3.S3Client
 import net.jonasmf.auctionengine.config.IntegrationTestBase
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
@@ -166,7 +166,6 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
                             category = "Normal",
                             locale = Locale.EN_GB,
                             timezone = "UTC",
-                            gameBuild = GameBuildVersion.RETAIL,
                             slug = "test-realm",
                         ),
                     ),
@@ -182,7 +181,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
             assertEquals(999, saved?.connectedId ?: 0)
             assertNotNull(saved?.nextUpdate)
             assertEquals(0L, saved?.nextUpdate!!.epochSeconds)
-            assertEquals(1, auctionHouseService.getReadyForUpdate(Region.Europe).count { it.id == 999 })
+            assertEquals(1, auctionHouseService.getReadyForUpdate(Region.Europe, GameVersion.RETAIL).count { it.id == 999 })
         }
 
         @Test
@@ -198,7 +197,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
             assertEquals(999, updated.connectedId ?: 0)
             assertNotNull(updated.nextUpdate)
             assertEquals(0L, updated.nextUpdate!!.epochSeconds)
-            assertEquals(1, auctionHouseService.getReadyForUpdate(Region.Europe).count { it.id == 999 })
+            assertEquals(1, auctionHouseService.getReadyForUpdate(Region.Europe, GameVersion.RETAIL).count { it.id == 999 })
         }
 
         @Test
@@ -227,7 +226,6 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
                                 category = "Normal",
                                 locale = Locale.EN_GB,
                                 timezone = "UTC",
-                                gameBuild = GameBuildVersion.RETAIL,
                                 slug = "repaired-realm",
                             ),
                         ),
@@ -345,7 +343,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
             assertEquals(70, result?.lowestDelay)
             assertEquals(70, result?.avgDelay)
             assertEquals(70, result?.highestDelay)
-            assertEquals(70, result?.nextUpdate!!.minus(result.lastModified!!).inWholeMinutes)
+            assertEquals(60, result?.nextUpdate!!.minus(result.lastModified!!).inWholeMinutes)
         }
 
         @Test
@@ -388,7 +386,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
         }
 
         @Test
-        fun `should cap the next update and average delay when the only recent interval is a long pause`() {
+        fun `should schedule the next update within an hour when the only recent interval is a long pause`() {
             val connectedRealmId = 1004
             val pauseMinutes = 100 * 24 * 60
             seedAuctionHouseWithConnectedRealm(
@@ -414,7 +412,8 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
             assertEquals(120, result?.lowestDelay)
             assertEquals(120, result?.avgDelay)
             assertEquals(120, result?.highestDelay)
-            assertEquals(120, result?.nextUpdate!!.minus(result.lastModified!!).inWholeMinutes)
+            // Scheduling two hours out would only observe two-hour gaps again and never learn the hourly cadence.
+            assertEquals(60, result?.nextUpdate!!.minus(result.lastModified!!).inWholeMinutes)
         }
 
         @Test
@@ -474,7 +473,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
     inner class GetReadyForUpdate {
         @Test
         fun `should only return auction houses for the given region where an update is due`() {
-            val result = auctionHouseService.getReadyForUpdate(Region.Europe)
+            val result = auctionHouseService.getReadyForUpdate(Region.Europe, GameVersion.RETAIL)
 
             assertEquals(6, result.first().id)
             assertEquals(4, result.last().id)
@@ -565,7 +564,6 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
                         category = "Normal",
                         locale = Locale.EN_GB,
                         timezone = "UTC",
-                        gameBuild = GameBuildVersion.RETAIL,
                         slug = "realm-${auctionHouse.id}",
                     ),
                 ),

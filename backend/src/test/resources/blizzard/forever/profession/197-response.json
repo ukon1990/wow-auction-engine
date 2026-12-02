@@ -1,0 +1,81 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/profession/197?namespace=static-1.60.1_70399-forever-eu"
+    }
+  },
+  "id": 197,
+  "name": {
+    "en_US": "Tailoring",
+    "es_MX": "Sastrería",
+    "pt_BR": "Alfaiataria",
+    "de_DE": "Schneiderei",
+    "en_GB": "Tailoring",
+    "es_ES": "Costura",
+    "fr_FR": "Couture",
+    "it_IT": "Sartoria",
+    "ru_RU": "Портняжное дело",
+    "ko_KR": "재봉술",
+    "zh_TW": "裁縫",
+    "zh_CN": "裁缝"
+  },
+  "description": {
+    "en_US": "Higher tailoring skill allows you to learn higher level tailoring patterns.  Tailoring patterns can be found on trainers around the world as well as from quests and monsters.",
+    "es_MX": "Con un nivel alto de habilidad en sastrería, podrás aprender patrones de nivel superior. Visita a los instructores dispersos por el mundo, completa misiones y derrota a los monstruos para conseguirlos.",
+    "pt_BR": "Um alto nível na perícia alfaiataria permite aprender moldes de nível mais alto. Os moldes podem ser aprendidos ou comprados dos instrutores de alfaiataria espalhados pelo mundo, bem como saqueados de monstros e obtidos como recompensa de missões.",
+    "de_DE": "Eine hohe Schneiderfertigkeit ermöglicht es Euch höherstufigere Schnittmuster zu benutzen. Muster könnt Ihr bei Lehrern überall in der Welt erwerben. Tote Gegner hinterlassen manchmal Schnittmuster oder Ihr erhaltet sie als Questbelohnung.",
+    "en_GB": "Higher tailoring skill allows you to learn higher level tailoring patterns.  Tailoring patterns can be found on trainers around the world as well as from quests and monsters.",
+    "es_ES": "Con un nivel alto de habilidad en costura, podrás aprender patrones de nivel superior. Visita a los instructores dispersos por el mundo, completa misiones y derrota a los monstruos para conseguirlos.",
+    "fr_FR": "Un plus haut score dans la compétence couture vous permet d’apprendre des patrons plus difficiles. Les patrons de couture se trouvent dans le monde entier auprès de maîtres aussi bien qu’en recompense de quêtes ou qu’en butin de monstres.",
+    "it_IT": "Una maggiore competenza in sartoria permette di apprendere modelli di livello superiore. I modelli possono essere acquistati da venditori o istruttori in giro per il mondo o essere ottenuti attraverso missioni o uccidendo mostri.",
+    "ru_RU": "Чем лучше развит этот навык, тем более сложные выкройки для ткани вы можете использовать. Выкройки можно найти у учителей, а также получить в качестве добычи или награды.",
+    "ko_KR": "재봉술 숙련도가 올라갈수록 고레벨의 재봉 도안을 배울 수 있습니다. 도안은 전문 재봉사나 퀘스트를 통해 배우거나 몬스터에게서 얻을 수 있습니다.",
+    "zh_TW": "高級的裁縫技能使你可以學習高級的裁縫圖樣。你可以在訓練師那裡學習新的圖樣，也可以通過完成任務或殺死怪物獲得新的圖樣。",
+    "zh_CN": "高级的裁缝技能使你可以学习高级的裁缝图样。你可以在训练师那里学习新的图样，也可以通过完成任务或杀死怪物获得新的图样。"
+  },
+  "type": {
+    "type": "PRIMARY",
+    "name": {
+      "en_US": "Primary",
+      "es_MX": "Principal",
+      "pt_BR": "Principal",
+      "de_DE": "Primär",
+      "en_GB": "Primary",
+      "es_ES": "Principal",
+      "fr_FR": "Principales",
+      "it_IT": "Primario",
+      "ru_RU": "Основное",
+      "ko_KR": "주",
+      "zh_TW": "主要",
+      "zh_CN": "主要"
+    }
+  },
+  "media": {
+    "key": {
+      "href": "https://eu.api.blizzard.com/data/wow/media/profession/197?namespace=static-1.60.1_70399-forever-eu"
+    },
+    "id": 197
+  },
+  "skill_tiers": [
+    {
+      "key": {
+        "href": "https://eu.api.blizzard.com/data/wow/profession/197/skill-tier/2948?namespace=static-1.60.1_70399-forever-eu"
+      },
+      "name": {
+        "en_US": "Tailoring",
+        "es_MX": "Sastrería",
+        "pt_BR": "Alfaiataria",
+        "de_DE": "Schneiderei",
+        "en_GB": "Tailoring",
+        "es_ES": "Sastrería",
+        "fr_FR": "Couture",
+        "it_IT": "Tailoring",
+        "ru_RU": "Портняжное дело",
+        "ko_KR": "재봉술",
+        "zh_TW": "裁縫",
+        "zh_CN": "裁缝"
+      },
+      "id": 2948
+    }
+  ]
+}

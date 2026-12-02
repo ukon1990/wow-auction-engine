@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.media
 
 import net.jonasmf.auctionengine.integration.aws.AmazonS3Service
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.item.Item
 import net.jonasmf.auctionengine.domain.item.ItemAppearance
@@ -38,18 +39,20 @@ class BlizzardMediaService(
         region: Region,
         type: BlizzardMediaType,
         id: Int,
+        gameVersion: GameVersion,
         sourceHref: String? = null,
         storageId: Int = id,
     ): ResolvedBlizzardMedia? =
         runCatching {
-            val media = mediaApiClient.getMedia(type.apiType, id, region, sourceHref)
+            val media = mediaApiClient.getMedia(type.apiType, id, region, sourceHref, gameVersion)
             val asset = media.assets.firstOrNull { it.key == "icon" } ?: media.assets.firstOrNull()
             if (asset == null) {
                 log.warn("No media assets found for type={} id={} region={}", type, id, region)
                 return null
             }
             val extension = extensionFor(asset)
-            val key = "media/${type.s3Type}/$storageId.$extension"
+            val versionPrefix = if (gameVersion == GameVersion.RETAIL) "" else "${gameVersion.code}/"
+            val key = "media/$versionPrefix${type.s3Type}/$storageId.$extension"
             val url =
                 if (amazonS3Service.objectExists(region, key)) {
                     amazonS3Service.publicUrl(region, key)
@@ -74,8 +77,9 @@ class BlizzardMediaService(
     fun resolveItem(
         region: Region,
         item: Item,
+        gameVersion: GameVersion,
     ): Item =
-        resolve(region, BlizzardMediaType.ITEM, item.id, item.mediaSourceUrl ?: item.mediaUrl)
+        resolve(region, BlizzardMediaType.ITEM, item.id, gameVersion, item.mediaSourceUrl ?: item.mediaUrl)
             ?.let { item.copy(mediaUrl = it.mediaUrl, mediaSourceUrl = it.mediaSourceUrl) }
             ?: item
 
@@ -87,6 +91,7 @@ class BlizzardMediaService(
             region,
             BlizzardMediaType.ITEM_APPEARANCE,
             itemAppearance.itemDisplayInfoId,
+            GameVersion.RETAIL,
             itemAppearance.mediaSourceUrl ?: itemAppearance.mediaUrl,
             itemAppearance.id,
         )?.let { itemAppearance.copy(mediaUrl = it.mediaUrl, mediaSourceUrl = it.mediaSourceUrl) }
@@ -95,17 +100,25 @@ class BlizzardMediaService(
     fun resolveProfession(
         region: Region,
         profession: Profession,
+        gameVersion: GameVersion,
     ): Profession =
-        resolve(region, BlizzardMediaType.PROFESSION, profession.id, profession.mediaSourceUrl ?: profession.mediaUrl)
+        resolve(
+            region,
+            BlizzardMediaType.PROFESSION,
+            profession.id,
+            gameVersion,
+            profession.mediaSourceUrl ?: profession.mediaUrl,
+        )
             ?.let { profession.copy(mediaUrl = it.mediaUrl, mediaSourceUrl = it.mediaSourceUrl) }
             ?: profession
 
     fun resolveRecipe(
         region: Region,
         recipe: Recipe,
+        gameVersion: GameVersion,
     ): Recipe {
         val mediaUrl = recipe.mediaUrl ?: return recipe
-        return resolve(region, BlizzardMediaType.RECIPE, recipe.id, recipe.mediaSourceUrl ?: mediaUrl)
+        return resolve(region, BlizzardMediaType.RECIPE, recipe.id, gameVersion, recipe.mediaSourceUrl ?: mediaUrl)
             ?.let { recipe.copy(mediaUrl = it.mediaUrl, mediaSourceUrl = it.mediaSourceUrl) }
             ?: recipe
     }

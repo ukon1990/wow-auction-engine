@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.realm.AuctionHouse
 import java.time.OffsetDateTime
@@ -11,7 +12,10 @@ interface AuctionHouseStateRepository {
 
     fun findAllByRegion(region: Region): List<AuctionHouse>
 
-    fun findReadyForUpdateByRegionAndAutoUpdate(region: Region): List<AuctionHouse>
+    fun findReadyForUpdateByRegionAndAutoUpdate(
+        region: Region,
+        gameVersion: GameVersion,
+    ): List<AuctionHouse>
 
     fun findAllByLastHistoryDeleteEventBefore(hourlyTTL: OffsetDateTime): List<AuctionHouse>
 

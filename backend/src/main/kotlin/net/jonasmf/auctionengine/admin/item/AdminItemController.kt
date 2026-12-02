@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.admin.item
 
+import net.jonasmf.auctionengine.admin.adminGameVersion
 import net.jonasmf.auctionengine.generated.api.AdminItemApi
 import net.jonasmf.auctionengine.generated.model.AdminItem
 import net.jonasmf.auctionengine.generated.model.AdminItemBulkOverrideRequest
@@ -18,6 +19,7 @@ class AdminItemController(
 ) : AdminItemApi {
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun searchAdminItems(
+        gameVersion: String,
         query: String?,
         locale: String?,
         hasBase: Boolean?,
@@ -31,6 +33,7 @@ class AdminItemController(
     ): ResponseEntity<AdminItemPage> =
         ResponseEntity.ok(
             adminItemService.searchItems(
+                adminGameVersion(gameVersion),
                 query,
                 locale,
                 hasBase,
@@ -47,40 +50,57 @@ class AdminItemController(
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun getAdminItem(
         id: Int,
+        gameVersion: String,
         locale: String?,
         includeBase: Boolean,
         includeOverride: Boolean,
-    ): ResponseEntity<AdminItem> = ResponseEntity.ok(adminItemService.getItem(id, locale, includeBase, includeOverride))
+    ): ResponseEntity<AdminItem> =
+        ResponseEntity.ok(
+            adminItemService.getItem(adminGameVersion(gameVersion), id, locale, includeBase, includeOverride),
+        )
 
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun upsertAdminItemOverride(
         id: Int,
         body: AdminItemOverrideRequest,
-    ): ResponseEntity<AdminItem> = ResponseEntity.ok(adminItemService.upsertOverride(id, body))
+        gameVersion: String,
+    ): ResponseEntity<AdminItem> = ResponseEntity.ok(adminItemService.upsertOverride(adminGameVersion(gameVersion), id, body))
 
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun upsertAdminItemRecipeAssociation(
         id: Int,
         recipeId: Int,
         body: AdminRecipeAssociationRequest,
-    ): ResponseEntity<AdminItem> = ResponseEntity.ok(adminItemService.upsertRecipeAssociation(id, recipeId, body))
+        gameVersion: String,
+    ): ResponseEntity<AdminItem> =
+        ResponseEntity.ok(adminItemService.upsertRecipeAssociation(adminGameVersion(gameVersion), id, recipeId, body))
 
     @PreAuthorize("hasAuthority('admin')")
-    override suspend fun deleteAdminItemOverride(id: Int): ResponseEntity<Unit> {
-        adminItemService.deleteOverride(id)
+    override suspend fun deleteAdminItemOverride(
+        id: Int,
+        gameVersion: String,
+    ): ResponseEntity<Unit> {
+        adminItemService.deleteOverride(adminGameVersion(gameVersion), id)
         return ResponseEntity.noContent().build()
     }
 
     @PreAuthorize("hasAuthority('admin')")
-    override suspend fun createAdminItem(body: AdminItemCreateRequest): ResponseEntity<AdminItem> =
-        ResponseEntity.ok(adminItemService.createOverrideOnly(body))
+    override suspend fun createAdminItem(
+        body: AdminItemCreateRequest,
+        gameVersion: String,
+    ): ResponseEntity<AdminItem> = ResponseEntity.ok(adminItemService.createOverrideOnly(adminGameVersion(gameVersion), body))
 
     @PreAuthorize("hasAuthority('admin')")
-    override suspend fun compareAdminItemWithApi(id: Int): ResponseEntity<AdminItemCompareResponse> =
-        ResponseEntity.ok(adminItemService.compareWithApi(id))
+    override suspend fun compareAdminItemWithApi(
+        id: Int,
+        gameVersion: String,
+    ): ResponseEntity<AdminItemCompareResponse> =
+        ResponseEntity.ok(adminItemService.compareWithApi(adminGameVersion(gameVersion), id))
 
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun bulkUpsertAdminItemOverrides(
         body: AdminItemBulkOverrideRequest,
-    ): ResponseEntity<List<AdminItem>> = ResponseEntity.ok(adminItemService.bulkUpsertOverrides(body))
+        gameVersion: String,
+    ): ResponseEntity<List<AdminItem>> =
+        ResponseEntity.ok(adminItemService.bulkUpsertOverrides(adminGameVersion(gameVersion), body))
 }

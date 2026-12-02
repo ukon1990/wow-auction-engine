@@ -10,6 +10,7 @@ const realmFixture: Realm = {
   name: 'Stormrage',
   slug: 'stormrage',
   category: 'PvP',
+  gameVersion: 'retail',
   locale: 'en_GB',
   timezone: 'Europe/Paris',
 };
@@ -19,6 +20,7 @@ const otherRealm: Realm = {
   name: 'Illidan',
   slug: 'illidan',
   category: 'PvE',
+  gameVersion: 'retail',
   locale: 'en_US',
   timezone: 'America/Chicago',
 };
@@ -93,6 +95,18 @@ describe('RealmSelectionService', () => {
 
     expect(service.selected()?.region).toBe('eu');
     expect(service.selected()?.slug).toBe('stormrage');
+  });
+
+  it('infers a Forever placeholder from a forever- slug', () => {
+    const service = createService({});
+
+    service.selectPlaceholderFromUrl('eu', 'forever-rp-pvp-alliance');
+
+    expect(service.selected()).toMatchObject({
+      gameVersion: 'forever',
+      ruleset: 'rp-pvp',
+      faction: 'alliance',
+    });
   });
 
   it('replaces the placeholder selection with the full realm once the catalog loads', async () => {

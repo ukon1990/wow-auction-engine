@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.integration.blizzard
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.media.BlizzardMediaDTO
 import org.slf4j.LoggerFactory
@@ -28,12 +29,13 @@ class BlizzardMediaApiClient(
         id: Int,
         region: Region,
         sourceHref: String? = null,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ): BlizzardMediaDTO {
         val uri =
             sourceHref ?: blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = "$MEDIA_BASE_PATH/$type/$id",
-                namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
             )
         return blizzardApiSupport
             .webClient()

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
@@ -35,7 +36,8 @@ class AuctionSearchLocalProfileIntegrationTest {
         val context = loadDraenorContext()
         val auctionRequest =
             AuctionSearchRequest(
-                region = Region.Europe,
+                gameVersion = GameVersion.RETAIL,
+                tsmRegion = Region.Europe.name,
                 selectedConnectedRealmId = context.selectedConnectedRealmId,
                 selectedDate = context.selectedDate,
                 selectedHour = context.selectedHour,
@@ -64,7 +66,8 @@ class AuctionSearchLocalProfileIntegrationTest {
             )
         val craftingRequest =
             CraftingSearchRequest(
-                region = Region.Europe,
+                gameVersion = GameVersion.RETAIL,
+                tsmRegion = Region.Europe.name,
                 selectedConnectedRealmId = context.selectedConnectedRealmId,
                 selectedDate = context.selectedDate,
                 selectedHour = context.selectedHour,

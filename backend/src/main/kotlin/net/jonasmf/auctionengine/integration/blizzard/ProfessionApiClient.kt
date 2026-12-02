@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.integration.blizzard
 
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.profession.Profession
 import net.jonasmf.auctionengine.domain.profession.SkillTier
 import net.jonasmf.auctionengine.profession.dto.ProfessionDTO
@@ -28,12 +30,15 @@ class ProfessionApiClient(
 
     fun getAll(): List<Profession> = getAll(blizzardApiSupport.defaultRegion())
 
-    fun getAll(region: net.jonasmf.auctionengine.constant.Region): List<Profession> {
+    fun getAll(
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): List<Profession> {
         val uri =
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = PROFESSION_INDEX_PATH,
-                namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
             )
         val index =
             blizzardApiSupport
@@ -57,7 +62,7 @@ class ProfessionApiClient(
                 }.block()!!
 
         return index.professions.mapNotNull { profession ->
-            runCatching { getById(profession.id, region) }
+            runCatching { getById(profession.id, region, gameVersion) }
                 .onFailure { error ->
                     logger.warn(
                         "Skipping profession {} for region {} after fetch failure: {}",
@@ -77,13 +82,14 @@ class ProfessionApiClient(
     fun getSkillTier(
         professionId: Int,
         skillTierId: Int,
-        region: net.jonasmf.auctionengine.constant.Region,
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ): SkillTier {
         val uri =
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = "$PROFESSION_BASE_PATH/$professionId/skill-tier/$skillTierId",
-                namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
             )
         val skillTier =
             blizzardApiSupport
@@ -112,13 +118,14 @@ class ProfessionApiClient(
 
     fun getById(
         id: Int,
-        region: net.jonasmf.auctionengine.constant.Region,
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ): Profession {
         val uri =
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = "$PROFESSION_BASE_PATH/$id",
-                namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
             )
         val response =
             blizzardApiSupport
@@ -143,7 +150,7 @@ class ProfessionApiClient(
         val profession = requireNotNull(response.body) { "Profession body missing for $uri" }
         val skillTiers =
             profession.skillTiers.mapNotNull { tier ->
-                runCatching { getSkillTier(profession.id, tier.id, region) }
+                runCatching { getSkillTier(profession.id, tier.id, region, gameVersion) }
                     .onFailure { error ->
                         logger.warn(
                             "Skipping skill tier {} for profession {} region {} after fetch failure: {}",

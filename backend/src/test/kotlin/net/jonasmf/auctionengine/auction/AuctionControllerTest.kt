@@ -49,6 +49,74 @@ class AuctionControllerTest : MVCIntegrationTest() {
     }
 
     @Test
+    fun `serves a forever house from its own catalogue, commodity house and without TSM data`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)
+        val forever = "region=eu&realmSlug=forever-normal-alliance"
+
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(2))
+            .andExpect(jsonPath("$.items[0].item.name").value("Forever Draught"))
+            .andExpect(jsonPath("$.items[0].saleRate").doesNotExist())
+            .andExpect(jsonPath("$.items[1].item.name").value("Forever Herb"))
+            .andExpect(jsonPath("$.items[1].listingPrice").value(100))
+        mvcGet("/api/auctions/items/detail?$forever&itemId=19019", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.item.name").value("Forever Draught"))
+            .andExpect(jsonPath("$.saleRate").doesNotExist())
+            .andExpect(jsonPath("$.craftings[0].recipeName").value("Recipe: Forever Draught"))
+            .andExpect(jsonPath("$.craftings[0].profit").value(2_800))
+        mvcGet("/api/crafting/search?$forever&page=0&pageSize=10", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(1))
+            .andExpect(jsonPath("$.items[0].item.name").value("Forever Draught"))
+            .andExpect(jsonPath("$.items[0].profitCopper").value(2_800))
+            .andExpect(jsonPath("$.items[0].saleRate").doesNotExist())
+        // Profiles and crafting rules are retail-only, so a signed-in user gets no profile fit here.
+        mvcGet("/api/crafting/search?$forever&page=0&pageSize=10", user)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items[0].profileFit").doesNotExist())
+        // A leftover TSM filter in the URL is ignored instead of emptying the results.
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&minSoldPerDay=1&minSaleRatePercent=1", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(2))
+        mvcGet("/api/crafting/search?$forever&page=0&pageSize=10&minSoldPerDay=1&maxSaleRatePercent=1", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(1))
+        // Forever has no TSM metrics and no expansion data, so those filters are left out even when retail has them.
+        jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = 19019 AND game_version_id = 1")
+        for (path in listOf("auctions/search", "crafting")) {
+            mvcGet("/api/$path/filters?$forever", actor = null)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.filters[?(@.id == 'qualityIds')]").exists())
+                .andExpect(jsonPath("$.filters[?(@.id in ['expansionIds', 'saleRatePercent', 'soldPerDay'])]").isEmpty)
+        }
+    }
+
+    @Test
+    fun `lists and details a forever item without a catalogue entry as Item #id`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        AuctionSearchTestFixtures.seedUncataloguedForeverListing(jdbcTemplate)
+        val forever = "region=eu&realmSlug=forever-normal-alliance"
+
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(3))
+            .andExpect(jsonPath("$.items[2].item.id").value(19999))
+            .andExpect(jsonPath("$.items[2].item.name").value("Item #19999"))
+            .andExpect(jsonPath("$.items[2].listingPrice").value(500))
+        // Price sorts take the lightweight query path, which joins the catalogue separately.
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=selectedPrice&sortDirection=desc", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items[1].item.name").value("Item #19999"))
+        mvcGet("/api/auctions/items/detail?$forever&itemId=19999", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.item.name").value("Item #19999"))
+        mvcGet("/api/auctions/items/detail?$forever&itemId=12345", actor = null).andExpect(status().isNotFound)
+    }
+
+    @Test
     fun `answers an unknown region with a problem detail without internal text`() {
         mvcGet("/api/auctions/search?region=xx&realmSlug=argent-dawn&page=0&pageSize=10", actor = null)
             .andExpect(status().isBadRequest)

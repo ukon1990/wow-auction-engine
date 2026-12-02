@@ -480,8 +480,10 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     @Test
     fun `filters are derived from database values`() {
         seedAuctionData()
+        jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = 19019")
 
-        val result = service.filters("eu", "argent-dawn", null)
+        // en_US gives this test its own filters cache key, unaffected by responses cached by other tests.
+        val result = service.filters("eu", "argent-dawn", "en_US")
 
         val quality = result.filters.single { it.id == "qualityIds" }
         assertTrue(quality.options.orEmpty().any { it.id == "3" && it.label == "Rare" })
@@ -498,7 +500,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
         val soldPerDayFilter = result.filters.single { it.id == "soldPerDay" }
         assertEquals("Avg sold/day", soldPerDayFilter.label)
         val expansion = result.filters.single { it.id == "expansionIds" }
-        assertTrue(expansion.options.orEmpty().any { it.id == "1" && it.label == "Vanilla" })
+        assertEquals(listOf("1" to "Vanilla"), expansion.options.orEmpty().map { it.id to it.label })
     }
 
     @Test

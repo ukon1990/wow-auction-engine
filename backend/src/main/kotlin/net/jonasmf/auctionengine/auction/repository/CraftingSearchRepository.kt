@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
-import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.constant.GameVersion
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
@@ -48,7 +48,10 @@ class CraftingSearchRepository(
         return jdbcTemplate.queryForObject(sql, Long::class.java, *params.toTypedArray()) ?: 0L
     }
 
-    fun professionOptions(localeColumnSuffix: String): List<AuctionFilterOptionRow> =
+    fun professionOptions(
+        localeColumnSuffix: String,
+        gameVersion: GameVersion,
+    ): List<AuctionFilterOptionRow> =
         jdbcTemplate.query(
             """
             SELECT
@@ -57,21 +60,8 @@ class CraftingSearchRepository(
                 NULL AS parent_id
             FROM profession p
                 LEFT JOIN locale l ON l.id = p.name_id
+            WHERE p.game_version_id = ${gameVersion.id}
             ORDER BY label
-            """.trimIndent(),
-            craftingOptionRowMapper,
-        )
-
-    fun expansionOptions(localeColumnSuffix: String): List<AuctionFilterOptionRow> =
-        jdbcTemplate.query(
-            """
-            SELECT
-                CAST(e.id AS CHAR) AS id,
-                COALESCE(l.${localeColumnSuffix}, l.en_gb, l.en_us, e.slug) AS label,
-                NULL AS parent_id
-            FROM expansion e
-                LEFT JOIN locale l ON l.id = e.name_id
-            ORDER BY e.display_order, e.id
             """.trimIndent(),
             craftingOptionRowMapper,
         )
@@ -87,6 +77,7 @@ class CraftingSearchRepository(
         val previousDate = java.sql.Date.valueOf(request.previousDate)
         val commodityPreviousDate = java.sql.Date.valueOf(request.commodityPreviousDate)
         val loc = request.localeColumnSuffix
+        val gv = request.gameVersion.id
 
         val sel = request.selectedConnectedRealmId
         val com = request.commodityConnectedRealmId
@@ -96,12 +87,12 @@ class CraftingSearchRepository(
         }
         params.add(previousDate)
         params.add(commodityPreviousDate)
-        params.add(request.region.name)
+        params.add(request.tsmRegion)
 
         return """
             WITH
             pricing_item_ids AS (
-                ${RecipeReagentPricingSql.allPricingItemIdsSql()}
+                ${RecipeReagentPricingSql.allPricingItemIdsSql(request.gameVersion)}
             ),
             latest_history AS (
                 SELECT $sel AS connected_realm_id, ($latestHistoryId $sel) AS update_history_id
@@ -125,10 +116,12 @@ class CraftingSearchRepository(
                 SELECT
                     ro.recipe_id,
                     ro.crafted_item_id,
+                    ro.game_version_id,
                     ro.sort_order,
                     COALESCE(NULLIF(ro.crafted_quantity, 0), 1) AS crafted_qty,
                     COUNT(*) OVER (PARTITION BY ro.recipe_id) AS output_count
                 FROM v_recipe_crafted_output ro
+                WHERE ro.game_version_id = $gv
             ),
             ${RecipeReagentPricingSql.recipeReagentLinesCte(rankExpr = targetRank("r"), priceCte = "reagent_unit")},
             ${RecipeReagentPricingSql.recipeReagentCostCte()},
@@ -145,12 +138,12 @@ class CraftingSearchRepository(
                     COALESCE(st_l.$loc, st_l.en_gb, st_l.en_us) AS skill_tier_name,
                     COALESCE(pc_l.$loc, pc_l.en_gb, pc_l.en_us) AS profession_category_name
                 FROM recipe_outputs ro
-                    INNER JOIN v_recipe reci ON reci.id = ro.recipe_id
+                    INNER JOIN v_recipe reci ON reci.id = ro.recipe_id AND reci.game_version_id = ro.game_version_id
                     LEFT JOIN profession_category pc ON pc.internal_id = reci.profession_category_id
                     LEFT JOIN locale pc_l ON pc_l.id = pc.name_id
-                    LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id
+                    LEFT JOIN skill_tier st ON st.id = pc.skill_tier_id AND st.game_version_id = pc.game_version_id
                     LEFT JOIN locale st_l ON st_l.id = st.name_id
-                    LEFT JOIN profession p ON p.id = st.profession_id
+                    LEFT JOIN profession p ON p.id = st.profession_id AND p.game_version_id = st.game_version_id
                     LEFT JOIN locale p_l ON p_l.id = p.name_id
                     LEFT JOIN locale reci_l ON reci_l.id = reci.name_id
             ),
@@ -248,7 +241,7 @@ class CraftingSearchRepository(
                         d.item_name_$loc,
                         d.item_name_en_gb,
                         d.item_name_en_us,
-                        CONCAT('Item ', cc.crafted_item_id)
+                        CONCAT('Item #', cc.crafted_item_id)
                     ) AS item_name,
                     d.item_media_url,
                     d.quality_id,
@@ -267,6 +260,7 @@ class CraftingSearchRepository(
                         AND rrc.target_rank = cc.recipe_rank
                     LEFT JOIN v_auction_market_item_details d
                         ON d.item_id = cc.crafted_item_id
+                        AND d.game_version_id = $gv
                     LEFT JOIN tsm_region_metric tsm
                         ON tsm.region = ?
                         AND tsm.subject_type = 'ITEM'
@@ -327,11 +321,6 @@ class CraftingSearchRepository(
         require(hour in 0..23) { "Hour must be between 0 and 23: $hour" }
         return hour.toString().padStart(2, '0')
     }
-
-    private fun String.escapeLike(): String =
-        replace("!", "!!")
-            .replace("%", "!%")
-            .replace("_", "!_")
 
     /** For integration tests: `EXPLAIN` / `ANALYZE` against real MariaDB. */
     internal fun buildCraftingSearchPagedSqlForExplain(request: CraftingSearchRequest): Pair<String, Array<Any?>> {

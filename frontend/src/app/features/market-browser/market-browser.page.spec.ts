@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { MarketBrowserPage } from './market-browser.page';
 import { AuctionItemService } from '@core/services/auction-item.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 
 describe('MarketBrowserPage', () => {
   const pageData = signal({
@@ -132,6 +133,7 @@ describe('MarketBrowserPage', () => {
 
     expect(sortSelect).not.toBeNull();
     expect(sortSelect?.value).toBe('itemName');
+    expect(compiled.textContent).toContain('Sale rate');
     expect(compiled.querySelector('[role="columnheader"]')).toBeNull();
     expect(compiled.textContent).toContain('Healing Potion');
     expect(compiled.textContent).toContain('Price');
@@ -168,5 +170,18 @@ describe('MarketBrowserPage', () => {
     );
 
     expect(serviceStub.goToPage).toHaveBeenCalledWith(2);
+  });
+  it('hides TSM columns and sort options on a Forever realm', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 480 });
+    TestBed.inject(RealmSelectionService).selectPlaceholderFromUrl('eu', 'forever-normal-horde');
+    const fixture = TestBed.createComponent(MarketBrowserPage);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sortIds = Array.from(compiled.querySelectorAll('option'), (option) => option.value);
+    expect(sortIds).toContain('itemName');
+    expect(sortIds).not.toContain('saleRate');
+    expect(compiled.textContent).not.toContain('Sale rate');
+    expect(compiled.textContent).not.toContain('Avg sold/day');
   });
 });

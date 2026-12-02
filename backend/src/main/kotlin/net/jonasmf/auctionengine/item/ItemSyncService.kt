@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.item
 
 import net.jonasmf.auctionengine.media.BlizzardMediaService
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.item.Item
 import net.jonasmf.auctionengine.integration.blizzard.ItemApiClient
@@ -32,6 +33,7 @@ private data class ItemFetchOutcome(
 
 data class ItemSyncResult(
     val region: Region,
+    val gameVersion: GameVersion,
     val auctionSourceCount: Int,
     val recipeCraftedSourceCount: Int,
     val recipeReagentSourceCount: Int,
@@ -58,18 +60,26 @@ class ItemSyncService(
 ) {
     private val log = LoggerFactory.getLogger(ItemSyncService::class.java)
 
-    fun syncAllConfiguredRegions(): List<ItemSyncResult> = listOf(syncConfiguredStaticDataRegion())
+    /** Each game version syncs on its own, so a retail failure does not skip Forever (and vice versa). */
+    fun syncConfiguredStaticDataRegion(): List<ItemSyncResult> =
+        GameVersion.entries.mapNotNull { gameVersion ->
+            runCatching { syncRegion(properties.staticDataRegion, gameVersion) }
+                .onFailure { log.error("Item sync failed for gameVersion={}", gameVersion, it) }
+                .getOrNull()
+        }
 
-    fun syncConfiguredStaticDataRegion(): ItemSyncResult = syncRegion(properties.staticDataRegion)
-
-    fun syncRegion(region: Region): ItemSyncResult {
+    fun syncRegion(
+        region: Region,
+        gameVersion: GameVersion,
+    ): ItemSyncResult {
         val startTime = System.currentTimeMillis()
         val today = LocalDate.now(clock)
-        log.info("Starting item sync for region {} date={}", region, today)
+        log.info("Starting item sync for region {} gameVersion={} date={}", region, gameVersion, today)
 
-        val discovery = itemJdbcRepository.findMissingItemIdsForDate(today)
+        val discovery = itemJdbcRepository.findMissingItemIdsForDate(today, gameVersion)
         return syncDiscoveredItems(
             region = region,
+            gameVersion = gameVersion,
             startTime = startTime,
             auctionSourceCount = discovery.auctionSourceCount,
             recipeCraftedSourceCount = discovery.recipeCraftedSourceCount,
@@ -93,6 +103,7 @@ class ItemSyncService(
         )
         return syncDiscoveredItems(
             region = region,
+            gameVersion = GameVersion.RETAIL,
             startTime = startTime,
             auctionSourceCount = 0,
             recipeCraftedSourceCount = 0,
@@ -106,6 +117,7 @@ class ItemSyncService(
 
     private fun syncDiscoveredItems(
         region: Region,
+        gameVersion: GameVersion,
         startTime: Long,
         auctionSourceCount: Int,
         recipeCraftedSourceCount: Int,
@@ -116,16 +128,17 @@ class ItemSyncService(
         sourceDescription: String,
     ): ItemSyncResult {
         val now = OffsetDateTime.now(clock)
-        val eligibility = itemJdbcRepository.classifyItemRetryEligibility(missingIds, now)
+        val eligibility = itemJdbcRepository.classifyItemRetryEligibility(missingIds, now, gameVersion)
         val retryableMissingIds = eligibility.retryableIds
         val existingFailureStates =
             itemJdbcRepository
-                .findItemFetchFailureStates(retryableMissingIds)
+                .findItemFetchFailureStates(retryableMissingIds, gameVersion)
                 .toMutableMap()
 
         log.info(
-            "Discovered item sync sources region={} source={} auction={} crafted={} reagents={} candidates={} existing={} missing={} retryable={} cooldownSkipped={} manualDisabledSkipped={}",
+            "Discovered item sync sources region={} gameVersion={} source={} auction={} crafted={} reagents={} candidates={} existing={} missing={} retryable={} cooldownSkipped={} manualDisabledSkipped={}",
             region,
+            gameVersion,
             sourceDescription,
             auctionSourceCount,
             recipeCraftedSourceCount,
@@ -169,7 +182,7 @@ class ItemSyncService(
                     .fromIterable(batchIds)
                     .flatMap({ itemId ->
                         Mono
-                            .fromCallable { itemApiClient.getById(itemId, region) }
+                            .fromCallable { itemApiClient.getById(itemId, region, gameVersion) }
                             .map<ItemFetchOutcome> { item -> ItemFetchOutcome(itemId = itemId, item = item) }
                             .subscribeOn(Schedulers.boundedElastic())
                             .onErrorResume { error -> Mono.just(ItemFetchOutcome(itemId = itemId, error = error)) }
@@ -207,6 +220,7 @@ class ItemSyncService(
                     lastFailedAt = failedAt,
                     nextRetryAt = nextRetryAt,
                     manualDisabled = manualDisabled,
+                    gameVersion = gameVersion,
                 )
                 existingFailureStates[failure.itemId] =
                     ItemFetchFailureState(
@@ -233,7 +247,7 @@ class ItemSyncService(
             val batchItems =
                 batchOutcomes
                     .mapNotNull(ItemFetchOutcome::item)
-                    .map { item -> blizzardMediaService.resolveItem(region, item) }
+                    .map { item -> blizzardMediaService.resolveItem(region, item, gameVersion) }
             if (batchItems.isNotEmpty()) {
                 log.info(
                     "Persisting item batch region={} batch={}/{} itemCount={}",
@@ -242,7 +256,7 @@ class ItemSyncService(
                     missingIdBatches.size,
                     batchItems.size,
                 )
-                val batchPersistenceSummary = itemBulkSyncService.syncItems(batchItems)
+                val batchPersistenceSummary = itemBulkSyncService.syncItems(batchItems, gameVersion)
                 totalLocalesUpserted += batchPersistenceSummary.localesUpserted
                 totalItemQualitiesUpserted += batchPersistenceSummary.itemQualitiesUpserted
                 totalInventoryTypesUpserted += batchPersistenceSummary.inventoryTypesUpserted
@@ -254,7 +268,7 @@ class ItemSyncService(
                 totalItemAppearanceLinksUpserted += batchPersistenceSummary.itemAppearanceLinksUpserted
                 totalFetchedItems += batchItems.size
                 allFetchedIds += batchItems.map(Item::id)
-                itemJdbcRepository.clearItemFetchFailureStates(batchItems.map(Item::id))
+                itemJdbcRepository.clearItemFetchFailureStates(batchItems.map(Item::id), gameVersion)
                 log.info(
                     "Persisted item batch region={} batch={}/{} itemCount={} attemptedItemUpserts={}",
                     region,
@@ -280,10 +294,11 @@ class ItemSyncService(
                 itemsUpserted = totalItemsUpserted,
                 itemAppearanceLinksUpserted = totalItemAppearanceLinksUpserted,
             )
-        val persistedItemCount = itemJdbcRepository.findExistingItemIds(allFetchedIds).size
+        val persistedItemCount = itemJdbcRepository.findExistingItemIds(allFetchedIds, gameVersion).size
 
         return ItemSyncResult(
             region = region,
+            gameVersion = gameVersion,
             auctionSourceCount = auctionSourceCount,
             recipeCraftedSourceCount = recipeCraftedSourceCount,
             recipeReagentSourceCount = recipeReagentSourceCount,
@@ -308,8 +323,9 @@ class ItemSyncService(
                 )
             }
             log.info(
-                "Finished item sync for region {} in {}ms auction={} crafted={} reagents={} candidates={} existing={} missing={} retryable={} cooldownSkipped={} manualDisabledSkipped={} fetched={} failed={} persistedItems={} attemptedItemUpserts={}",
+                "Finished item sync for region {} gameVersion={} in {}ms auction={} crafted={} reagents={} candidates={} existing={} missing={} retryable={} cooldownSkipped={} manualDisabledSkipped={} fetched={} failed={} persistedItems={} attemptedItemUpserts={}",
                 result.region,
+                result.gameVersion,
                 result.durationMs,
                 result.auctionSourceCount,
                 result.recipeCraftedSourceCount,

@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { CraftingBrowserPage } from './crafting-browser.page';
 import { CraftingItemService } from '@core/services/crafting-item.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 
 describe('CraftingBrowserPage', () => {
   const pageData = signal({
@@ -118,6 +119,7 @@ describe('CraftingBrowserPage', () => {
 
     expect(sortSelect).not.toBeNull();
     expect(sortSelect?.value).toBe('itemName');
+    expect(compiled.textContent).toContain('Sale rate');
     expect(compiled.querySelector('[role="columnheader"]')).toBeNull();
     expect(compiled.textContent).toContain('Healing Potion');
     expect(compiled.textContent).toContain('Buyout');
@@ -125,5 +127,18 @@ describe('CraftingBrowserPage', () => {
     expect(compiled.textContent).toContain('Mat. cost');
     expect(compiled.textContent).toContain('Profession');
     expect(compiled.textContent).toContain('Alchemy');
+  });
+  it('hides TSM columns and sort options on a Forever realm', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 480 });
+    TestBed.inject(RealmSelectionService).selectPlaceholderFromUrl('eu', 'forever-normal-horde');
+    const fixture = TestBed.createComponent(CraftingBrowserPage);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sortIds = Array.from(compiled.querySelectorAll('option'), (option) => option.value);
+    expect(sortIds).toContain('itemName');
+    expect(sortIds).not.toContain('saleRate');
+    expect(compiled.textContent).not.toContain('Sale rate');
+    expect(compiled.textContent).not.toContain('Avg sold/day');
   });
 });

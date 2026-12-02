@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.profession
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.profession.ProfessionRecipeSyncGuard
 import net.jonasmf.auctionengine.profession.ProfessionRecipeSyncService
 import org.slf4j.LoggerFactory
@@ -42,8 +43,8 @@ class ProfessionRecipeSchedule(
     )
     fun syncProfessionRecipesAfterStartup() {
         if (!shouldRunStaticDataSync("startup")) return
-        if (!professionRecipeSyncService.shouldInitiallySync()) return
-        runSync("startup")
+        val gameVersions = GameVersion.entries.filter(professionRecipeSyncService::shouldInitiallySync)
+        if (gameVersions.isNotEmpty()) runSync("startup", gameVersions)
     }
 
     fun syncProfessionRecipes() {
@@ -61,7 +62,10 @@ class ProfessionRecipeSchedule(
         return true
     }
 
-    private fun runSync(trigger: String) {
+    private fun runSync(
+        trigger: String,
+        gameVersions: List<GameVersion> = GameVersion.entries,
+    ) {
         backgroundWorkLauncher.launchSingleFlight(syncRunning, "profession-recipe-sync") {
             val syncLock = professionRecipeSyncGuard.tryAcquire()
             if (syncLock == null) {
@@ -71,12 +75,16 @@ class ProfessionRecipeSchedule(
 
             try {
                 log.info(
-                    "Starting {} profession/recipe sync for region {} (configured regions={})",
+                    "Starting {} profession/recipe sync for region {} gameVersions={} (configured regions={})",
                     trigger,
                     properties.staticDataRegion,
+                    gameVersions,
                     properties.configuredRegions,
                 )
-                professionRecipeSyncService.syncConfiguredStaticDataRegion(syncLock::ensureActive)
+                gameVersions.forEach { gameVersion ->
+                    runCatching { professionRecipeSyncService.syncConfiguredStaticDataRegion(gameVersion, syncLock::ensureActive) }
+                        .onFailure { log.error("Profession/recipe sync failed for gameVersion={}", gameVersion, it) }
+                }
                 syncLock.ensureActive()
                 log.info(
                     "Completed {} profession/recipe sync for region {} (configured regions={})",

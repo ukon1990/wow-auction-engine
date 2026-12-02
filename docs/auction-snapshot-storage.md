@@ -18,7 +18,8 @@ Important columns:
 
 - `id`: `<connected realm id>-<variant>` key built by the snapshot mapper
 - `connected_realm_id`, `item_id` (base Blizzard item ID), `context`, `bonus_key`, `modifier_key`, pet columns: the
-  variant identity (unique constraint `auction_unique_variant`)
+  variant identity (unique constraint `auction_unique_variant`). `connected_realm_id` also holds the synthetic WoW
+  Forever house ids ([`wow-forever-api.md`](wow-forever-api.md)).
 - `buyout`: cheapest buyout of the variant in the latest snapshot; `p25` / `p75`: 25th and 75th percentile buyout
 - `quantity`: total quantity listed
 - `first_seen` / `last_seen`: first and latest snapshot that contained the variant

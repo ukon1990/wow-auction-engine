@@ -443,14 +443,15 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `crafting filters include expansion options`() {
+    fun `crafting filters include expansions that have items`() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
         AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = 19019")
 
         val result = craftingSearchService.filters("eu", "argent-dawn", null)
 
         val expansion = result.filters.single { it.id == "expansionIds" }
-        assertTrue(expansion.options.orEmpty().any { it.id == "1" && it.label == "Vanilla" })
+        assertEquals(listOf("1" to "Vanilla"), expansion.options.orEmpty().map { it.id to it.label })
     }
 
     @Test

@@ -5,6 +5,9 @@ import net.jonasmf.auctionengine.generated.model.AuctionHousePageSortBy
 import net.jonasmf.auctionengine.generated.model.UpdateAuctionHouse
 import net.jonasmf.auctionengine.auction.snapshot.AuctionHouseService
 import net.jonasmf.auctionengine.realm.ConnectedRealmService
+import com.jayway.jsonpath.JsonPath
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -40,6 +43,21 @@ class AdminAuctionHouseControllerTest : MVCIntegrationTest() {
         fun `should return 404 if there is no matching auction house for the given id`() {
             mvcGet("$basePath/-9999", admin).andExpect(status().isNotFound)
         }
+
+        @Test
+        fun `reads and updates a Forever auction house only with gameVersion forever`() {
+            mvcGet("$basePath/2000111", admin).andExpect(status().isNotFound)
+            mvcPatch("$basePath/2000111", UpdateAuctionHouse(autoUpdate = false), admin).andExpect(status().isNotFound)
+
+            mvcPatch("$basePath/2000111?gameVersion=forever", UpdateAuctionHouse(autoUpdate = false), admin)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.autoUpdate").value(false))
+            mvcGet("$basePath/2000111?gameVersion=forever", admin)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.connectedRealmId").value(2000111))
+            mvcGet("$basePath/509?gameVersion=forever", admin).andExpect(status().isNotFound)
+            mvcGet("$basePath/509?gameVersion=classic", admin).andExpect(status().isBadRequest)
+        }
     }
 
     @Nested
@@ -50,13 +68,37 @@ class AdminAuctionHouseControllerTest : MVCIntegrationTest() {
 
             mvcGet("$basePath?pageSize=10&page=0&sortBy=$sortBy&sortDirection=asc", admin)
                 .andExpect(status().isOk)
-                .andExpect(jsonPath("$.items[0].connectedRealmId").value(604))
+                .andExpect(jsonPath("$.items[0].connectedRealmId").value(1091))
                 .andExpect(jsonPath("$.page.page").value(0))
                 .andExpect(jsonPath("$.page.pageSize").value(10))
                 .andExpect(jsonPath("$.page.totalItems").value(41))
                 .andExpect(jsonPath("$.page.totalPages").value(5))
                 .andExpect(jsonPath("$.sort.sortBy").value(sortBy))
                 .andExpect(jsonPath("$.sort.sortDirection").value("asc"))
+        }
+
+        @Test
+        fun `pages through houses in one global sort order without repeats`() {
+            fun page(number: Int): List<String> =
+                JsonPath.read(
+                    mvcGet("$basePath?pageSize=10&page=$number&sortBy=NAME&sortDirection=asc", admin)
+                        .andReturn()
+                        .response.contentAsString,
+                    "$.items[*].realms[0].name",
+                )
+
+            val (first, second) = page(0) to page(1)
+            assertEquals(10, first.size)
+            assertTrue(first.intersect(second.toSet()).isEmpty())
+            assertTrue(first.last() <= second.first())
+        }
+
+        @Test
+        fun `lists only the houses of the requested game version`() {
+            mvcGet("$basePath?pageSize=100&page=0&gameVersion=forever", admin)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.items[?(@.connectedRealmId == 2000111)]").exists())
+                .andExpect(jsonPath("$.items[?(@.connectedRealmId == 604)]").isEmpty)
         }
 
         @Test

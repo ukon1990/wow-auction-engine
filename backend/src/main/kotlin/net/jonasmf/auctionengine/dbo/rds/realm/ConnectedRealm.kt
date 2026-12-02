@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.dbo.rds.realm
 
 import jakarta.annotation.Nullable
 import jakarta.persistence.CascadeType
+import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -12,7 +13,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
-import net.jonasmf.auctionengine.constant.GameBuildVersion
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import java.time.Instant
@@ -25,6 +26,8 @@ class ConnectedRealm(
     var auctionHouse: AuctionHouse,
     @OneToMany(cascade = [CascadeType.ALL], fetch = FetchType.EAGER)
     var realms: MutableList<Realm> = mutableListOf(),
+    @Column(name = "game_version_id")
+    var gameVersion: GameVersion = GameVersion.RETAIL,
 )
 
 @Entity
@@ -47,8 +50,8 @@ class AuctionHouse(
     var avgDelay: Long = 60,
     @Nullable
     var highestDelay: Long = 0,
-    @Nullable
-    var gameBuild: Int = 0,
+    @Column(name = "game_version_id")
+    var gameVersion: GameVersion = GameVersion.RETAIL,
     @Nullable
     var lastDailyPriceUpdate: Instant? = null,
     @Nullable
@@ -81,6 +84,7 @@ class Realm(
     var category: String,
     var locale: Locale,
     var timezone: String,
-    var gameBuild: GameBuildVersion,
+    @Column(name = "game_version_id")
+    var gameVersion: GameVersion = GameVersion.RETAIL,
     var slug: String,
 )

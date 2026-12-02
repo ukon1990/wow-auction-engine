@@ -1,4 +1,6 @@
 searchAuctionHouses:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     get:
         tags:
             - AdminAuctionHouse
@@ -43,6 +45,8 @@ searchAuctionHouses:
                         schema:
                             $ref: "../openapi.yml#/components/schemas/AdminAuctionHousePage"
 auctionHouseById:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     get:
         tags:
             - AdminAuctionHouse
@@ -467,6 +471,8 @@ getAdminJob:
             "404":
                 description: Job not found
 adminItems:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     get:
         tags:
             - AdminItem
@@ -568,6 +574,8 @@ adminItems:
             "409":
                 description: Item already has a base or override row
 adminItemById:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     get:
         tags:
             - AdminItem
@@ -609,6 +617,8 @@ adminItemById:
             "404":
                 description: Item not found
 adminItemOverride:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     put:
         tags:
             - AdminItem
@@ -654,6 +664,8 @@ adminItemOverride:
             "404":
                 description: Override not found
 adminItemRecipeAssociation:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     put:
         tags:
             - AdminItem
@@ -688,6 +700,8 @@ adminItemRecipeAssociation:
             "404":
                 description: Item or recipe not found
 adminItemCompareApi:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     post:
         tags:
             - AdminItem
@@ -709,6 +723,8 @@ adminItemCompareApi:
             "404":
                 description: Item not found locally or in Blizzard API
 adminItemBulkOverrides:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     put:
         tags:
             - AdminItem
@@ -734,6 +750,8 @@ adminItemBulkOverrides:
             "404":
                 description: One or more base items were not found
 adminRecipes:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     get:
         tags:
             - AdminRecipe
@@ -820,6 +838,8 @@ adminRecipes:
             "400":
                 description: Invalid search request
 adminRecipeById:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     get:
         tags:
             - AdminRecipe
@@ -858,6 +878,8 @@ adminRecipeById:
             "404":
                 description: Recipe not found
 adminRecipeOverride:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     put:
         tags:
             - AdminRecipe
@@ -903,6 +925,8 @@ adminRecipeOverride:
             "404":
                 description: Override not found
 adminRecipeCompareApi:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     post:
         tags:
             - AdminRecipe
@@ -924,6 +948,8 @@ adminRecipeCompareApi:
             "404":
                 description: Recipe not found locally or in Blizzard API
 adminRecipeBulkOverrides:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
     put:
         tags:
             - AdminRecipe

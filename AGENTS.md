@@ -11,7 +11,9 @@ reference for agents. Frontend conventions: [`frontend/AGENTS.md`](frontend/AGEN
 
 Feature areas. This list is also the coverage checklist for the manual-testing skills.
 
-- **Realm select** (`/`): pick region and realm; guarded routes below need a selected realm (`realmSelectedGuard`).
+- **Realm select** (`/`): pick region and realm; a Retail/Forever toggle switches to WoW Forever auction houses
+  (`/:region/forever-<ruleset>-<faction>`, labelled "Forever · Ruleset · Faction", no TSM columns or Wowhead
+  tooltips); guarded routes below need a selected realm (`realmSelectedGuard`).
 - **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params.
 - **Item detail** (`/:region/:realm/item/:itemId`): price history charts (Highcharts) and auction stats.
 - **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices.
@@ -19,9 +21,11 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.
 - **Admin** (`/admin/{status,users,auction-houses,expansions,items,recipes,profession-talent-trees}`):
-  `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console.
+  `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Items, recipes and auction houses have a
+  Retail/Forever selector (`gameVersion` query param, default from the selected realm); expansions are retail only.
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup
-  (`schedules/`, `auction/`), health at `GET /api/health`.
+  (`schedules/`, `auction/`), health at `GET /api/health`. WoW Forever houses update in their own loop; item and
+  profession/recipe catalogues sync once per game version ([`docs/wow-forever-api.md`](docs/wow-forever-api.md)).
 
 ## Runnable pieces
 

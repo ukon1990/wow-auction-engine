@@ -29,6 +29,7 @@ describe('WowheadTooltipLayer', () => {
               name: 'x',
               slug: 'x',
               category: 'c',
+              gameVersion: 'retail',
               locale: 'en_US',
               timezone: 't',
             }),

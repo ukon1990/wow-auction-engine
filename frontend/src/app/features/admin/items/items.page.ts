@@ -31,10 +31,18 @@ import {
   readAdminItemFilters,
   toAdminItemQueryParams,
 } from './item-filters';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+import {
+  gameVersionOf,
+  gameVersionOptions,
+  hasExpansions,
+  readGameVersion,
+} from '@core/utils/forever-realm';
 import { AdminExpansionService } from '@features/admin/expansions/admin-expansion.service';
 import {
   PageFrameComponent,
   PaginationState,
+  PillToggleComponent,
   SearchInputComponent,
   SelectInputComponent,
   SelectInputOption,
@@ -58,6 +66,7 @@ const standaloneModel = { standalone: true };
     AdminItemOverrideFormComponent,
     AdminItemRecipeAssociationPanelComponent,
     PageFrameComponent,
+    PillToggleComponent,
     SearchInputComponent,
     SelectInputComponent,
     SlideOverPanelComponent,
@@ -74,6 +83,7 @@ export class ItemsPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly realmSelection = inject(RealmSelectionService);
   private recipeSearchSequence = 0;
 
   protected readonly loading = this.service.loading.asReadonly();
@@ -97,6 +107,8 @@ export class ItemsPage {
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
   protected readonly cardView = computed(() => this.viewportWidth() <= MOBILE_CARD_VIEW_MAX_WIDTH);
   protected readonly standaloneModel = standaloneModel;
+  protected readonly gameVersionOptions = gameVersionOptions();
+  protected readonly hasExpansions = hasExpansions;
 
   protected readonly hasOverrideOptions = [
     { id: '', label: $localize`:@@admin.items.filter.anyOverride:All override states` },
@@ -179,7 +191,9 @@ export class ItemsPage {
     }
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((paramMap) => {
-      this.filters.set(readAdminItemFilters(paramMap));
+      this.filters.set(
+        readAdminItemFilters(paramMap, gameVersionOf(this.realmSelection.selected())),
+      );
       void this.reload();
     });
 
@@ -211,12 +225,19 @@ export class ItemsPage {
     }));
   }
 
+  protected selectGameVersion(value: string): void {
+    this.closePanel();
+    const gameVersion = readGameVersion(value, this.filters().gameVersion);
+    // Expansion ids only apply to retail; a hidden filter must not keep narrowing the list.
+    this.syncFilters({ ...this.filters(), gameVersion, expansionId: '', page: 0 });
+  }
+
   protected applyFilters(): void {
     this.syncFilters({ ...this.filters(), page: 0 });
   }
 
   protected resetFilters(): void {
-    this.syncFilters(defaultAdminItemFilters());
+    this.syncFilters({ ...defaultAdminItemFilters(), gameVersion: this.filters().gameVersion });
   }
 
   protected onPageChange(page: number): void {
@@ -239,7 +260,9 @@ export class ItemsPage {
     this.formError.set(null);
     this.panelMode.set('compare');
     await this.loadItem(item.id);
-    await firstValueFrom(this.service.compareWithApi(item.id)).catch(() => undefined);
+    await firstValueFrom(this.service.compareWithApi(item.id, this.filters().gameVersion)).catch(
+      () => undefined,
+    );
   }
 
   protected async openRecipePanel(item: AdminItem): Promise<void> {
@@ -288,7 +311,7 @@ export class ItemsPage {
       return;
     }
     this.recipeSearching.set(true);
-    await firstValueFrom(this.service.searchRecipes(normalized))
+    await firstValueFrom(this.service.searchRecipes(normalized, this.filters().gameVersion))
       .then((recipes) => {
         if (sequence === this.recipeSearchSequence) {
           this.recipeResults.set(recipes);
@@ -349,6 +372,8 @@ export class ItemsPage {
   }
 
   private async loadItem(id: number): Promise<void> {
-    await firstValueFrom(this.service.loadItem(id)).catch(() => undefined);
+    await firstValueFrom(this.service.loadItem(id, this.filters().gameVersion)).catch(
+      () => undefined,
+    );
   }
 }

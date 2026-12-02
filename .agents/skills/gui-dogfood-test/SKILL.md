@@ -9,8 +9,9 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-11-30 (all areas on branch `fixes/various-fixes`: anonymous flows plus a live admin account;
-sign-up and password reset were not completed)
+Last verified: 2026-12-02 (Forever realm-select and admin game-version steps added from code, not yet run in the browser; last full
+run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
+were not completed)
 
 The product of this skill is the **pain-point log**: every place where a user would hesitate, get stuck, see
 something wrong or need a workaround, with evidence. Fixing comes afterwards, and only if the user asks.
@@ -130,6 +131,10 @@ until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
 Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 
 1. **Realm select** (`/en`): choose region and realm; deep link to a guarded route without a realm redirects sensibly.
+   Switch the **Retail | Forever** toggle: the list shows only Forever houses labelled "Forever · Ruleset · Faction"
+   (Blackwater = neutral note), the header chip uses the same label, and on a Forever house the market browser,
+   crafting and item detail show no TSM sale-rate/sold-per-day columns, sort options or stat cards and no Wowhead
+   tooltips. Reload `/en` with a Forever house selected: the toggle starts on Forever.
 2. **Auctions / market browser** (`/en/:region/:realm/auctions`): search, filters, sorting, paging, empty results,
    one row per item variant (same name, different variant label and price),
    query params survive reload and back/forward.
@@ -145,7 +150,8 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    pending-changes guard.
 7. **Admin** (`/en/admin/...`, admin account): status console (charts in local time), users, auction houses
    (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items, recipes, profession
-   talent trees. Read-only checks unless the user approved changes; never run destructive SQL.
+   talent trees. On items, recipes and auction houses, the Retail/Forever selector defaults to the selected realm and switches the
+   list. Read-only checks unless the user approved changes; never run destructive SQL.
 8. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for
    untranslated fragments, overflow and truncated buttons.
 9. **Accessibility spot checks:** keyboard-only through one full flow, visible focus, dialog focus trap and return,

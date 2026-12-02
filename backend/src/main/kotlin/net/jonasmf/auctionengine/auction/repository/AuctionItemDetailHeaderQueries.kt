@@ -1,10 +1,10 @@
 package net.jonasmf.auctionengine.auction.repository
 
-import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.constant.GameVersion
 import java.sql.Date
 import java.time.LocalDate
 
-internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColumnSuffix: String, region: Region): AuctionItemHeaderRow? =
+internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColumnSuffix: String, gameVersion: GameVersion, tsmRegion: String?): AuctionItemHeaderRow? =
     jdbcTemplate.query(
         """
         SELECT d.item_id,
@@ -19,19 +19,20 @@ internal fun AuctionItemDetailRepository.loadItemHeader(itemId: Int, localeColum
                d.recipe_id, d.recipe_rank,
                COALESCE(d.recipe_name_$localeColumnSuffix, d.recipe_name_en_gb, d.recipe_name_en_us) AS recipe_name,
                d.recipe_media_url, tsm.sale_rate, tsm.sold_per_day,
-               (SELECT COUNT(DISTINCT output.recipe_id) FROM v_recipe_crafted_output output WHERE output.crafted_item_id = d.item_id) AS crafted_by_recipe_count,
+               (SELECT COUNT(DISTINCT output.recipe_id) FROM v_recipe_crafted_output output
+                WHERE output.crafted_item_id = d.item_id AND output.game_version_id = d.game_version_id) AS crafted_by_recipe_count,
                (SELECT COUNT(DISTINCT rr.recipe_id) FROM v_recipe_reagent rr
                     LEFT JOIN recipe_reagent_rank rrk ON rrk.recipe_reagent_id = rr.internal_id
-                WHERE rr.item_id = d.item_id OR rrk.item_id = d.item_id) AS reagent_in_recipe_count
+                WHERE rr.game_version_id = d.game_version_id AND (rr.item_id = d.item_id OR rrk.item_id = d.item_id)) AS reagent_in_recipe_count
         FROM v_auction_market_item_details d
         LEFT JOIN expansion e ON e.id = d.expansion_id
         LEFT JOIN locale e_l ON e_l.id = e.name_id
         LEFT JOIN tsm_region_metric tsm ON tsm.region = ? AND tsm.subject_type = 'ITEM' AND tsm.subject_id = d.item_id
-        WHERE d.item_id = ?
+        WHERE d.item_id = ? AND d.game_version_id = ${gameVersion.id}
         LIMIT 1
         """.trimIndent(),
         AuctionItemDetailRowMappers.headerRowMapper,
-        region.name,
+        tsmRegion,
         itemId,
     ).firstOrNull()
 
@@ -74,9 +75,9 @@ internal fun AuctionItemDetailRepository.loadSnapshotMetrics(
         ?: AuctionItemSnapshotRow()
 }
 
-internal fun AuctionItemDetailRepository.recipeProducesItem(recipeId: Int, itemId: Int): Boolean =
+internal fun AuctionItemDetailRepository.recipeProducesItem(recipeId: Int, itemId: Int, gameVersion: GameVersion): Boolean =
     jdbcTemplate.queryForObject(
-        "SELECT EXISTS (SELECT 1 FROM v_recipe_crafted_output WHERE recipe_id = ? AND crafted_item_id = ?)",
+        "SELECT EXISTS (SELECT 1 FROM v_recipe_crafted_output WHERE recipe_id = ? AND crafted_item_id = ? AND game_version_id = ${gameVersion.id})",
         Boolean::class.java,
         recipeId,
         itemId,

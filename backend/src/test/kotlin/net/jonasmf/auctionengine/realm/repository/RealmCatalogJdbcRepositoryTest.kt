@@ -1,7 +1,6 @@
 package net.jonasmf.auctionengine.realm.repository
 
 import net.jonasmf.auctionengine.config.IntegrationTestBase
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
@@ -162,7 +161,6 @@ class RealmCatalogJdbcRepositoryTest : IntegrationTestBase() {
                     lowestDelay = 0L,
                     avgDelay = 60L,
                     highestDelay = 0L,
-                    gameBuild = 0,
                     updateAttempts = 0,
                 ),
             realms =
@@ -174,7 +172,6 @@ class RealmCatalogJdbcRepositoryTest : IntegrationTestBase() {
                         category = category,
                         locale = Locale.EN_US,
                         timezone = "America/Chicago",
-                        gameBuild = GameBuildVersion.RETAIL,
                         slug = slug,
                     ),
                 ),

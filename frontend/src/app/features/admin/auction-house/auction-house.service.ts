@@ -7,6 +7,7 @@ import {
   UpdateAuctionHouse,
 } from '@api/generated';
 import { BaseSearchService } from '@core/services/base-search.service';
+import { GameVersion } from '@core/utils/forever-realm';
 import { Observable } from 'rxjs';
 
 export type AuctionHouseQueryState = {
@@ -14,6 +15,8 @@ export type AuctionHouseQueryState = {
   pageSize: number;
   sortBy: AuctionHousePageSortBy;
   sortDirection: 'asc' | 'desc';
+  /** Absent: the page falls back to the selected realm's version. */
+  gameVersion?: GameVersion;
 };
 
 export const defaultAuctionHouseQueryState: AuctionHouseQueryState = {
@@ -39,6 +42,7 @@ export class AuctionHouseService extends BaseSearchService<
   getPageByQuery(queryParams: AuctionHouseQueryState): Observable<AuctionHousePage | null> {
     return super.search(queryParams, () =>
       this.api.search(
+        queryParams.gameVersion,
         queryParams.page,
         queryParams.pageSize,
         queryParams.sortBy,
@@ -47,12 +51,12 @@ export class AuctionHouseService extends BaseSearchService<
     );
   }
 
-  update(id: number, updateAuctionHouse: UpdateAuctionHouse) {
-    return this.api.update(id, updateAuctionHouse);
+  update(id: number, updateAuctionHouse: UpdateAuctionHouse, gameVersion: GameVersion) {
+    return this.api.update(id, updateAuctionHouse, gameVersion);
   }
 
-  fetchById(id: number): Observable<AuctionHouse> {
-    return this.api.getById(id);
+  fetchById(id: number, gameVersion: GameVersion): Observable<AuctionHouse> {
+    return this.api.getById(id, gameVersion);
   }
 
   clearPages(): void {

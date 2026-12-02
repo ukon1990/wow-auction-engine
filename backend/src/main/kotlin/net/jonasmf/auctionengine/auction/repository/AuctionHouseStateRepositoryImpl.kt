@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.auction.repository
 
 import net.jonasmf.auctionengine.realm.repository.ConnectedRealmRepository
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
 import net.jonasmf.auctionengine.realm.toDomain
@@ -36,10 +37,14 @@ class AuctionHouseStateRepositoryImpl(
     override fun findAllByRegion(region: Region): List<AuctionHouseDomain> =
         auctionHouseRepository.findAllByRegion(region).map { it.toDomain() }
 
-    override fun findReadyForUpdateByRegionAndAutoUpdate(region: Region): List<AuctionHouseDomain> =
+    override fun findReadyForUpdateByRegionAndAutoUpdate(
+        region: Region,
+        gameVersion: GameVersion,
+    ): List<AuctionHouseDomain> =
         auctionHouseRepository
-            .findAllByRegionAndNextUpdateLessThanEqualAndAutoUpdateOrderByNextUpdateAsc(
+            .findAllByRegionAndGameVersionAndNextUpdateLessThanEqualAndAutoUpdateOrderByNextUpdateAsc(
                 region,
+                gameVersion,
                 java.time.Instant.now(),
                 true,
                 PageRequest.of(0, 50),
@@ -92,7 +97,7 @@ private fun AuctionHouse.applyDomain(domain: AuctionHouseDomain): AuctionHouse {
         region = regionValue
         autoUpdate = domain.autoUpdate
         avgDelay = domain.avgDelay
-        gameBuild = domain.gameBuild
+        gameVersion = domain.gameVersion
         highestDelay = domain.highestDelay
         lastDailyPriceUpdate = domain.lastDailyPriceUpdate?.toJavaInstant()
         lastHistoryDeleteEvent = domain.lastHistoryDeleteEvent?.toJavaInstant()

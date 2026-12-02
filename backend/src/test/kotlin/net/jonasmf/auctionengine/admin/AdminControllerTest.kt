@@ -5,9 +5,12 @@ import net.jonasmf.auctionengine.config.MVCIntegrationTest
 import net.jonasmf.auctionengine.generated.model.AdminExpansionItemRangeRequest
 import net.jonasmf.auctionengine.generated.model.AdminExpansionRequest
 import net.jonasmf.auctionengine.generated.model.AdminItemOverrideRequest
+import net.jonasmf.auctionengine.generated.model.AdminRecipeOverrideRequest
+import net.jonasmf.auctionengine.generated.model.AdminRecipeReagent
 import net.jonasmf.auctionengine.generated.model.AdminSqlExecuteRequest
 import net.jonasmf.auctionengine.generated.model.GameLocale
 import net.jonasmf.auctionengine.generated.model.User
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.Nested
@@ -155,6 +158,33 @@ class AdminControllerTest : MVCIntegrationTest() {
         }
 
         @Test
+        fun `reads and overrides the catalogue of the chosen game version`() {
+            insertItem(id = 224_025, name = "Core Alloy")
+            insertItem(id = 224_025, name = "Forever Alloy", gameVersionId = 2)
+            insertItem(id = 19_019, name = "Forever Draught", gameVersionId = 2)
+
+            mvcGet("/api/admin/items?query=Draught", admin).andExpect(jsonPath("$.items").isEmpty)
+            mvcGet("/api/admin/items/19019", admin).andExpect(status().isNotFound)
+            mvcGet("/api/admin/items?query=Draught&gameVersion=forever", admin)
+                .andExpect(jsonPath("$.items[0].id").value(19_019))
+
+            mvcPut("/api/admin/items/224025/override?gameVersion=forever", AdminItemOverrideRequest(level = 70), admin)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.effective.level").value(70))
+            mvcGet("/api/admin/items/224025", admin).andExpect(jsonPath("$.hasOverride").value(false))
+            assertThat(jdbcTemplate.queryForList("SELECT game_version_id FROM item WHERE is_override", Int::class.java))
+                .containsExactly(2)
+        }
+
+        @Test
+        fun `rejects an unknown game version`() {
+            mvcGet("/api/admin/items?gameVersion=classic", admin)
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.detail").value("Unknown gameVersion: classic"))
+            mvcGet("/api/admin/recipes/1?gameVersion=classic", admin).andExpect(status().isBadRequest)
+        }
+
+        @Test
         fun `rejects an override for an unknown item`() {
             mvcPut("/api/admin/items/1/override", AdminItemOverrideRequest(level = 10), admin)
                 .andExpect(status().isNotFound)
@@ -174,6 +204,19 @@ class AdminControllerTest : MVCIntegrationTest() {
             mvcGet("/api/admin/recipes?associatedItemId=1&associationType=other", admin)
                 .andExpect(status().isBadRequest)
                 .andExpect(jsonPath("$.detail").value("associationType must be crafted or reagent"))
+        }
+
+        @Test
+        fun `overrides a Forever recipe only with gameVersion forever`() {
+            jdbcTemplate.update("INSERT INTO recipe (id, game_version_id, is_override) VALUES (7001, 2, FALSE)")
+            val override = AdminRecipeOverrideRequest(reagents = listOf(AdminRecipeReagent(19_050, 2, 0)))
+
+            mvcPut("/api/admin/recipes/7001/override", override, admin).andExpect(status().isNotFound)
+            mvcPut("/api/admin/recipes/7001/override?gameVersion=forever", override, admin)
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.override.reagents[0].itemId").value(19_050))
+            mvcGet("/api/admin/recipes?query=7001&gameVersion=forever", admin)
+                .andExpect(jsonPath("$.recipes[0].hasOverride").value(true))
         }
 
         @Test
@@ -252,23 +295,26 @@ class AdminControllerTest : MVCIntegrationTest() {
     private fun insertItem(
         id: Int,
         name: String,
+        gameVersionId: Int = 1,
     ) {
+        val nameId = id * 10 + gameVersionId
         jdbcTemplate.update(
             "INSERT INTO locale (id, en_gb, en_us, source_type, source_key, source_field) VALUES (?, ?, ?, 'ITEM', ?, 'name')",
-            id,
+            nameId,
             name,
             name,
-            id.toString(),
+            "$gameVersionId:$id",
         )
         jdbcTemplate.update(
             """
             INSERT INTO item (
-                id, is_equippable, is_stackable, level, rank, max_count, purchase_price,
+                id, game_version_id, is_equippable, is_stackable, level, rank, max_count, purchase_price,
                 purchase_quantity, required_level, sell_price, name_id, is_override
-            ) VALUES (?, FALSE, TRUE, 1, 1, 200, 0, 1, 1, 0, ?, FALSE)
+            ) VALUES (?, ?, FALSE, TRUE, 1, 1, 200, 0, 1, 1, 0, ?, FALSE)
             """.trimIndent(),
             id,
-            id,
+            gameVersionId,
+            nameId,
         )
     }
 }

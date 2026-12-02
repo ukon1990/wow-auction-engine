@@ -2,8 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { AdminItemApiService, AdminJob } from '@api/generated';
+import { AdminItemApiService, AdminJob, Realm } from '@api/generated';
 import { LocaleService } from '@core/services/locale.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { AdminExpansionService } from '@features/admin/expansions/admin-expansion.service';
 import { AdminJobService } from '@features/admin/shared/admin-job.service';
 import { of, Subject, throwError } from 'rxjs';
@@ -36,10 +37,12 @@ describe('RecipesPage', () => {
   let fixture: ComponentFixture<RecipesPage>;
   let recipeService: ReturnType<typeof createRecipeServiceStub>;
   let jobService: ReturnType<typeof createJobServiceStub>;
+  const selectedRealm = signal<Realm | null>(null);
 
   beforeEach(async () => {
     recipeService = createRecipeServiceStub();
     jobService = createJobServiceStub();
+    selectedRealm.set(null);
 
     await TestBed.configureTestingModule({
       imports: [RecipesPage],
@@ -53,6 +56,7 @@ describe('RecipesPage', () => {
           },
         },
         { provide: AdminJobService, useValue: jobService },
+        { provide: RealmSelectionService, useValue: { selected: selectedRealm } },
         { provide: AdminItemApiService, useValue: { searchAdminItems: vitest.fn() } },
         {
           provide: LocaleService,
@@ -66,6 +70,34 @@ describe('RecipesPage', () => {
     fixture = TestBed.createComponent(RecipesPage);
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  it('searches retail recipes when no realm is selected', () => {
+    expect(recipeService.search).toHaveBeenCalledWith(
+      expect.objectContaining({ gameVersion: 'retail' }),
+    );
+  });
+
+  it('defaults to the selected Forever realm and switches the game version through the URL', () => {
+    selectedRealm.set(realm(Realm.GameVersionEnum.Forever));
+    recipeService.search.mockClear();
+    const foreverFixture = TestBed.createComponent(RecipesPage);
+    foreverFixture.detectChanges();
+
+    expect(recipeService.search).toHaveBeenCalledWith(
+      expect.objectContaining({ gameVersion: 'forever' }),
+    );
+    const retailButton = Array.from(
+      foreverFixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === 'Retail')!;
+    expect(retailButton.getAttribute('aria-pressed')).toBe('false');
+
+    retailButton.click();
+
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: expect.objectContaining({ gameVersion: 'retail' }) }),
+    );
   });
 
   it('starts the profession sync and disables the trigger while the job is running', async () => {
@@ -147,6 +179,18 @@ describe('RecipesPage', () => {
     ).find((button) => button.textContent?.includes('Sync professions and recipes'))!;
   }
 });
+
+function realm(gameVersion: Realm.GameVersionEnum): Realm {
+  return {
+    region: Realm.RegionEnum.Eu,
+    slug: 'forever-normal-horde',
+    name: 'Forever',
+    gameVersion,
+    category: '',
+    locale: '',
+    timezone: '',
+  };
+}
 
 function createRecipeServiceStub() {
   const activeProfessionJob = new Subject<AdminJob | null>();

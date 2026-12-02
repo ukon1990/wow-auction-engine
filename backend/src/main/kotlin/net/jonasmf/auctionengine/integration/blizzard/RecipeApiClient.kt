@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.integration.blizzard
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.profession.Recipe
 import net.jonasmf.auctionengine.profession.dto.RecipeDTO
@@ -17,7 +18,10 @@ private val RECIPE_API_RETRY_BACKOFF: Duration = Duration.ofSeconds(2)
 const val RECIPE_BASE_PATH = "/data/wow/recipe"
 
 interface RecipeApiLookup {
-    fun getById(id: Int): Recipe
+    fun getById(
+        id: Int,
+        gameVersion: GameVersion,
+    ): Recipe
 }
 
 @Component
@@ -26,17 +30,21 @@ class RecipeApiClient(
 ) : RecipeApiLookup {
     private val logger: Logger = LoggerFactory.getLogger(RecipeApiClient::class.java)
 
-    override fun getById(id: Int): Recipe = getById(id, blizzardApiSupport.defaultRegion())
+    override fun getById(
+        id: Int,
+        gameVersion: GameVersion,
+    ): Recipe = getById(id, blizzardApiSupport.defaultRegion(), gameVersion)
 
     fun getById(
         id: Int,
         region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ): Recipe {
         val uri =
             blizzardApiSupport.buildRegionalUri(
                 region = region,
                 path = "$RECIPE_BASE_PATH/$id",
-                namespace = blizzardApiSupport.staticNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
             )
         val response =
             blizzardApiSupport

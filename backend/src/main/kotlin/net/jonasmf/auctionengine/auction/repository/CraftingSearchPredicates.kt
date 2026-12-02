@@ -3,7 +3,7 @@ package net.jonasmf.auctionengine.auction.repository
 internal fun appendCraftingQueryPredicate(predicates: MutableList<String>, params: MutableList<Any?>, query: String?) {
     val term = query?.trim()?.takeIf(String::isNotEmpty) ?: return
     predicates += "(c.item_name LIKE ? ESCAPE '!' OR c.recipe_name LIKE ? ESCAPE '!')"
-    val like = "%${term.escapeCraftingLike()}%"
+    val like = "%${term.escapeLike()}%"
     params += like
     params += like
 }
@@ -40,5 +40,3 @@ private fun appendCraftingRangePredicate(predicates: MutableList<String>, params
     predicates += "$column IS NOT NULL AND $column $operator ?"
     params += value
 }
-
-private fun String.escapeCraftingLike(): String = replace("!", "!!").replace("%", "!%").replace("_", "!_")

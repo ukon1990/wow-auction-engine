@@ -1,10 +1,11 @@
 package net.jonasmf.auctionengine.auction.repository
 
-import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.constant.GameVersion
 import java.time.LocalDate
 
 data class AuctionSearchRequest(
-    val region: Region,
+    val gameVersion: GameVersion,
+    val tsmRegion: String?,
     val selectedConnectedRealmId: Int,
     val selectedDate: LocalDate,
     val selectedHour: Int,

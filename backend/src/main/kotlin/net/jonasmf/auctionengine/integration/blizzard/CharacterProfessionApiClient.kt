@@ -35,13 +35,13 @@ class CharacterProfessionApiClient(
                 path =
                     "$CHARACTER_PROFESSIONS_BASE_PATH/" +
                         "$realmSlug/$blizzardName/professions",
-                namespace = blizzardApiSupport.profileNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.profileNamespace(region),
             )
         val diagnosticUrl =
             blizzardApiSupport.buildProfileUri(
                 region = region,
                 path = CHARACTER_PROFESSIONS_DIAGNOSTIC_PATH,
-                namespace = blizzardApiSupport.profileNamespaceForRegion(region).value,
+                namespace = blizzardApiSupport.profileNamespace(region),
             )
         return requireNotNull(
             blizzardApiSupport

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.config.IntegrationTestBase
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -89,6 +90,7 @@ class AuctionItemDetailQueryPlanIntegrationTest : IntegrationTestBase() {
                 petSpeciesId = 0,
                 preferredRecipeId = null,
                 localeColumnSuffix = "en_gb",
+                gameVersion = GameVersion.RETAIL,
             )
 
         assertTrue(jdbcTemplate.queryForList("EXPLAIN $daily", *dailyArgs).isNotEmpty())

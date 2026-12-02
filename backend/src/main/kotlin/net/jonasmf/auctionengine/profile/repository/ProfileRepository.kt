@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profile.repository
 
+import net.jonasmf.auctionengine.admin.RETAIL_ONLY
 import net.jonasmf.auctionengine.profession.repository.NormalizedProfessionImportRepository
 import net.jonasmf.auctionengine.generated.model.ProfessionAllocation
 import net.jonasmf.auctionengine.generated.model.ProfessionProfile
@@ -306,7 +307,7 @@ class ProfileRepository(
 
     private fun professionExists(professionId: Int): Boolean =
         jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM profession WHERE id = ?",
+            "SELECT COUNT(*) FROM profession WHERE id = ? AND $RETAIL_ONLY",
             Long::class.java,
             professionId,
         )!! > 0

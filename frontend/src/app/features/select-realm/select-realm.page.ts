@@ -9,15 +9,16 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SearchInputComponent, SkeletonDirective } from '@ui';
+import { PillToggleComponent, SearchInputComponent, SkeletonDirective } from '@ui';
 
 import { Realm } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { gameVersionOptions, realmDisplayName, realmFactionNote } from '@core/utils/forever-realm';
 
 @Component({
   selector: 'app-select-realm-page',
-  imports: [RouterLink, SearchInputComponent, SkeletonDirective],
+  imports: [PillToggleComponent, RouterLink, SearchInputComponent, SkeletonDirective],
   templateUrl: './select-realm.page.html',
   host: {
     class: 'flex min-h-0 flex-1 flex-col',
@@ -34,18 +35,37 @@ export class SelectRealmPage {
   protected readonly error = signal<string | null>(null);
   protected readonly realmSkeletonRows = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-  protected readonly realms = this.selection.realms;
   protected readonly showSignIn = computed(() => this.auth.loaded() && !this.auth.user());
+  protected readonly displayName = realmDisplayName;
+  protected readonly factionNote = realmFactionNote;
+  protected readonly gameVersionOptions = gameVersionOptions();
+  private readonly chosenGameVersion = signal<string | null>(null);
+  protected readonly gameVersion = computed(
+    () =>
+      this.chosenGameVersion() ??
+      this.selection.selected()?.gameVersion ??
+      Realm.GameVersionEnum.Retail,
+  );
+  protected readonly showingForever = computed(
+    () => this.gameVersion() === Realm.GameVersionEnum.Forever,
+  );
+  protected readonly realms = computed(() => {
+    const list = this.selection
+      .realms()
+      .filter((realm) => realm.gameVersion === this.gameVersion());
+    return this.showingForever()
+      ? list.sort((left, right) =>
+          (left.region + left.slug).localeCompare(right.region + right.slug),
+        )
+      : list;
+  });
   protected readonly filtered = computed<readonly Realm[]>(() => {
     const needle = this.query().trim().toLowerCase();
-    const list = this.realms();
-    if (!needle) return list.slice(0, 50);
-    return list
-      .filter(
-        (realm) =>
-          realm.name.toLowerCase().includes(needle) ||
-          realm.slug.toLowerCase().includes(needle) ||
-          realm.region.toLowerCase().includes(needle),
+    return this.realms()
+      .filter((realm) =>
+        [realm.name, realm.slug, realm.region, realmDisplayName(realm)].some((text) =>
+          text.toLowerCase().includes(needle),
+        ),
       )
       .slice(0, 50);
   });
@@ -84,6 +104,10 @@ export class SelectRealmPage {
 
   protected onQueryChanged(value: string): void {
     this.query.set(value);
+  }
+
+  protected onGameVersionSelected(gameVersion: string): void {
+    this.chosenGameVersion.set(gameVersion);
   }
 
   protected rememberSelection(realm: Realm): void {

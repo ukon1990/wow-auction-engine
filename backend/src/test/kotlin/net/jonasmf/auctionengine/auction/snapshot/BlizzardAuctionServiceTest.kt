@@ -11,7 +11,6 @@ import ch.qos.logback.core.read.ListAppender
 import io.mockk.every
 import io.mockk.mockk
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.auction.Auction
 import net.jonasmf.auctionengine.dbo.rds.auction.AuctionPrice
@@ -79,16 +78,16 @@ class BlizzardAuctionServiceTest {
         val firstData = createDownloadedPayload()
         val secondData = createDownloadedPayload()
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } answers {
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } answers {
             events += "dump-1"
             Mono.just(
-                AuctionDataResponse(firstLastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL),
+                AuctionDataResponse(firstLastModified.toInstant().toEpochMilli(), "url-1"),
             )
         }
-        every { blizzardAuctionApiClient.getLatestAuctionDump(2, Region.Europe, any()) } answers {
+        every { blizzardAuctionApiClient.getLatestAuctionDump(2, Region.Europe) } answers {
             events += "dump-2"
             Mono.just(
-                AuctionDataResponse(secondLastModified.toInstant().toEpochMilli(), "url-2", GameBuildVersion.RETAIL),
+                AuctionDataResponse(secondLastModified.toInstant().toEpochMilli(), "url-2"),
             )
         }
         every { realmService.getById(1) } returns firstRealm
@@ -165,14 +164,14 @@ class BlizzardAuctionServiceTest {
         val secondRealm = createRealm(2, secondLastModified.minusMinutes(1))
         val secondData = createDownloadedPayload()
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
             Mono.just(
-                AuctionDataResponse(firstLastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL),
+                AuctionDataResponse(firstLastModified.toInstant().toEpochMilli(), "url-1"),
             )
-        every { blizzardAuctionApiClient.getLatestAuctionDump(2, Region.Europe, any()) } answers {
+        every { blizzardAuctionApiClient.getLatestAuctionDump(2, Region.Europe) } answers {
             events += "dump-2"
             Mono.just(
-                AuctionDataResponse(secondLastModified.toInstant().toEpochMilli(), "url-2", GameBuildVersion.RETAIL),
+                AuctionDataResponse(secondLastModified.toInstant().toEpochMilli(), "url-2"),
             )
         }
         every { realmService.getById(1) } returns firstRealm
@@ -217,8 +216,8 @@ class BlizzardAuctionServiceTest {
         val events = mutableListOf<String>()
         val data = createDownloadedPayload()
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
-            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL))
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
+            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1"))
         every { realmService.getById(1) } returns realm
         every { blizzardAuctionApiClient.downloadAuctionData("url-1") } returns Mono.just(data)
         stubSnapshotPersistence(data.path, realm, updateHistoryId = 101)
@@ -247,8 +246,8 @@ class BlizzardAuctionServiceTest {
         val lastModified = ZonedDateTime.now().minusMinutes(5)
         val realm = createRealm(1, lastModified.minusMinutes(1))
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
-            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL))
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
+            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1"))
         every { realmService.getById(1) } returns realm
         every { blizzardAuctionApiClient.downloadAuctionData("url-1") } returns Mono.empty()
         every { auctionHouseService.updateTimes(eq(1), any(), eq(false)) } returns Unit
@@ -270,7 +269,7 @@ class BlizzardAuctionServiceTest {
     fun `updateAuctionHouses marks update as failed when latest dump lookup throws`() {
         val service = createService()
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
             Mono.error(RuntimeException("boom"))
         every { auctionHouseService.updateTimes(eq(1), any(), eq(false)) } returns Unit
 
@@ -287,7 +286,7 @@ class BlizzardAuctionServiceTest {
     fun `updateAuctionHouses marks update as failed when latest dump lookup returns no response`() {
         val service = createService()
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns Mono.empty()
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns Mono.empty()
         every { auctionHouseService.updateTimes(eq(1), any(), eq(false)) } returns Unit
 
         service.updateAuctionHouses(
@@ -306,8 +305,8 @@ class BlizzardAuctionServiceTest {
         val lastModified = ZonedDateTime.now().minusMinutes(5)
         val realm = createRealm(1, lastModified.minusMinutes(1))
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
-            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL))
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
+            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1"))
         every { realmService.getById(1) } returns realm
         every { blizzardAuctionApiClient.downloadAuctionData("url-1") } returns
             Mono.error(
@@ -341,8 +340,8 @@ class BlizzardAuctionServiceTest {
         val lastModified = ZonedDateTime.now().minusMinutes(5)
         val realm = createRealm(1, lastModified.minusMinutes(1))
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
-            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL))
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
+            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1"))
         every { realmService.getById(1) } returns realm
         every { blizzardAuctionApiClient.downloadAuctionData("url-1") } returns Mono.error(RuntimeException("boom"))
         every { auctionHouseService.updateTimes(eq(1), any(), eq(false)) } returns Unit
@@ -367,8 +366,8 @@ class BlizzardAuctionServiceTest {
         val realm = createRealm(1, lastModified.minusMinutes(1))
         val data = createDownloadedPayload()
 
-        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe, any()) } returns
-            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1", GameBuildVersion.RETAIL))
+        every { blizzardAuctionApiClient.getLatestAuctionDump(1, Region.Europe) } returns
+            Mono.just(AuctionDataResponse(lastModified.toInstant().toEpochMilli(), "url-1"))
         every { realmService.getById(1) } returns realm
         every { blizzardAuctionApiClient.downloadAuctionData("url-1") } returns Mono.just(data)
         stubSnapshotPersistence(data.path, realm, updateHistoryId = 101)

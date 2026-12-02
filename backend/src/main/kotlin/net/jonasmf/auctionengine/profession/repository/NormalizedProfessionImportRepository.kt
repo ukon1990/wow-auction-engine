@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profession.repository
 
+import net.jonasmf.auctionengine.admin.RETAIL_ONLY
 import net.jonasmf.auctionengine.config.JsonMappers
 import net.jonasmf.auctionengine.domain.profession.ProfessionSkillTreeNodeEffectParser
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfessionData
@@ -106,7 +107,7 @@ class NormalizedProfessionImportRepository(
                     character.name,
                 )!!
             character.professions.forEach professionLoop@{ profession ->
-                if (!exists("profession", profession.professionId)) return@professionLoop
+                if (!exists("profession", profession.professionId, RETAIL_ONLY)) return@professionLoop
                 val selectedTree =
                     profession.talents
                         ?.trees
@@ -430,17 +431,18 @@ class NormalizedProfessionImportRepository(
     private fun exists(
         table: String,
         id: Int,
+        filter: String = "TRUE",
     ): Boolean =
-        jdbcTemplate.queryForObject("SELECT EXISTS(SELECT 1 FROM $table WHERE id = ?)", Boolean::class.java, id) == true
+        jdbcTemplate.queryForObject("SELECT EXISTS(SELECT 1 FROM $table WHERE id = ? AND $filter)", Boolean::class.java, id) == true
 
     fun missingProfessionIds(professionIds: Set<Int>): Set<Int> =
         professionIds
             .filterNot {
-                exists("profession", it)
+                exists("profession", it, RETAIL_ONLY)
             }.toSet()
 
     fun missingSkillLineIds(skillLineIds: Set<Int>): Set<Int> =
-        skillLineIds.filterNot { exists("skill_tier", it) }.toSet()
+        skillLineIds.filterNot { exists("skill_tier", it, RETAIL_ONLY) }.toSet()
 
     fun missingExpansionIds(expansionIds: Set<Int>): Set<Int> =
         expansionIds.filterNot { exists("expansion", it) }.toSet()

@@ -1,7 +1,6 @@
 package net.jonasmf.auctionengine.realm.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import net.jonasmf.auctionengine.constant.GameBuildVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.Realm
@@ -36,7 +35,6 @@ data class RealmDTO(
             category = category.en_GB.orEmpty(),
             locale = locale,
             timezone = timezone,
-            gameBuild = GameBuildVersion.RETAIL,
             slug = slug,
         )
     }

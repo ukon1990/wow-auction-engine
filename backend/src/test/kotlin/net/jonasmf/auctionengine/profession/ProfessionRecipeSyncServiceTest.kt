@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profession
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.media.BlizzardMediaService
 import io.mockk.every
 import io.mockk.mockk
@@ -57,8 +58,8 @@ class ProfessionRecipeSyncServiceTest {
         val slotsSlot = slot<List<ModifiedCraftingSlot>>()
 
         every { professionApiClient.getAll(Region.Europe) } returns listOf(profession)
-        every { blizzardMediaService.resolveProfession(Region.Europe, profession) } returns profession
-        recipes.forEach { recipe -> every { blizzardMediaService.resolveRecipe(Region.Europe, recipe) } returns recipe }
+        every { blizzardMediaService.resolveProfession(Region.Europe, profession, GameVersion.RETAIL) } returns profession
+        recipes.forEach { recipe -> every { blizzardMediaService.resolveRecipe(Region.Europe, recipe, GameVersion.RETAIL) } returns recipe }
         every { recipeApiClient.getById(1001, Region.Europe) } returns recipes[0]
         every { recipeApiClient.getById(1002, Region.Europe) } returns recipes[1]
         every { modifiedCraftingApiClient.getAllCategories(Region.Europe) } returns categories
@@ -70,10 +71,11 @@ class ProfessionRecipeSyncServiceTest {
                 capture(skillTierSlot),
                 capture(recipesSlot),
                 capture(slotsSlot),
+                gameVersion = GameVersion.RETAIL,
             )
         } returns summary(recipes = 2, slots = 1)
 
-        val result = service.syncRegion(Region.Europe)
+        val result = service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         assertEquals(1, result.professionsFetched)
         assertEquals(1, result.skillTiersFetched)
@@ -92,24 +94,24 @@ class ProfessionRecipeSyncServiceTest {
         val profession = professionWithRecipeIds(201, listOf(2001, 2001, 2002))
 
         every { professionApiClient.getAll(Region.Europe) } returns listOf(profession)
-        every { blizzardMediaService.resolveProfession(Region.Europe, profession) } returns profession
-        every { blizzardMediaService.resolveRecipe(Region.Europe, any()) } answers { secondArg() }
+        every { blizzardMediaService.resolveProfession(Region.Europe, profession, GameVersion.RETAIL) } returns profession
+        every { blizzardMediaService.resolveRecipe(Region.Europe, any(), GameVersion.RETAIL) } answers { secondArg() }
         every { recipeApiClient.getById(2001, Region.Europe) } returns recipeDetail(2001)
         every { recipeApiClient.getById(2002, Region.Europe) } returns recipeDetail(2002)
         every { modifiedCraftingApiClient.getAllCategories(Region.Europe) } returns emptyList()
         every { modifiedCraftingApiClient.getAllSlotTypes(Region.Europe) } returns emptyList()
         every { bulkSyncService.syncModifiedCraftingMetadata(emptyList(), emptyList()) } returns Unit
-        every { bulkSyncService.syncProfessionSkillTier(any(), any(), any(), any()) } returns
+        every { bulkSyncService.syncProfessionSkillTier(any(), any(), any(), any(), GameVersion.RETAIL) } returns
             summary(recipes = 2, slots = 0)
 
-        service.syncRegion(Region.Europe)
+        service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         verify(exactly = 1) { recipeApiClient.getById(2001, Region.Europe) }
         verify(exactly = 1) { recipeApiClient.getById(2002, Region.Europe) }
     }
 
     @Test
-    fun `syncAllConfiguredRegions only syncs configured static data region`() {
+    fun `syncConfiguredStaticDataRegion only syncs configured static data region`() {
         val multiRegionProperties =
             BlizzardApiProperties(
                 baseUrl = "https://example.test/",
@@ -134,10 +136,9 @@ class ProfessionRecipeSyncServiceTest {
         every { modifiedCraftingApiClient.getAllSlotTypes(Region.Europe) } returns emptyList()
         every { bulkSyncService.syncModifiedCraftingMetadata(emptyList(), emptyList()) } returns Unit
 
-        val results = service.syncAllConfiguredRegions()
+        val result = service.syncConfiguredStaticDataRegion(GameVersion.RETAIL)
 
-        assertEquals(1, results.size)
-        assertEquals(Region.Europe, results.single().region)
+        assertEquals(Region.Europe, result.region)
         verify(exactly = 1) { professionApiClient.getAll(Region.Europe) }
         verify(exactly = 0) { professionApiClient.getAll(Region.Korea) }
         verify(exactly = 0) { professionApiClient.getAll(Region.Taiwan) }
@@ -149,20 +150,20 @@ class ProfessionRecipeSyncServiceTest {
         val profession = professionWithRecipeIds(301, listOf(3001, 3002))
 
         every { professionApiClient.getAll(Region.Europe) } returns listOf(profession)
-        every { blizzardMediaService.resolveProfession(Region.Europe, profession) } returns profession
-        every { blizzardMediaService.resolveRecipe(Region.Europe, any()) } answers { secondArg() }
+        every { blizzardMediaService.resolveProfession(Region.Europe, profession, GameVersion.RETAIL) } returns profession
+        every { blizzardMediaService.resolveRecipe(Region.Europe, any(), GameVersion.RETAIL) } answers { secondArg() }
         every { recipeApiClient.getById(3001, Region.Europe) } returns recipeDetail(3001)
         every { recipeApiClient.getById(3002, Region.Europe) } throws RuntimeException("boom")
         every { modifiedCraftingApiClient.getAllCategories(Region.Europe) } returns emptyList()
         every { modifiedCraftingApiClient.getAllSlotTypes(Region.Europe) } returns emptyList()
         every { bulkSyncService.syncModifiedCraftingMetadata(emptyList(), emptyList()) } returns Unit
 
-        val result = service.syncRegion(Region.Europe)
+        val result = service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         assertEquals(1, result.recipesFetched)
         assertEquals(1, result.recipeFailures)
         assertEquals(0, result.persistenceSummary.recipesUpserted)
-        verify(exactly = 0) { bulkSyncService.syncProfessionSkillTier(any(), any(), any(), any()) }
+        verify(exactly = 0) { bulkSyncService.syncProfessionSkillTier(any(), any(), any(), any(), GameVersion.RETAIL) }
     }
 
     private fun professionWithRecipeIds(

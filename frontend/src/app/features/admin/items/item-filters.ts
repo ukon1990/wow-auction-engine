@@ -1,10 +1,12 @@
 import { ParamMap, Params } from '@angular/router';
+import { GameVersion, hasExpansions, readGameVersion } from '@core/utils/forever-realm';
 
 const DEFAULT_PAGE = 0;
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
 
 export type AdminItemFilterState = {
+  readonly gameVersion: GameVersion;
   readonly page: number;
   readonly pageSize: number;
   readonly itemId: string;
@@ -30,6 +32,7 @@ export type AdminItemSearchParams = {
 };
 
 export const defaultAdminItemFilters = (): AdminItemFilterState => ({
+  gameVersion: 'retail',
   page: 0,
   pageSize: 25,
   itemId: '',
@@ -53,7 +56,10 @@ export function toAdminItemSearchParams(filters: AdminItemFilterState): AdminIte
     hasOverride: parseBooleanFilter(filters.hasOverride),
     itemClassId: parseOptionalInt(filters.classId),
     itemSubclassId: parseOptionalInt(filters.subclassId),
-    expansionId: parseOptionalInt(filters.expansionId),
+    // A deep-linked expansion is ignored where the filter is hidden.
+    expansionId: hasExpansions(filters.gameVersion)
+      ? parseOptionalInt(filters.expansionId)
+      : undefined,
     hasRecipe: parseBooleanFilter(filters.hasRecipe),
     page: filters.page + 1,
     pageSize: filters.pageSize,
@@ -77,11 +83,15 @@ function parseBooleanFilter(value: string): boolean | undefined {
   return undefined;
 }
 
-export function readAdminItemFilters(queryParamMap: ParamMap): AdminItemFilterState {
+export function readAdminItemFilters(
+  queryParamMap: ParamMap,
+  defaultGameVersion: GameVersion = 'retail',
+): AdminItemFilterState {
   const hasOverride = queryParamMap.get('hasOverride');
   const hasRecipe = queryParamMap.get('hasRecipe');
   return {
     ...defaultAdminItemFilters(),
+    gameVersion: readGameVersion(queryParamMap.get('gameVersion'), defaultGameVersion),
     page: clampPage(nullableNumber(queryParamMap.get('page'))),
     pageSize: clampPageSize(nullableNumber(queryParamMap.get('pageSize'))),
     itemId: queryParamMap.get('itemId') ?? '',
@@ -98,6 +108,7 @@ export function readAdminItemFilters(queryParamMap: ParamMap): AdminItemFilterSt
 
 export function toAdminItemQueryParams(filters: AdminItemFilterState): Params {
   return {
+    gameVersion: filters.gameVersion,
     name: trimmedOrNull(filters.name),
     itemId: trimmedOrNull(filters.itemId),
     qualityId: trimmedOrNull(filters.qualityId),

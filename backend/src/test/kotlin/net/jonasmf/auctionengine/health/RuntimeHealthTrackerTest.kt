@@ -24,4 +24,15 @@ class RuntimeHealthTrackerTest {
 
         assertFalse(snapshot.healthy)
     }
+
+    @Test
+    fun `forever house progress does not hide a stalled retail batch`() {
+        val tracker = RuntimeHealthTracker(Duration.ofMillis(1))
+
+        tracker.markUpdateBatchStarted(emptyList())
+        Thread.sleep(10)
+        tracker.markUpdateBatchProgress("download-auction-payload", connectedRealmId = 2_000_111)
+
+        assertFalse(tracker.snapshot().healthy)
+    }
 }

@@ -53,6 +53,8 @@ paths:
             X-Client-Session-ID:
               $ref: '#/components/headers/client-session-id'
   /admin/auction-houses:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     get:
       tags:
         - AdminAuctionHouse
@@ -99,6 +101,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/auction-house-page'
   /admin/auction-houses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     get:
       tags:
         - AdminAuctionHouse
@@ -525,6 +529,8 @@ paths:
         '404':
           description: Job not found
   /admin/items:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     get:
       tags:
         - AdminItem
@@ -626,6 +632,8 @@ paths:
         '409':
           description: Item already has a base or override row
   /admin/items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     get:
       tags:
         - AdminItem
@@ -667,6 +675,8 @@ paths:
         '404':
           description: Item not found
   /admin/items/{id}/override:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     put:
       tags:
         - AdminItem
@@ -712,6 +722,8 @@ paths:
         '404':
           description: Override not found
   /admin/items/{id}/recipes/{recipeId}:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     put:
       tags:
         - AdminItem
@@ -746,6 +758,8 @@ paths:
         '404':
           description: Item or recipe not found
   /admin/items/{id}/compare-api:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     post:
       tags:
         - AdminItem
@@ -767,6 +781,8 @@ paths:
         '404':
           description: Item not found locally or in Blizzard API
   /admin/items/bulk-overrides:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     put:
       tags:
         - AdminItem
@@ -792,6 +808,8 @@ paths:
         '404':
           description: One or more base items were not found
   /admin/recipes:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     get:
       tags:
         - AdminRecipe
@@ -880,6 +898,8 @@ paths:
         '400':
           description: Invalid search request
   /admin/recipes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     get:
       tags:
         - AdminRecipe
@@ -918,6 +938,8 @@ paths:
         '404':
           description: Recipe not found
   /admin/recipes/{id}/override:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     put:
       tags:
         - AdminRecipe
@@ -963,6 +985,8 @@ paths:
         '404':
           description: Override not found
   /admin/recipes/{id}/compare-api:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     post:
       tags:
         - AdminRecipe
@@ -984,6 +1008,8 @@ paths:
         '404':
           description: Recipe not found locally or in Blizzard API
   /admin/recipes/bulk-overrides:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
     put:
       tags:
         - AdminRecipe
@@ -1925,6 +1951,19 @@ components:
       $ref: '#/components/parameters/correlation-id'
     ClientSessionId:
       $ref: '#/components/parameters/client-session-id'
+    GameVersion:
+      $ref: '#/components/parameters/game-version'
+    game-version:
+      name: gameVersion
+      in: query
+      required: false
+      description: Game version whose admin data (items, recipes, auction houses) to read or edit. Defaults to retail.
+      schema:
+        type: string
+        enum:
+          - retail
+          - forever
+        default: retail
     CharacterId:
       name: characterId
       in: path
@@ -2209,6 +2248,7 @@ components:
         - slug
         - locale
         - timezone
+        - gameVersion
       properties:
         region:
           type: string
@@ -2229,6 +2269,27 @@ components:
           description: Blizzard locale, e.g. en_US
         timezone:
           type: string
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+        ruleset:
+          type: string
+          enum:
+            - pvp
+            - normal
+            - hardcore
+            - rp
+            - rp-pvp
+          description: WoW Forever auction house ruleset; absent for retail realms.
+        faction:
+          type: string
+          enum:
+            - alliance
+            - horde
+            - blackwater
+          description: WoW Forever auction house faction; absent for retail realms.
     auction-house:
       type: object
       required:

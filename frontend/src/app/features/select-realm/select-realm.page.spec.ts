@@ -14,6 +14,7 @@ const realmsFixture: readonly Realm[] = [
     name: 'Stormrage',
     slug: 'stormrage',
     category: 'PvP',
+    gameVersion: 'retail',
     locale: 'en_GB',
     timezone: 'Europe/Paris',
   },
@@ -22,6 +23,7 @@ const realmsFixture: readonly Realm[] = [
     name: 'Aerie Peak',
     slug: 'aerie-peak',
     category: 'PvE',
+    gameVersion: 'retail',
     locale: 'en_GB',
     timezone: 'Europe/Paris',
   },
@@ -30,9 +32,21 @@ const realmsFixture: readonly Realm[] = [
     name: 'Illidan',
     slug: 'illidan',
     category: 'PvE',
+    gameVersion: 'retail',
     locale: 'en_US',
     timezone: 'America/Chicago',
   },
+  ...(['blackwater', 'horde'] as const).map((faction): Realm => ({
+    region: Realm.RegionEnum.Eu,
+    name: `Forever ${faction}`,
+    slug: `forever-normal-${faction}`,
+    gameVersion: 'forever',
+    ruleset: 'normal',
+    faction,
+    category: '',
+    locale: 'en_GB',
+    timezone: '',
+  })),
 ];
 
 describe('SelectRealmPage', () => {
@@ -99,6 +113,30 @@ describe('SelectRealmPage', () => {
     links = fixture.nativeElement.querySelectorAll('li a');
     expect(links.length).toBe(1);
     expect(links[0].textContent).toContain('Illidan');
+  });
+
+  it('switches the list to Forever houses with their label and faction note', () => {
+    const foreverButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'button[aria-pressed="false"]',
+    );
+    foreverButton.click();
+    fixture.detectChanges();
+
+    const links: HTMLAnchorElement[] = Array.from(fixture.nativeElement.querySelectorAll('li a'));
+    expect(foreverButton.getAttribute('aria-pressed')).toBe('true');
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Forever · Normal · Blackwater, EU',
+      'Forever · Normal · Horde, EU',
+    ]);
+    expect(links[0].textContent).toContain('Neutral, cross-faction');
+    expect(fixture.nativeElement.textContent).toContain('Blackwater is the neutral');
+  });
+
+  it('defaults the game version to the selected realm', () => {
+    TestBed.inject(RealmSelectionService).select(realmsFixture[4]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('li a').length).toBe(2);
   });
 
   it('persists the selection when a realm link is activated', () => {

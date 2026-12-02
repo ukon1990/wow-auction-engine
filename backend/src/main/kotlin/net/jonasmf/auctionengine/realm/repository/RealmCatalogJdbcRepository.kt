@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.realm.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
 import org.springframework.cache.annotation.Cacheable
@@ -12,6 +13,8 @@ import java.time.ZoneOffset
 import net.jonasmf.auctionengine.constant.Locale as WowLocale
 
 data class RealmCatalogRow(
+    val connectedRealmId: Int,
+    val gameVersionId: Int,
     val regionId: Int,
     val name: String,
     val category: String,
@@ -22,6 +25,7 @@ data class RealmCatalogRow(
 
 data class RealmDetailRow(
     val connectedRealmId: Int,
+    val gameVersionId: Int,
     val regionId: Int,
     val name: String,
     val category: String,
@@ -46,6 +50,8 @@ class RealmCatalogJdbcRepository(
         jdbcTemplate.query(
             """
             SELECT
+                cr.id AS connectedRealmId,
+                r.game_version_id AS gameVersionId,
                 r.region_id AS regionId,
                 r.name,
                 r.category,
@@ -71,6 +77,7 @@ class RealmCatalogJdbcRepository(
                 """
                 SELECT
                     cr.id AS connectedRealmId,
+                    r.game_version_id AS gameVersionId,
                     r.region_id AS regionId,
                     r.name,
                     r.category,
@@ -88,9 +95,11 @@ class RealmCatalogJdbcRepository(
                 JOIN connected_realm_realms crr ON crr.realms_id = r.id
                 JOIN connected_realm cr ON cr.id = crr.connected_realm_id
                 JOIN auction_house ah ON ah.id = cr.auction_house_id
-                JOIN connected_realm commodity_cr ON commodity_cr.id = ?
+                -- Retail shares the regional commodity house; each Forever house has its own (negative id).
+                JOIN connected_realm commodity_cr ON commodity_cr.id = IF(r.game_version_id = ${GameVersion.RETAIL.id}, ?, -cr.id)
                 JOIN auction_house commodity_ah ON commodity_ah.id = commodity_cr.auction_house_id
-                WHERE r.region_id = ?
+                WHERE cr.id >= 0
+                  AND r.region_id = ?
                   AND r.slug = ?
                 LIMIT 1
                 """.trimIndent(),
@@ -106,6 +115,8 @@ class RealmCatalogJdbcRepository(
         rowNum: Int,
     ): RealmCatalogRow =
         RealmCatalogRow(
+            connectedRealmId = rs.getInt("connectedRealmId"),
+            gameVersionId = rs.getInt("gameVersionId"),
             regionId = rs.getInt("regionId"),
             name = rs.getString("name"),
             category = rs.getString("category"),
@@ -117,6 +128,7 @@ class RealmCatalogJdbcRepository(
     private fun ResultSet.toRealmDetailRow(): RealmDetailRow =
         RealmDetailRow(
             connectedRealmId = getInt("connectedRealmId"),
+            gameVersionId = getInt("gameVersionId"),
             regionId = getInt("regionId"),
             name = getString("name"),
             category = getString("category"),

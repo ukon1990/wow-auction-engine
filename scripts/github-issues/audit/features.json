@@ -197,6 +197,30 @@
           }
         ]
       }
+    },
+    {
+      "id": "wow-forever",
+      "summary": "WoW Forever game version: ruleset auction houses, catalogue and picker",
+      "match": {
+        "title": ["forever", "game version"],
+        "labelsAny": ["enhancement"]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "dynamic-forever|FOREVER",
+              "paths": ["backend/src/main"]
+            }
+          },
+          {
+            "grep": {
+              "pattern": "game_version",
+              "paths": ["backend/src/main/resources/db/migration"]
+            }
+          }
+        ]
+      }
     }
   ]
 }

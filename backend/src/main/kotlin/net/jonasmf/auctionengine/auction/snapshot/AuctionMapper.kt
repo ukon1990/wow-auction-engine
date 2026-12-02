@@ -60,7 +60,8 @@ fun FlatAuction.toDBO(
     updateHistory: ConnectedRealmUpdateHistory,
 ): Auction =
     Auction(
-        id = "${connectedRealm.id}-$id",
+        // auction.id is VARCHAR(70); long synthetic (Forever) realm ids shorten the hash, retail ids never reach it.
+        id = "${connectedRealm.id}-$id".take(70),
         connectedRealm = connectedRealm,
         itemId = itemId,
         context = context,

@@ -10,6 +10,7 @@ const realmFixture: Realm = {
   name: 'Stormrage',
   slug: 'stormrage',
   category: 'PvP',
+  gameVersion: 'retail',
   locale: 'en_GB',
   timezone: 'Europe/Paris',
 };

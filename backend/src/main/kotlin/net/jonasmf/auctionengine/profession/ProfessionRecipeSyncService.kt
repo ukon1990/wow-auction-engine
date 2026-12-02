@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.profession
 
 import net.jonasmf.auctionengine.media.BlizzardMediaService
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.profession.Recipe
 import net.jonasmf.auctionengine.integration.blizzard.ModifiedCraftingApiClient
@@ -45,25 +46,27 @@ class ProfessionRecipeSyncService(
 ) {
     private val log = LoggerFactory.getLogger(ProfessionRecipeSyncService::class.java)
 
-    fun syncAllConfiguredRegions(): List<ProfessionRecipeSyncResult> = listOf(syncConfiguredStaticDataRegion())
-
     fun syncConfiguredStaticDataRegion(
+        gameVersion: GameVersion,
         lockCheck: () -> Unit = {},
         onProgress: (ProfessionRecipeSyncProgress) -> Unit = {},
-    ): ProfessionRecipeSyncResult = syncRegion(properties.staticDataRegion, lockCheck, onProgress)
+    ): ProfessionRecipeSyncResult = syncRegion(properties.staticDataRegion, gameVersion, lockCheck, onProgress)
 
     fun syncRegion(
         region: Region,
+        gameVersion: GameVersion,
         lockCheck: () -> Unit = {},
         onProgress: (ProfessionRecipeSyncProgress) -> Unit = {},
     ): ProfessionRecipeSyncResult {
         val startTime = System.currentTimeMillis()
-        log.info("Starting profession/recipe sync for region {}", region)
+        log.info("Starting profession/recipe sync for region {} gameVersion={}", region, gameVersion)
         onProgress(ProfessionRecipeSyncProgress(phase = PHASE_FETCHING_METADATA))
+        // Modified crafting is retail only; Forever recipes have no modified reagent slots.
+        val retail = gameVersion == GameVersion.RETAIL
 
         val modifiedCraftingFetchStartTime = System.currentTimeMillis()
         log.info("Fetching modified crafting categories for region {}", region)
-        val modifiedCraftingCategories = modifiedCraftingApiClient.getAllCategories(region)
+        val modifiedCraftingCategories = if (retail) modifiedCraftingApiClient.getAllCategories(region) else emptyList()
         log.info(
             "Fetched modified crafting categories for region {} count={} in {}ms",
             region,
@@ -72,7 +75,7 @@ class ProfessionRecipeSyncService(
         )
         val modifiedCraftingSlotFetchStartTime = System.currentTimeMillis()
         log.info("Fetching modified crafting slot types for region {}", region)
-        val modifiedCraftingSlots = modifiedCraftingApiClient.getAllSlotTypes(region)
+        val modifiedCraftingSlots = if (retail) modifiedCraftingApiClient.getAllSlotTypes(region) else emptyList()
         log.info(
             "Fetched modified crafting slot types for region {} count={} in {}ms",
             region,
@@ -81,7 +84,9 @@ class ProfessionRecipeSyncService(
         )
         val metadataPersistStartTime = System.currentTimeMillis()
         lockCheck()
-        professionRecipeBulkSyncService.syncModifiedCraftingMetadata(modifiedCraftingCategories, modifiedCraftingSlots)
+        if (retail) {
+            professionRecipeBulkSyncService.syncModifiedCraftingMetadata(modifiedCraftingCategories, modifiedCraftingSlots)
+        }
         log.info(
             "Persisted modified crafting metadata for region {} categories={} slots={} in {}ms",
             region,
@@ -92,7 +97,10 @@ class ProfessionRecipeSyncService(
 
         val professionFetchStartTime = System.currentTimeMillis()
         onProgress(ProfessionRecipeSyncProgress(phase = PHASE_FETCHING_PROFESSIONS))
-        val professions = professionApiClient.getAll(region).map { blizzardMediaService.resolveProfession(region, it) }
+        val professions =
+            professionApiClient
+                .getAll(region, gameVersion)
+                .map { blizzardMediaService.resolveProfession(region, it, gameVersion) }
         log.info(
             "Fetched professions for region {} count={} tiers={} in {}ms",
             region,
@@ -174,7 +182,7 @@ class ProfessionRecipeSyncService(
                         .fromIterable(recipeIds)
                         .flatMap({ recipeId ->
                             Mono
-                                .fromCallable { recipeApiClient.getById(recipeId, region) }
+                                .fromCallable { recipeApiClient.getById(recipeId, region, gameVersion) }
                                 .map<RecipeFetchOutcome> { recipe ->
                                     RecipeFetchOutcome(recipeId = recipeId, recipe = recipe)
                                 }.subscribeOn(Schedulers.boundedElastic())
@@ -188,7 +196,7 @@ class ProfessionRecipeSyncService(
                 val fetchedTierRecipes =
                     recipeOutcomes
                         .mapNotNull(RecipeFetchOutcome::recipe)
-                        .map { recipe -> blizzardMediaService.resolveRecipe(region, recipe) }
+                        .map { recipe -> blizzardMediaService.resolveRecipe(region, recipe, gameVersion) }
                 val tierRecipeFailures = recipeOutcomes.filter { it.error != null }
                 tierRecipeFailures.forEach { failure ->
                     log.warn(
@@ -230,6 +238,7 @@ class ProfessionRecipeSyncService(
                         skillTier = skillTier,
                         recipes = fetchedTierRecipes,
                         modifiedCraftingSlots = modifiedCraftingSlots,
+                        gameVersion = gameVersion,
                     )
                 persistedProfessions += tierSummary.professionsUpserted
                 persistedSkillTiers += tierSummary.skillTiersUpserted
@@ -309,5 +318,6 @@ class ProfessionRecipeSyncService(
         }
     }
 
-    fun shouldInitiallySync(): Boolean = professionRecipeBulkSyncService.shouldPerformInitialSyncForRegion()
+    fun shouldInitiallySync(gameVersion: GameVersion): Boolean =
+        professionRecipeBulkSyncService.shouldPerformInitialSyncForRegion(gameVersion)
 }

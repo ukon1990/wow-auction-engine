@@ -11,6 +11,7 @@ import {
   PageMetadata,
   AdminRecipeApiService,
 } from '@api/generated';
+import { GameVersion } from '@core/utils/forever-realm';
 import { LocaleService } from '@core/services/locale.service';
 import { ToastService } from '@core/services/toast.service';
 import { AdminItemFilterState, toAdminItemSearchParams } from './item-filters';
@@ -52,6 +53,7 @@ export class AdminItemService {
 
     return this.api
       .searchAdminItems(
+        filters.gameVersion,
         params.query,
         locale,
         undefined,
@@ -83,12 +85,12 @@ export class AdminItemService {
       );
   }
 
-  loadItem(id: number): Observable<AdminItem> {
+  loadItem(id: number, gameVersion: GameVersion): Observable<AdminItem> {
     this.detailLoading.set(true);
     this.detailError.set(null);
     const locale = this.localeService.apiLocaleOverride();
 
-    return this.api.getAdminItem(id, locale, true, true).pipe(
+    return this.api.getAdminItem(id, gameVersion, locale, true, true).pipe(
       tap({
         next: (item) => this.selectedItem.set(item),
         error: (error: unknown) => {
@@ -109,31 +111,40 @@ export class AdminItemService {
     request: AdminItemOverrideRequest,
     filters: AdminItemFilterState,
   ): Observable<AdminItem> {
-    return this.mutate(() => this.api.upsertAdminItemOverride(id, request), filters).pipe(
-      switchMap(() => this.loadItem(id)),
-    );
+    return this.mutate(
+      () => this.api.upsertAdminItemOverride(id, request, filters.gameVersion),
+      filters,
+    ).pipe(switchMap(() => this.loadItem(id, filters.gameVersion)));
   }
 
   createItem(
     request: AdminItemCreateRequest,
     filters: AdminItemFilterState,
   ): Observable<AdminItem> {
-    return this.mutate(() => this.api.createAdminItem(request), filters).pipe(
+    return this.mutate(() => this.api.createAdminItem(request, filters.gameVersion), filters).pipe(
       tap((item) => this.selectedItem.set(item)),
     );
   }
 
   deleteOverride(id: number, filters: AdminItemFilterState): Observable<void> {
-    return this.mutate(() => this.api.deleteAdminItemOverride(id), filters).pipe(
-      switchMap(() => this.loadItem(id)),
+    return this.mutate(
+      () => this.api.deleteAdminItemOverride(id, filters.gameVersion),
+      filters,
+    ).pipe(
+      switchMap(() => this.loadItem(id, filters.gameVersion)),
       map(() => undefined),
     );
   }
 
-  searchRecipes(query: string, limit = 20): Observable<readonly AdminRecipeSearchResult[]> {
+  searchRecipes(
+    query: string,
+    gameVersion: GameVersion,
+    limit = 20,
+  ): Observable<readonly AdminRecipeSearchResult[]> {
     const locale = this.localeService.apiLocaleOverride();
     return this.recipeApi
       .searchAdminRecipes(
+        gameVersion,
         query,
         locale,
         undefined,
@@ -178,17 +189,17 @@ export class AdminItemService {
     filters: AdminItemFilterState,
   ): Observable<AdminItem> {
     return this.mutate(
-      () => this.api.upsertAdminItemRecipeAssociation(id, recipeId, request),
+      () => this.api.upsertAdminItemRecipeAssociation(id, recipeId, request, filters.gameVersion),
       filters,
-    ).pipe(switchMap(() => this.loadItem(id)));
+    ).pipe(switchMap(() => this.loadItem(id, filters.gameVersion)));
   }
 
-  compareWithApi(id: number): Observable<AdminItemCompareResponse> {
+  compareWithApi(id: number, gameVersion: GameVersion): Observable<AdminItemCompareResponse> {
     this.compareLoading.set(true);
     this.compareError.set(null);
     this.compare.set(null);
 
-    return this.api.compareAdminItemWithApi(id).pipe(
+    return this.api.compareAdminItemWithApi(id, gameVersion).pipe(
       tap({
         next: (result) => this.compare.set(result),
         error: (error: unknown) => {

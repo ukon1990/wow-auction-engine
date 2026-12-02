@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 data class ConnectedRealmUpsertRow(
     val id: Int,
     val auctionHouseId: Int,
+    val gameVersionId: Int,
 )
 
 data class RealmSyncRow(
@@ -17,7 +18,7 @@ data class RealmSyncRow(
     val category: String,
     val locale: Int,
     val timezone: String,
-    val gameBuild: Int,
+    val gameVersionId: Int,
     val slug: String,
 )
 
@@ -57,19 +58,21 @@ class ConnectedRealmJdbcRepository(
 
         var total = 0
         rows.chunked(chunkSize).forEach { chunk ->
-            val placeholders = chunk.joinToString(",") { "(?, ?)" }
+            val placeholders = chunk.joinToString(",") { "(?, ?, ?)" }
             val sql =
                 """
-                INSERT INTO connected_realm (id, auction_house_id)
+                INSERT INTO connected_realm (id, auction_house_id, game_version_id)
                 VALUES $placeholders
                 ON DUPLICATE KEY UPDATE
-                    auction_house_id = VALUES(auction_house_id)
+                    auction_house_id = VALUES(auction_house_id),
+                    game_version_id = VALUES(game_version_id)
                 """.trimIndent()
 
-            val params = ArrayList<Any?>(chunk.size * 2)
+            val params = ArrayList<Any?>(chunk.size * 3)
             chunk.forEach { row ->
                 params.add(row.id)
                 params.add(row.auctionHouseId)
+                params.add(row.gameVersionId)
             }
 
             total += jdbcTemplate.update(sql, *params.toTypedArray())
@@ -150,7 +153,7 @@ class ConnectedRealmJdbcRepository(
                     category,
                     locale,
                     timezone,
-                    game_build,
+                    game_version_id,
                     slug
                 ) VALUES $placeholders
                 """.trimIndent()
@@ -163,7 +166,7 @@ class ConnectedRealmJdbcRepository(
                 params.add(row.category)
                 params.add(row.locale)
                 params.add(row.timezone)
-                params.add(row.gameBuild)
+                params.add(row.gameVersionId)
                 params.add(row.slug)
             }
 

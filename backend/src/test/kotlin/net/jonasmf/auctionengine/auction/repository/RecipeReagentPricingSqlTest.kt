@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -16,10 +17,10 @@ class RecipeReagentPricingSqlTest {
         assertTrue(cost.contains("target_rank"))
         assertTrue(cost.contains("missing_reagents"))
 
-        val itemDetailLines = RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN (?)")
+        val itemDetailLines = RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN (?)", GameVersion.RETAIL)
         assertTrue(itemDetailLines.contains("purchase_rank"))
         assertTrue(itemDetailLines.contains("recipe_target_ranks"))
 
-        assertTrue(RecipeReagentPricingSql.pricingItemIdsForRecipeSql().contains("recipe_id = ?"))
+        assertTrue(RecipeReagentPricingSql.pricingItemIdsForRecipeSql(GameVersion.RETAIL).contains("recipe_id = ?"))
     }
 }

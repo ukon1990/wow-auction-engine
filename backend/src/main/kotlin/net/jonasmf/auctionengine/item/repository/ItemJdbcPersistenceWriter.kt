@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.item.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.dbo.rds.LocaleSourceType
 import net.jonasmf.auctionengine.dbo.rds.localeSourceKey
 import net.jonasmf.auctionengine.domain.item.InventoryType
@@ -17,13 +18,18 @@ private const val ITEM_PERSISTENCE_CHUNK_SIZE = 200
 internal class ItemJdbcPersistenceWriter(
     private val jdbcTemplate: JdbcTemplate,
 ) {
-    fun syncItems(items: List<Item>): ItemPersistenceSummary {
-        val groupedItems = items.distinctBy(Item::id)
+    fun syncItems(
+        items: List<Item>,
+        gameVersion: GameVersion,
+    ): ItemPersistenceSummary {
+        // Appearance links are keyed by item id only, so they stay retail.
+        val groupedItems =
+            items.distinctBy(Item::id).map { if (gameVersion == GameVersion.RETAIL) it else it.copy(appearances = emptyList()) }
         if (groupedItems.isEmpty()) {
             return ItemPersistenceSummary(0, 0, 0, 0, 0, 0, 0, 0, 0)
         }
 
-        val localeRecords = buildLocaleRecords(groupedItems)
+        val localeRecords = buildLocaleRecords(groupedItems, gameVersion)
         upsertLocales(localeRecords.values.toList())
         val localeIds = findLocaleIds(localeRecords.keys)
 
@@ -62,6 +68,7 @@ internal class ItemJdbcPersistenceWriter(
             inventoryTypeIds = inventoryTypeIds,
             bindingIds = bindingIds,
             itemSubclassIds = itemSubclassIds,
+            gameVersion = gameVersion,
         )
         refreshItemRanks()
         upsertItemAppearanceLinks(groupedItems)
@@ -79,11 +86,14 @@ internal class ItemJdbcPersistenceWriter(
         )
     }
 
-    private fun buildLocaleRecords(items: List<Item>): Map<LocaleNaturalKey, LocaleRecord> {
+    private fun buildLocaleRecords(
+        items: List<Item>,
+        gameVersion: GameVersion,
+    ): Map<LocaleNaturalKey, LocaleRecord> {
         val records = linkedMapOf<LocaleNaturalKey, LocaleRecord>()
         items.forEach { item ->
-            records[LocaleNaturalKey(LocaleSourceType.ITEM, localeSourceKey(item.id), "name")] =
-                LocaleRecord(LocaleSourceType.ITEM, localeSourceKey(item.id), "name", item.name)
+            records[LocaleNaturalKey(LocaleSourceType.ITEM, gameVersion.localeKey(item.id), "name")] =
+                LocaleRecord(LocaleSourceType.ITEM, gameVersion.localeKey(item.id), "name", item.name)
 
             records[LocaleNaturalKey(LocaleSourceType.ITEM_QUALITY, localeSourceKey(item.quality.type), "name")] =
                 LocaleRecord(
@@ -427,12 +437,14 @@ internal class ItemJdbcPersistenceWriter(
         inventoryTypeIds: Map<String, Long>,
         bindingIds: Map<String, Long>,
         itemSubclassIds: Map<String, Long>,
+        gameVersion: GameVersion,
     ) {
         items.chunked(ITEM_PERSISTENCE_CHUNK_SIZE).forEach { chunk ->
             val sql =
                 """
                 INSERT INTO `item` (
                     id,
+                    game_version_id,
                     is_override,
                     name_id,
                     quality_id,
@@ -450,7 +462,7 @@ internal class ItemJdbcPersistenceWriter(
                     is_equippable,
                     is_stackable,
                     purchase_quantity
-                ) VALUES ${chunk.joinToString(",") { "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" }}
+                ) VALUES ${chunk.joinToString(",") { "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" }}
                 ON DUPLICATE KEY UPDATE
                     name_id = VALUES(name_id),
                     quality_id = VALUES(quality_id),
@@ -473,8 +485,9 @@ internal class ItemJdbcPersistenceWriter(
                 chunk.flatMap { item ->
                     listOf<Any?>(
                         item.id,
+                        gameVersion.id,
                         false,
-                        localeIds.getValue(LocaleNaturalKey(LocaleSourceType.ITEM, localeSourceKey(item.id), "name")),
+                        localeIds.getValue(LocaleNaturalKey(LocaleSourceType.ITEM, gameVersion.localeKey(item.id), "name")),
                         qualityIds.getValue(item.quality.type),
                         item.level,
                         item.requiredLevel,
@@ -522,8 +535,9 @@ internal class ItemJdbcPersistenceWriter(
             JOIN (
                 SELECT
                     i.id,
+                    i.game_version_id,
                     ROW_NUMBER() OVER (
-                        PARTITION BY LOWER(TRIM(COALESCE(
+                        PARTITION BY i.game_version_id, LOWER(TRIM(COALESCE(
                             l.en_us, l.en_gb, l.de_de, l.es_es, l.fr_fr,
                             l.it_it, l.ko_kr, l.pt_br, l.ru_ru, l.zh_cn
                         )))
@@ -532,7 +546,7 @@ internal class ItemJdbcPersistenceWriter(
                 FROM item i
                 JOIN locale l ON l.id = i.name_id
                 WHERE i.is_override = FALSE
-            ) ranks ON ranks.id = ranked_item.id
+            ) ranks ON ranks.id = ranked_item.id AND ranks.game_version_id = ranked_item.game_version_id
             SET ranked_item.rank = ranks.item_rank
             WHERE ranked_item.is_override = FALSE
             """.trimIndent(),
