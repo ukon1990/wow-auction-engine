@@ -1,0 +1,117 @@
+# Dashboards
+
+Saved, rule-based searches over the market or crafting data (epic #132, issues #133–#137). Users build their own
+and may make them public; admins curate default dashboards that everyone sees. Every dashboard runs on the server
+against the realm or house the viewer has selected, and the editor tests an unsaved definition live.
+
+Approved design: <https://claude.ai/artifact/6JWkLq2gAXEg5ZZCdcprnR> (dashboards page, editor, public search,
+admin defaults, API notes).
+
+## Data
+
+One table, `dashboard` (Flyway):
+
+| Column | Notes |
+| --- | --- |
+| `id` | `BIGINT` auto increment |
+| `owner_subject` | Cognito subject; `NULL` for defaults |
+| `kind` | `user` or `default` |
+| `title` | ≤ 120 chars |
+| `description` | ≤ 1000 chars, nullable |
+| `tags` | JSON array, ≤ 8 tags of ≤ 32 chars |
+| `is_public` | user: public; default: published |
+| `is_hidden` | hidden from the owner's page unless "Show hidden" |
+| `parent_id` | dashboard it was copied from; `ON DELETE SET NULL` |
+| `parent_synced_at` | when the copy was made or last pulled from its parent |
+| `position` | order within the owner's list, or within the defaults |
+| `definition` | JSON, `DashboardDefinition` |
+| `created_at`, `updated_at` | |
+
+Indexes: `(owner_subject, position)`, `(kind, position)`, `(is_public)`. A copy shows "the original changed" when
+the parent's `updated_at` is later than `parent_synced_at`. Public search shows how many copies a dashboard has
+(rows with that `parent_id`). No author is shown on public dashboards.
+
+## Definition
+
+```json
+{
+  "source": "market",
+  "ruleGroups": [
+    { "rules": [
+      { "field": "price", "condition": "lt", "target": { "field": "tsmMarketValue", "percent": 70 } },
+      { "field": "tsmSoldPerDay", "condition": "ge", "target": { "value": "5" } } ] },
+    { "rules": [
+      { "field": "price", "condition": "lt", "target": { "field": "vendorSellPrice" } } ] }
+  ],
+  "columns": ["item", "price", "tsmMarketValue", "tsmSoldPerDay", "quantity"],
+  "sort": { "field": "tsmSoldPerDay", "direction": "desc" }
+}
+```
+
+- `source`: `market` or `crafting`.
+- Rule groups are joined by OR; rules in a group by AND. No groups: every row of the source matches.
+- `condition`: `gt ge eq le lt ne contains notContains`.
+- `target`: `{ "value": "<string>" }` or `{ "field": "<id>", "percent": <1..1000, default 100> }`. Values are
+  strings in the definition and parsed by the field's type on the server.
+- Limits: 5 groups, 10 rules per group, 12 columns, value ≤ 100 chars; 50 dashboards per user, 50 defaults.
+
+## Fields
+
+`GET /dashboards/fields?source=` returns the catalogue: `id`, `type` (`gold`, `number`, `percent`, `text`,
+`enum`), allowed conditions, `gameVersions` (the versions that have the field), `requiresSignIn`, and enum
+options. Labels are frontend i18n strings keyed by field id. Each field id maps to a fixed SQL expression in a
+Kotlin registry; this registry is the only place SQL for rules comes from.
+
+| Source | Fields | Game versions |
+| --- | --- | --- |
+| market | `item price quantity vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
+| market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` | retail |
+| crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity profession` | retail, forever |
+| crafting | `knownRecipe` (profile fit, signed in) | retail, forever |
+
+A dashboard "works on" the game versions all its fields share.
+
+## Evaluation
+
+- A rule becomes `<expr> <op> :pN` with a bound parameter; a field rule `<exprA> <op> <exprB> * :pN` (percent / 100,
+  bound); `contains` becomes `LIKE :pN` with `%` around the escaped value. Groups become `((a AND b) OR (c))` and are
+  added to the existing market or crafting search query. No SQL is ever built from user text.
+- Problems per rule: `unknownField`, `fieldUnavailable` (the realm's game version lacks it, or it needs sign-in),
+  `invalidValue` (value does not parse for the field type, or the condition is not allowed for the field).
+- A group with a problem is left out of the result and reported. When every group is left out the answer has no rows,
+  only the problems: a rule is never silently false.
+
+## API
+
+| Endpoint | Access |
+| --- | --- |
+| `GET /dashboards/fields?source=` | anyone |
+| `POST /dashboards/preview` (definition, region, realmSlug, page; rate limited) | anyone |
+| `GET /dashboards/defaults` (published, in admin order) | anyone |
+| `GET /dashboards/public?query=&tag=&source=&page=` | anyone |
+| `GET /dashboards/{id}`, `GET /dashboards/{id}/rows?region=&realmSlug=&page=` | anyone for public or published default; owner for own |
+| `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` | signed in, own only |
+| `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` | signed in |
+| `GET POST /admin/dashboards`, `PUT DELETE /admin/dashboards/{id}`, `PUT /admin/dashboards/order` | `admin` |
+
+Preview and rows answer `{ source, marketRows | craftingRows, page, problems }`; the rows reuse the market and
+crafting search row schemas. Public, hidden and published are fields on the `PUT`. Another user's private dashboard
+answers 404. Pull-parent without a parent answers 409.
+
+## Frontend
+
+- Navigation order: Dashboards, Market, Crafting, …, Admin last. In `app.routes.ts` `dashboards` is the first child
+  under `:region/:realm`, and `admin` stays last.
+- Routes: `/:region/:realm/dashboards` (page), `…/dashboards/new`, `…/dashboards/:id/edit`, `…/dashboards/:id`
+  (all rows), `…/dashboards/public`; `/admin/dashboards` and its editor.
+- Editor: form on the left (details, source, rule groups, columns, sort), live result on the right on desktop,
+  below on phones. Edits re-run the preview (debounced); problems show next to their rule. Admin editor adds a
+  "Test on" realm picker.
+- Anonymous visitors see published defaults and public dashboards and are asked to sign in to save or copy.
+  Profile-based defaults ask them to sign in.
+
+## Presets
+
+Created by a repeatable seed through the admin repository (not migration data), so admins can edit them:
+Profitable crafts, Profitable crafts you know, Below vendor sell price, Potential deals, Cheap reagents for your
+professions, Milling and prospecting.
