@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.dashboard
 import net.jonasmf.auctionengine.auction.AuctionContextService
 import net.jonasmf.auctionengine.auction.AuctionSearchService
 import net.jonasmf.auctionengine.auction.CraftingSearchService
+import net.jonasmf.auctionengine.auction.parseLocale
 import net.jonasmf.auctionengine.auction.repository.AuctionFilterOptionRow
 import net.jonasmf.auctionengine.auction.repository.AuctionSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRepository
@@ -38,7 +39,7 @@ class DashboardService(
             DashboardDefinition.Source.entries.firstOrNull { it.value == source }
                 ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported source")
         val version = GameVersion.fromCode(gameVersion) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported game version")
-        val loc = (Locale.getAllValues()[locale] ?: Locale.EN_GB).value.lowercase()
+        val loc = (locale?.takeIf { it.isNotBlank() }?.let(::parseLocale) ?: Locale.EN_GB).value.lowercase()
         return DASHBOARD_FIELDS.getValue(fieldSource).values.map { field ->
             DashboardField(
                 id = field.id,
@@ -112,7 +113,7 @@ class DashboardService(
             FieldOptions.ITEM_SUBCLASS -> auctionSearchRepository.itemSubclassOptions(loc, byInternalId = true).toOptions()
             FieldOptions.EXPANSION -> auctionSearchRepository.expansionOptions(loc, gameVersion).toOptions()
             FieldOptions.PROFESSION -> craftingSearchRepository.professionOptions(loc, gameVersion).toOptions()
-            FieldOptions.KNOWN -> listOf(DashboardFieldOption("true", "Known"), DashboardFieldOption("false", "Not known"))
+            FieldOptions.KNOWN -> KNOWN_VALUES.keys.map { DashboardFieldOption(it, it) } // labelled by the frontend
         }
 }
 

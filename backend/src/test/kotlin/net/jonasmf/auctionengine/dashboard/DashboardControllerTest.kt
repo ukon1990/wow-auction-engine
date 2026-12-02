@@ -1,6 +1,9 @@
 package net.jonasmf.auctionengine.dashboard
 
+import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
 import net.jonasmf.auctionengine.config.MVCIntegrationTest
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
 import net.jonasmf.auctionengine.generated.model.DashboardPreviewRequest
 import net.jonasmf.auctionengine.generated.model.DashboardRule
@@ -8,6 +11,7 @@ import net.jonasmf.auctionengine.generated.model.DashboardRule.Condition
 import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import net.jonasmf.auctionengine.generated.model.DashboardSort
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -60,6 +64,8 @@ class DashboardControllerTest : MVCIntegrationTest() {
         "item, CONTAINS, heal, 2",
         "item, NOT_CONTAINS, heal, 1",
         "item, EQ, Peacebloom, 1",
+        "tsmMarketValue, EQ, 950, 2",
+        "tsmMarketValue, NE, 950, 1",
     )
     fun `each condition with a value target filters the market rows`(
         field: String,
@@ -71,6 +77,58 @@ class DashboardControllerTest : MVCIntegrationTest() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.page.totalItems").value(expected))
             .andExpect(jsonPath("$.problems").isEmpty)
+    }
+
+    @ParameterizedTest(name = "{0} {1} {2} matches {3} rows")
+    @CsvSource(
+        "itemQuality, EQ, 3, 3",
+        "itemClass, NE, 2, 0",
+        "itemSubclass, EQ, 501, 3",
+        "itemSubclass, EQ, 7, 0",
+        "expansion, EQ, 2, 1",
+    )
+    fun `enum rules match option ids for a signed-in viewer`(
+        field: String,
+        condition: Condition,
+        value: String,
+        expected: Int,
+    ) {
+        jdbcTemplate.update("UPDATE item SET expansion_id = 2 WHERE id = 19050")
+
+        preview(listOf(dashboardRule(field, condition, value = value)), actor = user)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(expected))
+            .andExpect(jsonPath("$.problems").isEmpty)
+    }
+
+    @Test
+    fun `a MoP Classic realm previews its own listings without TSM fields`() {
+        val classicCommodity = CommodityRealms.idFor(Region.Europe, GameVersion.CLASSIC)
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_house (
+                id, auto_update, avg_delay, connected_id, game_build, highest_delay, last_modified, lowest_delay,
+                next_update, region, update_attempts
+            ) VALUES (104, 1, 60, ?, 0, 60, '2026-05-01 10:30:00', 60, '2026-05-01 10:30:00', 'Europe', 0)
+            """.trimIndent(),
+            classicCommodity,
+        )
+        jdbcTemplate.update("INSERT INTO connected_realm (id, auction_house_id) VALUES (?, 104)", classicCommodity)
+        jdbcTemplate.update(
+            """
+            INSERT INTO realm (id, category, game_build, game_version_id, locale, name, slug, timezone, region_id)
+            VALUES (202, 'normal', 1, 3, 5, 'Classic Dawn', 'classic-dawn', 'UTC', 2)
+            """.trimIndent(),
+        )
+        jdbcTemplate.update("INSERT INTO connected_realm_realms (connected_realm_id, realms_id) VALUES (1084, 202)")
+
+        // Classic has no catalogue entry for these items, so names fall back to "Item #<id>" as in the search.
+        preview(listOf(dashboardRule("item", Condition.CONTAINS, value = "Item #19050")), realm = "classic-dawn")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.page.totalItems").value(1))
+            .andExpect(jsonPath("$.marketRows[0].listingPrice").value(50))
+        preview(listOf(dashboardRule("tsmMarketValue", Condition.GT, value = "1")), realm = "classic-dawn")
+            .andExpect(jsonPath("$.problems[0].code").value("fieldUnavailable"))
     }
 
     @Test
@@ -117,6 +175,30 @@ class DashboardControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.problems").isEmpty)
             .andExpect(jsonPath("$.craftingRows[0].recipeId").value(7001))
             .andExpect(jsonPath("$.craftingRows[0].profitCopper").value(900))
+    }
+
+    @Test
+    fun `known recipe matches recipes of the viewer's profession profiles`() {
+        val known = listOf(dashboardRule("knownRecipe", Condition.EQ, value = "true"))
+        preview(known, source = DashboardDefinition.Source.CRAFTING, actor = user).andExpect(jsonPath("$.page.totalItems").value(0))
+
+        seedAlchemyProfile(user.subject)
+
+        preview(known, source = DashboardDefinition.Source.CRAFTING, actor = user)
+            .andExpect(jsonPath("$.page.totalItems").value(1))
+            .andExpect(jsonPath("$.craftingRows[0].recipeId").value(7001))
+        preview(known, source = DashboardDefinition.Source.CRAFTING, actor = admin).andExpect(jsonPath("$.page.totalItems").value(0))
+    }
+
+    @Test
+    fun `crafting rows follow the dashboard sort`() {
+        AuctionSearchTestFixtures.addRecipeWithReagentPricedOnlyOnCommodityAh(jdbcTemplate)
+        val crafting = DashboardDefinition.Source.CRAFTING
+
+        preview(source = crafting, sort = DashboardSort("item", DashboardSort.Direction.ASC))
+            .andExpect(jsonPath("$.craftingRows[*].recipeId").value(contains(7001, 7003)))
+        preview(source = crafting, sort = DashboardSort("item", DashboardSort.Direction.DESC))
+            .andExpect(jsonPath("$.craftingRows[*].recipeId").value(contains(7003, 7001)))
     }
 
     @Test
@@ -179,7 +261,11 @@ class DashboardControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$[?(@.id == 'knownRecipe')].requiresSignIn").value(true))
             .andExpect(jsonPath("$[?(@.id == 'knownRecipe')].sortable").value(false))
             .andExpect(jsonPath("$[?(@.id == 'profession')].options[0].name").value("Alchemie"))
+        mvcGet("/api/dashboards/fields?source=crafting&locale=deDE", user)
+            .andExpect(jsonPath("$[?(@.id == 'profession')].options[0].name").value("Alchemie"))
+            .andExpect(jsonPath("$[?(@.id == 'knownRecipe')].options[*].name").value(contains("true", "false")))
         mvcGet("/api/dashboards/fields?source=auction", admin).andExpect(status().isBadRequest)
+        mvcGet("/api/dashboards/fields?source=market&locale=xx_XX", admin).andExpect(status().isBadRequest)
     }
 
     @Test
@@ -200,6 +286,13 @@ class DashboardControllerTest : MVCIntegrationTest() {
     }
 
     @Test
+    fun `pages past the maximum are rejected`() {
+        preview(page = 10_001).andExpect(status().isBadRequest)
+        mvcGet("/api/dashboards/${saved("user-1", isPublic = true)}/rows?region=eu&realmSlug=argent-dawn&page=10001", actor = null)
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `previews are rate limited per viewer`() {
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC)
         val flooder = Actor(subject = "flooder")
@@ -209,6 +302,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
         preview(emptyList(), realm = "missing", actor = flooder)
             .andExpect(status().isTooManyRequests)
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        rows(saved("flooder", isPublic = false), flooder).andExpect(status().isTooManyRequests)
         preview(emptyList(), realm = "missing", actor = user).andExpect(status().isNotFound)
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:01:00Z"), ZoneOffset.UTC)
         preview(emptyList(), realm = "missing", actor = flooder).andExpect(status().isNotFound)
@@ -220,15 +314,31 @@ class DashboardControllerTest : MVCIntegrationTest() {
         sort: DashboardSort? = DashboardSort("price", DashboardSort.Direction.ASC).takeIf { source == DashboardDefinition.Source.MARKET },
         realm: String = "argent-dawn",
         actor: Actor? = null,
+        page: Int = 0,
     ) = mvcPost(
         "/api/dashboards/preview",
         DashboardPreviewRequest(
             DashboardDefinition(source, groups.map(::DashboardRuleGroup), listOf("item"), sort),
             DashboardPreviewRequest.Region.EU,
             realm,
+            page = page,
         ),
         actor,
     )
+
+    /** An Alchemy (profession 50) profile for the first expansion, which recipe 7001's item is moved to. */
+    private fun seedAlchemyProfile(subject: String) {
+        jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = 19019")
+        jdbcTemplate.update("INSERT INTO profession_tree_import (id, source_type, content_hash) VALUES (1, 'test', ?)", "a".repeat(64))
+        jdbcTemplate.update(
+            "INSERT INTO profession_skill_tree (id, expansion_id, profession_id, external_tree_id, name, import_id) VALUES (1, 1, 50, 1, 'Alchemy', 1)",
+        )
+        jdbcTemplate.update(
+            "INSERT INTO user_character (id, owner_subject, region, realm_name, character_name) VALUES (1, ?, 'eu', 'Argent Dawn', 'Crafter')",
+            subject,
+        )
+        jdbcTemplate.update("INSERT INTO user_character_profession_profile (character_id, profession_id, tree_id, skill_level) VALUES (1, 50, 1, 1)")
+    }
 
     private fun rows(
         id: Long,

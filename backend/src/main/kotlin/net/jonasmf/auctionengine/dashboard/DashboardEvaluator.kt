@@ -31,7 +31,15 @@ private val OPERATORS =
         Condition.NOT_CONTAINS to "NOT LIKE",
     )
 private val NUMERIC_TYPES = setOf(Type.GOLD, Type.NUMBER, Type.PERCENT)
-private val KNOWN_VALUES = mapOf("true" to 1, "false" to 0)
+internal val KNOWN_VALUES = mapOf("true" to 1, "false" to 0)
+
+/** `ne` and `notContains` also match rows where the field has no value. */
+private val MATCHES_MISSING = setOf(Condition.NE, Condition.NOT_CONTAINS)
+private val MAX_NUMBER = BigDecimal("1e15")
+private const val MAX_DECIMALS = 6
+
+/** Text rules are the costly ones in the market search, so a definition may have only a few. */
+private const val MAX_TEXT_RULES = 2
 
 private class SqlPart(
     val sql: String,
@@ -59,6 +67,7 @@ private class DashboardEvaluator(
 ) {
     private val fields = DASHBOARD_FIELDS.getValue(definition.source)
     private val problems = mutableListOf<DashboardProblem>()
+    private var textRules = 0
     private val reportUnplaced: Report = { code, field -> problems += DashboardProblem(code, field) }
 
     fun evaluate(): DashboardEvaluation {
@@ -102,21 +111,38 @@ private class DashboardEvaluator(
         val field = resolve(rule.field, report) ?: return null
         val target = rule.target
         val targetField = target.field
-        if (rule.condition.value !in field.type.conditions.map { it.value } || (target.value == null) == (targetField == null)) {
+        val tooManyTextRules = field.type == Type.TEXT && ++textRules > MAX_TEXT_RULES
+        if (tooManyTextRules || rule.condition.value !in field.type.conditions.map { it.value } || (target.value == null) == (targetField == null)) {
             return null.also { report(Code.INVALID_VALUE, rule.field) }
         }
         val left = expression(field)
-        val operator = OPERATORS.getValue(rule.condition)
-        if (targetField != null) {
-            val other = resolve(targetField, report) ?: return null
-            if (other.type != field.type || field.type !in NUMERIC_TYPES) return null.also { report(Code.INVALID_VALUE, targetField) }
-            val right = expression(other)
-            val factor = BigDecimal(target.percent ?: 100).movePointLeft(2)
-            return SqlPart("${left.sql} $operator ${right.sql} * ?", left.params + right.params + factor)
-        }
+        if (targetField != null) return fieldTarget(field, rule, report)?.let { compare(left, rule.condition, it) }
         val value = parse(field, rule.condition, target.value.orEmpty()) ?: return null.also { report(Code.INVALID_VALUE, rule.field) }
-        val placeholder = if (operator.endsWith("LIKE")) "? ESCAPE '!'" else "?"
-        return SqlPart("${left.sql} $operator $placeholder", left.params + value)
+        val placeholder = if (OPERATORS.getValue(rule.condition).endsWith("LIKE")) "? ESCAPE '!'" else "?"
+        return compare(left, rule.condition, SqlPart(placeholder, listOf(value)))
+    }
+
+    /** The other field scaled by the bound percent; both fields must share a numeric type. */
+    private fun fieldTarget(
+        field: DashboardFieldDefinition,
+        rule: DashboardRule,
+        report: Report,
+    ): SqlPart? {
+        val targetField = rule.target.field.orEmpty()
+        val other = resolve(targetField, report) ?: return null
+        if (other.type != field.type || field.type !in NUMERIC_TYPES) return null.also { report(Code.INVALID_VALUE, targetField) }
+        val right = expression(other)
+        return SqlPart("${right.sql} * ?", right.params + BigDecimal(rule.target.percent ?: 100).movePointLeft(2))
+    }
+
+    private fun compare(
+        left: SqlPart,
+        condition: Condition,
+        right: SqlPart,
+    ): SqlPart {
+        val sql = "${left.sql} ${OPERATORS.getValue(condition)} ${right.sql}"
+        if (condition !in MATCHES_MISSING) return SqlPart(sql, left.params + right.params)
+        return SqlPart("(${left.sql} IS NULL OR $sql)", left.params + left.params + right.params)
     }
 
     private fun resolve(
@@ -142,7 +168,7 @@ private fun parse(
 ): Any? =
     when (field.type) {
         Type.GOLD -> value.trim().toLongOrNull()
-        Type.NUMBER, Type.PERCENT -> value.trim().toBigDecimalOrNull()
+        Type.NUMBER, Type.PERCENT -> value.trim().toBigDecimalOrNull()?.takeIf { it.abs() <= MAX_NUMBER && it.scale() <= MAX_DECIMALS }
         Type.TEXT -> if (condition == Condition.CONTAINS || condition == Condition.NOT_CONTAINS) "%${value.escapeLike()}%" else value
         Type.ENUM -> if (field.options == FieldOptions.KNOWN) KNOWN_VALUES[value] else value.trim().toIntOrNull()
     }

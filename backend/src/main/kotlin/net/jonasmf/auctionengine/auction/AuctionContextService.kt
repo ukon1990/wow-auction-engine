@@ -67,7 +67,7 @@ class AuctionContextService(
                     log.error("Unknown realm locale string {} for {}/{}", detail.locale, regionCode, realmSlug)
                     throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Realm configuration error")
                 }
-        val locale = localeOverride?.takeIf { it.isNotBlank() }?.parseLocale() ?: realmLocale
+        val locale = localeOverride?.takeIf { it.isNotBlank() }?.let(::parseLocale) ?: realmLocale
 
         val selectedLastModified =
             detail.lastModified
@@ -122,11 +122,12 @@ class AuctionContextService(
 
     private fun String.toZoneIdOrNull(): ZoneId? = runCatching { ZoneId.of(this) }.getOrNull()
 
-    private fun String.parseLocale(): Locale =
-        runCatching { Locale.getAllValues().getValue(this) }
-            .recoverCatching { Locale.fromCompactString(this) }
-            .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported locale: $this", it) }
-
     private val Locale.columnSuffix: String
         get() = value.lowercase()
 }
+
+/** A locale such as `de_DE` or `deDE`; anything else answers 400. */
+fun parseLocale(value: String): Locale =
+    runCatching { Locale.getAllValues().getValue(value) }
+        .recoverCatching { Locale.fromCompactString(value) }
+        .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported locale: $value", it) }

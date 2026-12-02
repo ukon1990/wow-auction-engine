@@ -1911,7 +1911,7 @@ paths:
         - Dashboard
       operationId: previewDashboard
       summary: Rows of an unsaved dashboard definition
-      description: Public and rate limited per signed-in user or client address.
+      description: Public and rate limited per signed-in user or client address (shared with saved dashboard rows).
       requestBody:
         required: true
         content:
@@ -1937,7 +1937,7 @@ paths:
         - Dashboard
       operationId: getDashboardRows
       summary: Rows of a saved dashboard the caller may see
-      description: Own dashboards, public user dashboards and published defaults. Others answer 404.
+      description: Own dashboards, public user dashboards and published defaults. Others answer 404. Rate limited like the preview.
       parameters:
         - name: id
           in: path
@@ -1972,6 +1972,7 @@ paths:
           schema:
             type: integer
             minimum: 0
+            maximum: 10000
             default: 0
       responses:
         '200':
@@ -1984,6 +1985,8 @@ paths:
           description: Invalid request.
         '404':
           description: Dashboard or realm was not found.
+        '429':
+          description: Too many requests; try again in a minute.
   /profile/professions/trees:
     get:
       tags:
@@ -6510,6 +6513,7 @@ components:
           type: integer
           format: int32
           minimum: 0
+          maximum: 10000
           default: 0
     dashboard-problem:
       type: object

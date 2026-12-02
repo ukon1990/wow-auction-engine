@@ -56,14 +56,16 @@ the parent's `updated_at` is later than `parent_synced_at`. Public search shows 
 - `condition`: `gt ge eq le lt ne contains notContains`.
 - `target`: `{ "value": "<string>" }` or `{ "field": "<id>", "percent": <1..1000, default 100> }`. Values are
   strings in the definition and parsed by the field's type on the server.
-- Limits: 5 groups, 10 rules per group, 12 columns, value ≤ 100 chars, field ids ≤ 64 chars; 50 dashboards per user, 50 defaults.
+- Limits: 5 groups, 10 rules per group, 2 text (`item`) rules per definition, 12 columns, value ≤ 100 chars, field
+  ids ≤ 64 chars; 50 dashboards per user, 50 defaults.
 
 ## Fields
 
 `GET /dashboards/fields?source=&gameVersion=&locale=` returns the catalogue: `id`, `type` (`gold`, `number`,
 `percent`, `text`, `enum`), allowed conditions, `gameVersions` (the versions that have the field), `requiresSignIn`,
-`sortable`, and enum options (`id`, `name`, `parentId`) named in `locale` (default en_GB) for `gameVersion` (default
-retail). Labels are frontend i18n strings keyed by field id. Each field id maps to a fixed SQL expression in
+`sortable`, and enum options (`id`, `name`, `parentId`) named in `locale` (`de_DE` or `deDE`, default en_GB; unknown
+answers 400) for `gameVersion` (default retail). `knownRecipe` options are `true` and `false` with the id as name: the
+frontend labels them. Labels are frontend i18n strings keyed by field id. Each field id maps to a fixed SQL expression in
 `dashboard/DashboardFields.kt`; this registry is the only place SQL for rules comes from.
 
 | Source | Fields | Game versions |
@@ -74,11 +76,15 @@ retail). Labels are frontend i18n strings keyed by field id. Each field id maps 
 | crafting | `knownRecipe` (signed in; not sortable) | retail |
 
 Value units: `gold` in copper; `percent` as the UI shows it (`25` = 25 %, so `tsmSaleRate` is the TSM sale rate × 100
-and `roi` the crafting ROI percent); `number` decimal; `enum` an option id (`itemSubclass` uses the subclass
+and `roi` the crafting ROI percent); `number` decimal (at most 1e15 in magnitude and 6 decimals); `enum` an option id (`itemSubclass` uses the subclass
 `internal_id` with its class as `parentId`; `knownRecipe` is `true` or `false`). `knownRecipe` is retail only because
 profiles are keyed by retail professions: it is true when one of the viewer's characters has a profession profile for
 the recipe's profession and expansion (the same match as the crafting search's profile fit). Text `eq`/`ne` follow the
-database collation (case-insensitive).
+database collation (case-insensitive). The market `item` is the displayed name (`Item #<id>` when the item has no
+name), read from the locale table joined once, as in the market search.
+
+Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
+`notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`).
 
 A dashboard "works on" the game versions all its fields share.
 
@@ -89,7 +95,8 @@ A dashboard "works on" the game versions all its fields share.
   become `LIKE`/`NOT LIKE ? ESCAPE '!'` with `%` around the escaped value. Groups become `((a AND b) OR (c))` and are
   added to the WHERE of the existing market (`AuctionSearchRepository`) or crafting (`CraftingSearchRepository`) search
   as a `RuleFilter`, with the same paging (25 rows), row mapping and indexes. The sort expression and direction come
-  from the registry and the enum only. No SQL is ever built from user text.
+  from the registry and the enum only. No SQL is ever built from user text. Without a sort the rows are ordered by
+  item name, ascending; a sort on a field that is not sortable is an `invalidValue` problem and ignored.
 - The game version is the realm's (`AuctionContextService`, so `forever-…` and `classic-…` slugs work as in search).
 - Problems (`group`, `rule`, `code`, `field`): `unknownField`, `fieldUnavailable` (the realm's game version lacks it,
   or it needs sign-in), `invalidValue` (value does not parse, the condition is not allowed for the field, the target
@@ -97,21 +104,24 @@ A dashboard "works on" the game versions all its fields share.
 - A group with a problem is left out of the result and reported. When every group is left out the answer has no rows,
   only the problems: a rule is never silently false. Columns and the sort with problems are reported (no group or
   rule index) and ignored.
-- Preview is limited to 30 per minute per signed-in user or client address (first `X-Forwarded-For` hop), answering
-  429 ProblemDetail; `wae.dashboards.previews-per-minute` changes the limit.
+- Preview and saved dashboard rows share a limit of 30 per minute per signed-in user or client address, answering 429
+  ProblemDetail; `wae.dashboards.previews-per-minute` changes the limit. Only the SSR server reaches the backend, and
+  it sets `X-Forwarded-For` to the address express resolved (`trust proxy` 1), so the backend keys on the right-most
+  hop. Counts are in memory per backend instance; past 10 000 callers in a minute, new callers share one bucket.
 
 ## API
 
 | Endpoint | Access |
 | --- | --- |
-| `GET /dashboards/fields?source=` | anyone |
-| `POST /dashboards/preview` (definition, region, realmSlug, locale, page; rate limited) | anyone |
-| `GET /dashboards/defaults` (published, in admin order) | anyone |
-| `GET /dashboards/public?query=&tag=&source=&page=` | anyone |
-| `GET /dashboards/{id}`, `GET /dashboards/{id}/rows?region=&realmSlug=&page=` | anyone for public or published default; owner for own |
-| `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` | signed in, own only |
-| `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` | signed in |
-| `GET POST /admin/dashboards`, `PUT DELETE /admin/dashboards/{id}`, `PUT /admin/dashboards/order` | `admin` |
+| `GET /dashboards/fields?source=&gameVersion=&locale=` | anyone |
+| `POST /dashboards/preview` (definition, region, realmSlug, locale, page ≤ 10000; rate limited) | anyone |
+| `GET /dashboards/{id}/rows?region=&realmSlug=&locale=&page=` (page ≤ 10000; rate limited) | anyone for public or published default; owner for own |
+| `GET /dashboards/defaults` (published, in admin order) (#135) | anyone |
+| `GET /dashboards/public?query=&tag=&source=&page=` (#135) | anyone |
+| `GET /dashboards/{id}` (#135) | anyone for public or published default; owner for own |
+| `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` (#135) | signed in, own only |
+| `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` (#135) | signed in |
+| `GET POST /admin/dashboards`, `PUT DELETE /admin/dashboards/{id}`, `PUT /admin/dashboards/order` (#135) | `admin` |
 
 Preview and rows answer `{ source, marketRows | craftingRows, page, problems }`; the rows reuse the market and
 crafting search row schemas. Public, hidden and published are fields on the `PUT`. Another user's private dashboard

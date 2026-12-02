@@ -10,6 +10,8 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import net.jonasmf.auctionengine.generated.model.DashboardSort
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.math.BigDecimal
 
 class DashboardEvaluatorTest {
@@ -39,7 +41,7 @@ class DashboardEvaluatorTest {
             )
 
         assertThat(evaluation.filter!!.where).isEqualTo(
-            "((a.buyout < tsm.market_value * ?) OR (tsm.sale_rate * 100 >= ? AND a.quantity <> ?))",
+            "((a.buyout < tsm.market_value * ?) OR (tsm.sale_rate * 100 >= ? AND (a.quantity IS NULL OR a.quantity <> ?)))",
         )
         assertThat(evaluation.filter.params).containsExactly(BigDecimal("0.70"), BigDecimal("25"), BigDecimal("1"))
         assertThat(evaluation.filter.sort).isEqualTo("tsm.sold_per_day")
@@ -86,7 +88,39 @@ class DashboardEvaluatorTest {
         )
     }
 
-    private fun itemSql() = "(SELECT COALESCE(l.en_gb, l.en_gb, l.en_us) FROM locale l WHERE l.id = i.name_id)"
+    @ParameterizedTest
+    @ValueSource(strings = ["1e999999999", "1e-999999999", "-1e20", "0.0000001"])
+    fun `numbers outside the supported range are invalid values`(value: String) {
+        val evaluation = evaluate(listOf(dashboardRule("quantity", Condition.GT, value = value)))
+
+        assertThat(evaluation.filter).isNull()
+        assertThat(evaluation.problems).containsExactly(DashboardProblem(Code.INVALID_VALUE, "quantity", 0, 0))
+    }
+
+    @Test
+    fun `ne and notContains also match a missing value`() {
+        val evaluation =
+            evaluate(listOf(dashboardRule("tsmMarketValue", Condition.NE, value = "5"), dashboardRule("item", Condition.NOT_CONTAINS, value = "x")))
+
+        assertThat(evaluation.filter!!.where).isEqualTo(
+            "(((tsm.market_value IS NULL OR tsm.market_value <> ?) AND (${itemSql()} IS NULL OR ${itemSql()} NOT LIKE ? ESCAPE '!')))",
+        )
+        assertThat(evaluation.filter.params).containsExactly(5L, "%x%")
+    }
+
+    @Test
+    fun `a definition may have only two text rules`() {
+        val evaluation =
+            evaluate(
+                listOf(dashboardRule("item", Condition.CONTAINS, value = "a"), dashboardRule("item", Condition.CONTAINS, value = "b")),
+                listOf(dashboardRule("item", Condition.CONTAINS, value = "c")),
+            )
+
+        assertThat(evaluation.filter!!.params).containsExactly("%a%", "%b%")
+        assertThat(evaluation.problems).containsExactly(DashboardProblem(Code.INVALID_VALUE, "item", 1, 0))
+    }
+
+    private fun itemSql() = "COALESCE(i_l.en_gb, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
 
     private fun evaluate(
         vararg groups: List<DashboardRule>,

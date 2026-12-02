@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.profile
 
+import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.generated.api.ProfileApi
 import net.jonasmf.auctionengine.generated.model.ProfessionProfile
 import net.jonasmf.auctionengine.generated.model.ProfessionProfileRequest
@@ -11,8 +12,6 @@ import net.jonasmf.auctionengine.generated.model.ProfileCharacterRequest
 import net.jonasmf.auctionengine.profile.ProfileService
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -53,4 +52,4 @@ class ProfileController(
     }
 }
 
-private fun subject(): String = (SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken)?.token?.subject ?: throw IllegalStateException("Authenticated JWT subject is required")
+private fun subject(): String = authenticatedSubject() ?: throw IllegalStateException("Authenticated JWT subject is required")

@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
-import net.jonasmf.auctionengine.auction.authenticatedSubject
+import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.generated.api.DashboardApi
 import net.jonasmf.auctionengine.generated.model.DashboardField
 import net.jonasmf.auctionengine.generated.model.DashboardPreviewRequest
@@ -33,6 +33,9 @@ class DashboardController(
         realmSlug: String,
         locale: String?,
         page: Int,
-    ): ResponseEntity<DashboardRows> =
-        ResponseEntity.ok(dashboardService.savedRows(id, region, realmSlug, locale, page, authenticatedSubject()))
+    ): ResponseEntity<DashboardRows> {
+        val viewer = authenticatedSubject()
+        previewRateLimiter.acquire(viewer)
+        return ResponseEntity.ok(dashboardService.savedRows(id, region, realmSlug, locale, page, viewer))
+    }
 }

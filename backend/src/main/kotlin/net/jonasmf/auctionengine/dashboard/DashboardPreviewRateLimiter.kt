@@ -10,10 +10,14 @@ import java.time.Clock
 import java.util.concurrent.ConcurrentHashMap
 
 private const val WINDOW_MILLIS = 60_000L
+private const val MAX_KEYS = 10_000
+private const val OVERFLOW_KEY = "overflow"
 
 /**
- * Fixed one-minute window per signed-in subject, else per client address (first `X-Forwarded-For` hop, since the
- * SSR server proxies `/api`). Counts are kept in memory and dropped when the minute changes.
+ * Fixed one-minute window per signed-in subject, else per client address. Only the SSR server reaches the
+ * backend; it sets `X-Forwarded-For` to the address it saw, so the right-most hop is the one to trust. Counts are
+ * kept in memory per backend instance and dropped when the minute changes; once [MAX_KEYS] callers are counted in
+ * a minute, further new callers share one bucket.
  */
 @Component
 class DashboardPreviewRateLimiter(
@@ -35,7 +39,8 @@ class DashboardPreviewRateLimiter(
                 }
             }
         }
-        val key = viewerSubject?.let { "user:$it" } ?: "client:${clientAddress()}"
+        val caller = viewerSubject?.let { "user:$it" } ?: "client:${clientAddress()}"
+        val key = if (counts.size >= MAX_KEYS && !counts.containsKey(caller)) OVERFLOW_KEY else caller
         if ((counts.merge(key, 1, Int::plus) ?: 0) > limit) {
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many previews; try again in a minute")
         }
@@ -45,6 +50,6 @@ class DashboardPreviewRateLimiter(
 
     private fun clientAddress(): String {
         val request = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
-        return request.getHeader("X-Forwarded-For")?.substringBefore(',')?.trim()?.takeIf(String::isNotEmpty) ?: request.remoteAddr
+        return request.getHeader("X-Forwarded-For")?.substringAfterLast(',')?.trim()?.takeIf(String::isNotEmpty) ?: request.remoteAddr
     }
 }

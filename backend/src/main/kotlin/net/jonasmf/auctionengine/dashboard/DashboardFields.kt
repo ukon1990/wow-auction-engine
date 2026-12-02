@@ -21,7 +21,7 @@ enum class FieldOptions { QUALITY, ITEM_CLASS, ITEM_SUBCLASS, EXPANSION, PROFESS
 
 /**
  * One dashboard field. [sql] is a fixed expression inside the market search (`a` auction, `i` v_item, `tsm` TSM
- * metric) or the crafting search (`c` computed row); `{loc}` becomes the locale column, and a [requiresSignIn]
+ * metric, `i_l` item name locale) or the crafting search (`c` computed row); `{loc}` becomes the locale column, and a [requiresSignIn]
  * field's one `?` is bound to the viewer's subject. [sort] is the ORDER BY expression, null when not sortable.
  */
 data class DashboardFieldDefinition(
@@ -61,12 +61,15 @@ private const val KNOWN_RECIPE_SQL = """EXISTS (
         INNER JOIN profession_skill_tree pst ON pst.id = ucp.tree_id
     WHERE uc.owner_subject = ? AND ucp.profession_id = c.profession_id AND pst.expansion_id = c.expansion_id)"""
 
+/** The market search's displayed item name; the search joins `locale i_l` whenever a rule or sort uses it. */
+const val MARKET_ITEM_NAME_SQL = "COALESCE(i_l.{loc}, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
+
 /** The only source of rule SQL: field id to fixed expression, per source. */
 val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
     mapOf(
         Source.MARKET to
             listOf(
-                market("item", Type.TEXT, "(SELECT COALESCE(l.{loc}, l.en_gb, l.en_us) FROM locale l WHERE l.id = i.name_id)"),
+                market("item", Type.TEXT, MARKET_ITEM_NAME_SQL),
                 market("price", Type.GOLD, "a.buyout"),
                 market("quantity", Type.NUMBER, "a.quantity"),
                 market("vendorSellPrice", Type.GOLD, "i.sell_price"),

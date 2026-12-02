@@ -213,16 +213,7 @@ class AuctionSearchRepository(
         val sortColumn = request.ruleFilter?.sort ?: MARKET_SORT_COLUMNS[request.sortBy]
         val dimensionSortColumn = DIMENSION_SORT_COLUMNS[request.sortBy]
         val hasQuery = !request.query.isNullOrBlank()
-        val (nameJoin, itemName) =
-            when {
-                hasQuery || dimensionSortColumn != null ->
-                    "LEFT JOIN v_auction_market_item_details d ON d.item_id = a.item_id AND d.game_version_id = $gameVersionId" to
-                        "COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us, CONCAT('Item #', a.item_id))"
-                sortColumn != null -> "" to "NULL"
-                else ->
-                    "LEFT JOIN locale i_l ON i_l.id = i.name_id" to
-                        "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
-            }
+        val (nameJoins, itemName) = itemNameSql(request, sortColumn, usesDetails = hasQuery || dimensionSortColumn != null)
         val dimensionSort =
             dimensionSortColumn?.let { "COALESCE(d.${it}_$loc, d.${it}_en_gb, d.${it}_en_us)" } ?: "NULL"
 
@@ -279,12 +270,32 @@ class AuctionSearchRepository(
                         ON lh.connected_realm_id = a.connected_realm_id
                         AND lh.update_history_id = a.update_history_id
                     LEFT JOIN v_item i ON i.id = a.item_id AND i.game_version_id = $gameVersionId
-                    $nameJoin
+                    $nameJoins
                     $tsmJoin
                 WHERE ${predicates.joinToString(" AND ")}
                 ${buildItemDimensionFilterSql(request)}
             )
             """.trimIndent()
+    }
+
+    /** Joins and expression of the item name; `locale i_l` is also joined when a dashboard rule or sort reads it. */
+    private fun itemNameSql(
+        request: AuctionSearchRequest,
+        sortColumn: String?,
+        usesDetails: Boolean,
+    ): Pair<String, String> {
+        val loc = request.localeColumnSuffix
+        val (detailsJoin, itemName) =
+            when {
+                usesDetails ->
+                    "LEFT JOIN v_auction_market_item_details d ON d.item_id = a.item_id AND d.game_version_id = ${request.gameVersion.id}" to
+                        "COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us, CONCAT('Item #', a.item_id))"
+                sortColumn != null -> "" to "NULL"
+                else -> "" to "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
+            }
+        val ruleSql = request.ruleFilter?.let { "${it.where} ${it.sort}" }.orEmpty()
+        val localeJoin = if ("i_l." in itemName || "i_l." in ruleSql) "LEFT JOIN locale i_l ON i_l.id = i.name_id" else ""
+        return "$detailsJoin $localeJoin" to itemName
     }
 
     /** MariaDB has no NULLS LAST; `IS NULL` as the first sort key puts items without a sale figure last. */

@@ -1,12 +1,11 @@
 package net.jonasmf.auctionengine.auction
 
+import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.generated.api.CraftingMarketApi
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilterResponse
 import net.jonasmf.auctionengine.generated.model.CraftingMarketSearchPage
 import net.jonasmf.auctionengine.auction.CraftingSearchService
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -90,6 +89,3 @@ class CraftingController(
             ),
         )
 }
-
-internal fun authenticatedSubject(): String? =
-    (SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken)?.token?.subject

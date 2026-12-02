@@ -5,4 +5,4 @@ properties:
   region: { type: string, enum: [us, eu, kr, tw] }
   realmSlug: { type: string, minLength: 1, maxLength: 120 }
   locale: { type: string, description: Optional locale override. Defaults to the selected realm locale. }
-  page: { type: integer, format: int32, minimum: 0, default: 0 }
+  page: { type: integer, format: int32, minimum: 0, maximum: 10000, default: 0 }
