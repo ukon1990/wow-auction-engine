@@ -7,6 +7,10 @@ metadata:
     app: ee-backend
 spec:
   replicas: 1
+  # The single VPS node has no memory headroom for a surge pod, and Flyway plus the
+  # scheduled syncs must not run in two backends at once: stop the old pod first.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: ee-backend

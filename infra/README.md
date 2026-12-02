@@ -109,7 +109,7 @@ Production app traffic is served from a VPS Kubernetes cluster at `https://ee.jo
 
 1. `App PR Checks` finishes successfully on `master`.
 2. `Deploy VPS` starts and classifies changed files.
-3. When app rollout is required, it builds `linux/amd64` images, pushes them to GHCR, applies manifests under `infra/kubernetes/vps/`, updates deployment images, and verifies `/` and `/api/health`.
+3. When app rollout is required, it builds `linux/amd64` images, pushes them to GHCR, applies manifests under `infra/kubernetes/vps/`, updates the backend image and waits for it before updating the frontend (the backend uses `Recreate`: the single node has no room for a surge pod), and verifies `/` and `/api/health`.
 
 EC2 `Deploy Production` still runs for auth/infra work, but app rollouts to EC2 are skipped while every region has `instance_enabled: "false"`.
 
