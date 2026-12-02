@@ -131,6 +131,7 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 
 1. **Realm select** (`/en`): choose region and realm; deep link to a guarded route without a realm redirects sensibly.
 2. **Auctions / market browser** (`/en/:region/:realm/auctions`): search, filters, sorting, paging, empty results,
+   one row per item variant (same name, different variant label and price),
    query params survive reload and back/forward.
 3. **Item detail** (`/en/:region/:realm/item/:itemId`): price history charts render, ranges switch, legacy
    `auctions/item/:itemId` link still lands correctly.

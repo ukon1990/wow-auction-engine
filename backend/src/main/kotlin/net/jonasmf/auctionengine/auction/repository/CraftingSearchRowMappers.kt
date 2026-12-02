@@ -43,6 +43,7 @@ internal val craftingSearchRowMapper =
             professionCategoryName = resultSet.getString("profession_category_name"),
             saleRate = resultSet.nullableDouble("sale_rate"),
             soldPerDay = resultSet.nullableDouble("sold_per_day"),
+            totalItems = resultSet.getLong("total_items"),
         )
     }
 

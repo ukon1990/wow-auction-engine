@@ -132,27 +132,16 @@ internal object RecipeReagentPricingSql {
         )}
         """.trimIndent()
 
-    fun recipeReagentCostCte(reagentUnitCte: String = "reagent_unit"): String =
+    fun recipeReagentCostCte(): String =
         """
         recipe_reagent_agg AS (
             SELECT
                 rl.recipe_id,
                 rl.target_rank,
-                SUM(
-                    CASE
-                        WHEN rl.recipe_reagent_id IS NULL THEN 0
-                        WHEN ru.price IS NULL THEN 1
-                        ELSE 0
-                    END
-                ) AS missing_reagents,
-                SUM(
-                    CASE
-                        WHEN rl.recipe_reagent_id IS NULL THEN 0
-                        ELSE COALESCE(ru.price, 0) * rl.quantity
-                    END
-                ) AS reagent_cost_partial
+                SUM(rl.recipe_reagent_id IS NOT NULL AND rl.price IS NULL) AS missing_reagents,
+                SUM(CASE WHEN rl.recipe_reagent_id IS NULL THEN 0 ELSE COALESCE(rl.price, 0) * rl.quantity END)
+                    AS reagent_cost_partial
             FROM recipe_reagent_lines rl
-                LEFT JOIN $reagentUnitCte ru ON ru.item_id = rl.pricing_item_id
             GROUP BY rl.recipe_id, rl.target_rank
         ),
         recipe_reagent_cost AS (
@@ -201,6 +190,7 @@ internal object RecipeReagentPricingSql {
                 quantity,
                 pricing_item_id,
                 purchase_rank,
+                unit_price,
                 ROW_NUMBER() OVER (
                     PARTITION BY recipe_id, target_rank, recipe_reagent_id
                     ORDER BY unit_price ASC, purchase_rank ASC
@@ -213,7 +203,8 @@ internal object RecipeReagentPricingSql {
                 target_rank,
                 recipe_reagent_id,
                 quantity,
-                pricing_item_id$purchaseRankColumn
+                pricing_item_id,
+                NULLIF(unit_price, 9223372036854775807) AS price$purchaseRankColumn
             FROM reagent_rank_picked
             WHERE rn = 1
         )

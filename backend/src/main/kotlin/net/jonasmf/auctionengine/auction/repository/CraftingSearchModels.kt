@@ -82,4 +82,6 @@ data class CraftingSqlRow(
     val professionCategoryName: String?,
     val saleRate: Double?,
     val soldPerDay: Double?,
+    /** Rows matching the search across all pages. */
+    val totalItems: Long,
 )

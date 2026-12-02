@@ -473,7 +473,7 @@ internal object AuctionItemDetailSql {
                 priceCte = "reagent_price",
                 recipeIdList = recipeIdList,
             )},
-            ${RecipeReagentPricingSql.recipeReagentCostCte(reagentUnitCte = "reagent_price")},
+            ${RecipeReagentPricingSql.recipeReagentCostCte()},
             output_sel_base AS (
                 SELECT ash.item_id, ash.price$hourSuffix AS output_unit_price, ash.bonus_key, ash.modifier_key, ash.pet_species_id
                 FROM auction_stats_hourly ash

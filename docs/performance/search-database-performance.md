@@ -49,6 +49,66 @@ Still open in item detail:
   variant, hour and day (about 350 K points for the pet cage).
 - The page still requests the detail twice (finding 5).
 
+- **Auction search** (findings 1–5 under "Auction search", both defects): rewritten on 2026-12-02.
+  - The market table now lists **every priced variant** as its own row instead of collapsing an item to its
+    cheapest variant, so nothing is ranked or pivoted per request. Realm and commodity listings never overlap
+    (0 shared items in the data), so a row is simply one `auction` row.
+  - **One statement instead of two.** A `search_keys` CTE holds the row id and only the columns the request
+    filters or sorts on; the page is cut there with `COUNT(*) OVER ()`, and the item view, the variant keys,
+    percentiles and TSM metrics are joined for the page rows only. A separate count runs only for a page past
+    the end.
+  - **Narrow sort rows.** The two `VARCHAR(255)` variant keys and the `TEXT` names no longer travel through the
+    sort (names are cast to a bounded `CHAR`), which is what pushed the temp tables to disk.
+  - No schema change: the existing snapshot index plus the primary key covers everything the key step reads,
+    except `quantity` when sorting or filtering on it.
+  - The total is the same for every sort order, and sorting by sale rate or sold/day no longer depends on a
+    second code path.
+
+Same data and requests before and after (Draenor, 45 297 variant rows after versus 24 985 item rows before;
+median of three, milliseconds):
+
+| Request | Before | After |
+| --- | --- | --- |
+| Default listing (name asc) | 1670 | 370 |
+| Sort by price | 1065 | 144 |
+| Sort by quantity | 1053 | 226 |
+| Sort by sale rate | 1107 | 179 |
+| Sort by quality / item class | 1520–1533 | 506–514 |
+| Text search (182 → 706 rows) | 1450 | 370 |
+| Text search, no hits | 1476 | 306 |
+| Quality / class / expansion / has-recipe filter | 601–704 | 183–208 |
+| Price range filter | 1476 | 300 |
+| Sold-per-day filter | 1327 | 176 |
+| Page 900 | 1525 | 370 |
+
+What is left in the auction search is the item side: the name sort joins `v_item` and `locale` for every row
+(about 140 ms) and sorts 45 K names (about 120 ms), and each reference to `v_auction_market_item_details`
+materializes the item id list and the recipe ranking (about 60 ms).
+
+- **Crafting search** (findings 1 and 3 under "Crafting search"): restructured on 2026-12-02 so each expensive
+  building block is evaluated once instead of once per reference. The result set is unchanged: the old and new
+  statements return the same 9 142 rows for Draenor (and the same 71 for a filtered search).
+  - **Reagent prices** are a `MIN(buyout)` index lookup per reagent item instead of ranking listings through
+    six CTEs, and the picked price travels with the reagent line instead of being joined a second time.
+  - **Recipe outputs** carry their own output count, which removes two correlated subqueries, and are read
+    three times instead of about ten.
+  - **Output listings** come from one join of the recipe rows to the two latest snapshots, with the previous-day
+    price joined on the listing's own key. This replaces eight CTEs and three anti-joins.
+  - **One statement instead of two**: the total comes from `COUNT(*) OVER ()`; a separate count runs only for a
+    page past the end.
+
+| Crafting request (Draenor, median of three, ms) | Before | After |
+| --- | --- | --- |
+| Default listing | 2599 | 735–965 |
+| Sort by profit | 2605 | 733–989 |
+| Profession filter | ~2125 | 563–576 |
+| Text search | ~2330 | 596–605 |
+| Minimum profit filter | ~2300 | 653–689 |
+
+The "after" ranges are from two runs; the machine was busy with other builds during the second. Filters are
+still applied after everything is computed (finding 2), so a narrow filter saves little, and the order of rows
+that tie on every sort key is still not deterministic.
+
 Everything else in "Improvements" is still open.
 
 ## How this was measured

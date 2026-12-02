@@ -41,115 +41,113 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = null,
             )
 
-        assertEquals(1, result.page.totalItems)
+        // The fixture lists the potion on the realm and on the commodity house: one row per listing.
+        assertEquals(2, result.page.totalItems)
+        val realmRow = result.items.single { it.preferredScope == "realm" }
+        val commodityRow = result.items.single { it.preferredScope == "commodity" }
         assertEquals(
             "Healing Potion",
-            result.items
-                .single()
+            realmRow
                 .item.name,
         )
         assertEquals(
             "https://media.example/item.png",
-            result.items
-                .single()
+            realmRow
                 .item.mediaUrl,
         )
         assertEquals(
             2,
-            result.items
-                .single()
+            realmRow
                 .item.itemClass
                 ?.id,
         )
         assertEquals(
             7,
-            result.items
-                .single()
+            realmRow
                 .item.itemSubclass
                 ?.id,
         )
         assertEquals(
             7001,
-            result.items
-                .single()
+            realmRow
                 .item.recipe
                 ?.id,
         )
-        assertEquals(1, result.items.single().item.recipe?.rank)
+        assertEquals(1, realmRow.item.recipe?.rank)
         assertEquals(
             1084,
-            result.items
-                .single()
+            realmRow
                 .selectedRealm
                 ?.connectedRealmId,
         )
         assertEquals(
             11,
-            result.items
-                .single()
+            realmRow
                 .selectedRealm
                 ?.hourOfDay,
         )
         assertEquals(
             1_000L,
-            result.items
-                .single()
+            realmRow
                 .selectedRealm
                 ?.price,
         )
         assertEquals(
             950L,
-            result.items
-                .single()
+            realmRow
                 .selectedRealm
                 ?.p25Price,
         )
         assertEquals(
             1_100L,
-            result.items
-                .single()
+            realmRow
                 .selectedRealm
                 ?.p75Price,
         )
         assertEquals(
             -2,
-            result.items
-                .single()
+            realmRow
                 .commodity
                 ?.connectedRealmId,
         )
         assertEquals(
             10,
-            result.items
-                .single()
+            realmRow
                 .commodity
                 ?.hourOfDay,
         )
-        assertEquals(
-            900L,
-            result.items
-                .single()
-                .commodity
-                ?.price,
+        assertEquals(900L, commodityRow.commodity?.price)
+        assertEquals(850L, commodityRow.commodity?.p25Price)
+        assertEquals(950L, commodityRow.commodity?.p75Price)
+        assertEquals("realm", realmRow.preferredScope)
+        assertEquals(1_000L, realmRow.listingPrice)
+        assertEquals(4L, realmRow.listingQuantity)
+        assertNull(realmRow.commodity?.price)
+        assertEquals("commodity", commodityRow.preferredScope)
+        assertEquals(900L, commodityRow.listingPrice)
+        assertNull(commodityRow.selectedRealm?.price)
+    }
+
+    @Test
+    fun `search returns every variant of an item as its own row`() {
+        seedAuctionData()
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction (
+                id, connected_realm_id, item_id, pet_species_id, modifier_key, bonus_key,
+                buyout, p25, p75, quantity, first_seen, last_seen, update_history_id
+            ) VALUES ('1084-current-19019-variant', 1084, 19019, -1, '9:2', '1:5', 5000, 4900, 5100, 2,
+                      '2026-05-01 11:15:00', '2026-05-01 11:15:00', 1001)
+            """.trimIndent(),
         )
-        assertEquals(
-            850L,
-            result.items
-                .single()
-                .commodity
-                ?.p25Price,
-        )
-        assertEquals(
-            950L,
-            result.items
-                .single()
-                .commodity
-                ?.p75Price,
-        )
-        assertEquals("realm", result.items.single().preferredScope)
-        assertEquals(1_000L, result.items.single().listingPrice)
-        assertEquals(4L, result.items.single().listingQuantity)
-        assertEquals(false, result.items.single().commodityOnly)
+
+        val realmRows = searchItems(query = "potion").filter { it.preferredScope == "realm" }
+
+        assertEquals(listOf(1_000L, 5_000L), realmRows.map { it.listingPrice })
+        assertEquals(listOf("", "1:5"), realmRows.map { it.listingKey?.bonusKey })
+        assertEquals(listOf("", "9:2"), realmRows.map { it.listingKey?.modifierKey })
+        assertEquals(listOf(4L, 2L), realmRows.map { it.listingQuantity })
+        assertEquals(listOf(950L, 4_900L), realmRows.map { it.selectedRealm?.p25Price })
     }
 
     @Test
@@ -178,7 +176,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = null,
             )
 
-        val row = result.items.single()
+        val row = result.items.first()
         assertEquals(0.25, row.saleRate!!, 0.0000001)
         assertEquals(1.5, row.soldPerDay!!, 0.0000001)
     }
@@ -209,7 +207,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = null,
                 minSaleRatePercent = 20.0,
             )
-        assertEquals(1, matching.page.totalItems)
+        assertEquals(2, matching.page.totalItems)
 
         val excluded =
             service.search(
@@ -261,7 +259,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = null,
                 minSoldPerDay = 1.0,
             )
-        assertEquals(1, matching.page.totalItems)
+        assertEquals(2, matching.page.totalItems)
 
         val excluded =
             service.search(
@@ -313,7 +311,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = null,
             )
 
-        assertEquals(2, result.page.totalItems)
+        assertEquals(3, result.page.totalItems)
         val commodityRow = result.items.single { it.item.id == 19020 }
         assertEquals("commodity", commodityRow.preferredScope)
         assertEquals(555L, commodityRow.listingPrice)
@@ -328,7 +326,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
         jdbcTemplate.update("UPDATE item SET rank = 1 WHERE id = 19020")
 
         val unfiltered = searchItems(query = null).associate { it.item.id to it.item.rank }
-        val byName = searchItems(query = "potion").single()
+        val byName = searchItems(query = "potion").first()
 
         assertEquals(mapOf(19019 to 2, 19020 to null), unfiltered)
         assertEquals(2, byName.item.rank)
@@ -359,8 +357,8 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 minQuantity = null,
                 maxQuantity = null,
             )
-        assertEquals(2, asc.page.totalItems)
-        assertEquals(listOf(19020, 19019), asc.items.map { it.item.id })
+        assertEquals(3, asc.page.totalItems)
+        assertEquals(listOf(19020, 19019, 19019), asc.items.map { it.item.id })
 
         val desc =
             service.search(
@@ -382,7 +380,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 minQuantity = null,
                 maxQuantity = null,
             )
-        assertEquals(listOf(19019, 19020), desc.items.map { it.item.id })
+        assertEquals(listOf(19019, 19019, 19020), desc.items.map { it.item.id })
     }
 
     @Test
@@ -392,10 +390,10 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19019, saleRate = "0.25000000", soldPerDay = "1.50000000")
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19020, saleRate = "0.50000000", soldPerDay = "0.50000000")
 
-        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("saleRate", "desc"))
-        assertEquals(listOf(19019, 19020), searchItemIdsSortedBy("saleRate", "asc"))
-        assertEquals(listOf(19019, 19020), searchItemIdsSortedBy("soldPerDay", "desc"))
-        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("soldPerDay", "asc"))
+        assertEquals(listOf(19020, 19019, 19019), searchItemIdsSortedBy("saleRate", "desc"))
+        assertEquals(listOf(19019, 19019, 19020), searchItemIdsSortedBy("saleRate", "asc"))
+        assertEquals(listOf(19019, 19019, 19020), searchItemIdsSortedBy("soldPerDay", "desc"))
+        assertEquals(listOf(19020, 19019, 19019), searchItemIdsSortedBy("soldPerDay", "asc"))
     }
 
     @Test
@@ -404,8 +402,8 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
         AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19020)
 
-        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("saleRate", "desc"))
-        assertEquals(listOf(19020, 19019), searchItemIdsSortedBy("saleRate", "asc"))
+        assertEquals(listOf(19020, 19019, 19019), searchItemIdsSortedBy("saleRate", "desc"))
+        assertEquals(listOf(19020, 19019, 19019), searchItemIdsSortedBy("saleRate", "asc"))
     }
 
     @Test
@@ -470,11 +468,10 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 maxQuantity = 10,
             )
 
-        assertEquals(1, result.page.totalItems)
+        assertEquals(2, result.page.totalItems)
         assertEquals(
             "Heiltrank",
-            result.items
-                .single()
+            result.items.first()
                 .item.name,
         )
         assertEquals(1, result.page.totalPages)
@@ -529,7 +526,7 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
                 minQuantity = null,
                 maxQuantity = null,
             )
-        assertEquals(1, matching.page.totalItems)
+        assertEquals(2, matching.page.totalItems)
 
         val nonMatching =
             service.search(

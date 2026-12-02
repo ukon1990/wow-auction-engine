@@ -14,7 +14,7 @@ class RecipeReagentPricingSqlTest {
 
         val cost = RecipeReagentPricingSql.recipeReagentCostCte()
         assertTrue(cost.contains("target_rank"))
-        assertTrue(cost.contains("pricing_item_id"))
+        assertTrue(cost.contains("missing_reagents"))
 
         val itemDetailLines = RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN (?)")
         assertTrue(itemDetailLines.contains("purchase_rank"))

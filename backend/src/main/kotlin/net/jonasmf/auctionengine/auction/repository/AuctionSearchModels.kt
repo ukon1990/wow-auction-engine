@@ -53,19 +53,19 @@ data class AuctionRow(
     val recipeRank: Int?,
     val recipeName: String?,
     val recipeMediaUrl: String?,
-    val selectedBonusKey: String,
-    val selectedModifierKey: String,
-    val selectedPetSpeciesId: Int,
-    val selectedPrice: Long?,
-    val selectedP25Price: Long?,
-    val selectedP75Price: Long?,
-    val selectedQuantity: Long?,
-    val commodityPrice: Long?,
-    val commodityP25Price: Long?,
-    val commodityP75Price: Long?,
-    val commodityQuantity: Long?,
+    /** True when the listing is on the region's commodity house rather than the selected realm. */
+    val commodity: Boolean,
+    val bonusKey: String,
+    val modifierKey: String,
+    val petSpeciesId: Int,
+    val price: Long,
+    val p25Price: Long?,
+    val p75Price: Long?,
+    val quantity: Long,
     val saleRate: Double?,
     val soldPerDay: Double?,
+    /** Rows matching the search across all pages. */
+    val totalItems: Long,
 )
 
 data class AuctionFilterOptionRow(

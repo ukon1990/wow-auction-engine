@@ -1061,7 +1061,7 @@ paths:
         - AuctionMarket
       operationId: search
       summary: Search auction market items for a selected realm
-      description: Returns paginated item market rows. Snapshot date and hour are derived from auction house state.
+      description: Returns paginated market rows, one per priced item variant (item plus bonus, modifier and pet keys) on the selected realm or the region's commodity house. Snapshot date and hour are derived from auction house state.
       parameters:
         - name: region
           in: query

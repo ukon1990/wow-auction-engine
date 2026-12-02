@@ -12,116 +12,40 @@ class AuctionSearchRepository(
 ) {
     private val logger = LoggerFactory.getLogger(AuctionSearchRepository::class.java)
 
+    /**
+     * One row per priced variant in the latest snapshot of the selected realm and of the region's commodity
+     * house. A single statement sorts and counts on the few columns that need every row, cuts the page, and only
+     * then joins the wide item view for the rows it returns.
+     */
     fun search(request: AuctionSearchRequest): AuctionSearchResult {
-        val totalStartNanos = System.nanoTime()
-        val result =
-            if (canUseLightweightMetricSortPath(request)) {
-                searchLightweightMetric(request)
-            } else {
-                searchFullProjection(request)
-            }
+        val startNanos = System.nanoTime()
+        val (sql, params) = buildSearchSql(request)
+        val rows = jdbcTemplate.query(sql, auctionSearchRowMapper, *params)
+        // A page past the last row has no row to carry the total, so count separately.
+        val totalItems = rows.firstOrNull()?.totalItems ?: if (request.page == 0) 0L else count(request)
 
         logger.info(
-            "Auction market search repository completed in {}ms (correlationId={} query={}ms selectedRealm={} selectedDate={} selectedHour={} commodityRealm={} commodityDate={} commodityHour={} totalItems={} returnedRows={})",
-            elapsedMs(totalStartNanos),
+            "Auction market search repository completed in {}ms (correlationId={} selectedRealm={} selectedDate={} selectedHour={} commodityRealm={} commodityDate={} commodityHour={} totalItems={} returnedRows={})",
+            elapsedMs(startNanos),
             correlationId(),
-            result.queryMs,
             request.selectedConnectedRealmId,
             request.selectedDate,
             request.selectedHour,
             request.commodityConnectedRealmId,
             request.commodityDate,
             request.commodityHour,
-            result.totalItems,
-            result.rows.size,
+            totalItems,
+            rows.size,
         )
 
-        return AuctionSearchResult(rows = result.rows, totalItems = result.totalItems)
+        return AuctionSearchResult(rows = rows, totalItems = totalItems)
     }
 
-    private data class TimedSearchResult(
-        val rows: List<AuctionRow>,
-        val totalItems: Long,
-        val queryMs: Long,
-    )
-
-    private fun searchFullProjection(request: AuctionSearchRequest): TimedSearchResult {
-        val countParams = ArrayList<Any?>()
-        val (withSql, fromSql) = buildWithAndFromSql(request, countParams)
-        val whereSql = buildWhereSql(request, countParams)
-        val countSql = buildCountSql(withSql, fromSql, whereSql)
-
-        val queryStartNanos = System.nanoTime()
-        val totalItems =
-            jdbcTemplate.queryForObject(countSql, Long::class.java, *countParams.toTypedArray()) ?: 0L
-
-        val dataParams = ArrayList<Any?>()
-        val (dataWithSql, dataFromSql) = buildWithAndFromSql(request, dataParams)
-        val dataWhereSql = buildWhereSql(request, dataParams)
-        val offset = request.page * request.pageSize
-        dataParams.add(request.pageSize)
-        dataParams.add(offset)
-        val dataSql = buildAuctionSearchPagedSql(request, dataWithSql, dataFromSql, dataWhereSql, buildOrderBySql(request), false)
-
-        val rows =
-            jdbcTemplate.query(
-                dataSql,
-                auctionSearchRowMapper,
-                *dataParams.toTypedArray(),
-            )
-        val queryMs = elapsedMs(queryStartNanos)
-        return TimedSearchResult(rows = rows, totalItems = totalItems, queryMs = queryMs)
+    private fun count(request: AuctionSearchRequest): Long {
+        val params = ArrayList<Any?>()
+        val sql = "${buildSearchKeysCte(request, params)} SELECT COUNT(*) FROM search_keys"
+        return jdbcTemplate.queryForObject(sql, Long::class.java, *params.toTypedArray()) ?: 0L
     }
-
-    private fun searchLightweightMetric(request: AuctionSearchRequest): TimedSearchResult {
-        val countParams = ArrayList<Any?>()
-        val withSql = buildCurrentAuctionSnapshotCtes(request, countParams)
-        val countWhereParams = ArrayList<Any?>()
-        val countWhereSql = buildWhereSql(request, countWhereParams)
-        countParams.add(request.region.name)
-        countParams.addAll(countWhereParams)
-        val countSql = buildLightweightCountSql(withSql, countWhereSql)
-
-        val queryStartNanos = System.nanoTime()
-        val totalItems =
-            jdbcTemplate.queryForObject(countSql, Long::class.java, *countParams.toTypedArray()) ?: 0L
-
-        val dataParams = ArrayList<Any?>()
-        val dataWithSql = buildCurrentAuctionSnapshotCtes(request, dataParams)
-        val dataWhereParams = ArrayList<Any?>()
-        val dataWhereSql = buildWhereSql(request, dataWhereParams)
-        dataParams.add(request.region.name)
-        dataParams.addAll(dataWhereParams)
-        dataParams.add(request.pageSize)
-        dataParams.add(request.page * request.pageSize)
-        val dataSql = buildLightweightPagedSql(request, dataWithSql, dataWhereSql)
-
-        val rows =
-            jdbcTemplate.query(
-                dataSql,
-                auctionSearchRowMapper,
-                *dataParams.toTypedArray(),
-            )
-        val queryMs = elapsedMs(queryStartNanos)
-        return TimedSearchResult(rows = rows, totalItems = totalItems, queryMs = queryMs)
-    }
-
-    private fun canUseLightweightMetricSortPath(request: AuctionSearchRequest): Boolean =
-        request.query.isNullOrBlank() &&
-            request.qualityIds.isEmpty() &&
-            request.itemClassIds.isEmpty() &&
-            request.itemSubclassIds.isEmpty() &&
-            request.expansionIds.isEmpty() &&
-            request.recipeOnly != true &&
-            request.minPrice == null &&
-            request.maxPrice == null &&
-            request.minQuantity == null &&
-            request.maxQuantity == null &&
-            request.minSaleRatePercent == null &&
-            request.maxSaleRatePercent == null &&
-            request.minSoldPerDay == null &&
-            request.maxSoldPerDay == null &&
-            request.sortBy in AUCTION_MARKET_LIGHTWEIGHT_SORT_COLUMNS
 
     fun qualityOptions(request: AuctionSearchRequest): List<AuctionFilterOptionRow> =
         qualityOptions(request.localeColumnSuffix)
@@ -192,296 +116,155 @@ class AuctionSearchRepository(
             auctionOptionRowMapper,
         )
 
-    private fun buildCountSql(
-        withSql: String,
-        fromSql: String,
-        whereSql: String,
-    ): String =
-        """
-        $withSql
-        SELECT COUNT(*)
-        $fromSql
-        $whereSql
-        """.trimIndent()
-
-    private fun buildLightweightCountSql(
-        withSql: String,
-        whereSql: String,
-    ): String =
-        """
-        $withSql
-        SELECT COUNT(*)
-        FROM market_prices p
-            LEFT JOIN tsm_region_metric tsm
-                ON tsm.region = ?
-                AND tsm.subject_type = 'ITEM'
-                AND tsm.subject_id = p.item_id
-        $whereSql
-        """.trimIndent()
-
-    private fun buildLightweightPagedSql(
-        request: AuctionSearchRequest,
-        withSql: String,
-        whereSql: String,
-    ): String {
-        val orderBy = buildLightweightOrderBySql(request, "p", metricAlias = "tsm")
-        return """
-        $withSql
-        SELECT
-            d.item_id,
-            COALESCE(d.item_name_${request.localeColumnSuffix}, d.item_name_en_gb, d.item_name_en_us) AS item_name,
-            d.item_media_url,
-            d.item_rank,
-            d.quality_id,
-            d.quality_type,
-            COALESCE(d.quality_name_${request.localeColumnSuffix}, d.quality_name_en_gb, d.quality_name_en_us) AS quality_name,
-            d.item_class_id,
-            COALESCE(d.item_class_name_${request.localeColumnSuffix}, d.item_class_name_en_gb, d.item_class_name_en_us) AS item_class_name,
-            d.item_subclass_id,
-            COALESCE(d.item_subclass_name_${request.localeColumnSuffix}, d.item_subclass_name_en_gb, d.item_subclass_name_en_us) AS item_subclass_name,
-            d.recipe_id,
-            d.recipe_rank,
-            COALESCE(d.recipe_name_${request.localeColumnSuffix}, d.recipe_name_en_gb, d.recipe_name_en_us) AS recipe_name,
-            d.recipe_media_url,
-            page.selected_bonus_key,
-            page.selected_modifier_key,
-            page.selected_pet_species_id,
-            page.selected_price,
-            page.selected_p25_price,
-            page.selected_p75_price,
-            page.selected_quantity,
-            page.commodity_price,
-            page.commodity_p25_price,
-            page.commodity_p75_price,
-            page.commodity_quantity,
-            page.sale_rate,
-            page.sold_per_day
-        FROM (
+    private fun buildSearchSql(request: AuctionSearchRequest): Pair<String, Array<Any?>> {
+        val params = ArrayList<Any?>()
+        val keysCte = buildSearchKeysCte(request, params)
+        params.add(request.pageSize)
+        params.add(request.page * request.pageSize)
+        params.add(request.region.name)
+        val loc = request.localeColumnSuffix
+        val sql =
+            """
+            $keysCte
             SELECT
-                p.item_id,
-                p.selected_bonus_key,
-                p.selected_modifier_key,
-                p.selected_pet_species_id,
-                p.selected_price,
-                p.selected_p25_price,
-                p.selected_p75_price,
-                p.selected_quantity,
-                p.commodity_price,
-                p.commodity_p25_price,
-                p.commodity_p75_price,
-                p.commodity_quantity,
+                d.item_id,
+                COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us) AS item_name,
+                d.item_media_url,
+                d.item_rank,
+                d.quality_id,
+                d.quality_type,
+                COALESCE(d.quality_name_$loc, d.quality_name_en_gb, d.quality_name_en_us) AS quality_name,
+                d.item_class_id,
+                COALESCE(d.item_class_name_$loc, d.item_class_name_en_gb, d.item_class_name_en_us) AS item_class_name,
+                d.item_subclass_id,
+                COALESCE(d.item_subclass_name_$loc, d.item_subclass_name_en_gb, d.item_subclass_name_en_us) AS item_subclass_name,
+                d.recipe_id,
+                d.recipe_rank,
+                COALESCE(d.recipe_name_$loc, d.recipe_name_en_gb, d.recipe_name_en_us) AS recipe_name,
+                d.recipe_media_url,
+                page.commodity,
+                a.bonus_key,
+                a.modifier_key,
+                COALESCE(a.pet_species_id, -1) AS pet_species_id,
+                a.buyout AS price,
+                a.p25 AS p25_price,
+                a.p75 AS p75_price,
+                a.quantity,
                 tsm.sale_rate,
-                tsm.sold_per_day
-            FROM market_prices p
+                tsm.sold_per_day,
+                page.total_items
+            FROM (
+                SELECT k.*, COUNT(*) OVER () AS total_items
+                FROM search_keys k
+                ${buildOrderBySql(request, "k")}
+                LIMIT ? OFFSET ?
+            ) page
+                STRAIGHT_JOIN auction a ON a.id = page.id
+                STRAIGHT_JOIN v_auction_market_item_details d ON d.item_id = page.item_id
                 LEFT JOIN tsm_region_metric tsm
                     ON tsm.region = ?
                     AND tsm.subject_type = 'ITEM'
-                    AND tsm.subject_id = p.item_id
-            $whereSql
-            $orderBy
-            LIMIT ? OFFSET ?
-        ) page
-            STRAIGHT_JOIN v_auction_market_item_details d ON d.item_id = page.item_id
-        ${buildLightweightOrderBySql(request, "page")}
-        """.trimIndent()
-    }
-
-    /**
-     * [metricAlias] is where the TSM columns live: the joined `tsm` table inside the page subquery,
-     * the page projection itself in the outer query.
-     */
-    private fun buildLightweightOrderBySql(
-        request: AuctionSearchRequest,
-        alias: String,
-        metricAlias: String = alias,
-    ): String {
-        val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
-        val primary =
-            when (request.sortBy) {
-                "selectedPrice", "commodityPrice" -> {
-                    val expr = "COALESCE($alias.selected_price, $alias.commodity_price)"
-                    "(($expr) IS NULL) ASC, $expr $dir"
-                }
-                "selectedQuantity", "commodityQuantity" -> {
-                    val expr = "COALESCE($alias.selected_quantity, $alias.commodity_quantity)"
-                    "(($expr) IS NULL) ASC, $expr $dir"
-                }
-                "saleRate", "soldPerDay" -> {
-                    val col = AUCTION_MARKET_SORT_COLUMNS.getValue(request.sortBy)
-                    "(($metricAlias.$col) IS NULL) ASC, $metricAlias.$col $dir"
-                }
-                else -> {
-                    val col = AUCTION_MARKET_SORT_COLUMNS[request.sortBy] ?: AUCTION_MARKET_SORT_COLUMNS.getValue("itemName")
-                    "$alias.$col $dir"
-                }
-            }
-        return "ORDER BY $primary, $alias.item_id ASC"
-    }
-
-    /**
-     * Single listing price/quantity for sort: realm and commodity are mutually exclusive in the UI,
-     * so `selectedPrice` / `commodityPrice` (and quantity counterparts) share the same ORDER BY.
-     */
-    private fun buildOrderBySql(request: AuctionSearchRequest): String {
-        val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
-        val primary =
-            when (request.sortBy) {
-                "selectedPrice", "commodityPrice" -> {
-                    val expr = "COALESCE(wrapped.selected_price, wrapped.commodity_price)"
-                    // MariaDB does not support NULLS LAST; put nulls last via IS NULL sort key.
-                    "(($expr) IS NULL) ASC, $expr $dir"
-                }
-                "selectedQuantity", "commodityQuantity" -> {
-                    val expr = "COALESCE(wrapped.selected_quantity, wrapped.commodity_quantity)"
-                    "(($expr) IS NULL) ASC, $expr $dir"
-                }
-                "saleRate", "soldPerDay" -> {
-                    val col = AUCTION_MARKET_SORT_COLUMNS.getValue(request.sortBy)
-                    "((wrapped.$col) IS NULL) ASC, wrapped.$col $dir"
-                }
-                else -> {
-                    val col = AUCTION_MARKET_SORT_COLUMNS[request.sortBy] ?: AUCTION_MARKET_SORT_COLUMNS.getValue("itemName")
-                    "wrapped.$col $dir"
-                }
-            }
-        return "ORDER BY $primary, wrapped.item_name ASC, wrapped.item_id ASC"
-    }
-
-    /**
-     * Rank selected and commodity current snapshots together, then pivot to one row per item.
-     * This keeps commodity-only listings visible without making MariaDB expand the same CTEs
-     * once for the item union and again for the selected/commodity joins.
-     */
-    private fun buildWithAndFromSql(
-        request: AuctionSearchRequest,
-        params: MutableList<Any?>,
-    ): Pair<String, String> {
-        val withSql = buildCurrentAuctionSnapshotCtes(request, params)
-        params.add(request.region.name)
-        val fromSql =
-            """
-            FROM market_prices p
-                     STRAIGHT_JOIN v_auction_market_item_details d ON d.item_id = p.item_id
-                     LEFT JOIN tsm_region_metric tsm
-                         ON tsm.region = ?
-                         AND tsm.subject_type = 'ITEM'
-                         AND tsm.subject_id = p.item_id
+                    AND tsm.subject_id = page.item_id
+            ${buildOrderBySql(request, "page")}
             """.trimIndent()
-        return Pair(withSql, fromSql)
+        return sql to params.toTypedArray()
     }
 
     /**
-     * When set, quality/class/subclass/recipe filters are applied inside this subquery (via `v_item`)
-     * so ranking touches fewer auction rows before joining the heavy view.
+     * CTE `search_keys`: the id of every matching variant row plus only the columns this request filters or
+     * sorts on, so MariaDB sorts narrow rows and reads `auction` through its snapshot index. Everything shown
+     * is joined afterwards for the page rows alone. Item names come from the wide item view only when the text
+     * query or a dimension sort needs them; a name sort reads just the name.
      */
-    private fun pushesItemDimensionFiltersIntoAuctionSnapshot(request: AuctionSearchRequest): Boolean =
-        request.qualityIds.isNotEmpty() ||
-            request.itemClassIds.isNotEmpty() ||
-            request.itemSubclassIds.isNotEmpty() ||
-            request.expansionIds.isNotEmpty() ||
-            request.recipeOnly == true
-
-    private fun buildCurrentAuctionSnapshotCtes(
+    private fun buildSearchKeysCte(
         request: AuctionSearchRequest,
         params: MutableList<Any?>,
     ): String {
-        val useItemJoin = pushesItemDimensionFiltersIntoAuctionSnapshot(request)
-        val itemJoin =
-            if (useItemJoin) {
-                "INNER JOIN v_item i ON i.id = a.item_id\n                "
+        val loc = request.localeColumnSuffix
+        val sortColumn = MARKET_SORT_COLUMNS[request.sortBy]
+        val dimensionSortColumn = DIMENSION_SORT_COLUMNS[request.sortBy]
+        val hasQuery = !request.query.isNullOrBlank()
+        val (nameJoin, itemName) =
+            when {
+                hasQuery || dimensionSortColumn != null ->
+                    "INNER JOIN v_auction_market_item_details d ON d.item_id = a.item_id" to
+                        "COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us)"
+                sortColumn != null -> "" to "NULL"
+                else -> "LEFT JOIN locale i_l ON i_l.id = i.name_id" to "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us)"
+            }
+        val dimensionSort =
+            dimensionSortColumn?.let { "COALESCE(d.${it}_$loc, d.${it}_en_gb, d.${it}_en_us)" } ?: "NULL"
+
+        params.add(request.selectedConnectedRealmId)
+        params.add(request.commodityConnectedRealmId)
+        val predicates = mutableListOf("a.buyout IS NOT NULL")
+        val rangeParams = ArrayList<Any?>()
+        addRangePredicates(request, predicates, rangeParams)
+        val usesTsm = sortColumn in TSM_COLUMNS || predicates.any { "tsm." in it }
+        if (usesTsm) params.add(request.region.name)
+        if (hasQuery) {
+            val recipeName = "COALESCE(d.recipe_name_$loc, d.recipe_name_en_gb, d.recipe_name_en_us)"
+            predicates.add("($itemName LIKE ? ESCAPE '!' OR $recipeName LIKE ? ESCAPE '!')")
+            val like = "%${request.query.orEmpty().trim().escapeLike()}%"
+            rangeParams.add(like)
+            rangeParams.add(like)
+        }
+        params.addAll(rangeParams)
+        appendItemDimensionFilterParams(params, request)
+        val tsmJoin =
+            if (usesTsm) {
+                "LEFT JOIN tsm_region_metric tsm ON tsm.region = ? AND tsm.subject_type = 'ITEM' AND tsm.subject_id = a.item_id"
             } else {
                 ""
             }
-        val itemFilterSql = if (useItemJoin) buildItemDimensionFilterSql(request) else ""
-        params.add(request.selectedConnectedRealmId)
-        params.add(request.commodityConnectedRealmId)
-        if (useItemJoin) {
-            appendItemDimensionFilterParams(params, request)
-        }
+
         return """
             WITH
             latest_history AS (
-                SELECT 'sel' AS side, connected_realm_id, MAX(id) AS update_history_id
+                SELECT FALSE AS commodity, connected_realm_id, MAX(id) AS update_history_id
                 FROM connected_realm_update_history
                 WHERE connected_realm_id = ?
                 GROUP BY connected_realm_id
                 UNION ALL
-                SELECT 'com' AS side, connected_realm_id, MAX(id) AS update_history_id
+                SELECT TRUE AS commodity, connected_realm_id, MAX(id) AS update_history_id
                 FROM connected_realm_update_history
                 WHERE connected_realm_id = ?
                 GROUP BY connected_realm_id
             ),
-            auction_base AS (
+            search_keys AS (
                 SELECT
-                    lh.side,
+                    a.id,
+                    lh.commodity,
                     a.item_id,
-                    a.bonus_key,
-                    a.modifier_key,
-                    COALESCE(a.pet_species_id, -1) AS pet_species_id,
-                    a.buyout AS price,
-                    a.p25 AS p25_price,
-                    a.p75 AS p75_price,
-                    a.quantity AS quantity
+                    ${sortColumn?.let { "$it AS sort_value," } ?: ""}
+                    CAST($itemName AS CHAR($SORT_NAME_LENGTH)) AS item_name,
+                    CAST($dimensionSort AS CHAR($SORT_NAME_LENGTH)) AS dimension_sort
                 FROM auction a
                     INNER JOIN latest_history lh
                         ON lh.connected_realm_id = a.connected_realm_id
                         AND lh.update_history_id = a.update_history_id
-                $itemJoin
-                WHERE a.buyout IS NOT NULL
-                $itemFilterSql
-            ),
-            auction_ranked AS (
-                SELECT
-                    side,
-                    item_id,
-                    bonus_key,
-                    modifier_key,
-                    pet_species_id,
-                    price,
-                    p25_price,
-                    p75_price,
-                    quantity,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY side, item_id
-                        ORDER BY price ASC, bonus_key, modifier_key, pet_species_id
-                    ) AS rn
-                FROM auction_base
-            ),
-            current_auction AS (
-                SELECT side, item_id, bonus_key, modifier_key, pet_species_id, price, p25_price, p75_price, quantity
-                FROM auction_ranked
-                WHERE rn = 1
-            ),
-            market_prices AS (
-                SELECT
-                    item_id,
-                    COALESCE(
-                        MAX(CASE WHEN side = 'sel' THEN bonus_key END),
-                        MAX(CASE WHEN side = 'com' THEN bonus_key END),
-                        ''
-                    ) AS selected_bonus_key,
-                    COALESCE(
-                        MAX(CASE WHEN side = 'sel' THEN modifier_key END),
-                        MAX(CASE WHEN side = 'com' THEN modifier_key END),
-                        ''
-                    ) AS selected_modifier_key,
-                    COALESCE(
-                        MAX(CASE WHEN side = 'sel' THEN pet_species_id END),
-                        MAX(CASE WHEN side = 'com' THEN pet_species_id END),
-                        -1
-                    ) AS selected_pet_species_id,
-                    MAX(CASE WHEN side = 'sel' THEN price END) AS selected_price,
-                    MAX(CASE WHEN side = 'sel' THEN p25_price END) AS selected_p25_price,
-                    MAX(CASE WHEN side = 'sel' THEN p75_price END) AS selected_p75_price,
-                    MAX(CASE WHEN side = 'sel' THEN quantity END) AS selected_quantity,
-                    MAX(CASE WHEN side = 'com' THEN price END) AS commodity_price,
-                    MAX(CASE WHEN side = 'com' THEN p25_price END) AS commodity_p25_price,
-                    MAX(CASE WHEN side = 'com' THEN p75_price END) AS commodity_p75_price,
-                    MAX(CASE WHEN side = 'com' THEN quantity END) AS commodity_quantity
-                FROM current_auction
-                GROUP BY item_id
+                    INNER JOIN v_item i ON i.id = a.item_id
+                    $nameJoin
+                    $tsmJoin
+                WHERE ${predicates.joinToString(" AND ")}
+                ${buildItemDimensionFilterSql(request)}
             )
             """.trimIndent()
+    }
+
+    /** MariaDB has no NULLS LAST; `IS NULL` as the first sort key puts items without a TSM metric last. */
+    private fun buildOrderBySql(
+        request: AuctionSearchRequest,
+        alias: String,
+    ): String {
+        val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
+        val primary =
+            when (request.sortBy) {
+                in MARKET_SORT_COLUMNS -> "($alias.sort_value IS NULL), $alias.sort_value $dir, $alias.item_name"
+                in DIMENSION_SORT_COLUMNS -> "$alias.dimension_sort $dir, $alias.item_name"
+                else -> "$alias.item_name $dir"
+            }
+        return "ORDER BY $primary, $alias.item_id, $alias.id"
     }
 
     /** IDs match `d.item_subclass_id` (subclass_id), not `item.item_subclass_id` (internal_id). */
@@ -518,76 +301,27 @@ class AuctionSearchRepository(
         if (request.expansionIds.isNotEmpty()) params.addAll(request.expansionIds)
     }
 
-    private fun buildWhereSql(
+    private fun addRangePredicates(
         request: AuctionSearchRequest,
-        params: MutableList<Any?>,
-    ): String {
-        val predicates = mutableListOf<String>()
-        val itemNameColumn =
-            "COALESCE(d.item_name_${request.localeColumnSuffix}, d.item_name_en_gb, d.item_name_en_us)"
-        val recipeNameColumn =
-            "COALESCE(d.recipe_name_${request.localeColumnSuffix}, d.recipe_name_en_gb, d.recipe_name_en_us)"
-
-        request.query?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            predicates.add("($itemNameColumn LIKE ? ESCAPE '!' OR $recipeNameColumn LIKE ? ESCAPE '!')")
-            val like = "%${it.escapeLike()}%"
-            params.add(like)
-            params.add(like)
-        }
-        if (!pushesItemDimensionFiltersIntoAuctionSnapshot(request)) {
-            addInPredicate("d.quality_id", request.qualityIds, predicates, params)
-            addInPredicate("d.item_class_id", request.itemClassIds, predicates, params)
-            addInPredicate("d.item_subclass_id", request.itemSubclassIds, predicates, params)
-            addInPredicate("d.expansion_id", request.expansionIds, predicates, params)
-            if (request.recipeOnly == true) {
-                predicates.add("d.recipe_id IS NOT NULL")
-            }
-        }
-        request.minPrice?.let {
-            predicates.add("COALESCE(p.selected_price, p.commodity_price) >= ?")
-            params.add(it)
-        }
-        request.maxPrice?.let {
-            predicates.add("COALESCE(p.selected_price, p.commodity_price) <= ?")
-            params.add(it)
-        }
-        request.minQuantity?.let {
-            predicates.add("COALESCE(p.selected_quantity, p.commodity_quantity) >= ?")
-            params.add(it)
-        }
-        request.maxQuantity?.let {
-            predicates.add("COALESCE(p.selected_quantity, p.commodity_quantity) <= ?")
-            params.add(it)
-        }
-        request.minSaleRatePercent?.let {
-            predicates.add("tsm.sale_rate IS NOT NULL AND tsm.sale_rate >= ?")
-            params.add(it / 100.0)
-        }
-        request.maxSaleRatePercent?.let {
-            predicates.add("tsm.sale_rate IS NOT NULL AND tsm.sale_rate <= ?")
-            params.add(it / 100.0)
-        }
-        request.minSoldPerDay?.let {
-            predicates.add("tsm.sold_per_day IS NOT NULL AND tsm.sold_per_day >= ?")
-            params.add(it)
-        }
-        request.maxSoldPerDay?.let {
-            predicates.add("tsm.sold_per_day IS NOT NULL AND tsm.sold_per_day <= ?")
-            params.add(it)
-        }
-
-        return if (predicates.isEmpty()) "" else predicates.joinToString(prefix = "WHERE ", separator = " AND ")
-    }
-
-    private fun addInPredicate(
-        column: String,
-        values: List<Int>,
         predicates: MutableList<String>,
         params: MutableList<Any?>,
     ) {
-        if (values.isEmpty()) return
-        predicates.add("$column IN (${values.joinToString(",") { "?" }})")
-        params.addAll(values)
+        fun add(
+            predicate: String,
+            value: Any?,
+        ) {
+            if (value == null) return
+            predicates.add(predicate)
+            params.add(value)
+        }
+        add("a.buyout >= ?", request.minPrice)
+        add("a.buyout <= ?", request.maxPrice)
+        add("a.quantity >= ?", request.minQuantity)
+        add("a.quantity <= ?", request.maxQuantity)
+        add("tsm.sale_rate >= ?", request.minSaleRatePercent?.div(100.0))
+        add("tsm.sale_rate <= ?", request.maxSaleRatePercent?.div(100.0))
+        add("tsm.sold_per_day >= ?", request.minSoldPerDay)
+        add("tsm.sold_per_day <= ?", request.maxSoldPerDay)
     }
 
     private fun String.escapeLike(): String =
@@ -600,18 +334,8 @@ class AuctionSearchRepository(
     private fun correlationId(): String = MDC.get("correlationId") ?: "-"
 
     /** For integration tests: `EXPLAIN` / `EXPLAIN ANALYZE` against real MariaDB. */
-    internal fun buildAuctionSearchPagedSqlForExplain(request: AuctionSearchRequest): Pair<String, Array<Any?>> {
-        val params = ArrayList<Any?>()
-        val (withSql, fromSql) = buildWithAndFromSql(request, params)
-        val whereSql = buildWhereSql(request, params)
-        val offset = request.page * request.pageSize
-        params.add(request.pageSize)
-        params.add(offset)
-        return Pair(
-            buildAuctionSearchPagedSql(request, withSql, fromSql, whereSql, buildOrderBySql(request)),
-            params.toTypedArray(),
-        )
-    }
+    internal fun buildAuctionSearchPagedSqlForExplain(request: AuctionSearchRequest): Pair<String, Array<Any?>> =
+        buildSearchSql(request)
 
     internal fun buildQualityOptionsSqlForExplain(request: AuctionSearchRequest): Pair<String, Array<Any?>> {
         val qualityOrderSql = ItemQualityOrder.sqlOrderByCase("iq.type")
@@ -659,3 +383,27 @@ class AuctionSearchRepository(
             emptyArray(),
         )
 }
+
+/** Sort keys answered from the auction row or its TSM metric alone, mapped to their SQL column. */
+private val MARKET_SORT_COLUMNS =
+    mapOf(
+        "selectedPrice" to "a.buyout",
+        "commodityPrice" to "a.buyout",
+        "selectedQuantity" to "a.quantity",
+        "commodityQuantity" to "a.quantity",
+        "saleRate" to "tsm.sale_rate",
+        "soldPerDay" to "tsm.sold_per_day",
+    )
+
+private val TSM_COLUMNS = setOf("tsm.sale_rate", "tsm.sold_per_day")
+
+/** Sort keys that are a localized name column prefix of `v_auction_market_item_details`. */
+private val DIMENSION_SORT_COLUMNS =
+    mapOf(
+        "quality" to "quality_name",
+        "itemClass" to "item_class_name",
+        "itemSubclass" to "item_subclass_name",
+    )
+
+/** Names are `TEXT`; a bounded `CHAR` sort key keeps the sort in memory. Longest item name is under 70. */
+private const val SORT_NAME_LENGTH = 120

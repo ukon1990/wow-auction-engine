@@ -18,6 +18,7 @@ import net.jonasmf.auctionengine.generated.model.AuctionMarketSearchPage
 import net.jonasmf.auctionengine.generated.model.AuctionMarketSearchRow
 import net.jonasmf.auctionengine.generated.model.PageMetadata
 import net.jonasmf.auctionengine.generated.model.Sorting
+import net.jonasmf.auctionengine.auction.repository.AuctionRow
 import net.jonasmf.auctionengine.auction.repository.AuctionSearchRepository
 import net.jonasmf.auctionengine.auction.repository.AuctionSearchRequest
 import org.slf4j.LoggerFactory
@@ -141,13 +142,6 @@ class AuctionSearchService(
             AuctionMarketSearchPage(
                 items =
                     result.rows.map { row ->
-                        val preferredScope =
-                            preferredScopeFor(
-                                row.selectedPrice,
-                                row.selectedQuantity,
-                                row.commodityPrice,
-                                row.commodityQuantity,
-                            )
                         AuctionMarketSearchRow(
                             item =
                                 AuctionMarketItem(
@@ -187,30 +181,13 @@ class AuctionSearchService(
                                             )
                                         },
                                 ),
-                            preferredScope = preferredScope,
-                            listingPrice = row.selectedPrice ?: row.commodityPrice,
-                            listingQuantity = row.selectedQuantity ?: row.commodityQuantity,
-                            commodityOnly = preferredScope == "commodity",
-                            listingKey =
-                                AuctionListingKey(
-                                    bonusKey = row.selectedBonusKey,
-                                    modifierKey = row.selectedModifierKey,
-                                    petSpeciesId = row.selectedPetSpeciesId,
-                                ),
-                            selectedRealm =
-                                context.selectedSnapshot.toMetrics(
-                                    price = row.selectedPrice,
-                                    p25Price = row.selectedP25Price,
-                                    p75Price = row.selectedP75Price,
-                                    quantity = row.selectedQuantity,
-                                ),
-                            commodity =
-                                context.commoditySnapshot.toMetrics(
-                                    price = row.commodityPrice,
-                                    p25Price = row.commodityP25Price,
-                                    p75Price = row.commodityP75Price,
-                                    quantity = row.commodityQuantity,
-                                ),
+                            preferredScope = if (row.commodity) "commodity" else "realm",
+                            listingPrice = row.price,
+                            listingQuantity = row.quantity,
+                            commodityOnly = row.commodity,
+                            listingKey = AuctionListingKey(row.bonusKey, row.modifierKey, row.petSpeciesId),
+                            selectedRealm = context.selectedSnapshot.toMetrics(row.takeUnless { it.commodity }),
+                            commodity = context.commoditySnapshot.toMetrics(row.takeIf { it.commodity }),
                             saleRate = row.saleRate,
                             soldPerDay = row.soldPerDay,
                         )
@@ -447,21 +424,17 @@ class AuctionSearchService(
         }
     }
 
-    private fun AuctionSnapshot.toMetrics(
-        price: Long?,
-        p25Price: Long?,
-        p75Price: Long?,
-        quantity: Long?,
-    ): AuctionMarketMetrics =
+    /** [row] is the listing when it belongs to this snapshot's auction house, else null. */
+    private fun AuctionSnapshot.toMetrics(row: AuctionRow?): AuctionMarketMetrics =
         AuctionMarketMetrics(
             connectedRealmId = connectedRealmId,
             timestamp = timestamp,
             date = date,
             hourOfDay = hour,
-            price = price,
-            p25Price = p25Price,
-            p75Price = p75Price,
-            quantity = quantity,
+            price = row?.price,
+            p25Price = row?.p25Price,
+            p75Price = row?.p75Price,
+            quantity = row?.quantity,
         )
 
     private fun List<net.jonasmf.auctionengine.auction.repository.AuctionFilterOptionRow>.toDtoOptions():
@@ -478,17 +451,6 @@ class AuctionSearchService(
     private fun elapsedMs(startNanos: Long): Long = (System.nanoTime() - startNanos) / 1_000_000
 
     private fun correlationId(): String = MDC.get("correlationId") ?: "-"
-
-    private fun preferredScopeFor(
-        selectedPrice: Long?,
-        selectedQuantity: Long?,
-        commodityPrice: Long?,
-        commodityQuantity: Long?,
-    ): String {
-        val hasSelected = selectedPrice != null || selectedQuantity != null
-        val hasCommodity = commodityPrice != null || commodityQuantity != null
-        return if (!hasSelected && hasCommodity) "commodity" else "realm"
-    }
 
     private fun buildFiltersCacheKey(
         regionCode: String,

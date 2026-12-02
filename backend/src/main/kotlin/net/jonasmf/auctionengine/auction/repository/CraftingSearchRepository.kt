@@ -33,40 +33,19 @@ class CraftingSearchRepository(
             "soldPerDay" to "sold_per_day",
         )
 
+    /** One statement returns the page and the total; a page past the last row has no row to carry it. */
     fun search(request: CraftingSearchRequest): CraftingSearchResult {
-        val countParams = ArrayList<Any?>()
-        val withSql = buildWithSql(request, countParams)
-        val countWhereParams = ArrayList<Any?>()
-        val countWhereSql = buildWhereSql(request, countWhereParams)
-        countParams.addAll(countWhereParams)
-        val countSql = buildCountSql(withSql, countWhereSql)
-
-        val queryStart = System.nanoTime()
-        val totalItems =
-            jdbcTemplate.queryForObject(countSql, Long::class.java, *countParams.toTypedArray()) ?: 0L
-
-        val dataParams = ArrayList<Any?>()
-        val dataWithSql = buildWithSql(request, dataParams)
-        val dataWhereParams = ArrayList<Any?>()
-        val dataWhereSql = buildWhereSql(request, dataWhereParams)
-        dataParams.addAll(dataWhereParams)
-        dataParams.add(request.pageSize)
-        dataParams.add(request.page * request.pageSize)
-        val dataSql = buildCraftingPagedSql(dataWithSql, dataWhereSql, buildOrderBySql(request), false)
-
-        val rows =
-            jdbcTemplate.query(
-                dataSql,
-                craftingSearchRowMapper,
-                *dataParams.toTypedArray(),
-            )
-        logger.debug(
-            "Crafting market search queryMs={} totalItems={} rows={}",
-            (System.nanoTime() - queryStart) / 1_000_000,
-            totalItems,
-            rows.size,
-        )
+        val (sql, params) = buildCraftingSearchPagedSqlForExplain(request)
+        val rows = jdbcTemplate.query(sql, craftingSearchRowMapper, *params)
+        val totalItems = rows.firstOrNull()?.totalItems ?: if (request.page == 0) 0L else count(request)
         return CraftingSearchResult(rows = rows, totalItems = totalItems)
+    }
+
+    private fun count(request: CraftingSearchRequest): Long {
+        val params = ArrayList<Any?>()
+        val withSql = buildWithSql(request, params)
+        val sql = "$withSql SELECT COUNT(*) FROM computed c ${buildWhereSql(request, params)}"
+        return jdbcTemplate.queryForObject(sql, Long::class.java, *params.toTypedArray()) ?: 0L
     }
 
     fun professionOptions(localeColumnSuffix: String): List<AuctionFilterOptionRow> =
@@ -109,15 +88,13 @@ class CraftingSearchRepository(
         val commodityPreviousDate = java.sql.Date.valueOf(request.commodityPreviousDate)
         val loc = request.localeColumnSuffix
 
-        params.add(request.selectedConnectedRealmId)
-        params.add(request.commodityConnectedRealmId)
-        params.add(request.selectedConnectedRealmId)
-        params.add(request.commodityConnectedRealmId)
-        params.add(request.selectedConnectedRealmId)
-        params.add(request.commodityConnectedRealmId)
-        params.add(request.selectedConnectedRealmId)
+        val sel = request.selectedConnectedRealmId
+        val com = request.commodityConnectedRealmId
+        val latestHistoryId = "SELECT MAX(id) FROM connected_realm_update_history WHERE connected_realm_id ="
+        val targetRank = { recipe: String ->
+            "CASE WHEN ro.output_count > 1 THEN ro.sort_order + 1 ELSE ${RecipeReagentPricingSql.targetRankExpr(recipe)} END"
+        }
         params.add(previousDate)
-        params.add(request.commodityConnectedRealmId)
         params.add(commodityPreviousDate)
         params.add(request.region.name)
 
@@ -126,219 +103,42 @@ class CraftingSearchRepository(
             pricing_item_ids AS (
                 ${RecipeReagentPricingSql.allPricingItemIdsSql()}
             ),
-            sel_latest_history AS (
-                SELECT MAX(id) AS update_history_id
-                FROM connected_realm_update_history
-                WHERE connected_realm_id = ?
-            ),
-            com_latest_history AS (
-                SELECT MAX(id) AS update_history_id
-                FROM connected_realm_update_history
-                WHERE connected_realm_id = ?
-            ),
-            reagent_sel_base AS (
-                SELECT
-                    a.item_id,
-                    a.buyout AS price,
-                    a.bonus_key,
-                    a.modifier_key,
-                    COALESCE(a.pet_species_id, -1) AS pet_species_id
-                FROM auction a
-                    INNER JOIN sel_latest_history lh ON lh.update_history_id = a.update_history_id
-                WHERE a.connected_realm_id = ?
-                  AND a.buyout IS NOT NULL
-                  AND EXISTS (SELECT 1 FROM pricing_item_ids pi WHERE pi.item_id = a.item_id)
-            ),
-            reagent_sel_ranked AS (
-                SELECT
-                    item_id,
-                    price,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY item_id
-                        ORDER BY price ASC, bonus_key, modifier_key, pet_species_id
-                    ) AS rn
-                FROM reagent_sel_base
-            ),
-            reagent_sel AS (
-                SELECT item_id, price FROM reagent_sel_ranked WHERE rn = 1
-            ),
-            reagent_com_base AS (
-                SELECT
-                    a.item_id,
-                    a.buyout AS price,
-                    a.bonus_key,
-                    a.modifier_key,
-                    COALESCE(a.pet_species_id, -1) AS pet_species_id
-                FROM auction a
-                    INNER JOIN com_latest_history lh ON lh.update_history_id = a.update_history_id
-                WHERE a.connected_realm_id = ?
-                  AND a.buyout IS NOT NULL
-                  AND EXISTS (SELECT 1 FROM pricing_item_ids pi WHERE pi.item_id = a.item_id)
-            ),
-            reagent_com_ranked AS (
-                SELECT
-                    item_id,
-                    price,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY item_id
-                        ORDER BY price ASC, bonus_key, modifier_key, pet_species_id
-                    ) AS rn
-                FROM reagent_com_base
-            ),
-            reagent_com AS (
-                SELECT item_id, price FROM reagent_com_ranked WHERE rn = 1
-            ),
-            reagent_items AS (
-                SELECT item_id FROM pricing_item_ids
+            latest_history AS (
+                SELECT $sel AS connected_realm_id, ($latestHistoryId $sel) AS update_history_id
+                UNION ALL
+                SELECT $com, ($latestHistoryId $com)
             ),
             reagent_unit AS (
                 SELECT
-                    i.item_id,
-                    COALESCE(rs.price, rc.price) AS price
-                FROM reagent_items i
-                    LEFT JOIN reagent_sel rs ON rs.item_id = i.item_id
-                    LEFT JOIN reagent_com rc ON rc.item_id = i.item_id
+                    pi.item_id,
+                    COALESCE(
+                        (SELECT MIN(a.buyout) FROM auction a
+                         WHERE a.update_history_id = ($latestHistoryId $sel)
+                           AND a.connected_realm_id = $sel AND a.item_id = pi.item_id),
+                        (SELECT MIN(a.buyout) FROM auction a
+                         WHERE a.update_history_id = ($latestHistoryId $com)
+                           AND a.connected_realm_id = $com AND a.item_id = pi.item_id)
+                    ) AS price
+                FROM pricing_item_ids pi
             ),
             recipe_outputs AS (
                 SELECT
                     ro.recipe_id,
                     ro.crafted_item_id,
                     ro.sort_order,
-                    COALESCE(NULLIF(ro.crafted_quantity, 0), 1) AS crafted_qty
+                    COALESCE(NULLIF(ro.crafted_quantity, 0), 1) AS crafted_qty,
+                    COUNT(*) OVER (PARTITION BY ro.recipe_id) AS output_count
                 FROM v_recipe_crafted_output ro
             ),
-            ${RecipeReagentPricingSql.recipeReagentLinesCte(rankExpr = RecipeReagentPricingSql.craftingTargetRankExpr(), priceCte = "reagent_unit")},
+            ${RecipeReagentPricingSql.recipeReagentLinesCte(rankExpr = targetRank("r"), priceCte = "reagent_unit")},
             ${RecipeReagentPricingSql.recipeReagentCostCte()},
-            realm_outputs AS (
-                SELECT
-                    ro.recipe_id,
-                    ro.crafted_item_id,
-                    ro.crafted_qty,
-                    a.bonus_key,
-                    a.modifier_key,
-                    COALESCE(a.pet_species_id, -1) AS pet_species_id,
-                    a.buyout AS output_unit_price,
-                    a.p25 AS output_p25_price,
-                    a.p75 AS output_p75_price,
-                    a.quantity AS listing_quantity,
-                    TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours
-                FROM recipe_outputs ro
-                    INNER JOIN auction a
-                        ON a.item_id = ro.crafted_item_id
-                        AND a.connected_realm_id = ?
-                        AND a.buyout IS NOT NULL
-                    INNER JOIN sel_latest_history lh ON lh.update_history_id = a.update_history_id
-            ),
-            com_outputs AS (
-                SELECT
-                    ro.recipe_id,
-                    ro.crafted_item_id,
-                    ro.crafted_qty,
-                    a.bonus_key,
-                    a.modifier_key,
-                    COALESCE(a.pet_species_id, -1) AS pet_species_id,
-                    a.buyout AS output_unit_price,
-                    a.p25 AS output_p25_price,
-                    a.p75 AS output_p75_price,
-                    a.quantity AS listing_quantity,
-                    TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours
-                FROM recipe_outputs ro
-                    INNER JOIN auction a
-                        ON a.item_id = ro.crafted_item_id
-                        AND a.connected_realm_id = ?
-                        AND a.buyout IS NOT NULL
-                    INNER JOIN com_latest_history lh ON lh.update_history_id = a.update_history_id
-            ),
-            listed_outputs AS (
-                SELECT * FROM realm_outputs
-                UNION ALL
-                SELECT c.recipe_id, c.crafted_item_id, c.crafted_qty, c.bonus_key, c.modifier_key, c.pet_species_id,
-                       c.output_unit_price, c.output_p25_price, c.output_p75_price, c.listing_quantity,
-                       c.output_listing_age_hours
-                FROM com_outputs c
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM realm_outputs ro
-                    WHERE ro.recipe_id = c.recipe_id
-                      AND ro.bonus_key <=> c.bonus_key
-                      AND ro.modifier_key <=> c.modifier_key
-                      AND ro.pet_species_id <=> c.pet_species_id
-                )
-            ),
-            recipes_with_listing AS (
-                SELECT DISTINCT recipe_id FROM listed_outputs
-            ),
-            unlisted_outputs AS (
-                SELECT
-                    ro.recipe_id,
-                    ro.crafted_item_id,
-                    ro.crafted_qty,
-                    '' AS bonus_key,
-                    '' AS modifier_key,
-                    0 AS pet_species_id,
-                    CAST(NULL AS UNSIGNED) AS output_unit_price,
-                    CAST(NULL AS UNSIGNED) AS output_p25_price,
-                    CAST(NULL AS UNSIGNED) AS output_p75_price,
-                    CAST(NULL AS SIGNED) AS listing_quantity,
-                    CAST(NULL AS SIGNED) AS output_listing_age_hours
-                FROM recipe_outputs ro
-                WHERE ro.recipe_id NOT IN (SELECT recipe_id FROM recipes_with_listing)
-            ),
-            crafted_current AS (
-                SELECT * FROM listed_outputs
-                UNION ALL
-                SELECT * FROM unlisted_outputs
-            ),
-            prev_realm AS (
-                SELECT
-                    ro.recipe_id,
-                    ro.crafted_item_id,
-                    ash.bonus_key,
-                    ash.modifier_key,
-                    ash.pet_species_id,
-                    ash.$priceSel AS prev_unit_price
-                FROM recipe_outputs ro
-                    INNER JOIN auction_stats_hourly ash
-                        ON ash.item_id = ro.crafted_item_id
-                        AND ash.connected_realm_id = ?
-                        AND ash.date = ?
-                        AND ash.$priceSel IS NOT NULL
-            ),
-            prev_com AS (
-                SELECT
-                    ro.recipe_id,
-                    ro.crafted_item_id,
-                    ash.bonus_key,
-                    ash.modifier_key,
-                    ash.pet_species_id,
-                    ash.$priceCom AS prev_unit_price
-                FROM recipe_outputs ro
-                    INNER JOIN auction_stats_hourly ash
-                        ON ash.item_id = ro.crafted_item_id
-                        AND ash.connected_realm_id = ?
-                        AND ash.date = ?
-                        AND ash.$priceCom IS NOT NULL
-            ),
-            crafted_prev AS (
-                SELECT recipe_id, crafted_item_id, bonus_key, modifier_key, pet_species_id, prev_unit_price FROM prev_realm
-                UNION ALL
-                SELECT c.recipe_id, c.crafted_item_id, c.bonus_key, c.modifier_key, c.pet_species_id, c.prev_unit_price
-                FROM prev_com c
-                WHERE NOT EXISTS (
-                    SELECT 1 FROM prev_realm pr
-                    WHERE pr.recipe_id = c.recipe_id
-                      AND pr.crafted_item_id <=> c.crafted_item_id
-                      AND pr.bonus_key <=> c.bonus_key
-                      AND pr.modifier_key <=> c.modifier_key
-                      AND pr.pet_species_id <=> c.pet_species_id
-                )
-            ),
             recipe_dim AS (
                 SELECT
                     ro.recipe_id,
                     ro.crafted_item_id,
                     ro.crafted_qty AS crafted_quantity,
                     reci.media_url AS recipe_media_url,
-                    ${RecipeReagentPricingSql.craftingTargetRankExpr(recipeAlias = "reci")} AS recipe_rank,
+                    ${targetRank("reci")} AS recipe_rank,
                     COALESCE(reci_l.$loc, reci_l.en_gb, reci_l.en_us) AS recipe_name,
                     p.id AS profession_id,
                     COALESCE(p_l.$loc, p_l.en_gb, p_l.en_us) AS profession_name,
@@ -354,6 +154,55 @@ class CraftingSearchRepository(
                     LEFT JOIN locale p_l ON p_l.id = p.name_id
                     LEFT JOIN locale reci_l ON reci_l.id = reci.name_id
             ),
+            crafted_current AS (
+                SELECT listed.*
+                FROM (
+                    SELECT
+                        rd.*,
+                        COALESCE(a.bonus_key, '') AS bonus_key,
+                        COALESCE(a.modifier_key, '') AS modifier_key,
+                        CASE WHEN a.id IS NULL THEN 0 ELSE COALESCE(a.pet_species_id, -1) END AS pet_species_id,
+                        a.buyout AS output_unit_price,
+                        a.p25 AS output_p25_price,
+                        a.p75 AS output_p75_price,
+                        a.quantity AS listing_quantity,
+                        TIMESTAMPDIFF(HOUR, a.cheapest_since, a.last_seen) AS output_listing_age_hours,
+                        CASE lh.connected_realm_id WHEN $sel THEN ash.$priceSel ELSE ash.$priceCom END AS prev_unit_price,
+                        lh.connected_realm_id = $sel AS selected_realm,
+                        SUM(a.id IS NOT NULL) OVER (PARTITION BY rd.recipe_id) AS recipe_listings
+                    FROM recipe_dim rd
+                        CROSS JOIN latest_history lh
+                        LEFT JOIN auction a
+                            ON a.update_history_id = lh.update_history_id
+                            AND a.connected_realm_id = lh.connected_realm_id
+                            AND a.item_id = rd.crafted_item_id
+                            AND a.buyout IS NOT NULL
+                            -- The realm listing of a variant wins over a commodity listing of the same variant.
+                            AND (
+                                lh.connected_realm_id = $sel
+                                OR NOT EXISTS (
+                                    SELECT 1
+                                    FROM auction realm
+                                    WHERE realm.update_history_id = ($latestHistoryId $sel)
+                                      AND realm.connected_realm_id = $sel
+                                      AND realm.item_id = a.item_id
+                                      AND realm.buyout IS NOT NULL
+                                      AND realm.bonus_key = a.bonus_key
+                                      AND realm.modifier_key = a.modifier_key
+                                      AND COALESCE(realm.pet_species_id, -1) = COALESCE(a.pet_species_id, -1)
+                                )
+                            )
+                        LEFT JOIN auction_stats_hourly ash
+                            ON ash.connected_realm_id = a.connected_realm_id
+                            AND ash.date = CASE a.connected_realm_id WHEN $sel THEN ? ELSE ? END
+                            AND ash.item_id = a.item_id
+                            AND ash.pet_species_id = COALESCE(a.pet_species_id, -1)
+                            AND ash.modifier_key = a.modifier_key
+                            AND ash.bonus_key = a.bonus_key
+                ) listed
+                -- A recipe with no listing on either house keeps one row without a price.
+                WHERE listed.output_unit_price IS NOT NULL OR (listed.recipe_listings = 0 AND listed.selected_realm)
+            ),
             base AS (
                 SELECT
                     cc.recipe_id,
@@ -361,7 +210,7 @@ class CraftingSearchRepository(
                     cc.bonus_key,
                     cc.modifier_key,
                     cc.pet_species_id,
-                    cc.crafted_qty AS crafted_quantity,
+                    cc.crafted_quantity,
                     cc.listing_quantity,
                     cc.output_unit_price,
                     cc.output_p25_price,
@@ -370,31 +219,31 @@ class CraftingSearchRepository(
                     CASE WHEN cc.output_listing_age_hours >= $OUTPUT_NOT_SELLING_HOURS THEN 1 ELSE 0 END AS output_not_selling,
                     rrc.reagent_cost,
                     rrc.reagents_fully_priced,
-                    (cc.output_unit_price * cc.crafted_qty - rrc.reagent_cost) AS profit_copper,
+                    (cc.output_unit_price * cc.crafted_quantity - rrc.reagent_cost) AS profit_copper,
                     CASE
                         WHEN cc.output_unit_price IS NULL
                             OR rrc.reagent_cost IS NULL
                             OR rrc.reagent_cost <= 0 THEN NULL
-                        ELSE ((cc.output_unit_price * cc.crafted_qty - rrc.reagent_cost) / rrc.reagent_cost) * 100.0
+                        ELSE ((cc.output_unit_price * cc.crafted_quantity - rrc.reagent_cost) / rrc.reagent_cost) * 100.0
                     END AS roi_percent,
                     CASE
                         WHEN cc.output_unit_price IS NULL
-                            OR cp.prev_unit_price IS NULL
-                            OR cp.prev_unit_price = 0 THEN NULL
-                        ELSE ((cc.output_unit_price - cp.prev_unit_price) / cp.prev_unit_price) * 100.0
+                            OR cc.prev_unit_price IS NULL
+                            OR cc.prev_unit_price = 0 THEN NULL
+                        ELSE ((cc.output_unit_price - cc.prev_unit_price) / cc.prev_unit_price) * 100.0
                     END AS output_price_change_percent,
                     CASE
-                        WHEN cp.prev_unit_price IS NULL
+                        WHEN cc.prev_unit_price IS NULL
                             OR rrc.reagent_cost IS NULL THEN NULL
-                        ELSE (cp.prev_unit_price * cc.crafted_qty - rrc.reagent_cost)
+                        ELSE (cc.prev_unit_price * cc.crafted_quantity - rrc.reagent_cost)
                     END AS prev_profit_copper,
-                    rd.recipe_name,
-                    rd.recipe_media_url,
-                    rd.recipe_rank,
-                    rd.profession_id,
-                    rd.profession_name,
-                    rd.skill_tier_name,
-                    rd.profession_category_name,
+                    cc.recipe_name,
+                    cc.recipe_media_url,
+                    cc.recipe_rank,
+                    cc.profession_id,
+                    cc.profession_name,
+                    cc.skill_tier_name,
+                    cc.profession_category_name,
                     COALESCE(
                         d.item_name_$loc,
                         d.item_name_en_gb,
@@ -413,18 +262,9 @@ class CraftingSearchRepository(
                     tsm.sale_rate,
                     tsm.sold_per_day
                 FROM crafted_current cc
-                    INNER JOIN recipe_dim rd
-                        ON rd.recipe_id = cc.recipe_id
-                        AND rd.crafted_item_id = cc.crafted_item_id
                     LEFT JOIN recipe_reagent_cost rrc
                         ON rrc.recipe_id = cc.recipe_id
-                        AND rrc.target_rank = rd.recipe_rank
-                    LEFT JOIN crafted_prev cp
-                        ON cp.recipe_id = cc.recipe_id
-                        AND cp.crafted_item_id <=> cc.crafted_item_id
-                        AND cp.bonus_key <=> cc.bonus_key
-                        AND cp.modifier_key <=> cc.modifier_key
-                        AND cp.pet_species_id <=> cc.pet_species_id
+                        AND rrc.target_rank = cc.recipe_rank
                     LEFT JOIN v_auction_market_item_details d
                         ON d.item_id = cc.crafted_item_id
                     LEFT JOIN tsm_region_metric tsm
@@ -443,17 +283,6 @@ class CraftingSearchRepository(
             )
             """.trimIndent()
     }
-
-    private fun buildCountSql(
-        withSql: String,
-        whereSql: String,
-    ): String =
-        """
-        $withSql
-        SELECT COUNT(*)
-        FROM computed c
-        $whereSql
-        """.trimIndent()
 
     private fun buildOrderBySql(request: CraftingSearchRequest): String {
         val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"

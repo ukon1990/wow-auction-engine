@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
+import { variantSummary } from '@core/utils/variant-summary';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { BadgeComponent, MarketItemRow } from '@ui';
 
@@ -25,6 +26,9 @@ import { BadgeComponent, MarketItemRow } from '@ui';
       } @else if (row().recipeRank; as rank) {
         <span class="ee-label text-outline">{{ rankLabel(rank) }}</span>
       }
+      @if (variantSummary(); as summary) {
+        <span class="truncate text-xs text-outline">{{ summary }}</span>
+      }
     </app-item-link>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +43,11 @@ export class MarketItemCellComponent {
   protected itemId(): number {
     const itemId = Number.parseInt(this.row().id, 10);
     return Number.isFinite(itemId) ? itemId : 0;
+  }
+
+  protected variantSummary(): string {
+    const listingKey = this.row().listingKey;
+    return listingKey ? variantSummary(listingKey) : '';
   }
 
   protected itemRankLabel(rank: number): string {

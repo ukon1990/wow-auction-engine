@@ -1,6 +1,7 @@
 import { CraftingMarketSearchRow } from '@api/generated';
 import { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 import { toOptionalFiniteNumber, toQuality } from '@core/utils/filter';
+import { variantSummary } from '@core/utils/variant-summary';
 
 export function toCraftingRow(row: CraftingMarketSearchRow): CraftingTableRow {
   const listingKey = row.listingKey;
@@ -60,20 +61,4 @@ function craftingMarketStats(row: CraftingMarketSearchRow) {
     saleRate: toOptionalFiniteNumber(row.saleRate) ?? null,
     soldPerDay: toOptionalFiniteNumber(row.soldPerDay) ?? null,
   };
-}
-
-function variantSummary(listingKey: {
-  bonusKey: string;
-  modifierKey: string;
-  petSpeciesId: number;
-}): string {
-  const parts: string[] = [];
-  if (listingKey.bonusKey?.trim()) parts.push(`B:${truncate(listingKey.bonusKey, 24)}`);
-  if (listingKey.modifierKey?.trim()) parts.push(`M:${truncate(listingKey.modifierKey, 12)}`);
-  if (listingKey.petSpeciesId > 0) parts.push(`Pet ${listingKey.petSpeciesId}`);
-  return parts.join(' · ');
-}
-
-function truncate(value: string, max: number): string {
-  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }
