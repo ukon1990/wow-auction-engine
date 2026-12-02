@@ -102,7 +102,7 @@ val DASHBOARD_PRESETS =
     )
 
 /** One seed lock per schema, so branch databases on the same server do not wait for each other. */
-private const val SEED_LOCK = "CONCAT(DATABASE(), ':dashboard-preset-seed')"
+private const val SEED_LOCK_SQL = "CONCAT('dashboard-preset-seed:', MD5(DATABASE()))"
 
 /**
  * Seeds [DASHBOARD_PRESETS] on startup when there are no default dashboards at all, so admin edits are never
@@ -122,13 +122,13 @@ class DashboardPresetSeeder(
         try {
             jdbcTemplate.execute(
                 ConnectionCallback { lock ->
-                    check(lock.queryInt("SELECT GET_LOCK($SEED_LOCK, 10)") == 1) {
+                    check(lock.queryInt("SELECT GET_LOCK($SEED_LOCK_SQL, 10)") == 1) {
                         "Timed out waiting for the preset seed lock"
                     }
                     try {
                         transactionTemplate.executeWithoutResult { seedWhenEmpty() }
                     } finally {
-                        lock.queryInt("SELECT RELEASE_LOCK($SEED_LOCK)")
+                        lock.queryInt("SELECT RELEASE_LOCK($SEED_LOCK_SQL)")
                     }
                 },
             )
@@ -140,7 +140,7 @@ class DashboardPresetSeeder(
     private fun seedWhenEmpty() {
         if (service.list(DashboardScope.Defaults).isNotEmpty()) return
         // No lock retry inside the transaction: a deadlock fails the whole seed, and the next start retries.
-        DASHBOARD_PRESETS.forEach { service.create(DashboardScope.Defaults, it, retryOnLock = false) }
+        DASHBOARD_PRESETS.forEach { service.create(DashboardScope.Defaults, it, retryLockConflicts = false) }
         log.info("Seeded {} default dashboards.", DASHBOARD_PRESETS.size)
     }
 
