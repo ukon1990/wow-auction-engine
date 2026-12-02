@@ -1,7 +1,7 @@
 ---
 name: frontend-i18n
 description: >-
-  Audit and update Angular UI translations (XLF catalogs) for The Ethereal Exchange (wow-auction-engine) frontend.
+  Audit and update Angular UI translations (XLF catalogs) for Tradewright (wow-auction-engine) frontend.
   Use when adding UI strings, checking missing or stale translations, syncing locale files after extract-i18n, or
   working on localization.
 ---

@@ -1,7 +1,7 @@
 ---
 name: spring-boot-testing
 description: >-
-  Write readable Spring Boot 4 backend tests for The Ethereal Exchange (wow-auction-engine). Use for controller
+  Write readable Spring Boot 4 backend tests for Tradewright (wow-auction-engine). Use for controller
   integration tests, Testcontainers (MariaDB, Floci), MockMvc, scheduled-job tests, or backend/ test coverage.
 ---
 

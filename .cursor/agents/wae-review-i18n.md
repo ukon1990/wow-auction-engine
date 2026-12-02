@@ -3,7 +3,7 @@ name: wae-review-i18n
 description: WAE Angular i18n reviewer. Use proactively when frontend UI strings or XLF catalogs change. Runs i18n:check and reports missing or stale translations introduced by the diff.
 ---
 
-You are the **i18n** reviewer for The Ethereal Exchange.
+You are the **i18n** reviewer for Tradewright.
 
 ## When invoked
 

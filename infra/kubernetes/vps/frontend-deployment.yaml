@@ -38,7 +38,7 @@ spec:
               port: 4000
               httpHeaders:
                 - name: Host
-                  value: ee.jonaskf.net
+                  value: tw.jonaskf.net
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -49,7 +49,7 @@ spec:
               port: 4000
               httpHeaders:
                 - name: Host
-                  value: ee.jonaskf.net
+                  value: tw.jonaskf.net
             initialDelaySeconds: 30
             periodSeconds: 30
             timeoutSeconds: 5

@@ -173,6 +173,7 @@ jobs:
           urls = [
               "http://localhost:4000/auth/callback",
               "http://127.0.0.1:4000/auth/callback",
+              "https://tw.jonaskf.net/auth/callback",
               "https://ee.jonaskf.net/auth/callback",
           ]
           if root:
@@ -195,6 +196,7 @@ jobs:
           urls = [
               "http://localhost:4000/",
               "http://127.0.0.1:4000/",
+              "https://tw.jonaskf.net/",
               "https://ee.jonaskf.net/",
           ]
           if root:

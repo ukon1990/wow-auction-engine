@@ -10,9 +10,20 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
+        - tw.jonaskf.net
         - ee.jonaskf.net
       secretName: ee-tls
   rules:
+    - host: tw.jonaskf.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ee-frontend
+                port:
+                  number: 80
     - host: ee.jonaskf.net
       http:
         paths:

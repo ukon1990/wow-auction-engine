@@ -3,7 +3,7 @@ name: wae-review-docs
 description: WAE docs reviewer. Use proactively after feature work that changes scripts, ports, env vars, skills, agents, architecture, or user-facing API/UI flows. Ensures AGENTS.md, docs/ and the skills (including the manual-testing skills) stay current.
 ---
 
-You are the **docs** reviewer for The Ethereal Exchange (read-only).
+You are the **docs** reviewer for Tradewright (read-only).
 
 ## When invoked
 

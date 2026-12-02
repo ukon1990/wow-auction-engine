@@ -1,8 +1,9 @@
-# The Ethereal Exchange: agent guide
+# Tradewright: agent guide
 
-The Ethereal Exchange (repository `wow-auction-engine`, WAE) collects World of Warcraft auction, realm and
-profession data from the Blizzard APIs and shows market prices and crafting costs. Kotlin/Spring Boot backend in
-`backend/`, Angular SSR frontend in `frontend/`, OpenAPI contract in `openapi/`.
+Tradewright (short `tw`, named after the Tradewright AH addon; formerly The Ethereal Exchange, repository
+`wow-auction-engine`, WAE) collects World of Warcraft auction, realm and profession data from the Blizzard APIs and
+shows market prices and crafting costs. Kotlin/Spring Boot backend in `backend/`, Angular SSR frontend in
+`frontend/`, OpenAPI contract in `openapi/`. Logo and favicon come from the addon (`frontend/public/`).
 
 Human onboarding (env setup, troubleshooting) lives in [`README.md`](README.md); this file is the short, current
 reference for agents. Frontend conventions: [`frontend/AGENTS.md`](frontend/AGENTS.md).

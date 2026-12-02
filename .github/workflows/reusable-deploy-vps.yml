@@ -7,7 +7,7 @@ env:
   FRONTEND_DEPLOYMENT: ee-frontend
   BACKEND_CONTAINER: backend
   FRONTEND_CONTAINER: frontend
-  APP_HOST: ee.jonaskf.net
+  APP_HOST: tw.jonaskf.net
   HEALTH_PATH: /api/health
 
 permissions:

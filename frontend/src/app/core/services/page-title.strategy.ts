@@ -2,9 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
-export const APP_NAME = $localize`:@@brand.name:The Ethereal Exchange`;
+export const APP_NAME = $localize`:@@brand.name:Tradewright`;
 
-/** "<page> · The Ethereal Exchange", or the app name alone when there is no page title. */
+/** "<page> · Tradewright", or the app name alone when there is no page title. */
 export function composePageTitle(pageTitle: string | null | undefined): string {
   const trimmed = pageTitle?.trim();
   return trimmed ? `${trimmed} · ${APP_NAME}` : APP_NAME;

@@ -3,7 +3,7 @@
  * (brand names, acronyms, loanwords, etc.).
  */
 export const UNCHANGED_SOURCE_STRINGS = new Set([
-  'The Ethereal Exchange',
+  'Tradewright',
   'Admin',
   'Email',
   'ID',

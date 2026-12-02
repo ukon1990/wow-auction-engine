@@ -16,7 +16,7 @@ import { parseTransUnits } from './xlf.mjs';
  * Strings that may legitimately match German across locales (brands, shared Latin).
  * @type {Set<string>}
  */
-const SHARED_CROSS_LOCALE_TARGETS = new Set(['The Ethereal Exchange', 'TSM', 'SQL']);
+const SHARED_CROSS_LOCALE_TARGETS = new Set(['Tradewright', 'TSM', 'SQL']);
 
 /**
  * German-only markers — cognates shared with Norwegian/Dutch etc. are excluded.

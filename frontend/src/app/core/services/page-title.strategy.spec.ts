@@ -24,13 +24,13 @@ describe('PageTitleStrategy', () => {
   it('adds the app name to the route title', async () => {
     await TestBed.inject(Router).navigateByUrl('/auctions');
 
-    expect(TestBed.inject(Title).getTitle()).toBe('Auctions · The Ethereal Exchange');
+    expect(TestBed.inject(Title).getTitle()).toBe('Auctions · Tradewright');
   });
 
   it('uses the app name alone for routes without a title', async () => {
     await TestBed.inject(Router).navigateByUrl('/');
 
-    expect(TestBed.inject(Title).getTitle()).toBe('The Ethereal Exchange');
+    expect(TestBed.inject(Title).getTitle()).toBe('Tradewright');
   });
 
   it('shows a page title until the route title is restored', async () => {
@@ -38,9 +38,9 @@ describe('PageTitleStrategy', () => {
     const strategy = TestBed.inject(PageTitleStrategy);
 
     strategy.setPageTitle('Draconium Ore');
-    expect(TestBed.inject(Title).getTitle()).toBe('Draconium Ore · The Ethereal Exchange');
+    expect(TestBed.inject(Title).getTitle()).toBe('Draconium Ore · Tradewright');
 
     strategy.restoreRouteTitle();
-    expect(TestBed.inject(Title).getTitle()).toBe('Auctions · The Ethereal Exchange');
+    expect(TestBed.inject(Title).getTitle()).toBe('Auctions · Tradewright');
   });
 });

@@ -1,10 +1,10 @@
-# The Ethereal Exchange
-The Ethereal Exchange is the successor to Wow Auction Helper.
+# Tradewright
+Tradewright is the successor to Wow Auction Helper.
 It is currently **work in progress**, and I am currently cleaning up and optimizing the code.
 
 ## What This Project Does
 
-The Ethereal Exchange is a Kotlin + Spring Boot and Angular application that:
+Tradewright is a Kotlin + Spring Boot and Angular application that:
 
 - retrieves auction and realm data from Blizzard APIs
 - processes and aggregates auction statistics

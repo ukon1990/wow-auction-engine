@@ -164,8 +164,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="brand.name" datatype="html">
-        <source>The Ethereal Exchange</source>
-        <target>The Ethereal Exchange</target>
+        <source>Tradewright</source>
+        <target>Tradewright</target>
         <context-group purpose="location">
           <context context-type="sourcefile">ethereal-ui/src/lib/components/shell/top-nav.component.ts</context>
           <context context-type="linenumber">30,31</context>
@@ -2629,8 +2629,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="profile.sessionHint" datatype="html">
-        <source> Sign out of The Ethereal Exchange on this device. </source>
-        <target>Выйти из The Ethereal Exchange на этом устройстве.</target>
+        <source> Sign out of Tradewright on this device. </source>
+        <target>Выйти из Tradewright на этом устройстве.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
           <context context-type="linenumber">131,133</context>

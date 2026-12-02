@@ -1,7 +1,7 @@
 ---
 name: gui-dogfood-test
 description: >-
-  Manual GUI test of The Ethereal Exchange: one agent starts the local stack, drives the app in the built-in browser
+  Manual GUI test of Tradewright: one agent starts the local stack, drives the app in the built-in browser
   like a real user through the Product feature areas (or one area in scope), and writes a pain-point log with
   evidence. Use for "dogfood the app", "manual test", "click through", "UX pass", "test in the browser", or to
   verify a larger UI change end to end. For several roles at once use multiuser-ui-test.
@@ -121,7 +121,7 @@ until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
   admin recipes page gets a `404` from `GET /api/admin/professions/sync/active` when no sync runs. Anything else
   is worth a look.
 - **Header and titles:** the header shows the selected realm (desktop) and the logo links to realm select; page
-  titles read "<page> · The Ethereal Exchange". Check both after navigating.
+  titles read "<page> · Tradewright". Check both after navigating.
 - **Every silent failure:** check `read_console_messages` (errors) and `read_network_requests` (status codes), then
   grep the backend log for the `correlationId` from the response header `X-Correlation-ID`. Cite the error and
   file:line in the log row.

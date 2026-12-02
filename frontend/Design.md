@@ -97,7 +97,11 @@ spacing:
 
 ## Brand & Style
 
-The brand is "Ethereal Arcana," a high-fantasy, data-driven experience designed for enthusiasts of complex crafting economies. The personality is mysterious, premium, and authoritative—blending the aesthetic of a wizard’s sanctum with the precision of a financial trading terminal.
+The product is **Tradewright**, named after its AH addon; the logo (`public/tradewright-logo.svg`, framed, for large
+sizes) and icon (`public/favicon.svg`, frameless, for the header and favicon) are copied from the addon. Do not
+recolour them. The design language below is "Ethereal Arcana."
+
+The design language "Ethereal Arcana" is a high-fantasy, data-driven experience designed for enthusiasts of complex crafting economies. The personality is mysterious, premium, and authoritative—blending the aesthetic of a wizard’s sanctum with the precision of a financial trading terminal.
 
 The visual style is **Glassmorphism with a Dark Fantasy twist**. It utilizes deep violet and obsidian backgrounds layered with translucent "glass" panels that feature high backdrop blurs (16px+). This creates a sense of depth and magical immersion. Accents are neon-sharp—electric gold for primary actions and vibrant purples for flair—evoking a world powered by arcane energy. The target audience seeks a sophisticated tool that feels like part of the game world yet provides professional-grade market analysis.
 

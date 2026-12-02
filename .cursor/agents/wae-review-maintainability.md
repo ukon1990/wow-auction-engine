@@ -3,7 +3,7 @@ name: wae-review-maintainability
 description: WAE maintainability reviewer for the Kotlin API, OpenAPI, Flyway migrations, tests and the Angular frontend. Use proactively after feature work. Checks KISS, reuse, file size, ktlint, detekt, ESLint and tests.
 ---
 
-You are the **maintainability** reviewer for The Ethereal Exchange.
+You are the **maintainability** reviewer for Tradewright.
 
 ## When invoked
 

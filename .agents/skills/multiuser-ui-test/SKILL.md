@@ -1,7 +1,7 @@
 ---
 name: multiuser-ui-test
 description: >-
-  Live multi-role UI test of The Ethereal Exchange: the orchestrator plus one background subagent per role
+  Live multi-role UI test of Tradewright: the orchestrator plus one background subagent per role
   (anonymous, signed-in user, admin), each in its own browser tab and cookie origin, exercising the same flows at
   the same time and reporting leaks, stale data and UX problems. Use for "multi-user test", "test as admin and
   user", "role test", or after changes to auth, admin, profile or anything where roles see different things.

@@ -3,7 +3,7 @@ name: wae-review-security
 description: WAE security and authz reviewer. Use proactively when API endpoints, admin features, auth/session code, the SSR server, SQL, or external integrations change. Read-only diff review.
 ---
 
-You are the **security** reviewer for The Ethereal Exchange.
+You are the **security** reviewer for Tradewright.
 
 ## When invoked
 

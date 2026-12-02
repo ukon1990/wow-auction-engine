@@ -3,7 +3,7 @@
 This repository supports two production deployment paths:
 
 - **AWS EC2** (legacy): one instance per region, Docker on EC2, SSM restarts
-- **VPS Kubernetes** (current): a single Kubernetes cluster on a VPS hosts the app at `ee.jonaskf.net`
+- **VPS Kubernetes** (current): a single Kubernetes cluster on a VPS hosts the app at `tw.jonaskf.net` (`ee.jonaskf.net` stays as an alias host)
 
 EC2 app rollouts are disabled while `instance_enabled` is `"false"` in `infra/regions.json`. CloudFormation stacks can still be maintained for auth and shared AWS resources.
 
@@ -103,7 +103,7 @@ Use it when you want to force CloudFormation without relying on changed-file det
 
 ## VPS Kubernetes Deployment
 
-Production app traffic is served from a VPS Kubernetes cluster at `https://ee.jonaskf.net`.
+Production app traffic is served from a VPS Kubernetes cluster at `https://tw.jonaskf.net` (alias `https://ee.jonaskf.net`, same Ingress and certificate; Kubernetes namespace and resources keep the `ee` name).
 
 ### What Happens On Push To `master` (VPS)
 
