@@ -7,19 +7,18 @@ import net.jonasmf.auctionengine.generated.model.Dashboard
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
-import org.springframework.dao.DeadlockLoserDataAccessException
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 
-@Suppress("DEPRECATION") // MariaDB deadlocks still surface as DeadlockLoserDataAccessException
 class SavedDashboardServiceTest {
     private val repository = mockk<DashboardRepository>()
     private val service = SavedDashboardService(repository)
     private val dashboard = mockk<Dashboard>()
-    private val deadlock = DeadlockLoserDataAccessException("Deadlock found", RuntimeException("deadlock"))
+    private val deadlock = PessimisticLockingFailureException("Deadlock found")
 
     @Test
-    fun `an insert that loses a deadlock once is retried`() {
+    fun `an insert that hits a lock conflict once is retried`() {
         every { repository.insert(DashboardScope.Defaults, any()) } throws deadlock andThen 1L
         every { repository.find(DashboardScope.Defaults, 1L) } returns dashboard
 
@@ -28,7 +27,7 @@ class SavedDashboardServiceTest {
     }
 
     @Test
-    fun `an insert that loses a deadlock twice answers 409`() {
+    fun `an insert that hits a lock conflict twice answers 409`() {
         every { repository.insert(DashboardScope.Defaults, any()) } throws deadlock
 
         assertThatThrownBy { service.create(DashboardScope.Defaults, dashboardRequest()) }

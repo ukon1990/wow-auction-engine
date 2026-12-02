@@ -16,6 +16,8 @@ spring:
                 endpoint: ""
                 bootstrap-enabled: false
 app:
+    dashboards:
+        seed-presets: false
     scheduling:
         enabled: false
     tsm:

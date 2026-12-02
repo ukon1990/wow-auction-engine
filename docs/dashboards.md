@@ -83,6 +83,8 @@ profiles are keyed by retail professions: it is true when one of the viewer's ch
 the recipe's profession and expansion (the same match as the crafting search's profile fit). Text `eq`/`ne` follow the
 database collation (case-insensitive). The market `item` is the displayed name (`Item #<id>` when the item has no
 name), read from the locale table joined once, as in the market search.
+The market `price` is the price the market browser shows: the variant's cheapest `auction.buyout` in the latest
+snapshot (the unit price for retail commodities; for a stack on a realm house, as in the browser, the stack's buyout).
 
 Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
 `notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`); a field target `ne` matches when either field is
@@ -171,9 +173,12 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
 ## Presets
 
 `dashboard/DashboardPresets.kt` seeds them through `SavedDashboardService` (not migration data), so admins edit,
-unpublish, reorder or delete them like any default. The seed runs on backend start (not in the `test` profile, which
-disables scheduling) and inserts the presets only when there are no defaults at all, logging one line. Admin edits are
-never overwritten; deleting every default re-seeds the presets on the next start. "Works on" follows from the fields.
+unpublish, reorder or delete them like any default. The seed runs on backend start when
+`app.dashboards.seed-presets` is true (default; `false` in the `test` profile) and inserts the presets only when there
+are no defaults at all, logging one line. Check and inserts run in one transaction while a MariaDB named lock
+(`dashboard-preset-seed`) is held, so only one instance seeds; a failure is logged and rolls the whole seed back, and
+the next start retries. Admin edits are never overwritten; deleting every default re-seeds the presets on the next
+start. "Works on" follows from the fields.
 
 | Preset | Source | Rules (one group) | Columns | Sort | Works on |
 | --- | --- | --- | --- | --- | --- |

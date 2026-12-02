@@ -44,7 +44,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
   per-minute server load; both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup
-  (`schedules/`, `auction/`), health at `GET /api/health`. WoW Forever and MoP Classic houses update in their own
+  (`schedules/`, `auction/`), health at `GET /api/health`. Seeds the preset default dashboards on start when none
+  exist (`app.dashboards.seed-presets`). WoW Forever and MoP Classic houses update in their own
   loops; item catalogues sync once per game version, profession/recipe catalogues for retail and Forever
   ([`docs/wow-forever-api.md`](docs/wow-forever-api.md), [`docs/wow-classic-api.md`](docs/wow-classic-api.md)).
 

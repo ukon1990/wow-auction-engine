@@ -13,7 +13,11 @@ import org.slf4j.LoggerFactory
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.jdbc.core.ConnectionCallback
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
+import org.springframework.transaction.support.TransactionTemplate
+import java.sql.Connection
 
 /** The item class id of trade goods ("Tradeskill"), the same in every game version. */
 private const val TRADE_GOODS_CLASS = "7"
@@ -57,7 +61,7 @@ val DASHBOARD_PRESETS =
     listOf(
         preset(
             "Profitable crafts",
-            "Crafts with a profit and at least 10 % return whose output sold within the last day.",
+            "Crafts with a profit and at least 10 % return whose cheapest output listing is less than a day old.",
             Source.CRAFTING,
             PROFITABLE_CRAFT_RULES,
             CRAFT_COLUMNS,
@@ -97,19 +101,44 @@ val DASHBOARD_PRESETS =
         ),
     )
 
-/** Seeds [DASHBOARD_PRESETS] on startup when there are no default dashboards at all, so admin edits are never overwritten. */
+private const val SEED_LOCK = "dashboard-preset-seed"
+
+/**
+ * Seeds [DASHBOARD_PRESETS] on startup when there are no default dashboards at all, so admin edits are never
+ * overwritten. A MariaDB named lock, held on its own connection until the seed transaction has committed, lets only
+ * one instance seed; any failure rolls the whole seed back, so the next start retries.
+ */
 @Component
-@ConditionalOnProperty(name = ["app.scheduling.enabled"], havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = ["app.dashboards.seed-presets"], havingValue = "true", matchIfMissing = true)
 class DashboardPresetSeeder(
     private val service: SavedDashboardService,
+    private val jdbcTemplate: JdbcTemplate,
+    private val transactionTemplate: TransactionTemplate,
 ) : ApplicationRunner {
     private val log = LoggerFactory.getLogger(DashboardPresetSeeder::class.java)
 
     override fun run(args: ApplicationArguments) {
-        runCatching {
-            if (service.list(DashboardScope.Defaults).isNotEmpty()) return
-            DASHBOARD_PRESETS.forEach { service.create(DashboardScope.Defaults, it) }
-            log.info("Seeded {} default dashboards.", DASHBOARD_PRESETS.size)
-        }.onFailure { log.warn("Seeding default dashboards failed: {}", it.message) }
+        try {
+            jdbcTemplate.execute(
+                ConnectionCallback { lock ->
+                    check(lock.queryInt("SELECT GET_LOCK('$SEED_LOCK', 10)") == 1) { "Timed out waiting for the preset seed lock" }
+                    try {
+                        transactionTemplate.executeWithoutResult { seedWhenEmpty() }
+                    } finally {
+                        lock.queryInt("SELECT RELEASE_LOCK('$SEED_LOCK')")
+                    }
+                },
+            )
+        } catch (error: Exception) {
+            log.warn("Seeding default dashboards failed; the next start retries.", error)
+        }
     }
+
+    private fun seedWhenEmpty() {
+        if (service.list(DashboardScope.Defaults).isNotEmpty()) return
+        DASHBOARD_PRESETS.forEach { service.create(DashboardScope.Defaults, it) }
+        log.info("Seeded {} default dashboards.", DASHBOARD_PRESETS.size)
+    }
+
+    private fun Connection.queryInt(sql: String): Int = createStatement().use { statement -> statement.executeQuery(sql).use { if (it.next()) it.getInt(1) else 0 } }
 }

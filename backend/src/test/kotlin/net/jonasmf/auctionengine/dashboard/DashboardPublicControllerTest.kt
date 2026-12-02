@@ -6,6 +6,7 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -15,6 +16,9 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 class DashboardPublicControllerTest : DashboardApiTestBase() {
+    @Value("\${wae.dashboards.searches-per-minute:120}")
+    private var searchLimit = 0
+
     @Test
     fun `defaults list only published ones in admin order for everyone`() {
         val first = createDefault(publicRequest("First"))
@@ -122,7 +126,7 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
     fun `public search answers 429 once the viewer's search budget is spent`() {
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:00:30Z"), ZoneOffset.UTC)
 
-        repeat(120) { mvcGet("/api/dashboards/public", user).andExpect(status().isOk) }
+        repeat(searchLimit) { mvcGet("/api/dashboards/public", user).andExpect(status().isOk) }
 
         mvcGet("/api/dashboards/public", user)
             .andExpect(status().isTooManyRequests)

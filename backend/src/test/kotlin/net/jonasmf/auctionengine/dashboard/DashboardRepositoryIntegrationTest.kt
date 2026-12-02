@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.dashboard
 
+import io.mockk.every
+import io.mockk.spyk
 import net.jonasmf.auctionengine.config.IntegrationTestBase
 import net.jonasmf.auctionengine.dashboard.DashboardScope.Defaults
 import net.jonasmf.auctionengine.dashboard.DashboardScope.Owner
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.DefaultApplicationArguments
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -24,6 +27,9 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
 
     @Autowired
     lateinit var savedDashboardService: SavedDashboardService
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
 
     private val user1 = Owner("user-1")
     private val user2 = Owner("user-2")
@@ -129,7 +135,7 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `the preset seeder fills empty defaults once and never touches existing ones`() {
-        val seeder = DashboardPresetSeeder(savedDashboardService)
+        val seeder = DashboardPresetSeeder(savedDashboardService, jdbcTemplate, transactionTemplate)
 
         seeder.run(DefaultApplicationArguments())
         seeder.run(DefaultApplicationArguments())
@@ -141,5 +147,15 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
         seeded.drop(1).forEach { repository.delete(Defaults, it.id) }
         seeder.run(DefaultApplicationArguments())
         assertThat(repository.list(Defaults)).hasSize(1)
+    }
+
+    @Test
+    fun `a preset seed that fails partway leaves no defaults behind`() {
+        val failing = spyk(savedDashboardService)
+        every { failing.create(Defaults, match { it.title == DASHBOARD_PRESETS[2].title }) } throws IllegalStateException("boom")
+
+        DashboardPresetSeeder(failing, jdbcTemplate, transactionTemplate).run(DefaultApplicationArguments())
+
+        assertThat(repository.list(Defaults)).isEmpty()
     }
 }

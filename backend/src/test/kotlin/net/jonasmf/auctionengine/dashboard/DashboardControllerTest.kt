@@ -11,7 +11,6 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import net.jonasmf.auctionengine.generated.model.DashboardSort
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
 import org.hamcrest.Matchers.contains
-import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -306,8 +305,22 @@ class DashboardControllerTest : DashboardApiTestBase() {
         preview(emptyList(), realm = "missing", actor = flooder).andExpect(status().isNotFound)
     }
 
-    @Test
-    fun `every preset shows rows on a retail realm and on a Forever house where its fields exist`() {
+    @ParameterizedTest(name = "{0} on {1} lists {2}")
+    @CsvSource(
+        "Profitable crafts, argent-dawn, craftingRows, Healing Potion",
+        "Profitable crafts, forever-normal-alliance, craftingRows, Forever Draught",
+        "Profitable crafts you know, argent-dawn, craftingRows, Healing Potion",
+        "Below vendor sell price, argent-dawn, marketRows, Peacebloom",
+        "Below vendor sell price, forever-normal-alliance, marketRows, Forever Herb",
+        "Potential deals, argent-dawn, marketRows, Healing Potion",
+        "Cheap trade goods, argent-dawn, marketRows, Healing Potion",
+    )
+    fun `each preset shows rows on a retail realm and on a Forever house where its fields exist`(
+        title: String,
+        realm: String,
+        rows: String,
+        item: String,
+    ) {
         AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
         seedAlchemyProfile(user.subject)
         jdbcTemplate.update("UPDATE auction SET cheapest_since = last_seen")
@@ -316,15 +329,11 @@ class DashboardControllerTest : DashboardApiTestBase() {
         jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 9)")
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = 19019")
         jdbcTemplate.update("UPDATE tsm_region_metric SET market_value = 2000, sold_per_day = 10")
+        val preset = DASHBOARD_PRESETS.single { it.title == title }
 
-        DASHBOARD_PRESETS.forEach { preset ->
-            val forever = listOf("forever-normal-alliance").filter { GameVersion.FOREVER in preset.definition.gameVersions() }
-            (listOf("argent-dawn") + forever).forEach { realm ->
-                mvcPost("/api/dashboards/preview", DashboardPreviewRequest(preset.definition, DashboardPreviewRequest.Region.EU, realm), user)
-                    .andExpect(jsonPath("$.problems").isEmpty)
-                    .andExpect(jsonPath("$.page.totalItems").value(greaterThan(0)))
-            }
-        }
+        mvcPost("/api/dashboards/preview", DashboardPreviewRequest(preset.definition, DashboardPreviewRequest.Region.EU, realm), user)
+            .andExpect(jsonPath("$.problems").isEmpty)
+            .andExpect(jsonPath("$.$rows[0].item.name").value(item))
     }
 
     private fun preview(
