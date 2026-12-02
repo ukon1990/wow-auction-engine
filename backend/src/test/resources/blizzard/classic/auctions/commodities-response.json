@@ -1,0 +1,7 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/auctions/commodities?namespace=dynamic-classic-eu"
+    }
+  }
+}

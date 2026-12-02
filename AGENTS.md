@@ -11,21 +11,25 @@ reference for agents. Frontend conventions: [`frontend/AGENTS.md`](frontend/AGEN
 
 Feature areas. This list is also the coverage checklist for the manual-testing skills.
 
-- **Realm select** (`/`): pick region and realm; a Retail/Forever toggle switches to WoW Forever auction houses
-  (`/:region/forever-<ruleset>-<faction>`, labelled "Forever · Ruleset · Faction", no TSM columns or Wowhead
-  tooltips); guarded routes below need a selected realm (`realmSelectedGuard`).
+- **Realm select** (`/`): pick region and realm; a Retail/MoP Classic/Forever toggle switches game version.
+  MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no TSM columns, no Crafting); WoW
+  Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no TSM
+  columns or Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
 - **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params.
 - **Item detail** (`/:region/:realm/item/:itemId`): price history charts (Highcharts) and auction stats.
-- **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices.
+- **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices. Hidden for MoP Classic
+  (`craftingAvailableGuard`): Blizzard has no Classic profession data.
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.
 - **Admin** (`/admin/{status,users,auction-houses,expansions,items,recipes,profession-talent-trees}`):
   `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Items, recipes and auction houses have a
-  Retail/Forever selector (`gameVersion` query param, default from the selected realm); expansions are retail only.
+  game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
+  and to MoP Classic items up to Mists of Pandaria.
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup
-  (`schedules/`, `auction/`), health at `GET /api/health`. WoW Forever houses update in their own loop; item and
-  profession/recipe catalogues sync once per game version ([`docs/wow-forever-api.md`](docs/wow-forever-api.md)).
+  (`schedules/`, `auction/`), health at `GET /api/health`. WoW Forever and MoP Classic houses update in their own
+  loops; item catalogues sync once per game version, profession/recipe catalogues for retail and Forever
+  ([`docs/wow-forever-api.md`](docs/wow-forever-api.md), [`docs/wow-classic-api.md`](docs/wow-classic-api.md)).
 
 ## Runnable pieces
 

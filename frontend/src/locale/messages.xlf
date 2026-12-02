@@ -644,6 +644,18 @@
           <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="gameVersion.classic" datatype="html">
+        <source>MoP Classic</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="realm.classicLabel" datatype="html">
+        <source>MoP Classic · <x id="name" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="realm.foreverLabel" datatype="html">
         <source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source>
         <context-group purpose="location">

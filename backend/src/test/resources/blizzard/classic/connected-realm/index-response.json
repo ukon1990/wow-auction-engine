@@ -1,0 +1,12 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/connected-realm/?namespace=dynamic-classic-eu"
+    }
+  },
+  "connected_realms": [
+    {
+      "href": "https://eu.api.blizzard.com/data/wow/connected-realm/4440?namespace=dynamic-classic-eu"
+    }
+  ]
+}

@@ -14,6 +14,8 @@ export const UNCHANGED_SOURCE_STRINGS = new Set([
   'PvP',
   'RP',
   'Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/>',
+  'MoP Classic',
+  'MoP Classic · <x id="name" equiv-text="name"/>',
 ]);
 
 /**

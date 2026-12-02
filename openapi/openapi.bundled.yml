@@ -1963,6 +1963,7 @@ components:
         enum:
           - retail
           - forever
+          - classic
         default: retail
     CharacterId:
       name: characterId
@@ -2274,6 +2275,7 @@ components:
           enum:
             - retail
             - forever
+            - classic
         ruleset:
           type: string
           enum:
@@ -2282,14 +2284,14 @@ components:
             - hardcore
             - rp
             - rp-pvp
-          description: WoW Forever auction house ruleset; absent for retail realms.
+          description: WoW Forever auction house ruleset; absent for retail and MoP Classic realms.
         faction:
           type: string
           enum:
             - alliance
             - horde
             - blackwater
-          description: WoW Forever auction house faction; absent for retail realms.
+          description: WoW Forever auction house faction; absent for retail and MoP Classic realms.
     auction-house:
       type: object
       required:

@@ -4,5 +4,5 @@ required: false
 description: Game version whose admin data (items, recipes, auction houses) to read or edit. Defaults to retail.
 schema:
   type: string
-  enum: [retail, forever]
+  enum: [retail, forever, classic]
   default: retail

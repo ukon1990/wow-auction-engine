@@ -21,6 +21,7 @@ class AuctionHouseSchedule(
     val logger: Logger = LoggerFactory.getLogger(AuctionHouseSchedule::class.java)
     private val retailBatchRunning = AtomicBoolean(false)
     private val foreverBatchRunning = AtomicBoolean(false)
+    private val classicBatchRunning = AtomicBoolean(false)
 
     @Scheduled(
         fixedDelayString = "PT1M",
@@ -34,6 +35,13 @@ class AuctionHouseSchedule(
         initialDelayString = "\${app.scheduling.initial-delay:PT30S}",
     )
     fun checkForForeverUpdates() = runBatch(GameVersion.FOREVER, foreverBatchRunning)
+
+    /** MoP Classic realms run in their own single-flight loop as well. */
+    @Scheduled(
+        fixedDelayString = "PT1M",
+        initialDelayString = "\${app.scheduling.initial-delay:PT30S}",
+    )
+    fun checkForClassicUpdates() = runBatch(GameVersion.CLASSIC, classicBatchRunning)
 
     private fun runBatch(
         gameVersion: GameVersion,

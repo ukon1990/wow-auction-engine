@@ -3,7 +3,7 @@ import { Directive, ElementRef, inject, input, OnDestroy } from '@angular/core';
 import { bonusKeyToWowheadBonusIds } from '@core/utils/bonus-key-to-wowhead-bonus-ids';
 import { WowheadTooltipService } from '@core/services/wowhead-tooltip';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { isForeverRealm } from '@core/utils/forever-realm';
+import { isClassicRealm, isForeverRealm } from '@core/utils/forever-realm';
 import type { CurrencyAmount } from '@ui';
 
 @Directive({
@@ -23,7 +23,6 @@ export class WowheadItemTooltipDirective implements OnDestroy {
   readonly bonusIds = input<readonly number[]>([]);
   /** When set and `bonusIds` is empty, tooltip uses parsed Wowhead bonus ids from this key. */
   readonly bonusKey = input<string | null>(null);
-  readonly isClassic = input(false);
   readonly currentBuyout = input<CurrencyAmount | null>(null);
   private describedById: string | null = null;
 
@@ -55,7 +54,7 @@ export class WowheadItemTooltipDirective implements OnDestroy {
         wowheadType: this.linkType(),
         id,
         bonusIds,
-        isClassic: this.isClassic(),
+        isClassic: isClassicRealm(this.realmSelection.selected()),
         currentBuyout: this.currentBuyout(),
         event,
         describedById: this.describedById,

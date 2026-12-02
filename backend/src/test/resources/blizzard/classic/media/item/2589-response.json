@@ -1,0 +1,15 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/media/item/2589?namespace=static-5.5.4_67732-classic-eu"
+    }
+  },
+  "assets": [
+    {
+      "key": "icon",
+      "value": "https://render.worldofwarcraft.com/classic-eu/icons/56/inv_fabric_linen_01.jpg",
+      "file_data_id": 132889
+    }
+  ],
+  "id": 2589
+}

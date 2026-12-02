@@ -1,6 +1,7 @@
 import { Route } from '@angular/router';
 import type { SymbolIconName } from '@ui';
 
+import { craftingAvailableGuard } from '@core/guards/crafting-available.guard';
 import { realmSelectedGuard } from '@core/guards/realm-selected.guard';
 import {
   legacyAuctionItemRedirectGuard,
@@ -209,6 +210,7 @@ export const routes: TitledRoutes = [
         path: 'crafting',
         title: $localize`:@@route.crafting:Crafting`,
         icon: 'handyman',
+        canActivate: [craftingAvailableGuard],
         loadComponent: () =>
           import('./features/crafting/crafting-shell.page').then(
             (module) => module.CraftingShellPage,

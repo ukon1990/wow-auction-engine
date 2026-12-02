@@ -37,7 +37,6 @@ class ConnectedRealmDTOTest {
                             slug = "azshara",
                         ),
                     ),
-                mythicLeaderboards = Href("https://example.invalid/leaderboards"),
                 auctions = Href("https://example.invalid/auctions"),
             )
 

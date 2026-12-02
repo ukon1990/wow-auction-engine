@@ -5,7 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 
 import { Realm, RealmApiService, RealmDetail } from '@api/generated';
-import { isForeverRealm } from '@core/utils/forever-realm';
+import { gameVersionOf, isForeverRealm } from '@core/utils/forever-realm';
 
 const STORAGE_KEY = 'wae.selectedRealm';
 
@@ -14,6 +14,9 @@ const REALM_PATH = /^\/(us|eu|kr|tw)\/([^/]+)/i;
 
 /** Forever slugs `forever-<ruleset>-<faction>`, mirroring backend `ForeverHouses.House.slug`. */
 const FOREVER_SLUG = /^forever-(.+)-([a-z]+)$/;
+
+/** MoP Classic slugs are the Blizzard slug prefixed with `classic-` (backend `RealmDTO.toDBO`). */
+const CLASSIC_SLUG_PREFIX = 'classic-';
 
 interface PersistedSelection {
   readonly region: Realm.RegionEnum;
@@ -45,6 +48,10 @@ export class RealmSelectionService {
   private readonly selectedSignal = signal<Realm | null>(null);
   readonly selected = this.selectedSignal.asReadonly();
   readonly isForever = computed(() => isForeverRealm(this.selectedSignal()));
+  /** TSM data exists for retail realms only. */
+  readonly withoutTsm = computed(
+    () => gameVersionOf(this.selectedSignal()) !== Realm.GameVersionEnum.Retail,
+  );
   /** Composed from selected-realm and commodity `lastModified`; null until `getRealm` succeeds in the browser. */
   private readonly marketDataVersionSignal = signal<string | null>(null);
   /** When set, market browser may serve cached search/filter responses for this snapshot. */
@@ -176,7 +183,11 @@ export class RealmSelectionService {
       region,
       slug,
       name: slug,
-      gameVersion: faction ? Realm.GameVersionEnum.Forever : Realm.GameVersionEnum.Retail,
+      gameVersion: faction
+        ? Realm.GameVersionEnum.Forever
+        : slug.startsWith(CLASSIC_SLUG_PREFIX)
+          ? Realm.GameVersionEnum.Classic
+          : Realm.GameVersionEnum.Retail,
       ruleset: ruleset as Realm.RulesetEnum | undefined,
       faction: faction as Realm.FactionEnum | undefined,
       category: '',

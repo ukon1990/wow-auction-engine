@@ -178,10 +178,10 @@ class AdminControllerTest : MVCIntegrationTest() {
 
         @Test
         fun `rejects an unknown game version`() {
-            mvcGet("/api/admin/items?gameVersion=classic", admin)
+            mvcGet("/api/admin/items?gameVersion=classic1x", admin)
                 .andExpect(status().isBadRequest)
-                .andExpect(jsonPath("$.detail").value("Unknown gameVersion: classic"))
-            mvcGet("/api/admin/recipes/1?gameVersion=classic", admin).andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.detail").value("Unknown gameVersion: classic1x"))
+            mvcGet("/api/admin/recipes/1?gameVersion=classic1x", admin).andExpect(status().isBadRequest)
         }
 
         @Test

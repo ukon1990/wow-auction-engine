@@ -61,7 +61,7 @@ export class CraftingBrowserPage {
   readonly searchField = new FormControl();
   protected readonly mobileFiltersOpen = signal(false);
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
-  private readonly isForever = inject(RealmSelectionService).isForever;
+  private readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly allColumns = createCraftingBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
   protected readonly activeColumns = computed(() =>
@@ -70,7 +70,7 @@ export class CraftingBrowserPage {
     ),
   );
   protected readonly tableColumns = computed(() =>
-    withoutTsmFields(this.cardView() ? this.allColumns : this.activeColumns(), this.isForever()),
+    withoutTsmFields(this.cardView() ? this.allColumns : this.activeColumns(), this.withoutTsm()),
   );
   protected readonly rowGridTemplate = computed(() =>
     craftingBrowserRowGridTemplateColumns(this.tableColumns()),
@@ -91,7 +91,7 @@ export class CraftingBrowserPage {
     { id: 'professionName', label: $localize`:@@crafting.column.profession:Profession` },
   ];
   protected readonly mobileSortOptions = computed(() =>
-    withoutTsmFields(this.allSortOptions, this.isForever()),
+    withoutTsmFields(this.allSortOptions, this.withoutTsm()),
   );
   private readonly craftingService = inject(CraftingItemService);
   protected readonly tableSorting = computed<SortingState>(() => {

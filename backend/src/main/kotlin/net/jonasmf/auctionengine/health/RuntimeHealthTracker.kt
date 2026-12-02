@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.health
 
-import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
@@ -37,9 +37,10 @@ class RuntimeHealthTracker(
         stage: String,
         region: Region? = null,
         connectedRealmId: Int? = null,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ) {
-        // Forever houses run in their own loop; they must not keep a stalled retail batch looking alive.
-        if (connectedRealmId != null && ForeverHouses.byConnectedId(connectedRealmId) != null) return
+        // Other versions run in their own loops; they must not keep a stalled retail batch looking alive.
+        if (gameVersion != GameVersion.RETAIL) return
         currentStage.set(stage)
         currentRegion.set(region?.name ?: currentRegion.get())
         currentRealmId.set(connectedRealmId)

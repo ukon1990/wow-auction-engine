@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.auction.stats.AuctionStatsHourlyService
 import net.jonasmf.auctionengine.health.RuntimeHealthTracker
 import net.jonasmf.auctionengine.realm.ConnectedRealmService
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.ConnectedRealm
 import net.jonasmf.auctionengine.domain.realm.AuctionHouse
@@ -54,8 +55,9 @@ class BlizzardAuctionService(
                 "fetch-dump-metadata",
                 region = region,
                 connectedRealmId = it.connectedId,
+                gameVersion = it.gameVersion,
             )
-            updateHouse(it.connectedId, region)
+            updateHouse(it.connectedId, region, it.gameVersion)
             logger.info(
                 "Finished sequential update for auction house {} in {}ms {}",
                 it.connectedId,
@@ -75,13 +77,14 @@ class BlizzardAuctionService(
     private fun updateHouse(
         connectedRealmId: Int,
         region: Region,
+        gameVersion: GameVersion,
     ) {
         val startTime = System.currentTimeMillis()
         logger.debug("Starting update for house: connectedRealmId={}, region={}", connectedRealmId, region)
         try {
             val response =
                 blizzardAuctionApiClient
-                    .getLatestAuctionDump(connectedRealmId, region)
+                    .getLatestAuctionDump(connectedRealmId, region, gameVersion)
                     .block() ?: run {
                     logger.error("Latest dump path lookup returned no response for realm {}", connectedRealmId)
                     markAuctionUpdateFailed(connectedRealmId)
@@ -162,11 +165,12 @@ class BlizzardAuctionService(
                 "download-auction-payload",
                 region = region,
                 connectedRealmId = connectedRealmId,
+                gameVersion = connectedRealm.gameVersion,
             )
             val downloadStartTime = System.currentTimeMillis()
             val downloadedPayload =
                 blizzardAuctionApiClient
-                    .downloadAuctionData(url, allowMissingAuctions = ForeverHouses.byConnectedId(connectedRealmId) != null)
+                    .downloadAuctionData(url, allowMissingAuctions = connectedRealm.gameVersion != GameVersion.RETAIL)
                     .block() ?: run {
                     logger.error("Auction data download returned no payload for realm {}", connectedRealmId)
                     markAuctionUpdateFailed(connectedRealmId, lastModified)
@@ -185,6 +189,7 @@ class BlizzardAuctionService(
                     "aggregate-hourly-stats",
                     region = region,
                     connectedRealmId = connectedRealmId,
+                    gameVersion = connectedRealm.gameVersion,
                 )
 
                 val auctionSaveSummary =
@@ -204,6 +209,7 @@ class BlizzardAuctionService(
                     "update-auction-house-times",
                     region = region,
                     connectedRealmId = connectedRealmId,
+                    gameVersion = connectedRealm.gameVersion,
                 )
                 auctionHouseService.updateTimes(
                     connectedRealmId,
@@ -224,6 +230,7 @@ class BlizzardAuctionService(
                 "auction-processing-failed",
                 region = region,
                 connectedRealmId = connectedRealmId,
+                gameVersion = connectedRealm.gameVersion,
             )
             markAuctionUpdateFailed(connectedRealmId, lastModified)
         }

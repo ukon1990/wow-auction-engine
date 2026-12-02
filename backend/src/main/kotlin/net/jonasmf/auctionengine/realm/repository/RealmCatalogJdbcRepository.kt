@@ -72,6 +72,7 @@ class RealmCatalogJdbcRepository(
         slug: String,
     ): RealmDetailRow? {
         val commodityId = CommodityRealms.idFor(region)
+        val classicCommodityId = CommodityRealms.idFor(region, GameVersion.CLASSIC)
         return jdbcTemplate
             .query(
                 """
@@ -95,8 +96,12 @@ class RealmCatalogJdbcRepository(
                 JOIN connected_realm_realms crr ON crr.realms_id = r.id
                 JOIN connected_realm cr ON cr.id = crr.connected_realm_id
                 JOIN auction_house ah ON ah.id = cr.auction_house_id
-                -- Retail shares the regional commodity house; each Forever house has its own (negative id).
-                JOIN connected_realm commodity_cr ON commodity_cr.id = IF(r.game_version_id = ${GameVersion.RETAIL.id}, ?, -cr.id)
+                -- Retail and MoP Classic share a regional commodity house; each Forever house has its own (negative id).
+                JOIN connected_realm commodity_cr ON commodity_cr.id = CASE r.game_version_id
+                    WHEN ${GameVersion.RETAIL.id} THEN ?
+                    WHEN ${GameVersion.CLASSIC.id} THEN ?
+                    ELSE -cr.id
+                END
                 JOIN auction_house commodity_ah ON commodity_ah.id = commodity_cr.auction_house_id
                 WHERE cr.id >= 0
                   AND r.region_id = ?
@@ -105,6 +110,7 @@ class RealmCatalogJdbcRepository(
                 """.trimIndent(),
                 { rs, _ -> rs.toRealmDetailRow() },
                 commodityId,
+                classicCommodityId,
                 region.toDbId(),
                 slug.lowercase(),
             ).firstOrNull()

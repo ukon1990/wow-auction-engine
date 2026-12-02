@@ -121,7 +121,7 @@ export class MarketItemDetailPanelComponent {
   protected readonly commodityLoading = signal(false);
   protected readonly error = signal(false);
   protected readonly detail = signal<AuctionMarketItemDetailResponse | null>(null);
-  protected readonly isForever = inject(RealmSelectionService).isForever;
+  protected readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly contentLoading = computed(() => this.loading() || !this.detail());
   protected readonly realmCurrentListings = signal<readonly AuctionMarketItemCurrentListing[]>([]);
   protected readonly commodityCurrentListings = signal<readonly AuctionMarketItemCurrentListing[]>(

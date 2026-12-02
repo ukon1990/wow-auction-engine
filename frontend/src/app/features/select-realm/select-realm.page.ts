@@ -14,7 +14,12 @@ import { PillToggleComponent, SearchInputComponent, SkeletonDirective } from '@u
 import { Realm } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { gameVersionOptions, realmDisplayName, realmFactionNote } from '@core/utils/forever-realm';
+import {
+  gameVersionOptions,
+  realmDisplayName,
+  realmFactionNote,
+  realmListName,
+} from '@core/utils/forever-realm';
 
 @Component({
   selector: 'app-select-realm-page',
@@ -36,7 +41,7 @@ export class SelectRealmPage {
   protected readonly realmSkeletonRows = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
   protected readonly showSignIn = computed(() => this.auth.loaded() && !this.auth.user());
-  protected readonly displayName = realmDisplayName;
+  protected readonly displayName = realmListName;
   protected readonly factionNote = realmFactionNote;
   protected readonly gameVersionOptions = gameVersionOptions();
   private readonly chosenGameVersion = signal<string | null>(null);

@@ -56,7 +56,7 @@ class AdminAuctionHouseControllerTest : MVCIntegrationTest() {
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.connectedRealmId").value(2000111))
             mvcGet("$basePath/509?gameVersion=forever", admin).andExpect(status().isNotFound)
-            mvcGet("$basePath/509?gameVersion=classic", admin).andExpect(status().isBadRequest)
+            mvcGet("$basePath/509?gameVersion=classic1x", admin).andExpect(status().isBadRequest)
         }
     }
 

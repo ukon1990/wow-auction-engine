@@ -40,6 +40,7 @@ class AdminExpansionRepositoryTest : IntegrationTestBase() {
                 Triple(1, "vanilla", "Vanilla"),
                 Triple(2, "the-burning-crusade", "The Burning Crusade"),
                 Triple(3, "wrath-of-the-lich-king", "Wrath of the Lich King"),
+                Triple(6, "warlords-of-draenor", "Warlords of Draenor"),
             )
         catalog.forEach { (id, slug, name) ->
             if (!adminExpansionRepository.expansionExists(id)) {
@@ -140,6 +141,35 @@ class AdminExpansionRepositoryTest : IntegrationTestBase() {
         assertEquals(null, itemExpansionId(171374, isOverride = true))
         assertEquals(null, itemExpansionId(171391, isOverride = false))
     }
+
+    @Test
+    fun `applyEnabledRanges tags MoP Classic items with retail ranges up to Mists of Pandaria`() {
+        val items = listOf(loadItem(171374), loadItem(171391))
+        itemJdbcRepository.syncItems(items, GameVersion.RETAIL)
+        itemJdbcRepository.syncItems(items, GameVersion.CLASSIC)
+        itemJdbcRepository.syncItems(items, GameVersion.FOREVER)
+        adminExpansionRepository.createRange(rangeRequest(expansionId = 3, startItemId = 171374, endItemId = 171374))
+        adminExpansionRepository.createRange(rangeRequest(expansionId = 6, startItemId = 171391, endItemId = 171391))
+
+        adminExpansionRepository.applyEnabledRanges()
+
+        assertEquals(3, itemExpansionId(171374, GameVersion.RETAIL))
+        assertEquals(6, itemExpansionId(171391, GameVersion.RETAIL))
+        assertEquals(3, itemExpansionId(171374, GameVersion.CLASSIC))
+        assertEquals(null, itemExpansionId(171391, GameVersion.CLASSIC))
+        assertEquals(null, itemExpansionId(171374, GameVersion.FOREVER))
+    }
+
+    private fun itemExpansionId(
+        itemId: Int,
+        gameVersion: GameVersion,
+    ): Int? =
+        jdbcTemplate.queryForObject(
+            "SELECT expansion_id FROM `item` WHERE id = ? AND game_version_id = ? AND is_override = FALSE",
+            Int::class.java,
+            itemId,
+            gameVersion.id,
+        )
 
     private fun loadItem(itemId: Int) =
         mapper.readValue<ItemDTO>(loadFixture(this, "/blizzard/item/$itemId-response.json")).toDomain()

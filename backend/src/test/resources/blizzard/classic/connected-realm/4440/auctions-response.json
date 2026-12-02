@@ -1,0 +1,53 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://eu.api.blizzard.com/data/wow/connected-realm/4440/auctions?namespace=dynamic-classic-eu"
+    }
+  },
+  "connected_realm": {
+    "href": "https://eu.api.blizzard.com/data/wow/connected-realm/4440?namespace=dynamic-classic-eu"
+  },
+  "auctions": [
+    {
+      "id": 494737643,
+      "item": {
+        "id": 82800,
+        "modifiers": [
+          {
+            "type": 6,
+            "value": 29404
+          }
+        ],
+        "pet_breed_id": 7,
+        "pet_level": 1,
+        "pet_quality_id": 2,
+        "pet_species_id": 1351
+      },
+      "bid": 53125679,
+      "buyout": 74532597,
+      "quantity": 1,
+      "time_left": "VERY_LONG"
+    },
+    {
+      "id": 494726239,
+      "item": {
+        "id": 14090
+      },
+      "buyout": 5000,
+      "quantity": 1,
+      "time_left": "VERY_LONG"
+    },
+    {
+      "id": 494681049,
+      "item": {
+        "id": 78269
+      },
+      "buyout": 8880000,
+      "quantity": 1,
+      "time_left": "MEDIUM"
+    }
+  ],
+  "commodities": {
+    "href": "https://eu.api.blizzard.com/data/wow/auctions/commodities?namespace=dynamic-classic-eu"
+  }
+}

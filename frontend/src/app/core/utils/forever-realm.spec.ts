@@ -1,9 +1,11 @@
 import { Realm } from '@api/generated';
 
 import {
+  hasCrafting,
   hasExpansions,
   realmDisplayName,
   realmFactionNote,
+  realmListName,
   withoutTsmFields,
 } from './forever-realm';
 
@@ -34,6 +36,20 @@ describe('forever-realm', () => {
     expect(
       realmDisplayName(realm({ gameVersion: 'forever', ruleset: 'rp-pvp', faction: 'blackwater' })),
     ).toBe('Forever · RP-PvP · Blackwater');
+  });
+
+  it('labels MoP Classic realms and hides crafting there', () => {
+    const everlook = realm({ name: 'Everlook', slug: 'classic-everlook', gameVersion: 'classic' });
+
+    expect(realmDisplayName(everlook)).toBe('MoP Classic · Everlook');
+    expect(hasCrafting(everlook)).toBe(false);
+    expect(hasCrafting(realm())).toBe(true);
+    expect(hasExpansions('classic')).toBe(true);
+  });
+
+  it('drops the version prefix in picker rows', () => {
+    expect(realmListName(realm({ name: 'Everlook', gameVersion: 'classic' }))).toBe('Everlook');
+    expect(realmListName(foreverHorde)).toBe('Normal · Horde');
   });
 
   it('notes Blackwater as the neutral house', () => {

@@ -1,12 +1,13 @@
 import { Realm } from '@api/generated';
 
-/** Column, sort and filter ids backed by TSM data, which WoW Forever auction houses do not have. */
+/** Column, sort and filter ids backed by TSM data, which only retail realms have. */
 const TSM_FIELD_IDS: ReadonlySet<string> = new Set(['saleRate', 'saleRatePercent', 'soldPerDay']);
 
 export type GameVersion = Realm.GameVersionEnum;
 
 export const gameVersionOptions = (): { readonly id: GameVersion; readonly label: string }[] => [
   { id: Realm.GameVersionEnum.Retail, label: $localize`:@@gameVersion.retail:Retail` },
+  { id: Realm.GameVersionEnum.Classic, label: $localize`:@@gameVersion.classic:MoP Classic` },
   { id: Realm.GameVersionEnum.Forever, label: $localize`:@@gameVersion.forever:Forever` },
 ];
 
@@ -32,19 +33,39 @@ export function isForeverRealm(realm: Realm | null | undefined): boolean {
   return realm?.gameVersion === Realm.GameVersionEnum.Forever;
 }
 
-export function withoutTsmFields<T extends { readonly id?: string }>(
-  items: readonly T[],
-  isForever: boolean,
-): T[] {
-  return items.filter((item) => !isForever || !TSM_FIELD_IDS.has(item.id ?? ''));
+export function isClassicRealm(realm: Realm | null | undefined): boolean {
+  return realm?.gameVersion === Realm.GameVersionEnum.Classic;
 }
 
-/** Retail: the realm name. Forever: "Forever · Normal · Horde". */
+/** Blizzard publishes no profession or recipe data for MoP Classic. */
+export function hasCrafting(realm: Realm | null | undefined): boolean {
+  return !isClassicRealm(realm);
+}
+
+export function withoutTsmFields<T extends { readonly id?: string }>(
+  items: readonly T[],
+  withoutTsm: boolean,
+): T[] {
+  return items.filter((item) => !withoutTsm || !TSM_FIELD_IDS.has(item.id ?? ''));
+}
+
+/** Retail: the realm name. MoP Classic: "MoP Classic · Everlook". Forever: "Forever · Normal · Horde". */
 export function realmDisplayName(realm: Realm): string {
+  if (isClassicRealm(realm)) {
+    const name = realm.name;
+    return $localize`:@@realm.classicLabel:MoP Classic · ${name}:name:`;
+  }
   if (!isForeverRealm(realm)) return realm.name;
   const ruleset = rulesetLabel(realm.ruleset);
   const faction = factionLabel(realm.faction);
   return $localize`:@@realm.foreverLabel:Forever · ${ruleset}:ruleset: · ${faction}:faction:`;
+}
+
+/** Realm picker row name: the picker already filters by version, so no version prefix ("Normal · Horde" on Forever). */
+export function realmListName(realm: Realm): string {
+  return isForeverRealm(realm)
+    ? `${rulesetLabel(realm.ruleset)} · ${factionLabel(realm.faction)}`
+    : realm.name;
 }
 
 /** Secondary picker line for Forever houses; Blackwater is the neutral cross-faction house. */

@@ -64,7 +64,7 @@ export class MarketBrowserPage {
   protected readonly mobileNavOpen = signal(false);
   protected readonly mobileFiltersOpen = signal(false);
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
-  private readonly isForever = inject(RealmSelectionService).isForever;
+  private readonly withoutTsm = inject(RealmSelectionService).withoutTsm;
   protected readonly marketColumns = createMarketBrowserTableColumns();
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
   protected readonly activeMarketColumns = computed(() =>
@@ -75,7 +75,7 @@ export class MarketBrowserPage {
   protected readonly marketTableColumns = computed(() =>
     withoutTsmFields(
       this.cardView() ? this.marketColumns : this.activeMarketColumns(),
-      this.isForever(),
+      this.withoutTsm(),
     ),
   );
   protected readonly marketRowGridTemplate = computed(() =>
@@ -96,7 +96,7 @@ export class MarketBrowserPage {
     { id: 'itemSubclass', label: $localize`:@@market.column.subclass:Subclass` },
   ];
   protected readonly marketMobileSortOptions = computed(() =>
-    withoutTsmFields(this.allMarketSortOptions, this.isForever()),
+    withoutTsmFields(this.allMarketSortOptions, this.withoutTsm()),
   );
   private readonly auctionService = inject(AuctionItemService);
   protected readonly marketTableSorting = computed<SortingState>(() => {

@@ -43,7 +43,7 @@ class ProfessionRecipeSchedule(
     )
     fun syncProfessionRecipesAfterStartup() {
         if (!shouldRunStaticDataSync("startup")) return
-        val gameVersions = GameVersion.entries.filter(professionRecipeSyncService::shouldInitiallySync)
+        val gameVersions = GameVersion.entries.filter { it.hasProfessions && professionRecipeSyncService.shouldInitiallySync(it) }
         if (gameVersions.isNotEmpty()) runSync("startup", gameVersions)
     }
 
@@ -64,7 +64,7 @@ class ProfessionRecipeSchedule(
 
     private fun runSync(
         trigger: String,
-        gameVersions: List<GameVersion> = GameVersion.entries,
+        gameVersions: List<GameVersion> = GameVersion.entries.filter { it.hasProfessions },
     ) {
         backgroundWorkLauncher.launchSingleFlight(syncRunning, "profession-recipe-sync") {
             val syncLock = professionRecipeSyncGuard.tryAcquire()

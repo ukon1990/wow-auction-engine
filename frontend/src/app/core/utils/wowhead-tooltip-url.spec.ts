@@ -7,8 +7,10 @@ describe('getWowheadTooltipUrl', () => {
     );
   });
 
-  it('builds classic path when isClassic is true', () => {
-    expect(getWowheadTooltipUrl(true, 123, 'spell', 'de')).toContain('/wotlk/tooltip/spell/123');
+  it('builds the MoP Classic path and data environment when isClassic is true', () => {
+    expect(getWowheadTooltipUrl(true, 123, 'spell', 'de')).toBe(
+      'https://nether.wowhead.com/mop-classic/tooltip/spell/123?dataEnv=15&locale=de',
+    );
   });
 });
 

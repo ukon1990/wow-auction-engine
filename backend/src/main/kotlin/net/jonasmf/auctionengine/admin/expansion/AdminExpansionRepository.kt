@@ -1,6 +1,6 @@
 package net.jonasmf.auctionengine.admin.expansion
 
-import net.jonasmf.auctionengine.admin.RETAIL_ONLY
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.dbo.rds.LocaleSourceType
 import net.jonasmf.auctionengine.generated.model.AdminExpansion
@@ -285,8 +285,8 @@ class AdminExpansionRepository(
                         INNER JOIN expansion_item_range r
                             ON r.enabled = TRUE
                             AND i.id BETWEEN r.start_item_id AND r.end_item_id
-                    WHERE i.is_override = FALSE AND i.$RETAIL_ONLY
-                    GROUP BY i.id
+                    WHERE i.is_override = FALSE AND ${rangeScope("i")}
+                    GROUP BY i.id, i.game_version_id
                     HAVING COUNT(DISTINCT r.expansion_id) > 1
                 ) conflicts
                 """.trimIndent(),
@@ -302,8 +302,8 @@ class AdminExpansionRepository(
                         INNER JOIN expansion_item_range r
                             ON r.enabled = TRUE
                             AND i.id BETWEEN r.start_item_id AND r.end_item_id
-                    WHERE i.is_override = FALSE AND i.$RETAIL_ONLY
-                    GROUP BY i.id
+                    WHERE i.is_override = FALSE AND ${rangeScope("i")}
+                    GROUP BY i.id, i.game_version_id
                     HAVING COUNT(DISTINCT r.expansion_id) = 1
                 ) matched
                 """.trimIndent(),
@@ -314,17 +314,17 @@ class AdminExpansionRepository(
                 """
                 UPDATE `item` i
                     INNER JOIN (
-                        SELECT i2.id AS item_id, MIN(r.expansion_id) AS expansion_id
+                        SELECT i2.id AS item_id, i2.game_version_id, MIN(r.expansion_id) AS expansion_id
                         FROM `item` i2
                             INNER JOIN expansion_item_range r
                                 ON r.enabled = TRUE
                                 AND i2.id BETWEEN r.start_item_id AND r.end_item_id
-                        WHERE i2.is_override = FALSE AND i2.$RETAIL_ONLY
-                        GROUP BY i2.id
+                        WHERE i2.is_override = FALSE AND ${rangeScope("i2")}
+                        GROUP BY i2.id, i2.game_version_id
                         HAVING COUNT(DISTINCT r.expansion_id) = 1
                     ) matched ON matched.item_id = i.id
+                        AND matched.game_version_id = i.game_version_id
                         AND i.is_override = FALSE
-                        AND i.$RETAIL_ONLY
                 SET i.expansion_id = matched.expansion_id
                 """.trimIndent(),
             )
@@ -334,6 +334,21 @@ class AdminExpansionRepository(
             conflictItemCount = conflictItemCount,
         )
     }
+
+    /**
+     * Retail ranges apply to every version with expansions: all of them on retail, up to
+     * [GameVersion.maxExpansionId] elsewhere (Classic items all exist in retail).
+     */
+    private fun rangeScope(item: String): String =
+        GameVersion.entries
+            .mapNotNull { version ->
+                when {
+                    version == GameVersion.RETAIL -> "$item.game_version_id = ${version.id}"
+                    version.maxExpansionId != null ->
+                        "($item.game_version_id = ${version.id} AND r.expansion_id <= ${version.maxExpansionId})"
+                    else -> null
+                }
+            }.joinToString(" OR ", "(", ")")
 
     private fun expansionSelectSql(
         suffix: String,

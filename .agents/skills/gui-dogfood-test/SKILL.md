@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-02 (Forever realm-select and admin game-version steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-02 (Forever and MoP Classic realm-select and admin game-version steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -131,10 +131,14 @@ until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
 Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 
 1. **Realm select** (`/en`): choose region and realm; deep link to a guarded route without a realm redirects sensibly.
-   Switch the **Retail | Forever** toggle: the list shows only Forever houses labelled "Forever · Ruleset · Faction"
-   (Blackwater = neutral note), the header chip uses the same label, and on a Forever house the market browser,
+   Switch the **Retail | MoP Classic | Forever** toggle: the list shows only Forever houses as "Ruleset · Faction"
+   (Blackwater = neutral note), the header chip shows "Forever · Ruleset · Faction", and on a Forever house the market browser,
    crafting and item detail show no TSM sale-rate/sold-per-day columns, sort options or stat cards and no Wowhead
    tooltips. Reload `/en` with a Forever house selected: the toggle starts on Forever.
+   On **MoP Classic** the list shows Classic realms by name and the header chip "MoP Classic · Realm"
+   (`/en/eu/classic-everlook`):
+   auctions show the expansion filter (Vanilla–MoP), no TSM columns, MoP Classic Wowhead tooltips, no Crafting nav
+   entry, and `/en/eu/classic-everlook/crafting` redirects to the auctions.
 2. **Auctions / market browser** (`/en/:region/:realm/auctions`): search, filters, sorting, paging, empty results,
    one row per item variant (same name, different variant label and price),
    query params survive reload and back/forward.

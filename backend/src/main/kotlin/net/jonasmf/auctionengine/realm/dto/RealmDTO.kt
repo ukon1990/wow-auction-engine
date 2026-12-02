@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.realm.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.Realm
@@ -21,7 +22,10 @@ data class RealmDTO(
     val isTournament: Boolean,
     val slug: String,
 ) {
-    fun toDBO(regionType: Region): Realm {
+    fun toDBO(
+        regionType: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): Realm {
         val locale = Locale.fromCompactString(locale)
         return Realm(
             id = id,
@@ -35,7 +39,8 @@ data class RealmDTO(
             category = category.en_GB.orEmpty(),
             locale = locale,
             timezone = timezone,
-            slug = slug,
+            gameVersion = gameVersion,
+            slug = if (gameVersion == GameVersion.RETAIL) slug else "${gameVersion.code}-$slug",
         )
     }
 

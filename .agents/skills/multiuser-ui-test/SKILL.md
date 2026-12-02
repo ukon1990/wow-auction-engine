@@ -9,7 +9,7 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-12-02 (Forever steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-02 (Forever and MoP Classic steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
@@ -72,7 +72,8 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
 
 1. **Same page, different roles:** all roles open the market browser for the same realm and item. Prices, counts
    and charts match across roles; admin-only actions appear only for admin. Repeat once on a WoW Forever house
-   (`/en/eu/forever-normal-horde/auctions`): every role sees the Forever label and no TSM columns.
+   (`/en/eu/forever-normal-horde/auctions`) and a MoP Classic realm (`/en/eu/classic-everlook/auctions`): every
+   role sees the version label, no TSM columns and (Classic) no Crafting entry.
 2. **Admin change, public effect:** admin edits something public (an item or recipe override, an expansion range;
    only with the user's approval, and revert it afterwards). The user and anonymous tabs check when and how the
    change shows up (after reload is acceptable; note it). Do it once with the admin selector on Forever and check

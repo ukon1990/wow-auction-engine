@@ -2872,6 +2872,14 @@
         <source>Forever</source>
         <target>Forever</target>
       </trans-unit>
+      <trans-unit id="gameVersion.classic" datatype="html">
+        <source>MoP Classic</source>
+        <target>MoP Classic</target>
+      </trans-unit>
+      <trans-unit id="realm.classicLabel" datatype="html">
+        <source>MoP Classic · <x id="name" equiv-text="name"/></source>
+        <target>MoP Classic · <x id="name" equiv-text="name"/></target>
+      </trans-unit>
       <trans-unit id="realm.foreverLabel" datatype="html">
         <source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source>
         <target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>

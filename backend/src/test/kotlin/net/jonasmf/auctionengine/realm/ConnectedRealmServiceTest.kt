@@ -5,6 +5,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.realm.AuctionHouse
@@ -117,7 +118,7 @@ class ConnectedRealmServiceTest {
     }
 
     @Test
-    fun `a failing Forever ruleset lookup still syncs retail realms and the regional commodity house`() {
+    fun `failing Forever and retail lookups still sync MoP Classic realms and the commodity houses`() {
         val connectedRealmApiClient = mockk<BlizzardConnectedRealmApiClient>()
         val rulesetApiClient = mockk<BlizzardRulesetApiClient>()
         val regionRepository = mockk<RegionRepository>()
@@ -125,7 +126,10 @@ class ConnectedRealmServiceTest {
         val auctionHouseService = mockk<AuctionHouseService>(relaxed = true)
         every { regionRepository.findById(2) } returns Optional.of(RegionDBO(id = 2, name = "Europe", type = Region.Europe))
         every { rulesetApiClient.getRulesetIds(Region.Europe) } throws RuntimeException("ruleset index down")
-        every { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe) } returns Mono.just(ConnectedRealmIndex(emptyList()))
+        every { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe, GameVersion.RETAIL) } returns
+            Mono.error(RuntimeException("connection closed"))
+        every { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe, GameVersion.CLASSIC) } returns
+            Mono.just(ConnectedRealmIndex(emptyList()))
         every { bulkSyncService.sync(any()) } answers { firstArg() }
 
         ConnectedRealmService(
@@ -140,7 +144,8 @@ class ConnectedRealmServiceTest {
             auctionHouseEntityRepository = mockk(),
         ).updateRealms()
 
-        verify(exactly = 1) { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe) }
+        verify(exactly = 1) { connectedRealmApiClient.getConnectedRealmIndex(Region.Europe, GameVersion.CLASSIC) }
         verify(exactly = 1) { auctionHouseService.createIfMissing(match { it.id == -2 }) }
+        verify(exactly = 1) { auctionHouseService.createIfMissing(match { it.id == -1002 }) }
     }
 }

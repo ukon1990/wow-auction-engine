@@ -39,8 +39,9 @@ class BlizzardAuctionApiClient(
     fun getLatestAuctionDump(
         id: Int,
         region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
     ): Mono<AuctionDataResponse> {
-        val foreverHouse = ForeverHouses.byConnectedId(id)
+        val foreverHouse = ForeverHouses.byConnectedId(id).takeIf { gameVersion == GameVersion.FOREVER }
         val path =
             when {
                 foreverHouse != null ->
@@ -48,7 +49,6 @@ class BlizzardAuctionApiClient(
                 id < 0 -> "auctions/commodities"
                 else -> "connected-realm/$id/auctions"
             }
-        val gameVersion = if (foreverHouse != null) GameVersion.FOREVER else GameVersion.RETAIL
         val url =
             blizzardApiSupport.buildRegionalUri(
                 region = region,

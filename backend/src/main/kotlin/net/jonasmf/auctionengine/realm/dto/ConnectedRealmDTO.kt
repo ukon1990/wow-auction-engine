@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.realm.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.RealmPopulation
 import net.jonasmf.auctionengine.constant.RealmStatus
 import net.jonasmf.auctionengine.constant.Region
@@ -17,18 +18,21 @@ data class ConnectedRealmDTO(
     val status: LocaleTypeValue<RealmStatus>,
     val population: LocaleTypeValue<RealmPopulation>,
     val realms: List<RealmDTO>,
-    @JsonProperty("mythic_leaderboards")
-    val mythicLeaderboards: Href,
     val auctions: Href,
 ) {
-    fun toDBO(region: Region): ConnectedRealm =
+    fun toDBO(
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): ConnectedRealm =
         ConnectedRealm(
             id = id,
-            realms = realms.map { it.toDBO(region) }.toMutableList(),
+            gameVersion = gameVersion,
+            realms = realms.map { it.toDBO(region, gameVersion) }.toMutableList(),
             auctionHouse =
                 AuctionHouse(
                     connectedId = id,
                     region = region,
+                    gameVersion = gameVersion,
                     lastModified = Instant.EPOCH,
                     lastRequested = null,
                     nextUpdate = Instant.EPOCH,

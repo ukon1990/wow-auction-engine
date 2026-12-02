@@ -35,6 +35,13 @@ object BlizzardFixtures {
                     } else {
                         "forever/" + blizzardPath.replace(Regex("^ruleset/\\d+/auctions"), "ruleset/2/auctions")
                     }
+                // MoP Classic: hand-trimmed probes of connected realm 4440 (Everlook EU) for every region.
+                uri.query.orEmpty().contains("-classic-") ->
+                    if (request.headers().containsHeader(HttpHeaders.IF_MODIFIED_SINCE)) {
+                        "auction/auction-dump-metadata"
+                    } else {
+                        "classic/$blizzardPath"
+                    }
                 blizzardPath in INDEX_FIXTURE_PATHS -> INDEX_FIXTURE_PATHS.getValue(blizzardPath)
                 CONNECTED_REALM_AUCTIONS_PATH.matches(blizzardPath) -> auctionFixturePath(request)
                 blizzardPath == "auctions/commodities" -> {

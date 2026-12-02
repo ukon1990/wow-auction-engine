@@ -313,7 +313,7 @@
           [value]="detail() ? quantityLabel(activeScopeQuantity(detail()!.summary)) : '—'"
           [caption]="''"
         />
-        @if (!isForever()) {
+        @if (!withoutTsm()) {
           <ee-item-stat-card
             [eeSkeleton]="contentLoading()"
             [label]="saleRateStatLabel"

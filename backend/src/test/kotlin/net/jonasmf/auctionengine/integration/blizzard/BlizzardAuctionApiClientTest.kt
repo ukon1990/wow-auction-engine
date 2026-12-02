@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.testsupport.loadFixture
 import org.junit.jupiter.api.AfterEach
@@ -85,11 +86,25 @@ class BlizzardAuctionApiClientTest {
 
         assertEquals(
             "https://eu.api.blizzard.test/data/wow/ruleset/2/auctions/111?namespace=dynamic-forever-eu&locale=en_US",
-            client.getLatestAuctionDump(2_000_111, Region.Europe).block()!!.url,
+            client.getLatestAuctionDump(2_000_111, Region.Europe, GameVersion.FOREVER).block()!!.url,
         )
         assertEquals(
             "https://eu.api.blizzard.test/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-eu&locale=en_US",
-            client.getLatestAuctionDump(-2_000_111, Region.Europe).block()!!.url,
+            client.getLatestAuctionDump(-2_000_111, Region.Europe, GameVersion.FOREVER).block()!!.url,
+        )
+    }
+
+    @Test
+    fun `getLatestAuctionDump uses the classic namespace for MoP Classic houses`() {
+        val client = BlizzardAuctionApiClient(createSupport(webClient { response(auctionDumpMetadataBody(), 1) }))
+
+        assertEquals(
+            "https://eu.api.blizzard.test/data/wow/connected-realm/4440/auctions?namespace=dynamic-classic-eu&locale=en_US",
+            client.getLatestAuctionDump(4440, Region.Europe, GameVersion.CLASSIC).block()!!.url,
+        )
+        assertEquals(
+            "https://eu.api.blizzard.test/data/wow/auctions/commodities?namespace=dynamic-classic-eu&locale=en_US",
+            client.getLatestAuctionDump(-1002, Region.Europe, GameVersion.CLASSIC).block()!!.url,
         )
     }
 

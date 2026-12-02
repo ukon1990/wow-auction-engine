@@ -116,17 +116,17 @@ describe('SelectRealmPage', () => {
   });
 
   it('switches the list to Forever houses with their label and faction note', () => {
-    const foreverButton: HTMLButtonElement = fixture.nativeElement.querySelector(
-      'button[aria-pressed="false"]',
-    );
+    const foreverButton = Array.from<HTMLButtonElement>(
+      fixture.nativeElement.querySelectorAll('button'),
+    ).find((button) => button.textContent?.trim() === 'Forever')!;
     foreverButton.click();
     fixture.detectChanges();
 
     const links: HTMLAnchorElement[] = Array.from(fixture.nativeElement.querySelectorAll('li a'));
     expect(foreverButton.getAttribute('aria-pressed')).toBe('true');
     expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Forever · Normal · Blackwater, EU',
-      'Forever · Normal · Horde, EU',
+      'Normal · Blackwater, EU',
+      'Normal · Horde, EU',
     ]);
     expect(links[0].textContent).toContain('Neutral, cross-faction');
     expect(fixture.nativeElement.textContent).toContain('Blackwater is the neutral');

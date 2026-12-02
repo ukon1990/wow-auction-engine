@@ -29,6 +29,9 @@ import kotlin.collections.emptyList
 import kotlin.text.get
 import net.jonasmf.auctionengine.auction.repository.AuctionHouseRepository as AuctionHouseEntityRepository
 
+/** Versions with real Blizzard connected realms; WoW Forever houses are synthetic. */
+private val REALM_GAME_VERSIONS = listOf(GameVersion.RETAIL, GameVersion.CLASSIC)
+
 @Service
 class ConnectedRealmService(
     private val properties: BlizzardApiProperties,
@@ -54,8 +57,8 @@ class ConnectedRealmService(
         val connectedRealms =
             listOf(
                 syntheticRealms,
-                configuredRegions.flatMap { region ->
-                    getAndUpdate(region).block() ?: emptyList<ConnectedRealm>()
+                REALM_GAME_VERSIONS.flatMap { gameVersion ->
+                    configuredRegions.flatMap { region -> syncConnectedRealms(region, gameVersion) }
                 },
             ).flatten()
 
@@ -64,7 +67,17 @@ class ConnectedRealmService(
         }
     }
 
-    /** The regional commodity house plus one house and one commodity house per WoW Forever auction house. */
+    /** One version's realms in one region; a failure is logged so retail and MoP Classic never block each other. */
+    private fun syncConnectedRealms(
+        region: Region,
+        gameVersion: GameVersion,
+    ): List<ConnectedRealm> =
+        runCatching { getAndUpdate(region, gameVersion).block().orEmpty() }.getOrElse { error ->
+            log.error("Failed to sync {} connected realms for region {}: {}", gameVersion.code, region, error.toString())
+            emptyList()
+        }
+
+    /** The retail and MoP Classic regional commodity houses plus one house and one commodity house per WoW Forever auction house. */
     private fun buildSyntheticRealms(region: Region): List<ConnectedRealm> {
         val commodityId = CommodityRealms.idFor(region)
         val regionDbo =
@@ -73,6 +86,14 @@ class ConnectedRealmService(
                 return emptyList()
             }
         val commodity = syntheticRealm(regionDbo, commodityId, "Commodity", "commodity", GameVersion.RETAIL)
+        val classicCommodity =
+            syntheticRealm(
+                regionDbo,
+                CommodityRealms.idFor(region, GameVersion.CLASSIC),
+                "MoP Classic Commodity",
+                "classic-commodity",
+                GameVersion.CLASSIC,
+            )
         val forever =
             foreverHouses(region).flatMap { house ->
                 val id = ForeverHouses.connectedId(requireNotNull(regionDbo.id), house.ahId)
@@ -81,7 +102,7 @@ class ConnectedRealmService(
                     syntheticRealm(regionDbo, -id, "${house.name} Commodity", "${house.slug}-commodity", GameVersion.FOREVER),
                 )
             }
-        return listOf(commodity) + forever
+        return listOf(commodity, classicCommodity) + forever
     }
 
     /** Known houses of the rulesets Blizzard lists; the house index is the same on every ruleset. */
@@ -166,11 +187,14 @@ class ConnectedRealmService(
 
     fun getAllForRegion(region: Region) = connectedRealmRepository.findAllByRegion(region)
 
-    fun getAndUpdate(region: Region): Mono<List<ConnectedRealm>> {
-        log.info("Fetching connected realms for region: ${region.name}")
+    fun getAndUpdate(
+        region: Region,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ): Mono<List<ConnectedRealm>> {
+        log.info("Fetching {} connected realms for region: {}", gameVersion.code, region.name)
 
         return blizzardConnectedRealmApiClient
-            .getConnectedRealmIndex(region)
+            .getConnectedRealmIndex(region, gameVersion)
             .doOnError { error ->
                 log.error("Failed to fetch connected realm index for region ${region.name}: $error")
             }.flatMapMany { index ->
@@ -180,7 +204,7 @@ class ConnectedRealmService(
 
                 Flux
                     .fromIterable(index.connectedRealms)
-                    .flatMap({ realm -> fetchRealm(realm, region) }, 1)
+                    .flatMap({ realm -> fetchRealm(realm, region, gameVersion) }, 1)
             }.collectList()
             .flatMap { connectedRealms ->
                 Mono
@@ -196,6 +220,7 @@ class ConnectedRealmService(
     private fun fetchRealm(
         realm: Href,
         region: Region,
+        gameVersion: GameVersion,
     ): Mono<ConnectedRealm> =
         blizzardConnectedRealmApiClient
             .getConnectedRealm(realm)
@@ -214,6 +239,6 @@ class ConnectedRealmService(
                         region,
                     )
                 }
-                connectedRealmDTO.toDBO(region)
+                connectedRealmDTO.toDBO(region, gameVersion)
             }
 }

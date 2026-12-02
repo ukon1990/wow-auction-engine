@@ -18,12 +18,12 @@ properties:
     type: string
   gameVersion:
     type: string
-    enum: [retail, forever]
+    enum: [retail, forever, classic]
   ruleset:
     type: string
     enum: [pvp, normal, hardcore, rp, rp-pvp]
-    description: WoW Forever auction house ruleset; absent for retail realms.
+    description: WoW Forever auction house ruleset; absent for retail and MoP Classic realms.
   faction:
     type: string
     enum: [alliance, horde, blackwater]
-    description: WoW Forever auction house faction; absent for retail realms.
+    description: WoW Forever auction house faction; absent for retail and MoP Classic realms.

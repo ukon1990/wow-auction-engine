@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.health
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -26,12 +27,16 @@ class RuntimeHealthTrackerTest {
     }
 
     @Test
-    fun `forever house progress does not hide a stalled retail batch`() {
+    fun `non-retail house progress does not hide a stalled retail batch`() {
         val tracker = RuntimeHealthTracker(Duration.ofMillis(1))
 
         tracker.markUpdateBatchStarted(emptyList())
         Thread.sleep(10)
-        tracker.markUpdateBatchProgress("download-auction-payload", connectedRealmId = 2_000_111)
+        tracker.markUpdateBatchProgress(
+            "download-auction-payload",
+            connectedRealmId = 2_000_111,
+            gameVersion = GameVersion.FOREVER,
+        )
 
         assertFalse(tracker.snapshot().healthy)
     }
