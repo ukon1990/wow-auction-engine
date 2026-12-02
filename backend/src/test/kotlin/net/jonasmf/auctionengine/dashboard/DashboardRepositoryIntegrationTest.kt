@@ -152,7 +152,7 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
     @Test
     fun `a preset seed that fails partway leaves no defaults behind`() {
         val failing = spyk(savedDashboardService)
-        every { failing.create(Defaults, match { it.title == DASHBOARD_PRESETS[2].title }) } throws IllegalStateException("boom")
+        every { failing.create(Defaults, match { it.title == DASHBOARD_PRESETS[2].title }, false) } throws IllegalStateException("boom")
 
         DashboardPresetSeeder(failing, jdbcTemplate, transactionTemplate).run(DefaultApplicationArguments())
 

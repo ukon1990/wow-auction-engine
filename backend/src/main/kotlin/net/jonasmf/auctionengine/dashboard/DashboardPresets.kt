@@ -101,7 +101,8 @@ val DASHBOARD_PRESETS =
         ),
     )
 
-private const val SEED_LOCK = "dashboard-preset-seed"
+/** One seed lock per schema, so branch databases on the same server do not wait for each other. */
+private const val SEED_LOCK = "CONCAT(DATABASE(), ':dashboard-preset-seed')"
 
 /**
  * Seeds [DASHBOARD_PRESETS] on startup when there are no default dashboards at all, so admin edits are never
@@ -121,11 +122,13 @@ class DashboardPresetSeeder(
         try {
             jdbcTemplate.execute(
                 ConnectionCallback { lock ->
-                    check(lock.queryInt("SELECT GET_LOCK('$SEED_LOCK', 10)") == 1) { "Timed out waiting for the preset seed lock" }
+                    check(lock.queryInt("SELECT GET_LOCK($SEED_LOCK, 10)") == 1) {
+                        "Timed out waiting for the preset seed lock"
+                    }
                     try {
                         transactionTemplate.executeWithoutResult { seedWhenEmpty() }
                     } finally {
-                        lock.queryInt("SELECT RELEASE_LOCK('$SEED_LOCK')")
+                        lock.queryInt("SELECT RELEASE_LOCK($SEED_LOCK)")
                     }
                 },
             )
@@ -136,9 +139,13 @@ class DashboardPresetSeeder(
 
     private fun seedWhenEmpty() {
         if (service.list(DashboardScope.Defaults).isNotEmpty()) return
-        DASHBOARD_PRESETS.forEach { service.create(DashboardScope.Defaults, it) }
+        // No lock retry inside the transaction: a deadlock fails the whole seed, and the next start retries.
+        DASHBOARD_PRESETS.forEach { service.create(DashboardScope.Defaults, it, retryOnLock = false) }
         log.info("Seeded {} default dashboards.", DASHBOARD_PRESETS.size)
     }
 
-    private fun Connection.queryInt(sql: String): Int = createStatement().use { statement -> statement.executeQuery(sql).use { if (it.next()) it.getInt(1) else 0 } }
+    private fun Connection.queryInt(sql: String): Int =
+        createStatement().use { statement ->
+            statement.executeQuery(sql).use { result -> if (result.next()) result.getInt(1) else 0 }
+        }
 }

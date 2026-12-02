@@ -22,9 +22,9 @@ private const val OVERFLOW_KEY = "overflow"
  */
 @Component
 class DashboardRateLimiter(
-    @Value("\${wae.dashboards.previews-per-minute:30}") private val previewLimit: Int,
-    @Value("\${wae.dashboards.rows-per-minute:120}") private val rowsLimit: Int,
-    @Value("\${wae.dashboards.searches-per-minute:120}") private val searchLimit: Int,
+    @Value("\${wae.dashboards.previews-per-minute}") private val previewLimit: Int,
+    @Value("\${wae.dashboards.rows-per-minute}") private val rowsLimit: Int,
+    @Value("\${wae.dashboards.searches-per-minute}") private val searchLimit: Int,
 ) {
     internal var clock: Clock = Clock.systemUTC()
     private val counts = ConcurrentHashMap<String, Int>()

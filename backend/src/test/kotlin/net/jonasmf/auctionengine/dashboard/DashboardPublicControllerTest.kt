@@ -16,7 +16,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 class DashboardPublicControllerTest : DashboardApiTestBase() {
-    @Value("\${wae.dashboards.searches-per-minute:120}")
+    @Value("\${wae.dashboards.searches-per-minute}")
     private var searchLimit = 0
 
     @Test

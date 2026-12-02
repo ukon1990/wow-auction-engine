@@ -123,6 +123,10 @@ blizzard:
   base-url: api.blizzard.com/data/wow/
 
 wae:
+  dashboards:
+    previews-per-minute: 30
+    rows-per-minute: 120
+    searches-per-minute: 120
   s3:
     buckets:
       northamerica:

@@ -42,12 +42,15 @@ class SavedDashboardService(
         return DashboardPage(items, PageMetadata(page, PUBLIC_PAGE_SIZE, total, totalPages))
     }
 
+    /** [retryOnLock] false lets a lock conflict fail a surrounding transaction instead of retrying inside it. */
     fun create(
         scope: DashboardScope,
         request: DashboardRequest,
+        retryOnLock: Boolean = true,
     ): Dashboard {
         validateDashboardRequest(request)
-        return reload(scope, inserted(scope, retryOnLock { repository.insert(scope, request.normalized(scope)) }))
+        val insert = { repository.insert(scope, request.normalized(scope)) }
+        return reload(scope, inserted(scope, if (retryOnLock) retryOnLock(insert) else insert()))
     }
 
     fun update(
