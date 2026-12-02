@@ -3785,6 +3785,10 @@
         <source>Fix the marked rules before saving.</source>
         <target>Исправьте отмеченные правила перед сохранением.</target>
       </trans-unit>
+      <trans-unit id="dashboard.loadFailed" datatype="html">
+        <source>The dashboard could not be loaded.</source>
+        <target>Не удалось загрузить панель.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

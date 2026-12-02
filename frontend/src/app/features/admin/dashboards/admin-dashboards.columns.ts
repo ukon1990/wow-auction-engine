@@ -10,6 +10,8 @@ export interface AdminDashboardTableActions {
   readonly realm: Signal<Realm | null>;
   readonly move: (dashboard: Dashboard, offset: -1 | 1) => void;
   readonly togglePublished: (dashboard: Dashboard) => void;
+  /** Ids whose publish toggle is in flight; their button is disabled meanwhile. */
+  readonly publishing: Signal<ReadonlySet<number>>;
   readonly remove: (dashboard: Dashboard) => void;
 }
 

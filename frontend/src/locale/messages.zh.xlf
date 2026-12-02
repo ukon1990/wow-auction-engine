@@ -3785,6 +3785,10 @@
         <source>Fix the marked rules before saving.</source>
         <target>保存前请修正标记的规则。</target>
       </trans-unit>
+      <trans-unit id="dashboard.loadFailed" datatype="html">
+        <source>The dashboard could not be loaded.</source>
+        <target>无法加载仪表板。</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

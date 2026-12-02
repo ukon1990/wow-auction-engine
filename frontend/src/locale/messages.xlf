@@ -290,11 +290,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">44,45</context>
+          <context context-type="linenumber">31</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/recipes/recipes.page.ts</context>
@@ -363,7 +363,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
-          <context context-type="linenumber">21,23</context>
+          <context context-type="linenumber">19,20</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows.page.ts</context>
@@ -390,7 +390,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.editTitle" datatype="html">
@@ -401,7 +401,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboards.public.title" datatype="html">
@@ -423,7 +423,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.editor.edit" datatype="html">
@@ -434,7 +434,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="route.itemDetail" datatype="html">
@@ -1258,21 +1258,21 @@
         <source>Unpublish</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-cell.component.ts</context>
-          <context context-type="linenumber">82,84</context>
+          <context context-type="linenumber">87,89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.publish" datatype="html">
         <source>Publish</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-cell.component.ts</context>
-          <context context-type="linenumber">84,86</context>
+          <context context-type="linenumber">89,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.columns.moveUp" datatype="html">
         <source>Move <x id="name" equiv-text="name"/> up</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-cell.component.ts</context>
-          <context context-type="linenumber">121</context>
+          <context context-type="linenumber">126</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-columns-editor.component.ts</context>
@@ -1283,7 +1283,7 @@
         <source>Move <x id="name" equiv-text="name"/> down</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-cell.component.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">131</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-columns-editor.component.ts</context>
@@ -1294,53 +1294,91 @@
         <source>Delete <x id="title" equiv-text="title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-cell.component.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.notFound" datatype="html">
         <source>This default dashboard does not exist.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">47,49</context>
+          <context context-type="linenumber">34,36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.back" datatype="html">
         <source> Back to default dashboards </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">53,55</context>
+          <context context-type="linenumber">40,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.loadFailed" datatype="html">
+        <source>The dashboard could not be loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
+          <context context-type="linenumber">40,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.result.retry" datatype="html">
+        <source> Retry </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
+          <context context-type="linenumber">56,58</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
+          <context context-type="linenumber">47,49</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-result-panel.component.ts</context>
+          <context context-type="linenumber">88,90</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows-table.component.ts</context>
+          <context context-type="linenumber">45,47</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.html</context>
+          <context context-type="linenumber">44,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.testOn" datatype="html">
         <source>Test on</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.testOnHint" datatype="html">
         <source>The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">63,65</context>
+          <context context-type="linenumber">66,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.loading" datatype="html">
         <source> Loading dashboard… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">81,83</context>
+          <context context-type="linenumber">84,86</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
-          <context context-type="linenumber">50,52</context>
+          <context context-type="linenumber">64,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.limit" datatype="html">
         <source>There are already 50 default dashboards. Delete one before you add another.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboard-editor.page.ts</context>
-          <context context-type="linenumber">155</context>
+          <context context-type="linenumber">112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.rows.loading" datatype="html">
@@ -1361,121 +1399,102 @@
         <source>Order</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.title" datatype="html">
         <source>Title</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.source" datatype="html">
         <source>Source</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.worksOn" datatype="html">
         <source>Works on</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.status" datatype="html">
         <source>Status</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.rows" datatype="html">
         <source>Rows on <x id="realm" equiv-text="realmName"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.rowsNoRealm" datatype="html">
         <source>Rows</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.column.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.columns.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.title" datatype="html">
         <source>Default dashboards</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">34,35</context>
+          <context context-type="linenumber">35,36</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">75,78</context>
+          <context context-type="linenumber">76,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.intro" datatype="html">
         <source> Published defaults are shown to everyone, signed in or not, in this order. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">41,43</context>
+          <context context-type="linenumber">42,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.new" datatype="html">
         <source>New default</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">45,47</context>
+          <context context-type="linenumber">46,48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.loadFailed" datatype="html">
         <source>The default dashboards could not be loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">54,57</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dashboard.result.retry" datatype="html">
-        <source> Retry </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">62,64</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/dashboards/dashboard-result-panel.component.ts</context>
-          <context context-type="linenumber">88,90</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows-table.component.ts</context>
-          <context context-type="linenumber">45,47</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.html</context>
-          <context context-type="linenumber">44,47</context>
+          <context context-type="linenumber">55,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.empty" datatype="html">
         <source>There are no default dashboards yet. Create one with New default.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">73,74</context>
+          <context context-type="linenumber">74,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.moved" datatype="html">
         <source><x id="title" equiv-text="title"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">125</context>
+          <context context-type="linenumber">128</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-columns-editor.component.ts</context>
@@ -1490,7 +1509,7 @@
         <source>The new order could not be saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">132</context>
+          <context context-type="linenumber">136</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.ts</context>
@@ -1501,21 +1520,21 @@
         <source>Published <x id="title" equiv-text="title"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">156</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboards.unpublished" datatype="html">
         <source>Unpublished <x id="title" equiv-text="title"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.saveFailed" datatype="html">
         <source>The change could not be saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">160</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.ts</context>
@@ -1526,7 +1545,7 @@
         <source>Delete &apos;<x id="title" equiv-text="title"/>&apos;? This cannot be undone.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">174</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.ts</context>
@@ -1537,7 +1556,7 @@
         <source>Deleted <x id="title" equiv-text="title"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">182</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.ts</context>
@@ -1548,7 +1567,7 @@
         <source>The dashboard could not be deleted.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/admin/dashboards/admin-dashboards.page.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">184</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.ts</context>
@@ -3766,7 +3785,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
-          <context context-type="linenumber">33,35</context>
+          <context context-type="linenumber">31,33</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows.page.ts</context>
@@ -3986,7 +4005,7 @@
         <source> This dashboard does not exist or is not visible to you. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-editor.page.ts</context>
-          <context context-type="linenumber">26,28</context>
+          <context context-type="linenumber">24,26</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows.page.ts</context>
@@ -4228,56 +4247,56 @@
         <source>Enter a whole percent from 1 to 1000.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
         <source>A value has at most 100 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.ignored" datatype="html">
         <source><x id="field" equiv-text="field"/> cannot be used here and is ignored.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.emptyGroup" datatype="html">
         <source>Group <x id="group" equiv-text="group"/> has no rules and is left out.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.unknownField" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/>: unknown field <x id="field" equiv-text="field"/>. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">127</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.fieldUnavailable" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> is not available on this realm or needs sign-in. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.invalidValue" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/>: check the condition and value. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.of" datatype="html">
         <source>of</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">145</context>
+          <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.editor.confirmDiscard" datatype="html">

@@ -7,13 +7,14 @@ import { vi } from 'vitest';
 import { AdminDashboardApiService, Realm } from '@api/generated';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { DashboardEditorComponent } from '@features/dashboards/dashboard-editor.component';
+import { DashboardEditorState } from '@features/dashboards/dashboard-editor.state';
 import { dashboard, testRealm } from '@features/dashboards/dashboard-test-fixtures';
 
 import { AdminDashboardEditorPage } from './admin-dashboard-editor.page';
 
 @Component({ selector: 'app-dashboard-editor', template: '' })
 class EditorStub {
-  readonly state = input<unknown>();
+  readonly state = input<DashboardEditorState>();
   readonly mode = input<string>();
   readonly testRealm = input<Realm | null>();
   readonly backLink = input<unknown>();
@@ -102,13 +103,31 @@ describe('AdminDashboardEditorPage', () => {
     const { page, editor } = await render('7');
 
     expect(page.querySelector('h1')?.textContent).toContain('Edit default dashboard');
-    expect(editor()).toBeTruthy();
+    expect(editor().componentInstance.state()!.draft().title).toBe('Milling');
   });
 
   it('shows not found for an unknown default', async () => {
     const { page } = await render('99');
 
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('does not exist');
+  });
+
+  it('offers a retry when the defaults cannot be loaded', async () => {
+    api.listAdminDashboards.mockReturnValueOnce(throwError(() => new Error('down')));
+    const { fixture, page, editor } = await render('7');
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'The dashboard could not be loaded.',
+    );
+    (
+      Array.from(page.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Retry',
+      ) as HTMLButtonElement
+    ).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(editor().componentInstance.state()!.draft().title).toBe('Milling');
   });
 
   it('creates a default and returns to the list', async () => {

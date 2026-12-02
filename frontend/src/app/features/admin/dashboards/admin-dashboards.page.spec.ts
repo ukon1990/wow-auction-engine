@@ -58,6 +58,14 @@ describe('AdminDashboardsPage', () => {
   };
 
   beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
     api = {
       listAdminDashboards: vi.fn(() => of(defaults())),
       orderAdminDashboards: vi.fn(() => of(undefined)),
@@ -123,13 +131,14 @@ describe('AdminDashboardsPage', () => {
     expect(titles(page)).toEqual(['Milling', 'Potential deals']);
   });
 
-  it('rolls the order back when it cannot be saved', async () => {
+  it('reloads the saved order when the new one cannot be saved', async () => {
     api.orderAdminDashboards.mockReturnValue(throwError(() => new Error('down')));
     const page = await render();
 
     button(page, 'Move Milling up')!.click();
     await settle();
 
+    expect(api.listAdminDashboards).toHaveBeenCalledTimes(2);
     expect(titles(page)).toEqual(['Potential deals', 'Milling']);
     expect(toast.error).toHaveBeenCalledWith('The new order could not be saved.');
   });
@@ -162,5 +171,39 @@ describe('AdminDashboardsPage', () => {
     await settle();
     expect(api.deleteAdminDashboard).toHaveBeenCalledWith(2);
     expect(titles(page)).toEqual(['Potential deals']);
+  });
+
+  it('disables Publish while the change is saved', async () => {
+    api.updateAdminDashboard.mockReturnValue(new Subject());
+    const page = await render();
+
+    button(page, 'Publish')!.click();
+    TestBed.tick();
+
+    expect(button(page, 'Publish')?.hasAttribute('disabled')).toBe(true);
+    expect(api.updateAdminDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when publishing fails', async () => {
+    api.updateAdminDashboard.mockReturnValue(throwError(() => new Error('down')));
+    const page = await render();
+
+    button(page, 'Publish')!.click();
+    await settle();
+
+    expect(toast.error).toHaveBeenCalledWith('The change could not be saved.');
+    expect(button(page, 'Publish')?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('says when deleting fails and keeps the default', async () => {
+    vi.stubGlobal('confirm', () => true);
+    api.deleteAdminDashboard.mockReturnValue(throwError(() => new Error('down')));
+    const page = await render();
+
+    button(page, 'Delete Milling')!.click();
+    await settle();
+
+    expect(toast.error).toHaveBeenCalledWith('The dashboard could not be deleted.');
+    expect(titles(page)).toEqual(['Potential deals', 'Milling']);
   });
 });

@@ -63,6 +63,13 @@ SSR/BFF auth lives under `frontend/src/server/`.
 - API: `auction/CraftingController.kt`, `CraftingSearchService.kt`, `auction/repository/Crafting*.kt`
 - Recipe sync: `profession/ProfessionRecipeBulkSyncService.kt`, `profession/ProfessionRecipeSchedule.kt`
 
+### Dashboards
+
+- Pages and editor: `features/dashboards/` (own, defaults, public search, rows page, editor with live preview)
+- Admin defaults: `features/admin/dashboards/`
+- API: `dashboard/` (backend), `openapi/paths/dashboard.yml`
+- Schema: `V31__dashboard.sql`; design notes: `docs/dashboards.md`
+
 ### Realms
 
 - Realm picker: `features/select-realm/`
@@ -76,6 +83,7 @@ SSR/BFF auth lives under `frontend/src/server/`.
 - Expansions: `features/admin/expansions/`
 - Users: `features/admin/user-administration/`
 - Auction houses, items, recipes, talent trees: `features/admin/{auction-house,items,recipes,profession-talent-trees}/`
+- Default dashboards: `features/admin/dashboards/` (shares the editor from `features/dashboards/`)
 - Backend: `admin/AdminController.kt`, `admin/{auctionhouse,expansion,item,profession,recipe}/`, `admin/UserService.kt`
 
 ### Blizzard integration

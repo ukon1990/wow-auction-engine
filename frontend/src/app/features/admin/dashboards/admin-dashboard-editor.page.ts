@@ -6,31 +6,18 @@ import {
   inject,
   linkedSignal,
   PLATFORM_ID,
-  signal,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 
-import { AdminDashboardApiService, DashboardRequest, Realm } from '@api/generated';
-import { PageTitleStrategy } from '@core/services/page-title.strategy';
+import { AdminDashboardApiService, Realm } from '@api/generated';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { DashboardEditorComponent } from '@features/dashboards/dashboard-editor.component';
-import {
-  DashboardEditorState,
-  draftOf,
-  emptyDraft,
-} from '@features/dashboards/dashboard-editor.state';
+import { DashboardEditorPageModel } from '@features/dashboards/dashboard-editor-page';
 import { realmLabel } from '@features/dashboards/dashboard-labels';
-import { focusMainAfterRender } from '@features/dashboards/dashboard-pages';
-import {
-  confirmDiscard,
-  PendingChanges,
-} from '@features/dashboards/dashboard-pending-changes.guard';
-import {
-  DashboardSaveErrors,
-  dashboardSaveErrors,
-  httpStatus,
-} from '@features/dashboards/dashboard.service';
+import { PendingChanges } from '@features/dashboards/dashboard-pending-changes.guard';
+import { dashboardSaveErrors, httpStatus } from '@features/dashboards/dashboard.service';
+import { DASHBOARD_BUTTON } from '@features/dashboards/dashboard-styles';
 import { PageFrameComponent, SelectInputComponent } from '@ui';
 
 const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${realm.slug}` : '');
@@ -41,7 +28,7 @@ const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${re
   imports: [DashboardEditorComponent, PageFrameComponent, RouterLink, SelectInputComponent],
   template: `
     <ee-page-frame [title]="heading()" i18n-eyebrow="@@route.admin.title" eyebrow="Admin">
-      @switch (status()) {
+      @switch (page.status()) {
         @case ('notFound') {
           <div class="ee-glass flex flex-col items-start gap-3 rounded-lg p-6" role="alert">
             <p i18n="@@admin.dashboards.notFound">This default dashboard does not exist.</p>
@@ -52,6 +39,22 @@ const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${re
             >
               Back to default dashboards
             </a>
+          </div>
+        }
+        @case ('error') {
+          <div
+            class="flex flex-wrap items-center gap-3 rounded-lg border border-error/40 p-4"
+            role="alert"
+          >
+            <span i18n="@@dashboard.loadFailed">The dashboard could not be loaded.</span>
+            <button
+              type="button"
+              [class]="buttonClass"
+              (click)="page.load()"
+              i18n="@@dashboard.result.retry"
+            >
+              Retry
+            </button>
           </div>
         }
         @case ('ready') {
@@ -67,12 +70,12 @@ const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${re
           />
           <app-dashboard-editor
             mode="admin"
-            [state]="state"
+            [state]="page.state"
             [testRealm]="testRealm()"
             [backLink]="backLink"
-            [saving]="saving()"
-            [saveErrors]="saveErrors()"
-            (save)="save($event)"
+            [saving]="page.saving()"
+            [saveErrors]="page.saveErrors()"
+            (save)="page.save($event)"
             (cancel)="leave()"
           />
         }
@@ -87,18 +90,31 @@ const realmKey = (realm: Realm | null): string => (realm ? `${realm.region}/${re
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminDashboardEditorPage implements PendingChanges {
-  protected readonly state = new DashboardEditorState();
   private readonly api = inject(AdminDashboardApiService);
   private readonly router = inject(Router);
-  private readonly pageTitle = inject(PageTitleStrategy);
   private readonly realmSelection = inject(RealmSelectionService);
-  private readonly dashboardId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
+  protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly backLink = ['/admin/dashboards'];
-  protected readonly status = signal<'loading' | 'ready' | 'notFound'>('loading');
-  protected readonly saving = signal(false);
-  protected readonly saveErrors = signal<DashboardSaveErrors>({});
+  /** Drafts are not readable through the public dashboard endpoint, so a default comes from the admin list. */
+  protected readonly page = new DashboardEditorPageModel({
+    load: (id) =>
+      this.api
+        .listAdminDashboards()
+        .pipe(map((dashboards) => dashboards.find((candidate) => candidate.id === id))),
+    save: (id, request) =>
+      id === null
+        ? this.api.createAdminDashboard(request)
+        : this.api.updateAdminDashboard(id, request),
+    saved: () => this.router.navigate(this.backLink),
+    saveErrors: (error) =>
+      httpStatus(error) === 409
+        ? {
+            form: $localize`:@@admin.dashboards.limit:There are already 50 default dashboards. Delete one before you add another.`,
+          }
+        : dashboardSaveErrors(error),
+  });
   protected readonly heading = computed(() =>
-    this.dashboardId === null
+    this.page.dashboardId === null
       ? $localize`:@@admin.dashboards.newTitle:New default dashboard`
       : $localize`:@@admin.dashboards.editTitle:Edit default dashboard`,
   );
@@ -123,13 +139,11 @@ export class AdminDashboardEditorPage implements PendingChanges {
   });
 
   constructor() {
-    focusMainAfterRender();
     if (isPlatformBrowser(inject(PLATFORM_ID))) void this.realmSelection.ensureCatalogLoaded();
-    void this.load();
   }
 
   confirmDiscardChanges(): boolean {
-    return confirmDiscard(this.state.dirty());
+    return this.page.confirmDiscardChanges();
   }
 
   protected pickTestRealm(key: string): void {
@@ -137,53 +151,7 @@ export class AdminDashboardEditorPage implements PendingChanges {
     if (option) this.testRealm.set(option.realm);
   }
 
-  protected async save(request: DashboardRequest): Promise<void> {
-    this.saving.set(true);
-    this.saveErrors.set({});
-    try {
-      await firstValueFrom(
-        this.dashboardId === null
-          ? this.api.createAdminDashboard(request)
-          : this.api.updateAdminDashboard(this.dashboardId, request),
-      );
-      this.state.markSaved();
-      await this.router.navigate(this.backLink);
-    } catch (error: unknown) {
-      this.saveErrors.set(
-        httpStatus(error) === 409
-          ? {
-              form: $localize`:@@admin.dashboards.limit:There are already 50 default dashboards. Delete one before you add another.`,
-            }
-          : dashboardSaveErrors(error),
-      );
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
   protected leave(): void {
     void this.router.navigate(this.backLink);
-  }
-
-  /** Drafts are not readable through the public dashboard endpoint, so the default comes from the admin list. */
-  private async load(): Promise<void> {
-    if (this.dashboardId === null) {
-      this.state.reset(emptyDraft());
-      this.status.set('ready');
-      return;
-    }
-    try {
-      const dashboards = await firstValueFrom(this.api.listAdminDashboards());
-      const dashboard = dashboards.find((candidate) => candidate.id === this.dashboardId);
-      if (!dashboard) {
-        this.status.set('notFound');
-        return;
-      }
-      this.state.reset(draftOf(dashboard));
-      this.pageTitle.setPageTitle(dashboard.title);
-      this.status.set('ready');
-    } catch {
-      this.status.set('notFound');
-    }
   }
 }

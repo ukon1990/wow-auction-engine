@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -99,18 +100,20 @@ export class AdminDashboardsPage {
         realm: this.realm,
         move: (dashboard, offset) => void this.move(dashboard, offset),
         togglePublished: (dashboard) => void this.togglePublished(dashboard),
+        publishing: this.publishing,
         remove: (dashboard) => void this.remove(dashboard),
       },
       realmLabel(this.realm()),
     ),
   );
+  private readonly publishing = signal<ReadonlySet<number>>(new Set());
   protected readonly rowId = (dashboard: Dashboard): string => String(dashboard.id);
 
   constructor() {
     focusMainAfterRender();
   }
 
-  /** Optimistic: the table moves at once and rolls back when the new order cannot be saved. */
+  /** Optimistic: the table moves at once and reloads from the server when the new order cannot be saved. */
   private async move(dashboard: Dashboard, offset: -1 | 1): Promise<void> {
     const previous = this.list();
     const from = previous.findIndex((candidate) => candidate.id === dashboard.id);
@@ -128,12 +131,15 @@ export class AdminDashboardsPage {
     try {
       await firstValueFrom(this.api.orderAdminDashboards({ ids: next.map(({ id }) => id) }));
     } catch {
-      this.dashboards.set(previous);
+      // Reload rather than roll back to a snapshot that may undo moves or publishes saved meanwhile.
+      this.dashboards.reload();
       this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
     }
   }
 
   private async togglePublished(dashboard: Dashboard): Promise<void> {
+    if (this.publishing().has(dashboard.id)) return;
+    this.publishing.update((ids) => new Set(ids).add(dashboard.id));
     try {
       const saved = await firstValueFrom(
         this.api.updateAdminDashboard(
@@ -152,6 +158,12 @@ export class AdminDashboardsPage {
       );
     } catch {
       this.toast.error($localize`:@@dashboard.saveFailed:The change could not be saved.`);
+    } finally {
+      this.publishing.update((ids) => {
+        const next = new Set(ids);
+        next.delete(dashboard.id);
+        return next;
+      });
     }
   }
 

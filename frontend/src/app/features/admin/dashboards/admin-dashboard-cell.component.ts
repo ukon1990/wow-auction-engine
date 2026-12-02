@@ -77,7 +77,12 @@ import type { AdminDashboardColumnMeta } from './admin-dashboards.columns';
             <ee-symbol-icon name="edit" />
             <ng-container i18n="@@dashboard.card.edit">Edit</ng-container>
           </a>
-          <button type="button" [class]="buttonClass" (click)="meta.togglePublished(dashboard())">
+          <button
+            type="button"
+            [class]="buttonClass"
+            [disabled]="meta.publishing().has(dashboard().id)"
+            (click)="meta.togglePublished(dashboard())"
+          >
             @if (dashboard().isPublic) {
               <ng-container i18n="@@admin.dashboards.unpublish">Unpublish</ng-container>
             } @else {

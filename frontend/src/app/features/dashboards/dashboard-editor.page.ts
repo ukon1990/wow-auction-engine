@@ -1,17 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 
-import { DashboardRequest } from '@api/generated';
-import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { PageFrameComponent } from '@ui';
 
 import { DashboardEditorComponent } from './dashboard-editor.component';
-import { DashboardEditorState, draftOf, emptyDraft } from './dashboard-editor.state';
-import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
-import { confirmDiscard, PendingChanges } from './dashboard-pending-changes.guard';
-import { DashboardSaveErrors, dashboardSaveErrors, DashboardService } from './dashboard.service';
+import { DashboardEditorPageModel } from './dashboard-editor-page';
+import { dashboardsLink } from './dashboard-pages';
+import { PendingChanges } from './dashboard-pending-changes.guard';
+import { DashboardService } from './dashboard.service';
+import { DASHBOARD_BUTTON } from './dashboard-styles';
 
 /** New and edit routes for the signed-in user's own dashboards. */
 @Component({
@@ -19,7 +17,7 @@ import { DashboardSaveErrors, dashboardSaveErrors, DashboardService } from './da
   imports: [DashboardEditorComponent, PageFrameComponent, RouterLink],
   template: `
     <ee-page-frame [title]="heading()" i18n-eyebrow="@@route.dashboards" eyebrow="Dashboards">
-      @switch (status()) {
+      @switch (page.status()) {
         @case ('notFound') {
           <div class="ee-glass flex flex-col items-start gap-3 rounded-lg p-6" role="alert">
             <p i18n="@@dashboard.notFound">
@@ -34,14 +32,30 @@ import { DashboardSaveErrors, dashboardSaveErrors, DashboardService } from './da
             </a>
           </div>
         }
+        @case ('error') {
+          <div
+            class="flex flex-wrap items-center gap-3 rounded-lg border border-error/40 p-4"
+            role="alert"
+          >
+            <span i18n="@@dashboard.loadFailed">The dashboard could not be loaded.</span>
+            <button
+              type="button"
+              [class]="buttonClass"
+              (click)="page.load()"
+              i18n="@@dashboard.result.retry"
+            >
+              Retry
+            </button>
+          </div>
+        }
         @case ('ready') {
           <app-dashboard-editor
-            [state]="state"
+            [state]="page.state"
             [testRealm]="realm()"
             [backLink]="backLink()"
-            [saving]="saving()"
-            [saveErrors]="saveErrors()"
-            (save)="save($event)"
+            [saving]="page.saving()"
+            [saveErrors]="page.saveErrors()"
+            (save)="page.save($event)"
             (cancel)="leave()"
           />
         }
@@ -56,66 +70,29 @@ import { DashboardSaveErrors, dashboardSaveErrors, DashboardService } from './da
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardEditorPage implements PendingChanges {
-  protected readonly state = new DashboardEditorState();
   private readonly service = inject(DashboardService);
   private readonly router = inject(Router);
-  private readonly pageTitle = inject(PageTitleStrategy);
-  private readonly dashboardId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
+  protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly realm = inject(RealmSelectionService).selected;
   protected readonly backLink = computed(() => dashboardsLink(this.realm()));
-  protected readonly status = signal<'loading' | 'ready' | 'notFound'>('loading');
-  protected readonly saving = signal(false);
-  protected readonly saveErrors = signal<DashboardSaveErrors>({});
+  protected readonly page = new DashboardEditorPageModel({
+    load: (id) => this.service.get(id),
+    save: (id, request) =>
+      id === null ? this.service.create(request) : this.service.update(id, request),
+    saved: (saved) =>
+      this.router.navigate(this.backLink(), { state: { focusDashboardId: saved.id } }),
+  });
   protected readonly heading = computed(() =>
-    this.dashboardId === null
+    this.page.dashboardId === null
       ? $localize`:@@dashboard.editor.new:New dashboard`
       : $localize`:@@dashboard.editor.edit:Edit dashboard`,
   );
 
-  constructor() {
-    focusMainAfterRender();
-    void this.load();
-  }
-
   confirmDiscardChanges(): boolean {
-    return confirmDiscard(this.state.dirty());
-  }
-
-  protected async save(request: DashboardRequest): Promise<void> {
-    this.saving.set(true);
-    this.saveErrors.set({});
-    try {
-      const saved = await firstValueFrom(
-        this.dashboardId === null
-          ? this.service.create(request)
-          : this.service.update(this.dashboardId, request),
-      );
-      this.state.markSaved();
-      await this.router.navigate(this.backLink(), { state: { focusDashboardId: saved.id } });
-    } catch (error: unknown) {
-      this.saveErrors.set(dashboardSaveErrors(error));
-    } finally {
-      this.saving.set(false);
-    }
+    return this.page.confirmDiscardChanges();
   }
 
   protected leave(): void {
     void this.router.navigate(this.backLink());
-  }
-
-  private async load(): Promise<void> {
-    if (this.dashboardId === null) {
-      this.state.reset(emptyDraft());
-      this.status.set('ready');
-      return;
-    }
-    try {
-      const dashboard = await firstValueFrom(this.service.get(this.dashboardId));
-      this.state.reset(draftOf(dashboard));
-      this.pageTitle.setPageTitle(dashboard.title);
-      this.status.set('ready');
-    } catch {
-      this.status.set('notFound');
-    }
   }
 }

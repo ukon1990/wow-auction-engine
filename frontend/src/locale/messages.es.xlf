@@ -3785,6 +3785,10 @@
         <source>Fix the marked rules before saving.</source>
         <target>Corrige las reglas marcadas antes de guardar.</target>
       </trans-unit>
+      <trans-unit id="dashboard.loadFailed" datatype="html">
+        <source>The dashboard could not be loaded.</source>
+        <target>No se pudo cargar el panel.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

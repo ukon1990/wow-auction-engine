@@ -3785,6 +3785,10 @@
         <source>Fix the marked rules before saving.</source>
         <target>저장하기 전에 표시된 규칙을 수정하세요.</target>
       </trans-unit>
+      <trans-unit id="dashboard.loadFailed" datatype="html">
+        <source>The dashboard could not be loaded.</source>
+        <target>대시보드를 불러올 수 없습니다.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
