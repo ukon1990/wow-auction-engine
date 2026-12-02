@@ -176,7 +176,7 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
 unpublish, reorder or delete them like any default. The seed runs on backend start when
 `app.dashboards.seed-presets` is true (default; `false` in the `test` profile) and inserts the presets only when there
 are no defaults at all, logging one line. Check and inserts run in one transaction while a MariaDB named lock
-(`dashboard-preset-seed`) is held, so only one instance seeds; a failure is logged and rolls the whole seed back, and
+(per schema: `<schema>:dashboard-preset-seed`) is held, so only one instance seeds; a failure is logged and rolls the whole seed back, and
 the next start retries. Admin edits are never overwritten; deleting every default re-seeds the presets on the next
 start. "Works on" follows from the fields.
 
