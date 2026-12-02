@@ -68,7 +68,7 @@ SSR/BFF auth lives under `frontend/src/server/`.
 - Pages and editor: `features/dashboards/` (own, defaults, public search, rows page, editor with live preview)
 - Admin defaults: `features/admin/dashboards/`
 - API: `dashboard/` (backend), `openapi/paths/dashboard.yml`
-- Schema: `V31__dashboard.sql`; design notes: `docs/dashboards.md`
+- Schema: `V32__dashboard.sql`; design notes: `docs/dashboards.md`
 
 ### Realms
 
