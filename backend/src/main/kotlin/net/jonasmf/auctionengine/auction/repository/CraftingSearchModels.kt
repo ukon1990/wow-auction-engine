@@ -41,6 +41,7 @@ data class CraftingSearchRequest(
     val reagentItemId: Int? = null,
     /** False hides recipes whose crafted item has no listing on either house. */
     val includeUnlisted: Boolean = true,
+    val ruleFilter: RuleFilter? = null,
 )
 
 data class CraftingSearchResult(

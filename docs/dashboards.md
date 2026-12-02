@@ -7,8 +7,8 @@ against the realm or house the viewer has selected, and the editor tests an unsa
 Approved design: <https://claude.ai/artifact/6JWkLq2gAXEg5ZZCdcprnR> (dashboards page, editor, public search,
 admin defaults, API notes).
 
-Status: implemented so far: table (`V30__dashboard.sql`) and definition schemas (#133); API, evaluation and UI
-follow in #134–#137.
+Status: implemented so far: table (`V30__dashboard.sql`) and definition schemas (#133); field catalogue,
+evaluation, preview and saved-dashboard rows (#134). Saving and the UI follow in #135–#137.
 
 ## Data
 
@@ -60,36 +60,52 @@ the parent's `updated_at` is later than `parent_synced_at`. Public search shows 
 
 ## Fields
 
-`GET /dashboards/fields?source=` returns the catalogue: `id`, `type` (`gold`, `number`, `percent`, `text`,
-`enum`), allowed conditions, `gameVersions` (the versions that have the field), `requiresSignIn`, and enum
-options. Labels are frontend i18n strings keyed by field id. Each field id maps to a fixed SQL expression in a
-Kotlin registry; this registry is the only place SQL for rules comes from.
+`GET /dashboards/fields?source=&gameVersion=&locale=` returns the catalogue: `id`, `type` (`gold`, `number`,
+`percent`, `text`, `enum`), allowed conditions, `gameVersions` (the versions that have the field), `requiresSignIn`,
+`sortable`, and enum options (`id`, `name`, `parentId`) named in `locale` (default en_GB) for `gameVersion` (default
+retail). Labels are frontend i18n strings keyed by field id. Each field id maps to a fixed SQL expression in
+`dashboard/DashboardFields.kt`; this registry is the only place SQL for rules comes from.
 
 | Source | Fields | Game versions |
 | --- | --- | --- |
 | market | `item price quantity vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
 | market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` | retail |
 | crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity profession` | retail, forever |
-| crafting | `knownRecipe` (profile fit, signed in) | retail, forever |
+| crafting | `knownRecipe` (signed in; not sortable) | retail |
+
+Value units: `gold` in copper; `percent` as the UI shows it (`25` = 25 %, so `tsmSaleRate` is the TSM sale rate × 100
+and `roi` the crafting ROI percent); `number` decimal; `enum` an option id (`itemSubclass` uses the subclass
+`internal_id` with its class as `parentId`; `knownRecipe` is `true` or `false`). `knownRecipe` is retail only because
+profiles are keyed by retail professions: it is true when one of the viewer's characters has a profession profile for
+the recipe's profession and expansion (the same match as the crafting search's profile fit). Text `eq`/`ne` follow the
+database collation (case-insensitive).
 
 A dashboard "works on" the game versions all its fields share.
 
 ## Evaluation
 
-- A rule becomes `<expr> <op> :pN` with a bound parameter; a field rule `<exprA> <op> <exprB> * :pN` (percent / 100,
-  bound); `contains` becomes `LIKE :pN` with `%` around the escaped value. Groups become `((a AND b) OR (c))` and are
-  added to the existing market or crafting search query. No SQL is ever built from user text.
-- Problems per rule: `unknownField`, `fieldUnavailable` (the realm's game version lacks it, or it needs sign-in),
-  `invalidValue` (value does not parse for the field type, or the condition is not allowed for the field).
+- `dashboard/DashboardEvaluator.kt`: a rule becomes `<expr> <op> ?` with a bound (positional) parameter; a field rule
+  `<exprA> <op> <exprB> * ?` (percent / 100, bound; both fields of the same numeric type); `contains`/`notContains`
+  become `LIKE`/`NOT LIKE ? ESCAPE '!'` with `%` around the escaped value. Groups become `((a AND b) OR (c))` and are
+  added to the WHERE of the existing market (`AuctionSearchRepository`) or crafting (`CraftingSearchRepository`) search
+  as a `RuleFilter`, with the same paging (25 rows), row mapping and indexes. The sort expression and direction come
+  from the registry and the enum only. No SQL is ever built from user text.
+- The game version is the realm's (`AuctionContextService`, so `forever-…` and `classic-…` slugs work as in search).
+- Problems (`group`, `rule`, `code`, `field`): `unknownField`, `fieldUnavailable` (the realm's game version lacks it,
+  or it needs sign-in), `invalidValue` (value does not parse, the condition is not allowed for the field, the target
+  has both or neither of `value` and `field`, the target field's type differs, or the group is empty).
 - A group with a problem is left out of the result and reported. When every group is left out the answer has no rows,
-  only the problems: a rule is never silently false.
+  only the problems: a rule is never silently false. Columns and the sort with problems are reported (no group or
+  rule index) and ignored.
+- Preview is limited to 30 per minute per signed-in user or client address (first `X-Forwarded-For` hop), answering
+  429 ProblemDetail; `wae.dashboards.previews-per-minute` changes the limit.
 
 ## API
 
 | Endpoint | Access |
 | --- | --- |
 | `GET /dashboards/fields?source=` | anyone |
-| `POST /dashboards/preview` (definition, region, realmSlug, page; rate limited) | anyone |
+| `POST /dashboards/preview` (definition, region, realmSlug, locale, page; rate limited) | anyone |
 | `GET /dashboards/defaults` (published, in admin order) | anyone |
 | `GET /dashboards/public?query=&tag=&source=&page=` | anyone |
 | `GET /dashboards/{id}`, `GET /dashboards/{id}/rows?region=&realmSlug=&page=` | anyone for public or published default; owner for own |

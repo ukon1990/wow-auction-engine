@@ -7,7 +7,14 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import net.jonasmf.auctionengine.generated.model.DashboardRuleTarget
 import net.jonasmf.auctionengine.generated.model.DashboardSort
 
-fun dashboardRule(): DashboardRule = DashboardRule("price", DashboardRule.Condition.LT, DashboardRuleTarget(field = "tsmMarketValue", percent = 70))
+/** Without a [value], the rule compares against [target] (default: 70 % of the TSM market value). */
+fun dashboardRule(
+    field: String = "price",
+    condition: DashboardRule.Condition = DashboardRule.Condition.LT,
+    value: String? = null,
+    target: String? = if (value == null) "tsmMarketValue" else null,
+    percent: Int? = if (value == null) 70 else null,
+): DashboardRule = DashboardRule(field, condition, DashboardRuleTarget(value, target, percent))
 
 fun dashboardDefinition(
     groups: Int = 1,

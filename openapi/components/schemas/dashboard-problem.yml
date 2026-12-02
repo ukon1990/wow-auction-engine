@@ -1,0 +1,8 @@
+type: object
+required: [code, field]
+description: A rule (group and rule index), an empty group (group only), a column or the sort (neither) that was left out.
+properties:
+  group: { type: integer, format: int32, nullable: true }
+  rule: { type: integer, format: int32, nullable: true }
+  code: { type: string, enum: [unknownField, fieldUnavailable, invalidValue] }
+  field: { type: string, nullable: true }

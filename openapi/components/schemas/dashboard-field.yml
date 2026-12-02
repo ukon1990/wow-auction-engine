@@ -1,0 +1,20 @@
+type: object
+required: [id, type, conditions, gameVersions, requiresSignIn, sortable, options]
+properties:
+  id: { type: string }
+  type:
+    type: string
+    enum: [gold, number, percent, text, enum]
+    description: "Rule values: gold in copper, percent as shown (25 = 25 %), enum an option id."
+  conditions:
+    type: array
+    items: { type: string, enum: [gt, ge, eq, le, lt, ne, contains, notContains] }
+  gameVersions:
+    type: array
+    items: { type: string, enum: [retail, forever, classic] }
+  requiresSignIn: { type: boolean }
+  sortable: { type: boolean }
+  options:
+    type: array
+    description: Enum fields only.
+    items: { $ref: "../../openapi.yml#/components/schemas/DashboardFieldOption" }

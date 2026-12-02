@@ -1,0 +1,6 @@
+type: object
+required: [id, name]
+properties:
+  id: { type: string }
+  name: { type: string }
+  parentId: { type: string, nullable: true, description: "Item subclasses: their item class id." }

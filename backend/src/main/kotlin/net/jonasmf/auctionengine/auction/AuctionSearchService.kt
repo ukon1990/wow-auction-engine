@@ -21,6 +21,7 @@ import net.jonasmf.auctionengine.generated.model.Sorting
 import net.jonasmf.auctionengine.auction.repository.AuctionRow
 import net.jonasmf.auctionengine.auction.repository.AuctionSearchRepository
 import net.jonasmf.auctionengine.auction.repository.AuctionSearchRequest
+import net.jonasmf.auctionengine.auction.repository.RuleFilter
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.http.HttpStatus
@@ -70,20 +71,21 @@ class AuctionSearchService(
         pageSize: Int,
         sortBy: String,
         sortDirection: String,
-        query: String?,
-        qualityIds: List<Int>?,
-        itemClassIds: List<Int>?,
-        itemSubclassIds: List<Int>?,
-        expansionIds: List<Int>?,
-        recipeOnly: Boolean?,
-        minPrice: Long?,
-        maxPrice: Long?,
-        minQuantity: Long?,
-        maxQuantity: Long?,
+        query: String? = null,
+        qualityIds: List<Int>? = null,
+        itemClassIds: List<Int>? = null,
+        itemSubclassIds: List<Int>? = null,
+        expansionIds: List<Int>? = null,
+        recipeOnly: Boolean? = null,
+        minPrice: Long? = null,
+        maxPrice: Long? = null,
+        minQuantity: Long? = null,
+        maxQuantity: Long? = null,
         minSaleRatePercent: Double? = null,
         maxSaleRatePercent: Double? = null,
         minSoldPerDay: Double? = null,
         maxSoldPerDay: Double? = null,
+        ruleFilter: RuleFilter? = null,
     ): AuctionMarketSearchPage {
         validateRange("price", minPrice, maxPrice)
         validateRange("quantity", minQuantity, maxQuantity)
@@ -127,6 +129,7 @@ class AuctionSearchService(
                 maxSaleRatePercent = maxSaleRatePercent,
                 minSoldPerDay = minSoldPerDay,
                 maxSoldPerDay = maxSoldPerDay,
+                ruleFilter = ruleFilter,
             )
         val repositoryStartNanos = System.nanoTime()
         val result = auctionSearchRepository.search(request)
@@ -293,13 +296,13 @@ class AuctionSearchService(
                     val itemClassDef =
                         async {
                             withAuctionMdc(mdcSnapshot) {
-                                auctionSearchRepository.itemClassOptions(request).toDtoOptions()
+                                auctionSearchRepository.itemClassOptions(request.localeColumnSuffix).toDtoOptions()
                             }
                         }
                     val itemSubclassDef =
                         async {
                             withAuctionMdc(mdcSnapshot) {
-                                auctionSearchRepository.itemSubclassOptions(request).toDtoOptions()
+                                auctionSearchRepository.itemSubclassOptions(request.localeColumnSuffix).toDtoOptions()
                             }
                         }
                     val expansionDef =

@@ -1,0 +1,112 @@
+fields:
+  get:
+    tags:
+      - Dashboard
+    operationId: listDashboardFields
+    summary: Fields a dashboard rule, column or sort can use
+    description: >-
+      The field catalogue of one source. Labels are frontend i18n strings keyed by field id. Enum options are named
+      in `locale` (default en_GB) for `gameVersion` (default retail).
+    parameters:
+      - name: source
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [market, crafting]
+      - name: gameVersion
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [retail, forever, classic]
+          default: retail
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The fields of the source.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../openapi.yml#/components/schemas/DashboardField"
+preview:
+  post:
+    tags:
+      - Dashboard
+    operationId: previewDashboard
+    summary: Rows of an unsaved dashboard definition
+    description: Public and rate limited per signed-in user or client address.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../openapi.yml#/components/schemas/DashboardPreviewRequest"
+    responses:
+      "200":
+        description: Rows and rule problems.
+        content:
+          application/json:
+            schema:
+              $ref: "../openapi.yml#/components/schemas/DashboardRows"
+      "400":
+        description: Invalid request.
+      "404":
+        description: Realm was not found.
+      "429":
+        description: Too many previews; try again in a minute.
+rows:
+  get:
+    tags:
+      - Dashboard
+    operationId: getDashboardRows
+    summary: Rows of a saved dashboard the caller may see
+    description: Own dashboards, public user dashboards and published defaults. Others answer 404.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: region
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [us, eu, kr, tw]
+      - name: realmSlug
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: locale
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Optional locale override. Defaults to the selected realm locale.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+    responses:
+      "200":
+        description: Rows and rule problems.
+        content:
+          application/json:
+            schema:
+              $ref: "../openapi.yml#/components/schemas/DashboardRows"
+      "400":
+        description: Invalid request.
+      "404":
+        description: Dashboard or realm was not found.

@@ -38,6 +38,8 @@ tags:
     description: Anonymous, cookieless usage events.
   - name: AdminAnalytics
     description: Admin analytics report.
+  - name: Dashboard
+    description: Dashboard field catalogue, live preview and rows.
 paths:
   /health:
     $ref: ./paths/health.yml#/health
@@ -127,6 +129,12 @@ paths:
     $ref: ./paths/crafting.yml#/search
   /crafting/filters:
     $ref: ./paths/crafting.yml#/filters
+  /dashboards/fields:
+    $ref: ./paths/dashboard.yml#/fields
+  /dashboards/preview:
+    $ref: ./paths/dashboard.yml#/preview
+  /dashboards/{id}/rows:
+    $ref: ./paths/dashboard.yml#/rows
   /profile/professions/trees:
     $ref: ./paths/profile.yml#/listProfessionTrees
   /profile/characters:
@@ -371,6 +379,16 @@ components:
       $ref: ./components/schemas/dashboard-rule-target.yml
     DashboardSort:
       $ref: ./components/schemas/dashboard-sort.yml
+    DashboardField:
+      $ref: ./components/schemas/dashboard-field.yml
+    DashboardFieldOption:
+      $ref: ./components/schemas/dashboard-field-option.yml
+    DashboardPreviewRequest:
+      $ref: ./components/schemas/dashboard-preview-request.yml
+    DashboardProblem:
+      $ref: ./components/schemas/dashboard-problem.yml
+    DashboardRows:
+      $ref: ./components/schemas/dashboard-rows.yml
     MarketDataSource:
       $ref: ./components/schemas/market-data-source.yml
     PageMetadata:

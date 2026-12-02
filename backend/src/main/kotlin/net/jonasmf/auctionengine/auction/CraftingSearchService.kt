@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.auction.repository.AuctionSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRequest
 import net.jonasmf.auctionengine.auction.repository.CraftingSqlRow
+import net.jonasmf.auctionengine.auction.repository.RuleFilter
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AuctionListingKey
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilter
@@ -60,28 +61,29 @@ class CraftingSearchService(
         pageSize: Int,
         sortBy: String,
         sortDirection: String,
-        query: String?,
-        professionIds: List<Int>?,
-        expansionIds: List<Int>?,
-        qualityIds: List<Int>?,
-        minProfit: Long?,
-        maxProfit: Long?,
-        minRoiPercent: Double?,
-        maxRoiPercent: Double?,
+        query: String? = null,
+        professionIds: List<Int>? = null,
+        expansionIds: List<Int>? = null,
+        qualityIds: List<Int>? = null,
+        minProfit: Long? = null,
+        maxProfit: Long? = null,
+        minRoiPercent: Double? = null,
+        maxRoiPercent: Double? = null,
         minSaleRatePercent: Double? = null,
         maxSaleRatePercent: Double? = null,
         minSoldPerDay: Double? = null,
         maxSoldPerDay: Double? = null,
-        minReagentCost: Long?,
-        maxReagentCost: Long?,
-        minOutputPrice: Long?,
-        maxOutputPrice: Long?,
-        minOutputPriceChangePercent: Double?,
-        maxOutputPriceChangePercent: Double?,
-        requireCompleteReagentPricing: Boolean,
+        minReagentCost: Long? = null,
+        maxReagentCost: Long? = null,
+        minOutputPrice: Long? = null,
+        maxOutputPrice: Long? = null,
+        minOutputPriceChangePercent: Double? = null,
+        maxOutputPriceChangePercent: Double? = null,
+        requireCompleteReagentPricing: Boolean = false,
         reagentItemId: Int? = null,
         includeUnlisted: Boolean = true,
         actorSubject: String? = null,
+        ruleFilter: RuleFilter? = null,
     ): CraftingMarketSearchPage {
         validateLongRange("profit", minProfit, maxProfit)
         validateLongRange("reagentCost", minReagentCost, maxReagentCost)
@@ -136,6 +138,7 @@ class CraftingSearchService(
                 requireCompleteReagentPricing = requireCompleteReagentPricing,
                 includeUnlisted = includeUnlisted,
                 reagentItemId = reagentItemId,
+                ruleFilter = ruleFilter,
             )
         val result = craftingSearchRepository.search(request)
         // Profiles and admin crafting rules are keyed by retail recipe/profession ids only.

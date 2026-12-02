@@ -75,12 +75,12 @@ class AuctionSearchRepository(
             .sortedBy { ItemQualityOrder.rank(it.qualityType) }
     }
 
-    fun itemClassOptions(request: AuctionSearchRequest): List<AuctionFilterOptionRow> =
+    fun itemClassOptions(localeColumnSuffix: String): List<AuctionFilterOptionRow> =
         jdbcTemplate.query(
             """
             SELECT
                 CAST(ic.id AS CHAR) AS id,
-                COALESCE(l.${request.localeColumnSuffix}, l.en_gb, l.en_us, CAST(ic.id AS CHAR)) AS label,
+                COALESCE(l.$localeColumnSuffix, l.en_gb, l.en_us, CAST(ic.id AS CHAR)) AS label,
                 NULL AS parent_id
             FROM item_class ic
                 LEFT JOIN locale l ON l.id = ic.name_id
@@ -89,12 +89,16 @@ class AuctionSearchRepository(
             auctionOptionRowMapper,
         )
 
-    fun itemSubclassOptions(request: AuctionSearchRequest): List<AuctionFilterOptionRow> =
+    /** Ids are `subclass_id` (unique per class), or with [byInternalId] the `internal_id` that `item` stores. */
+    fun itemSubclassOptions(
+        localeColumnSuffix: String,
+        byInternalId: Boolean = false,
+    ): List<AuctionFilterOptionRow> =
         jdbcTemplate.query(
             """
             SELECT
-                CAST(isc.subclass_id AS CHAR) AS id,
-                COALESCE(l.${request.localeColumnSuffix}, l.en_gb, l.en_us, CAST(isc.subclass_id AS CHAR)) AS label,
+                CAST(isc.${if (byInternalId) "internal_id" else "subclass_id"} AS CHAR) AS id,
+                COALESCE(l.$localeColumnSuffix, l.en_gb, l.en_us, CAST(isc.subclass_id AS CHAR)) AS label,
                 CAST(isc.class_id AS CHAR) AS parent_id
             FROM item_subclass isc
                 LEFT JOIN locale l ON l.id = isc.display_name_id
@@ -206,7 +210,7 @@ class AuctionSearchRepository(
     ): String {
         val loc = request.localeColumnSuffix
         val gameVersionId = request.gameVersion.id
-        val sortColumn = MARKET_SORT_COLUMNS[request.sortBy]
+        val sortColumn = request.ruleFilter?.sort ?: MARKET_SORT_COLUMNS[request.sortBy]
         val dimensionSortColumn = DIMENSION_SORT_COLUMNS[request.sortBy]
         val hasQuery = !request.query.isNullOrBlank()
         val (nameJoin, itemName) =
@@ -227,7 +231,11 @@ class AuctionSearchRepository(
         val predicates = mutableListOf("a.buyout IS NOT NULL")
         val rangeParams = ArrayList<Any?>()
         addRangePredicates(request, predicates, rangeParams)
-        val usesTsm = sortColumn in TSM_COLUMNS || predicates.any { "tsm." in it }
+        request.ruleFilter?.let { filter ->
+            filter.where?.let(predicates::add)
+            rangeParams.addAll(filter.params)
+        }
+        val usesTsm = (predicates + listOfNotNull(sortColumn)).any { "tsm." in it }
         if (usesTsm) params.add(request.tsmRegion)
         if (hasQuery) {
             val recipeName = "COALESCE(d.recipe_name_$loc, d.recipe_name_en_gb, d.recipe_name_en_us)"
@@ -286,9 +294,10 @@ class AuctionSearchRepository(
     ): String {
         val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
         val primary =
-            when (request.sortBy) {
-                in MARKET_SORT_COLUMNS -> "($alias.sort_value IS NULL), $alias.sort_value $dir, $alias.item_name"
-                in DIMENSION_SORT_COLUMNS -> "$alias.dimension_sort $dir, $alias.item_name"
+            when {
+                request.ruleFilter?.sort != null || request.sortBy in MARKET_SORT_COLUMNS ->
+                    "($alias.sort_value IS NULL), $alias.sort_value $dir, $alias.item_name"
+                request.sortBy in DIMENSION_SORT_COLUMNS -> "$alias.dimension_sort $dir, $alias.item_name"
                 else -> "$alias.item_name $dir"
             }
         return "ORDER BY $primary, $alias.item_id, $alias.id"
@@ -427,8 +436,6 @@ private val MARKET_SORT_COLUMNS =
         "saleRate" to SALE_RATE,
         "soldPerDay" to SOLD_PER_DAY,
     )
-
-private val TSM_COLUMNS = setOf(SALE_RATE, SOLD_PER_DAY)
 
 /** Sort keys that are a localized name column prefix of `v_auction_market_item_details`. */
 private val DIMENSION_SORT_COLUMNS =

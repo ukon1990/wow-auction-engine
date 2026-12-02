@@ -31,6 +31,17 @@ data class AuctionSearchRequest(
     val maxSaleRatePercent: Double?,
     val minSoldPerDay: Double?,
     val maxSoldPerDay: Double?,
+    val ruleFilter: RuleFilter? = null,
+)
+
+/**
+ * A dashboard's rules for the market or crafting search, built only from the dashboard field registry: [where]
+ * (null: every row) with `?` placeholders bound to [params], and [sort], an expression that replaces the sort key.
+ */
+data class RuleFilter(
+    val where: String?,
+    val params: List<Any?>,
+    val sort: String?,
 )
 
 data class AuctionSearchResult(

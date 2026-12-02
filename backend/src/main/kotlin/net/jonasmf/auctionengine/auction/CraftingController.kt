@@ -91,5 +91,5 @@ class CraftingController(
         )
 }
 
-private fun authenticatedSubject(): String? =
+internal fun authenticatedSubject(): String? =
     (SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken)?.token?.subject

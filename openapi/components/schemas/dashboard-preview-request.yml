@@ -1,0 +1,8 @@
+type: object
+required: [definition, region, realmSlug]
+properties:
+  definition: { $ref: "../../openapi.yml#/components/schemas/DashboardDefinition" }
+  region: { type: string, enum: [us, eu, kr, tw] }
+  realmSlug: { type: string, minLength: 1, maxLength: 120 }
+  locale: { type: string, description: Optional locale override. Defaults to the selected realm locale. }
+  page: { type: integer, format: int32, minimum: 0, default: 0 }

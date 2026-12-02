@@ -289,7 +289,7 @@ class CraftingSearchRepository(
     private fun buildOrderBySql(request: CraftingSearchRequest): String {
         val dir = if (request.sortDirection.equals("desc", ignoreCase = true)) "DESC" else "ASC"
         val primary =
-            when (request.sortBy) {
+            request.ruleFilter?.sort?.let { "(($it) IS NULL) ASC, $it $dir" } ?: when (request.sortBy) {
                 // Outputs whose cheapest listing has not sold for a day are joke prices: rank them after the rest.
                 "profit", "roiPercent" -> {
                     val col = sortColumns.getValue(request.sortBy)
@@ -326,6 +326,10 @@ class CraftingSearchRepository(
         }
         appendCraftingRangePredicates(predicates, params, request)
         appendCraftingReagentPredicate(predicates, params, request)
+        request.ruleFilter?.let { filter ->
+            filter.where?.let(predicates::add)
+            params.addAll(filter.params)
+        }
         return if (predicates.isEmpty()) "" else "WHERE " + predicates.joinToString(" AND ")
     }
 

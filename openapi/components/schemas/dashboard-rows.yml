@@ -1,0 +1,14 @@
+type: object
+required: [source, page, problems]
+properties:
+  source: { type: string, enum: [market, crafting] }
+  marketRows:
+    type: array
+    items: { $ref: "../../openapi.yml#/components/schemas/AuctionMarketSearchRow" }
+  craftingRows:
+    type: array
+    items: { $ref: "../../openapi.yml#/components/schemas/CraftingMarketSearchRow" }
+  page: { $ref: "../../openapi.yml#/components/schemas/PageMetadata" }
+  problems:
+    type: array
+    items: { $ref: "../../openapi.yml#/components/schemas/DashboardProblem" }

@@ -1,0 +1,102 @@
+package net.jonasmf.auctionengine.dashboard
+
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.generated.model.DashboardDefinition
+import net.jonasmf.auctionengine.generated.model.DashboardProblem
+import net.jonasmf.auctionengine.generated.model.DashboardProblem.Code
+import net.jonasmf.auctionengine.generated.model.DashboardRule
+import net.jonasmf.auctionengine.generated.model.DashboardRule.Condition
+import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
+import net.jonasmf.auctionengine.generated.model.DashboardSort
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import java.math.BigDecimal
+
+class DashboardEvaluatorTest {
+    @Test
+    fun `rule values reach the SQL only as bound parameters`() {
+        val injection = "'; DROP TABLE dashboard; --"
+        val evaluation =
+            evaluate(
+                listOf(dashboardRule("item", Condition.EQ, value = injection), dashboardRule("item", Condition.CONTAINS, value = "50%_off!")),
+            )
+
+        val filter = evaluation.filter!!
+        assertThat(filter.where).isEqualTo(
+            "((${itemSql()} = ? AND ${itemSql()} LIKE ? ESCAPE '!'))",
+        )
+        assertThat(filter.where).doesNotContain("DROP", "50", "off")
+        assertThat(filter.params).containsExactly(injection, "%50!%!_off!!%")
+    }
+
+    @Test
+    fun `groups are joined by OR and a field target is scaled by a bound percent`() {
+        val evaluation =
+            evaluate(
+                listOf(dashboardRule("price", Condition.LT, target = "tsmMarketValue", percent = 70)),
+                listOf(dashboardRule("tsmSaleRate", Condition.GE, value = "25"), dashboardRule("quantity", Condition.NE, value = "1")),
+                sort = DashboardSort("tsmSoldPerDay", DashboardSort.Direction.DESC),
+            )
+
+        assertThat(evaluation.filter!!.where).isEqualTo(
+            "((a.buyout < tsm.market_value * ?) OR (tsm.sale_rate * 100 >= ? AND a.quantity <> ?))",
+        )
+        assertThat(evaluation.filter.params).containsExactly(BigDecimal("0.70"), BigDecimal("25"), BigDecimal("1"))
+        assertThat(evaluation.filter.sort).isEqualTo("tsm.sold_per_day")
+        assertThat(evaluation.sortDirection).isEqualTo("desc")
+        assertThat(evaluation.problems).isEmpty()
+    }
+
+    @Test
+    fun `no groups match every row and a group with a problem is left out`() {
+        assertThat(evaluate().filter!!.where).isNull()
+
+        val evaluation = evaluate(listOf(dashboardRule("price", Condition.GT, value = "1g")), listOf(dashboardRule("price", Condition.GT, value = "100")))
+
+        assertThat(evaluation.filter!!.where).isEqualTo("((a.buyout > ?))")
+        assertThat(evaluation.filter.params).containsExactly(100L)
+        assertThat(evaluation.problems).containsExactly(DashboardProblem(Code.INVALID_VALUE, "price", group = 0, rule = 0))
+    }
+
+    @Test
+    fun `fields outside the game version or needing sign-in are unavailable`() {
+        val forever = evaluate(listOf(dashboardRule("tsmMarketValue", Condition.GT, value = "1")), gameVersion = GameVersion.FOREVER)
+        val anonymous =
+            evaluateDashboard(
+                DashboardDefinition(DashboardDefinition.Source.CRAFTING, listOf(DashboardRuleGroup(listOf(dashboardRule("knownRecipe", Condition.EQ, value = "true")))), emptyList()),
+                GameVersion.RETAIL,
+                viewerSubject = null,
+                localeColumnSuffix = "en_gb",
+            )
+
+        assertThat(forever.filter).isNull()
+        assertThat(forever.problems).containsExactly(DashboardProblem(Code.FIELD_UNAVAILABLE, "tsmMarketValue", 0, 0))
+        assertThat(anonymous.filter).isNull()
+        assertThat(anonymous.problems).containsExactly(DashboardProblem(Code.FIELD_UNAVAILABLE, "knownRecipe", 0, 0))
+    }
+
+    @Test
+    fun `columns and sort with problems are reported and ignored`() {
+        val evaluation = evaluate(columns = listOf("item", "profit"), sort = DashboardSort("nope", DashboardSort.Direction.ASC))
+
+        assertThat(evaluation.filter!!.sort).isNull()
+        assertThat(evaluation.problems).containsExactly(
+            DashboardProblem(Code.UNKNOWN_FIELD, "profit"),
+            DashboardProblem(Code.UNKNOWN_FIELD, "nope"),
+        )
+    }
+
+    private fun itemSql() = "(SELECT COALESCE(l.en_gb, l.en_gb, l.en_us) FROM locale l WHERE l.id = i.name_id)"
+
+    private fun evaluate(
+        vararg groups: List<DashboardRule>,
+        columns: List<String> = listOf("item"),
+        sort: DashboardSort? = null,
+        gameVersion: GameVersion = GameVersion.RETAIL,
+    ) = evaluateDashboard(
+        DashboardDefinition(DashboardDefinition.Source.MARKET, groups.map(::DashboardRuleGroup), columns, sort),
+        gameVersion,
+        viewerSubject = null,
+        localeColumnSuffix = "en_gb",
+    )
+}
