@@ -33,6 +33,9 @@ internal val auctionSearchRowMapper =
             previousQuantity = resultSet.nullableLong("previous_quantity"),
             saleRate = resultSet.nullableDouble("sale_rate"),
             soldPerDay = resultSet.nullableDouble("sold_per_day"),
+            tsmMarketValue = resultSet.nullableLong("tsm_market_value"),
+            tsmHistorical = resultSet.nullableLong("tsm_historical"),
+            vendorSellPrice = resultSet.nullableLong("vendor_sell_price"),
             totalItems = resultSet.getLong("total_items"),
         )
     }

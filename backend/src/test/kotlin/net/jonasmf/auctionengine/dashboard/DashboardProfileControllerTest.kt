@@ -95,6 +95,9 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
             .andExpect(jsonPath("$.parentChanged").value(false))
         mvcPost("/api/profile/dashboards/$published/copy", null, user).andExpect(status().isCreated)
         mvcPost("/api/profile/dashboards/$draft/copy", null, user).andExpect(status().isNotFound)
+        mvcPost("/api/profile/dashboards/999999/copy", null, user)
+            .andExpect(status().isNotFound)
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 
         mvcGet("/api/profile/dashboards", user)
             .andExpect(jsonPath("$[*].title", contains("Mine", "Shared", "Default")))
@@ -118,10 +121,13 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
             .andExpect(jsonPath("$.definition.columns.length()").value(4))
             .andExpect(jsonPath("$.parentChanged").value(false))
 
-        mvcPut("/api/profile/dashboards/$parent", dashboardRequest("Original"), otherUser) // made private
+        mvcPut("/api/profile/dashboards/$parent", dashboardRequest("Original").copy(definition = dashboardDefinition(columns = 5)), otherUser) // made private
         mvcPost("/api/profile/dashboards/$copy/pull-parent", null, user)
             .andExpect(status().isConflict)
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        mvcGet("/api/profile/dashboards", user)
+            .andExpect(jsonPath("$[0].parentId").value(nullValue()))
+            .andExpect(jsonPath("$[0].parentChanged").value(false))
 
         mvcDelete("/api/profile/dashboards/$parent", otherUser).andExpect(status().isNoContent)
         mvcGet("/api/profile/dashboards", user).andExpect(jsonPath("$[0].parentId").value(nullValue()))
@@ -155,6 +161,12 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
         mvcPost("/api/profile/dashboards", dashboardRequest().copy(tags = listOf("x".repeat(33))), user)
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.detail", containsString("invalid tag")))
+        mvcPost("/api/profile/dashboards", dashboardRequest().copy(title = "   "), user)
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.detail", containsString("title")))
+        mvcPost("/api/profile/dashboards", dashboardRequest().copy(tags = listOf("  ${"x".repeat(32)}  ")), user)
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.tags[0]").value("x".repeat(32)))
         mvcPost("/api/profile/dashboards", dashboardRequest().copy(title = ""), user)
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("title"))

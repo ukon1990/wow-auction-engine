@@ -1,5 +1,5 @@
 type: object
-required: [id, kind, title, tags, isPublic, isHidden, parentChanged, position, definition, createdAt, updatedAt]
+required: [id, kind, title, tags, isPublic, isHidden, parentChanged, copyCount, gameVersions, position, definition, createdAt, updatedAt]
 properties:
   id: { type: integer, format: int64 }
   kind: { type: string, enum: [user, default] }
@@ -8,9 +8,13 @@ properties:
   tags: { type: array, items: { type: string } }
   isPublic: { type: boolean, description: "User dashboards: public. Defaults: published." }
   isHidden: { type: boolean }
-  parentId: { type: integer, format: int64, nullable: true }
-  parentChanged: { type: boolean, description: The parent was updated after this copy was made or last pulled. }
+  parentId: { type: integer, format: int64, nullable: true, description: The dashboard it was copied from; null when the caller cannot see it. }
+  parentChanged: { type: boolean, description: The visible parent was updated after this copy was made or last pulled. }
   copyCount: { type: integer, format: int32, description: How many dashboards were copied from this one. }
+  gameVersions:
+    type: array
+    description: Game versions every field of the definition supports (unknown fields ignored).
+    items: { type: string, enum: [retail, forever, classic] }
   position: { type: integer, format: int32 }
   definition: { $ref: "../../openapi.yml#/components/schemas/DashboardDefinition" }
   createdAt: { type: string, format: date-time }

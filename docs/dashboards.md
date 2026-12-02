@@ -124,7 +124,7 @@ A dashboard "works on" the game versions all its fields share.
 | `POST /dashboards/preview` (definition, region, realmSlug, locale, page ≤ 10000; rate limited) | anyone |
 | `GET /dashboards/{id}/rows?region=&realmSlug=&locale=&page=` (page ≤ 10000; rate limited) | anyone for public or published default; owner for own |
 | `GET /dashboards/defaults` (published, in admin order) | anyone |
-| `GET /dashboards/public?query=&tag=&source=&page=` | anyone |
+| `GET /dashboards/public?query=&tag=&source=&page=` (query ≤ 100 chars, tag ≤ 32, page ≤ 10000, unknown source 400; rate limited with the rows budget) | anyone |
 | `GET /dashboards/{id}` | anyone for public or published default; owner for own |
 | `GET POST /profile/dashboards`, `PUT DELETE /profile/dashboards/{id}`, `PUT /profile/dashboards/order` | signed in, own only |
 | `POST /profile/dashboards/{id}/copy`, `POST /profile/dashboards/{id}/pull-parent` | signed in |
@@ -133,15 +133,21 @@ A dashboard "works on" the game versions all its fields share.
 Preview and rows answer `{ source, marketRows | craftingRows, page, problems }`; the rows reuse the market and
 crafting search row schemas. Public, hidden and published are fields on the `PUT`.
 
-- Every response is a `Dashboard` (no owner) with `copyCount`; public search answers `{ items, page }`, 25 per page,
+- Every response is a `Dashboard` (no owner) with `copyCount` and `gameVersions` (the versions the source and every
+  known field of the definition support, as in "works on"); public search answers `{ items, page }`, 25 per page,
   newest content first. `query` matches title or description, `tag` one tag exactly, both case-insensitive.
-- Create and copy append at the end; the 51st dashboard (per user, or default) answers 409. Tags are trimmed;
-  blank, too long or duplicate (case-insensitive) tags answer 400. For defaults `isPublic` is published and
+- `parentId` is null when the caller cannot see the parent; `parentChanged` is true only while the owner can still see
+  the parent (public or their own) and it changed after the copy was made or pulled.
+- Create, copy and update answer the `Dashboard` (201, 201, 200); delete and order answer 204.
+- Create and copy append at the end; the 51st dashboard (per user, or default) answers 409. The limit, the copy's
+  visibility check and pull-parent's parent check are part of the same SQL statement as the write. A blank title
+  answers 400. Tags are trimmed; blank, too long (after trimming) or duplicate (case-insensitive) tags answer 400. For defaults `isPublic` is published and
   `isHidden` is ignored. Order bodies are `{ ids }` and must list every dashboard of the list exactly once (else 400).
 - A copy is private, not hidden, and keeps the source as `parentId`. Pull-parent replaces only the definition (title,
   description, tags and switches stay) and syncs `parent_synced_at`; without a parent, or when the parent is no longer
   visible to the caller (deleted or made private), it answers 409.
-- Another user's private dashboard and unpublished defaults answer 404 (get, update, delete, copy, pull-parent);
+- Another user's private dashboard answers 404 (get, update, delete, copy, pull-parent); unpublished defaults answer
+  404 outside `/admin/dashboards` (admins included: only the admin endpoints list and edit them);
   `/profile` never reaches defaults and `/admin/dashboards` never reaches user dashboards
   (`DashboardScope` in `DashboardRepository.kt` fixes the SQL of each scope).
 

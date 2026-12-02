@@ -1,9 +1,12 @@
 package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.generated.model.DashboardDefinition
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition.Source
 import net.jonasmf.auctionengine.generated.model.DashboardField.Conditions
 import net.jonasmf.auctionengine.generated.model.DashboardField.Type
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
 
 private val NUMERIC_CONDITIONS = listOf(Conditions.GT, Conditions.GE, Conditions.EQ, Conditions.LE, Conditions.LT, Conditions.NE)
 
@@ -95,3 +98,19 @@ val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
                 DashboardFieldDefinition("knownRecipe", Type.ENUM, KNOWN_RECIPE_SQL, null, RETAIL_ONLY, requiresSignIn = true, options = FieldOptions.KNOWN),
             ),
     ).mapValues { (_, fields) -> fields.associateBy { it.id } }
+
+/** The source with [value] as its id; 400 for an unknown one. */
+fun parseDashboardSource(value: String): Source =
+    Source.entries.firstOrNull { it.value == value } ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported source")
+
+/** Every field id the definition names: rule fields and targets, columns and the sort. */
+fun DashboardDefinition.fieldIds(): List<String> =
+    columns + listOfNotNull(sort?.field) + ruleGroups.flatMap { group -> group.rules.flatMap { listOfNotNull(it.field, it.target.field) } }
+
+/** The game versions the source and every known field of the definition support; unknown fields are ignored. */
+fun DashboardDefinition.gameVersions(): List<GameVersion> {
+    val fields = DASHBOARD_FIELDS.getValue(source)
+    val ids = fieldIds()
+    val sourceVersions = if (source == Source.CRAFTING) CRAFTING_VERSIONS else ALL_VERSIONS
+    return GameVersion.entries.filter { version -> version in sourceVersions && ids.all { fields[it]?.gameVersions?.contains(version) ?: true } }
+}

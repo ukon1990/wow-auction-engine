@@ -66,6 +66,7 @@ abstract class MVCIntegrationTest : IntegrationTestBase() {
     )
 
     protected val user = Actor()
+    protected val otherUser = Actor(subject = "other-user")
     protected val admin = Actor(subject = "test-admin", groups = listOf("admin"))
 
     protected fun mvcGet(

@@ -1,7 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
-import net.jonasmf.auctionengine.config.MVCIntegrationTest
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
@@ -29,15 +28,9 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /** Market rows of the fixture: Healing Potion at 1000 (realm) and 900 (commodity), Peacebloom at 50. */
-class DashboardControllerTest : MVCIntegrationTest() {
+class DashboardControllerTest : DashboardApiTestBase() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
-
-    @Autowired
-    private lateinit var dashboardRepository: DashboardRepository
-
-    @Autowired
-    private lateinit var rateLimiter: DashboardRateLimiter
 
     @BeforeEach
     fun seed() {
@@ -45,7 +38,6 @@ class DashboardControllerTest : MVCIntegrationTest() {
         AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)
         jdbcTemplate.update("UPDATE tsm_region_metric SET market_value = 950")
-        rateLimiter.reset()
     }
 
     @AfterEach
@@ -257,7 +249,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
         // An unescaped % would match every item.
         preview(listOf(dashboardRule("item", Condition.CONTAINS, value = "%")))
             .andExpect(jsonPath("$.page.totalItems").value(0))
-        mvcGet("/api/dashboards/${saved("user-1", isPublic = true)}/rows?region=eu&realmSlug=argent-dawn", actor = null)
+        mvcGet("/api/dashboards/${saved(user, isPublic = true)}/rows?region=eu&realmSlug=argent-dawn", actor = null)
             .andExpect(status().isOk)
     }
 
@@ -281,15 +273,15 @@ class DashboardControllerTest : MVCIntegrationTest() {
 
     @Test
     fun `rows of a saved dashboard follow its visibility`() {
-        val public = saved("user-1", isPublic = true)
-        val private = saved("user-1", isPublic = false)
+        val public = saved(user, isPublic = true)
+        val private = saved(user, isPublic = false)
         val published = saved(null, isPublic = true)
         val draft = saved(null, isPublic = false)
 
         rows(public, actor = null).andExpect(status().isOk).andExpect(jsonPath("$.page.totalItems").value(1))
         rows(published, actor = null).andExpect(status().isOk)
-        rows(private, Actor(subject = "user-1")).andExpect(status().isOk)
-        rows(private, user).andExpect(status().isNotFound)
+        rows(private, user).andExpect(status().isOk)
+        rows(private, otherUser).andExpect(status().isNotFound)
         rows(private, admin).andExpect(status().isNotFound)
         rows(private, actor = null).andExpect(status().isNotFound)
         rows(draft, admin).andExpect(status().isNotFound)
@@ -299,7 +291,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
     @Test
     fun `pages past the maximum are rejected`() {
         preview(page = 10_001).andExpect(status().isBadRequest)
-        mvcGet("/api/dashboards/${saved("user-1", isPublic = true)}/rows?region=eu&realmSlug=argent-dawn&page=10001", actor = null)
+        mvcGet("/api/dashboards/${saved(user, isPublic = true)}/rows?region=eu&realmSlug=argent-dawn&page=10001", actor = null)
             .andExpect(status().isBadRequest)
     }
 
@@ -313,7 +305,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
         preview(emptyList(), realm = "missing", actor = flooder)
             .andExpect(status().isTooManyRequests)
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-        rows(saved("flooder", isPublic = false), flooder).andExpect(status().isOk) // rows have their own budget
+        rows(saved(flooder, isPublic = false), flooder).andExpect(status().isOk) // rows have their own budget
         preview(emptyList(), realm = "missing", actor = user).andExpect(status().isNotFound)
         rateLimiter.clock = Clock.fixed(Instant.parse("2026-05-01T12:01:00Z"), ZoneOffset.UTC)
         preview(emptyList(), realm = "missing", actor = flooder).andExpect(status().isNotFound)
@@ -358,7 +350,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
 
     /** A market dashboard listing Peacebloom (price 50). */
     private fun saved(
-        owner: String?,
+        owner: Actor?,
         isPublic: Boolean,
     ): Long {
         val definition =
@@ -367,7 +359,7 @@ class DashboardControllerTest : MVCIntegrationTest() {
                 listOf(DashboardRuleGroup(listOf(dashboardRule("price", Condition.LT, value = "100")))),
                 listOf("item", "price"),
             )
-        val scope = owner?.let(DashboardScope::Owner) ?: DashboardScope.Defaults
-        return dashboardRepository.insert(scope, dashboardRequest().copy(isPublic = isPublic, definition = definition))
+        val scope = owner?.let { DashboardScope.Owner(it.subject) } ?: DashboardScope.Defaults
+        return dashboardRepository.insert(scope, dashboardRequest().copy(isPublic = isPublic, definition = definition))!!
     }
 }

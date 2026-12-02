@@ -49,7 +49,11 @@ class DashboardController(
         tag: String?,
         source: String?,
         page: Int,
-    ): ResponseEntity<DashboardPage> = ResponseEntity.ok(savedDashboardService.searchPublic(query, tag, source, page))
+    ): ResponseEntity<DashboardPage> {
+        val viewer = authenticatedSubject()
+        rateLimiter.acquireRows(viewer)
+        return ResponseEntity.ok(savedDashboardService.searchPublic(query, tag, source, page, viewer))
+    }
 
     override suspend fun getDashboard(id: Long): ResponseEntity<Dashboard> = ResponseEntity.ok(savedDashboardService.visible(id, authenticatedSubject()))
 }

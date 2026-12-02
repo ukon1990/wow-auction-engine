@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -14,7 +15,7 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
         val second = createDefault(publicRequest("Second"))
         mvcPut("/api/admin/dashboards/order", mapOf("ids" to listOf(second, first, draft)), admin).andExpect(status().isNoContent)
 
-        listOf(null, user, admin).forEach { actor ->
+        listOf(null, user, otherUser, admin).forEach { actor ->
             mvcGet("/api/dashboards/defaults", actor)
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$[*].title", contains("Second", "First")))
@@ -44,12 +45,11 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
         create(user, dashboardRequest("Private herbs"))
         createDefault(publicRequest("Default herbs"))
 
-        listOf(null, user, admin).forEach { actor ->
+        listOf(null, user, otherUser, admin).forEach { actor ->
             mvcGet("/api/dashboards/public", actor).andExpect(jsonPath("$.items[*].title", contains("Crafts", "Cheap herbs")))
         }
         mvcGet("/api/dashboards/public?query=HERBS", null).andExpect(jsonPath("$.items[*].title", contains("Cheap herbs")))
         mvcGet("/api/dashboards/public?query=vendor", null).andExpect(jsonPath("$.items[*].title", contains("Cheap herbs")))
-        mvcGet("/api/dashboards/public?query=50%25", null).andExpect(jsonPath("$.items.length()").value(0))
         mvcGet("/api/dashboards/public?tag=herbs", null).andExpect(jsonPath("$.items[*].title", contains("Cheap herbs")))
         mvcGet("/api/dashboards/public?tag=herb", null).andExpect(jsonPath("$.items.length()").value(0))
         mvcGet("/api/dashboards/public?source=crafting", null).andExpect(jsonPath("$.items[*].title", contains("Crafts")))
@@ -72,5 +72,38 @@ class DashboardPublicControllerTest : DashboardApiTestBase() {
             .andExpect(jsonPath("$.items[*].title", contains("Popular")))
             .andExpect(jsonPath("$.items[0].copyCount").value(2))
             .andExpect(jsonPath("$.page.page").value(1))
+    }
+
+    @Test
+    fun `search escapes LIKE wildcards`() {
+        listOf("100% gold", "x_y!z", "plain").forEach { create(user, publicRequest(it)) }
+
+        mapOf("%" to "100% gold", "_" to "x_y!z", "!" to "x_y!z").forEach { (query, title) ->
+            mvcGet("/api/dashboards/public?query=$query", otherUser).andExpect(jsonPath("$.items[*].title", contains(title)))
+        }
+    }
+
+    @Test
+    fun `parentId is shown only when the viewer can see the parent`() {
+        val original = create(otherUser, publicRequest("Original"))
+        val copy = idOf(mvcPost("/api/profile/dashboards/$original/copy", null, user))
+        mvcPut("/api/profile/dashboards/$copy", publicRequest("Copy"), user)
+
+        mvcGet("/api/dashboards/$copy", null).andExpect(jsonPath("$.parentId").value(original))
+        mvcPut("/api/profile/dashboards/$original", dashboardRequest("Original"), otherUser) // made private
+        mvcGet("/api/dashboards/$copy", null).andExpect(jsonPath("$.parentId").value(nullValue()))
+        mvcGet("/api/dashboards/$copy", user).andExpect(jsonPath("$.parentId").value(nullValue()))
+        mvcGet("/api/dashboards/public", otherUser).andExpect(jsonPath("$.items[0].parentId").value(original))
+    }
+
+    @Test
+    fun `gameVersions are those every field of the definition supports`() {
+        val tsm = create(user, publicRequest()) // price < 70 % of tsmMarketValue; unknown columns are ignored
+        val plain = create(user, publicRequest().copy(definition = dashboardDefinition(groups = 0)))
+        val crafting = create(user, publicRequest().copy(definition = dashboardDefinition(groups = 0).copy(source = DashboardDefinition.Source.CRAFTING)))
+
+        mvcGet("/api/dashboards/$tsm", null).andExpect(jsonPath("$.gameVersions", contains("retail")))
+        mvcGet("/api/dashboards/$plain", null).andExpect(jsonPath("$.gameVersions", contains("retail", "forever", "classic")))
+        mvcGet("/api/dashboards/$crafting", null).andExpect(jsonPath("$.gameVersions", contains("retail", "forever")))
     }
 }

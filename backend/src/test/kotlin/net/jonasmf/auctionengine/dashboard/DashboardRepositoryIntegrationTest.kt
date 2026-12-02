@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.config.IntegrationTestBase
 import net.jonasmf.auctionengine.dashboard.DashboardScope.Defaults
 import net.jonasmf.auctionengine.dashboard.DashboardScope.Owner
 import net.jonasmf.auctionengine.generated.model.Dashboard
+import net.jonasmf.auctionengine.generated.model.DashboardRequest
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
@@ -23,9 +24,14 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
     private val user1 = Owner("user-1")
     private val user2 = Owner("user-2")
 
+    private fun insert(
+        scope: DashboardScope,
+        request: DashboardRequest,
+    ) = repository.insert(scope, request)!!
+
     @Test
     fun `saves, loads, updates and deletes only within the scope`() {
-        val id = repository.insert(user1, dashboardRequest())
+        val id = insert(user1, dashboardRequest())
 
         val stored = repository.find(user1, id)!!
         assertThat(stored.kind).isEqualTo(Dashboard.Kind.USER)
@@ -51,11 +57,11 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `appends, lists and reorders per scope`() {
-        val second = repository.insert(user1, dashboardRequest("B"))
-        val first = repository.insert(user1, dashboardRequest("A"))
-        repository.insert(user2, dashboardRequest("Other"))
-        val default = repository.insert(Defaults, dashboardRequest("Draft"))
-        repository.insert(Defaults, dashboardRequest("Published").copy(isPublic = true))
+        val second = insert(user1, dashboardRequest("B"))
+        val first = insert(user1, dashboardRequest("A"))
+        insert(user2, dashboardRequest("Other"))
+        val default = insert(Defaults, dashboardRequest("Draft"))
+        insert(Defaults, dashboardRequest("Published").copy(isPublic = true))
 
         assertThat(repository.list(user1).map { it.title }).containsExactly("B", "A")
         assertThat(repository.list(Defaults).map { it.title }).containsExactly("Draft", "Published")
@@ -71,10 +77,10 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `finds own, public and published dashboards only`() {
-        val private = repository.insert(user1, dashboardRequest())
-        val public = repository.insert(user1, dashboardRequest().copy(isPublic = true))
-        val draft = repository.insert(Defaults, dashboardRequest())
-        val published = repository.insert(Defaults, dashboardRequest().copy(isPublic = true))
+        val private = insert(user1, dashboardRequest())
+        val public = insert(user1, dashboardRequest().copy(isPublic = true))
+        val draft = insert(Defaults, dashboardRequest())
+        val published = insert(Defaults, dashboardRequest().copy(isPublic = true))
 
         assertThat(repository.findVisible(private, "user-1")).isNotNull()
         assertThat(repository.findVisible(private, "user-2")).isNull()
@@ -86,9 +92,10 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `copies are marked changed only by content edits of the parent and pull its definition`() {
-        val parent = dashboardRequest()
-        val parentId = repository.insert(Defaults, parent)
-        val copyId = repository.insert(user1, parent, parentId = parentId)
+        val parent = dashboardRequest().copy(isPublic = true)
+        val parentId = insert(Defaults, parent)
+        val copyId = repository.copy(user1, parentId)!!
+        assertThat(repository.find(user1, copyId)!!).extracting("parentId", "isPublic", "position").containsExactly(parentId, false, 0)
         assertThat(repository.find(Defaults, parentId)!!.copyCount).isEqualTo(1)
 
         jdbcTemplate.update("UPDATE dashboard SET position = 5 WHERE id = ?", parentId)
@@ -104,6 +111,11 @@ class DashboardRepositoryIntegrationTest : IntegrationTestBase() {
         val pulled = repository.find(user1, copyId)!!
         assertThat(pulled.definition).isEqualTo(changed)
         assertThat(pulled.parentChanged).isFalse()
+
+        repository.update(Defaults, parentId, parent.copy(isPublic = false, definition = dashboardDefinition(columns = 5)))
+        assertThat(repository.find(user1, copyId)!!).extracting("parentId", "parentChanged").containsExactly(null, false)
+        assertThat(repository.pullParent(user1, copyId)).isFalse()
+        assertThat(repository.copy(user1, parentId)).isNull()
 
         repository.delete(Defaults, parentId)
         val copy = repository.find(user1, copyId)!!

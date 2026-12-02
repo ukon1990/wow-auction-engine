@@ -69,12 +69,7 @@ rows:
     summary: Rows of a saved dashboard the caller may see
     description: Own dashboards, public user dashboards and published defaults. Others answer 404. Rate limited per signed-in user or client address (separate budget from previews).
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
+      - $ref: "#/components/parameters/DashboardId"
       - name: region
         in: query
         required: true
@@ -129,6 +124,7 @@ public:
     summary: Search public user dashboards
     description: >-
       `query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page.
+      Rate limited with the saved-dashboard rows budget.
     parameters:
       - { name: query, in: query, required: false, schema: { type: string, maxLength: 100 } }
       - { name: tag, in: query, required: false, schema: { type: string, maxLength: 32 } }
@@ -139,6 +135,7 @@ public:
         description: One page of public dashboards with their copy counts.
         content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/DashboardPage" } } }
       "400": { description: Invalid request. }
+      "429": { description: Too many requests. }
 byId:
   get:
     tags: [Dashboard]
@@ -244,7 +241,7 @@ profilePullParent:
         content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/Dashboard" } } }
       "401": { description: Authentication required. }
       "404": { description: Not one of the caller's dashboards. }
-      "409": { description: The dashboard has no parent, or the caller can no longer see it. }
+      "409": { description: "The dashboard has no parent, or the caller can no longer see it." }
 adminDashboards:
   get:
     tags: [AdminDashboard]

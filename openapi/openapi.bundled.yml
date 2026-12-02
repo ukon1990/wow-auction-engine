@@ -1943,12 +1943,7 @@ paths:
       summary: Rows of a saved dashboard the caller may see
       description: Own dashboards, public user dashboards and published defaults. Others answer 404. Rate limited per signed-in user or client address (separate budget from previews).
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+        - $ref: '#/components/parameters/DashboardId'
         - name: region
           in: query
           required: true
@@ -2012,7 +2007,7 @@ paths:
         - Dashboard
       operationId: searchPublicDashboards
       summary: Search public user dashboards
-      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page.'
+      description: '`query` matches title or description, `tag` one tag exactly; both case-insensitive. Newest first, 25 per page. Rate limited with the saved-dashboard rows budget.'
       parameters:
         - name: query
           in: query
@@ -2051,6 +2046,8 @@ paths:
                 $ref: '#/components/schemas/dashboard-page'
         '400':
           description: Invalid request.
+        '429':
+          description: Too many requests.
   /dashboards/{id}:
     get:
       tags:
@@ -2213,8 +2210,7 @@ paths:
         '404':
           description: Not one of the caller's dashboards.
         '409':
-          description: The dashboard has no parent
-          or the caller can no longer see it.: null
+          description: The dashboard has no parent, or the caller can no longer see it.
   /admin/dashboards:
     get:
       tags:
@@ -5936,6 +5932,21 @@ components:
           description: |
             Change of the listed quantity against the same hour one day earlier, in percent.
             Null when the variant had no quantity at that hour.
+        tsmMarketValue:
+          type: integer
+          format: int64
+          nullable: true
+          description: TSM regional market value in copper. Null without a TSM metric row (always for MoP Classic and Forever).
+        tsmHistorical:
+          type: integer
+          format: int64
+          nullable: true
+          description: TSM regional historical price in copper. Null without a TSM metric row.
+        vendorSellPrice:
+          type: integer
+          format: int64
+          nullable: true
+          description: Price a vendor pays for the item, in copper. Null when the item is not in the catalogue.
     auction-market-search-page:
       type: object
       required:
@@ -6928,6 +6939,8 @@ components:
         - isPublic
         - isHidden
         - parentChanged
+        - copyCount
+        - gameVersions
         - position
         - definition
         - createdAt
@@ -6959,13 +6972,23 @@ components:
           type: integer
           format: int64
           nullable: true
+          description: The dashboard it was copied from; null when the caller cannot see it.
         parentChanged:
           type: boolean
-          description: The parent was updated after this copy was made or last pulled.
+          description: The visible parent was updated after this copy was made or last pulled.
         copyCount:
           type: integer
           format: int32
           description: How many dashboards were copied from this one.
+        gameVersions:
+          type: array
+          description: Game versions every field of the definition supports (unknown fields ignored).
+          items:
+            type: string
+            enum:
+              - retail
+              - forever
+              - classic
         position:
           type: integer
           format: int32

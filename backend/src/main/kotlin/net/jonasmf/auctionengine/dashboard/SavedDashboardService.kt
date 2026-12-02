@@ -1,7 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.generated.model.Dashboard
-import net.jonasmf.auctionengine.generated.model.DashboardDefinition
 import net.jonasmf.auctionengine.generated.model.DashboardPage
 import net.jonasmf.auctionengine.generated.model.DashboardRequest
 import net.jonasmf.auctionengine.generated.model.PageMetadata
@@ -34,13 +33,10 @@ class SavedDashboardService(
         tag: String?,
         source: String?,
         page: Int,
+        viewerSubject: String?,
     ): DashboardPage {
-        val sourceFilter =
-            source?.let { value ->
-                DashboardDefinition.Source.entries.firstOrNull { it.value == value } ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported source")
-            }
-        val filter = PublicDashboardQuery(query?.trim()?.ifEmpty { null }, tag?.trim()?.ifEmpty { null }, sourceFilter)
-        val (items, total) = repository.searchPublic(filter, page, PUBLIC_PAGE_SIZE)
+        val filter = PublicDashboardQuery(query?.trim()?.ifEmpty { null }, tag?.trim()?.ifEmpty { null }, source?.let(::parseDashboardSource))
+        val (items, total) = repository.searchPublic(filter, viewerSubject, page, PUBLIC_PAGE_SIZE)
         val totalPages = ((total + PUBLIC_PAGE_SIZE - 1) / PUBLIC_PAGE_SIZE).toInt()
         return DashboardPage(items, PageMetadata(page, PUBLIC_PAGE_SIZE, total, totalPages))
     }
@@ -50,8 +46,7 @@ class SavedDashboardService(
         request: DashboardRequest,
     ): Dashboard {
         validateDashboardRequest(request)
-        requireRoom(scope)
-        return reload(scope, repository.insert(scope, request.normalized(scope)))
+        return reload(scope, inserted(scope, repository.insert(scope, request.normalized(scope))))
     }
 
     fun update(
@@ -87,27 +82,28 @@ class SavedDashboardService(
     fun copy(
         owner: DashboardScope.Owner,
         id: Long,
-    ): Dashboard {
-        val source = visible(id, owner.subject)
-        requireRoom(owner)
-        val request = DashboardRequest(title = source.title, tags = source.tags, isPublic = false, isHidden = false, definition = source.definition, description = source.description)
-        return reload(owner, repository.insert(owner, request, parentId = id))
-    }
+    ): Dashboard = reload(owner, inserted(owner, repository.copy(owner, id)))
 
     /** Replaces the copy's definition with its parent's current one, if [owner] can still see the parent. */
     fun pullParent(
         owner: DashboardScope.Owner,
         id: Long,
     ): Dashboard {
-        val copy = repository.find(owner, id) ?: throw dashboardNotFound()
-        val parentId = copy.parentId ?: throw ResponseStatusException(HttpStatus.CONFLICT, "Dashboard has no parent")
-        repository.findVisible(parentId, owner.subject) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "The original is no longer available")
-        repository.pullParent(owner, id)
+        if (!repository.pullParent(owner, id)) {
+            repository.find(owner, id) ?: throw dashboardNotFound()
+            throw ResponseStatusException(HttpStatus.CONFLICT, "The dashboard has no original, or it is no longer available")
+        }
         return reload(owner, id)
     }
 
-    private fun requireRoom(scope: DashboardScope) {
+    /** A null id means the insert found [scope] full (409) or, for a copy, no visible source (404). */
+    private fun inserted(
+        scope: DashboardScope,
+        id: Long?,
+    ): Long {
+        if (id != null) return id
         if (repository.count(scope) >= MAX_DASHBOARDS) throw ResponseStatusException(HttpStatus.CONFLICT, "At most $MAX_DASHBOARDS dashboards are allowed")
+        throw dashboardNotFound()
     }
 
     private fun reload(

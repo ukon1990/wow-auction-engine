@@ -116,7 +116,8 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
 - **Security:** stateless Cognito JWT resource server; `cognito:groups` become authorities. `/admin/**` and
   `/profile/**` need authentication; admin endpoints also `@PreAuthorize("hasAuthority('admin')")`. Everything
   else is public read-only data. Config: `config/SecurityConfig.kt`.
-- **Errors:** `ProblemDetail` (`application/problem+json`); admin controllers via `admin/AdminControllerAdvice.kt`.
+- **Errors:** `ProblemDetail` (`application/problem+json`); admin controllers via `admin/AdminControllerAdvice.kt`,
+  dashboards via `dashboard/DashboardControllerAdvice.kt`.
 - **Logging:** `interceptor/RequestCorrelationFilter.kt` puts `correlationId` and `clientSessionId` in MDC. Never
   log tokens, secrets or full Blizzard responses.
 - **Scheduled jobs** run in the default profile and are disabled in the `test` profile.

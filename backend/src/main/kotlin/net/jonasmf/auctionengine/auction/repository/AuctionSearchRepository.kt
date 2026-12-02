@@ -170,6 +170,9 @@ class AuctionSearchRepository(
                 ${previous("quantity")} AS previous_quantity,
                 $SALE_RATE AS sale_rate,
                 $SOLD_PER_DAY AS sold_per_day,
+                tsm.market_value AS tsm_market_value,
+                tsm.historical AS tsm_historical,
+                vi.sell_price AS vendor_sell_price,
                 page.total_items
             FROM (
                 SELECT k.*, COUNT(*) OVER () AS total_items
@@ -193,6 +196,7 @@ class AuctionSearchRepository(
                     ON tsm.region = ?
                     AND tsm.subject_type = 'ITEM'
                     AND tsm.subject_id = page.item_id
+                LEFT JOIN v_item vi ON vi.id = page.item_id AND vi.game_version_id = ${request.gameVersion.id}
             ${buildOrderBySql(request, "page")}
             """.trimIndent()
         return sql to params.toTypedArray()

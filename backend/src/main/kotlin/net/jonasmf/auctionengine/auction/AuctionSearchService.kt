@@ -196,6 +196,9 @@ class AuctionSearchService(
                             soldPerDay = row.soldPerDay,
                             priceChangePercent = changePercent(row.price, row.previousPrice),
                             quantityChangePercent = changePercent(row.quantity, row.previousQuantity),
+                            tsmMarketValue = row.tsmMarketValue,
+                            tsmHistorical = row.tsmHistorical,
+                            vendorSellPrice = row.vendorSellPrice,
                         )
                     },
                 page =

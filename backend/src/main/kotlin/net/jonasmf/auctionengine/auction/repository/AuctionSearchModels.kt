@@ -79,6 +79,9 @@ data class AuctionRow(
     val previousQuantity: Long?,
     val saleRate: Double?,
     val soldPerDay: Double?,
+    val tsmMarketValue: Long?,
+    val tsmHistorical: Long?,
+    val vendorSellPrice: Long?,
     /** Rows matching the search across all pages. */
     val totalItems: Long,
 )

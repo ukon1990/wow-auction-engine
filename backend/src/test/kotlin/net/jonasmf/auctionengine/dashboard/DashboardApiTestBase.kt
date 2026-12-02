@@ -2,16 +2,21 @@ package net.jonasmf.auctionengine.dashboard
 
 import net.jonasmf.auctionengine.config.MVCIntegrationTest
 import net.jonasmf.auctionengine.generated.model.DashboardRequest
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
-/** Shared helpers for the saved-dashboard endpoints. */
+/** Shared helpers for the dashboard endpoints; rate limits start fresh in every test. */
 abstract class DashboardApiTestBase : MVCIntegrationTest() {
     @Autowired
     protected lateinit var dashboardRepository: DashboardRepository
 
-    protected val otherUser = Actor(subject = "other-user")
+    @Autowired
+    protected lateinit var rateLimiter: DashboardRateLimiter
+
+    @BeforeEach
+    fun resetRateLimits() = rateLimiter.reset()
 
     /** Creates a dashboard of [actor] through the API and returns its id. */
     protected fun create(

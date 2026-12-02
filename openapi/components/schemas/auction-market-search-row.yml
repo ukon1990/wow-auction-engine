@@ -54,3 +54,18 @@ properties:
     description: |
       Change of the listed quantity against the same hour one day earlier, in percent.
       Null when the variant had no quantity at that hour.
+  tsmMarketValue:
+    type: integer
+    format: int64
+    nullable: true
+    description: TSM regional market value in copper. Null without a TSM metric row (always for MoP Classic and Forever).
+  tsmHistorical:
+    type: integer
+    format: int64
+    nullable: true
+    description: TSM regional historical price in copper. Null without a TSM metric row.
+  vendorSellPrice:
+    type: integer
+    format: int64
+    nullable: true
+    description: Price a vendor pays for the item, in copper. Null when the item is not in the catalogue.

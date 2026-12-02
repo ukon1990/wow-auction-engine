@@ -172,9 +172,11 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `search returns TSM saleRate and soldPerDay for request region`() {
+    fun `search returns TSM metrics and the vendor sell price for request region`() {
         seedAuctionData()
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)
+        jdbcTemplate.update("UPDATE tsm_region_metric SET market_value = 950, historical = 1000")
+        jdbcTemplate.update("UPDATE item SET sell_price = 25 WHERE id = 19019")
 
         val result =
             service.search(
@@ -200,6 +202,9 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
         val row = result.items.first()
         assertEquals(0.25, row.saleRate!!, 0.0000001)
         assertEquals(1.5, row.soldPerDay!!, 0.0000001)
+        assertEquals(950L, row.tsmMarketValue)
+        assertEquals(1000L, row.tsmHistorical)
+        assertEquals(25L, row.vendorSellPrice)
     }
 
     @Test

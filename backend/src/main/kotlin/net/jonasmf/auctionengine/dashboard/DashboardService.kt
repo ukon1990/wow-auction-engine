@@ -35,9 +35,7 @@ class DashboardService(
         gameVersion: String,
         locale: String?,
     ): List<DashboardField> {
-        val fieldSource =
-            DashboardDefinition.Source.entries.firstOrNull { it.value == source }
-                ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported source")
+        val fieldSource = parseDashboardSource(source)
         val version = GameVersion.fromCode(gameVersion) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported game version")
         val loc = (locale?.takeIf { it.isNotBlank() }?.let(::parseLocale) ?: Locale.EN_GB).value.lowercase()
         return DASHBOARD_FIELDS.getValue(fieldSource).values.map { field ->

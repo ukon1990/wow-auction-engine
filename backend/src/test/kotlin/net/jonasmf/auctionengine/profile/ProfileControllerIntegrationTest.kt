@@ -16,7 +16,6 @@ class ProfileControllerIntegrationTest : MVCIntegrationTest() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     private val owner = Actor(subject = "user-a")
-    private val otherUser = Actor(subject = "user-b")
 
     @Test
     fun `profile endpoints reject anonymous callers`() {
