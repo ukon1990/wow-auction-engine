@@ -93,7 +93,9 @@ snapshot (the unit price for retail commodities; for a stack on a realm house, a
 `marketValue` (label "Market value") is our own market value: the variant's 25th-percentile listing price in the same
 snapshot (`auction.p25`, in the same unit as `price`, the value behind the market browser's "below typical" chip), or
 the cheapest listing price when there is no p25 (`COALESCE(p25, buyout)`). TSM's value stays the optional
-`tsmMarketValue`.
+`tsmMarketValue`. On retail, stackable goods are commodities and prices are per unit. On Forever and MoP Classic realm
+houses `price` and `p25` are per listing (a whole stack), so comparisons that mix stack sizes are rough there; per-unit
+realm-house prices are a follow-up (they need a snapshot change).
 
 Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
 `notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`); a field target `ne` matches when either field is
@@ -184,7 +186,10 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
   published defaults (admin order) with a "Default" badge. Hidden own dashboards and defaults the user hid
   (`PUT /profile/dashboards/defaults/{id}/hidden`) show only with "Show hidden". Each card has a "⋯" menu (Open,
   Copy or "Sign in to copy", Edit, Make public/private, Hide/Unhide, Move up/down, Delete) and a compact preview
-  (item and two values, five rows); the title opens all rows. The realm is not repeated (the nav shows it).
+  (item first, then the first two number or gold columns, five rows); the title opens all rows. The preview is a small
+  table when the card is at least 640 px wide (measured in the browser; row cards on the server and before measuring)
+  and two-line row cards below that; the full table on the rows page and in the editor switches to cards below 900 px
+  page width. The "Market value" column shows `p25Price`, or the listing price when there is no p25. The realm is not repeated (the nav shows it).
 - Rule problems from the API are shown on cards and the rows page ("This dashboard has rules that can't run here",
   with an editor link for the owner or an admin) instead of "No items match".
 - Editor: form on the left (details, source, rule groups, columns, sort), live result on the right on desktop

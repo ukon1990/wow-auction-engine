@@ -83,7 +83,9 @@ export function createDashboardColumns(
     .map((column) => ({ ...column, enableSorting: false }));
   if (previewValues === undefined) return columns;
   const [item, ...rest] = columns;
-  const values = rest.filter((column) => (column.meta as { align: string }).align === 'right');
+  const values = rest.filter(
+    (column) => (column.meta as { align?: string } | undefined)?.align === 'right',
+  );
   return [item, ...values.slice(0, previewValues)];
 }
 
