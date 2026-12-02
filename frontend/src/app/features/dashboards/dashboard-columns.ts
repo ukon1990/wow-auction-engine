@@ -58,10 +58,14 @@ export function dashboardColumnId(source: DashboardDefinition.SourceEnum, fieldI
   return BROWSER_COLUMN_IDS[source][fieldId] ?? fieldId;
 }
 
-/** Columns in definition order; ids without a column are skipped. Header sorting is off: the definition sorts. */
+/**
+ * Columns in definition order; ids without a column are skipped. Header sorting is off: the definition sorts.
+ * With `previewValues` (cards): the item, then that many number or gold columns (text columns are left out).
+ */
 export function createDashboardColumns(
   definition: DashboardDefinition,
   locale: string,
+  previewValues?: number,
 ): DashboardColumn[] {
   const available = new Map(
     [...browserColumns(definition.source), ...extraColumns(locale)].map((column) => [
@@ -69,10 +73,18 @@ export function createDashboardColumns(
       column,
     ]),
   );
-  return definition.columns
+  const fields =
+    previewValues === undefined
+      ? definition.columns
+      : ['item', ...definition.columns.filter((fieldId) => fieldId !== 'item')];
+  const columns = fields
     .map((fieldId) => available.get(dashboardColumnId(definition.source, fieldId)))
     .filter((column): column is DashboardColumn => column !== undefined)
     .map((column) => ({ ...column, enableSorting: false }));
+  if (previewValues === undefined) return columns;
+  const [item, ...rest] = columns;
+  const values = rest.filter((column) => (column.meta as { align: string }).align === 'right');
+  return [item, ...values.slice(0, previewValues)];
 }
 
 export function dashboardSorting(definition: DashboardDefinition): SortingState {
@@ -117,6 +129,11 @@ function browserColumns(source: DashboardDefinition.SourceEnum): DashboardColumn
 function extraColumns(locale: string): DashboardColumn[] {
   const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   return [
+    // Our market value: the 25th-percentile listing price, else the cheapest listing.
+    currencyColumn('marketValue', (row) => {
+      const market = row as DashboardMarketRow;
+      return market.p25PriceCopper ?? market.listingPriceCopper ?? null;
+    }),
     currencyColumn('tsmMarketValue', (row) => (row as DashboardMarketRow).tsmMarketValue),
     currencyColumn('tsmHistorical', (row) => (row as DashboardMarketRow).tsmHistorical),
     currencyColumn('vendorSellPrice', (row) => (row as DashboardMarketRow).vendorSellPrice),

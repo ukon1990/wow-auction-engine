@@ -59,8 +59,7 @@ export class ConfirmDialogService {
     const ref = this.dialog.open<boolean, ConfirmRequest>(ConfirmDialogComponent, {
       data: request,
       role: 'alertdialog',
-      ariaDescribedBy: 'confirm-dialog-message',
-      ariaLabel: request.confirmLabel,
+      ariaLabelledBy: 'confirm-dialog-message',
       backdropClass: 'bg-black/70',
       autoFocus: 'first-tabbable',
     });

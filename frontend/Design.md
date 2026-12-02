@@ -140,7 +140,8 @@ Hierarchy is established through **transparency and glow** rather than tradition
 - **Mid Layer (Glass Panels):** Elements use `backdrop-filter: blur(16px)` and a thin 1px white border at 8% opacity. This creates a "frosted" effect that separates content from the background.
 - **Top Layer (Active States):** Active items (like selected profession buttons or recipe rows) use "Arcane Glow"—a `box-shadow` or `border` using the primary gold color with a soft, diffused spread (e.g., `0 0 15px rgba(236,185,19,0.5)`).
 - **In-Set Depth:** Tables and input fields use a darker, 40-50% opaque black fill to appear recessed into the glass panels.
-- **Stacking order (z-index):** nav 40-50, modals 60, dropdowns 70, tooltips 1100, toasts 1200. Every tooltip
+- **Stacking order (z-index):** nav 40-50, modals 60, dropdowns 70, dialogs (CDK overlay, such as the confirm dialog) 1000,
+  tooltips 1100, toasts 1200. Every tooltip
   (charts, heatmap, Wowhead items) renders in the one fixed root layer of `TooltipLayerService`, never inside a panel,
   because each glass panel's `backdrop-filter` is its own stacking context and scroll containers clip.
 

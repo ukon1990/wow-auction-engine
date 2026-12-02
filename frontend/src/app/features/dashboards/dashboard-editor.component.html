@@ -1,4 +1,4 @@
-@if ((invalidRules() || unfinishedRules()) && rulesError(); as rulesMessage) {
+@if (rulesError(); as rulesMessage) {
   <p
     id="dashboard-rules-error"
     tabindex="-1"
@@ -206,13 +206,13 @@
     (pageChange)="goToPage($event)"
   />
 </div>
-@if (result()?.rows; as rows) {
+@if (result()) {
   <button
     type="button"
     class="sticky bottom-0 z-20 -mx-1 min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-on-primary shadow-[0_-8px_24px_rgba(0,0,0,0.5)] lg:hidden"
     (click)="showResult()"
     i18n="@@dashboard.result.show"
   >
-    Show result ({{ rows.page.totalItems }})
+    Show result ({{ resultTotal() }})
   </button>
 }

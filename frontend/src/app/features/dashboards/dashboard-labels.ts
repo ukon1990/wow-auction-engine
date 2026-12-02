@@ -15,6 +15,7 @@ const FIELD_LABELS: Labels = {
   item: () => $localize`:@@dashboard.field.item:Item`,
   price: () => $localize`:@@dashboard.field.price:Price`,
   quantity: () => $localize`:@@dashboard.field.quantity:Quantity`,
+  marketValue: () => $localize`:@@dashboard.field.marketValue:Market value`,
   vendorSellPrice: () => $localize`:@@dashboard.field.vendorSellPrice:Vendor sell price`,
   itemQuality: () => $localize`:@@dashboard.field.itemQuality:Quality`,
   itemClass: () => $localize`:@@dashboard.field.itemClass:Item class`,

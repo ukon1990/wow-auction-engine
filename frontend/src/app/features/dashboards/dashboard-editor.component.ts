@@ -20,6 +20,7 @@ import { DashboardRequest, DashboardRule, DashboardSort, Realm } from '@api/gene
 import { hasCrafting } from '@core/utils/forever-realm';
 import {
   CheckboxInputComponent,
+  EE_FORMAT_LOCALE,
   PillToggleComponent,
   SelectInputComponent,
   SymbolIconComponent,
@@ -85,6 +86,7 @@ export class DashboardEditorComponent {
   readonly save = output<DashboardRequest>();
 
   private readonly service = inject(DashboardService);
+  private readonly formatLocale = inject(EE_FORMAT_LOCALE);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -137,12 +139,23 @@ export class DashboardEditorComponent {
   protected readonly unfinishedRules = computed(() =>
     this.definition().ruleGroups.some((group) => group.rules.some(isUnfinished)),
   );
-  protected readonly rulesError = signal('');
+  /** Set by a save attempt: from then on the rules message follows the current rules. */
+  private readonly submitted = signal(false);
+  protected readonly rulesError = computed(() => {
+    if (!this.submitted()) return '';
+    if (this.invalidRules())
+      return $localize`:@@dashboard.save.rulesInvalid:Fix the marked rules before saving.`;
+    return this.unfinishedRules()
+      ? $localize`:@@dashboard.save.rulesUnfinished:Enter a value for each rule, or remove it.`
+      : '';
+  });
   /** Unfinished rules are left out of the preview; their problems map back to the rows shown. */
   private readonly applied = computed(() => appliedDefinition(this.definition()));
   protected readonly appliedDefinition = computed(() => this.applied().definition);
+  private readonly appliedKey = computed(() => JSON.stringify(this.appliedDefinition()));
   private readonly previewRequests = computed(() => ({
-    definition: this.applied().definition,
+    definition: this.appliedDefinition(),
+    key: this.appliedKey(),
     realm: this.testRealm(),
     page: this.page(),
   }));
@@ -155,7 +168,7 @@ export class DashboardEditorComponent {
           (request) =>
             this.service
               .preview(request.definition, request.realm as Realm, request.page)
-              .pipe(tap(() => this.previewedDefinition.set(JSON.stringify(request.definition)))),
+              .pipe(tap(() => this.previewedDefinition.set(request.key))),
           this.retry$,
         )
       : EMPTY,
@@ -167,12 +180,14 @@ export class DashboardEditorComponent {
     computation: (state, previous) =>
       state.status === 'ready' ? { rows: state.rows, at: Date.now() } : (previous?.value ?? null),
   });
+  protected readonly resultTotal = computed(() =>
+    new Intl.NumberFormat(this.formatLocale()).format(this.result()?.rows.page.totalItems ?? 0),
+  );
   /** The definition the shown rows belong to; its problems are shown only while it is still the current one. */
   private readonly previewedDefinition = signal('');
   private readonly problems = computed(() => {
-    const applied = this.applied();
-    return this.previewedDefinition() === JSON.stringify(applied.definition)
-      ? applied.problems(this.result()?.rows.problems ?? [])
+    return this.previewedDefinition() === this.appliedKey()
+      ? this.applied().problems(this.result()?.rows.problems ?? [])
       : [];
   });
   protected readonly columnProblems = computed(() =>
@@ -219,7 +234,6 @@ export class DashboardEditorComponent {
   }
 
   protected changeRule(group: number, change: { index: number; rule: DashboardRule }): void {
-    this.rulesError.set('');
     this.state().updateDefinition((definition) =>
       updateRule(definition, group, change.index, change.rule),
     );
@@ -267,12 +281,8 @@ export class DashboardEditorComponent {
       this.focusAfterRender('#dashboard-title input');
       return;
     }
-    if (this.invalidRules() || this.unfinishedRules()) {
-      this.rulesError.set(
-        this.invalidRules()
-          ? $localize`:@@dashboard.save.rulesInvalid:Fix the marked rules before saving.`
-          : $localize`:@@dashboard.save.rulesUnfinished:Enter a value for each rule, or remove it.`,
-      );
+    this.submitted.set(true);
+    if (this.rulesError()) {
       this.focusAfterRender('#dashboard-rules-error');
       return;
     }

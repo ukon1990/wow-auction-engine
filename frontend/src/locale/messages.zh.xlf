@@ -3806,8 +3806,8 @@
         <target>已从原版更新 <x id="title" equiv-text="title"/>。</target>
       </trans-unit>
       <trans-unit id="dashboard.result.show" datatype="html">
-        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>) </source>
-        <target>显示结果（<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>）</target>
+        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ resultTotal() }}"/>) </source>
+        <target>显示结果（<x id="INTERPOLATION" equiv-text="{{ resultTotal() }}"/>）</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.anAmount" datatype="html">
         <source>An amount</source>
@@ -3868,6 +3868,10 @@
       <trans-unit id="dashboards.public.introAll" datatype="html">
         <source> Dashboards other players have shared, and the defaults. Open one, or copy it to change it. </source>
         <target>其他玩家分享的仪表板以及默认仪表板。打开一个，或复制后再修改。</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.marketValue" datatype="html">
+        <source>Market value</source>
+        <target>市场价值</target>
       </trans-unit>
     </body>
   </file>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import type { ColumnDef } from '@tanstack/angular-table';
@@ -605,6 +605,12 @@ export class SideNavigationStoryHostComponent {
   imports: [PageFrameComponent, SearchInputComponent],
   template: `
     <ee-page-frame title="Market Browser" eyebrow="Exchange Intelligence">
+      @if (withActions()) {
+        <div eePageActions class="flex flex-wrap gap-3">
+          <button type="button" class="rounded-md border border-white/10 px-4 py-2">Public</button>
+          <button type="button" class="rounded-md bg-primary px-4 py-2 text-on-primary">New</button>
+        </div>
+      }
       <ee-search-input />
       <div class="ee-glass rounded-lg p-inner-padding text-on-surface-variant">
         Routed feature pages compose reusable UI components inside this frame.
@@ -613,7 +619,10 @@ export class SideNavigationStoryHostComponent {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PageFrameStoryHostComponent {}
+export class PageFrameStoryHostComponent {
+  /** Shows buttons in the `eePageActions` slot beside the title. */
+  readonly withActions = input(false);
+}
 
 @Component({
   imports: [

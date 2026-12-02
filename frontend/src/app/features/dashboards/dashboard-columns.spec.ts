@@ -26,6 +26,33 @@ describe('dashboard columns', () => {
     expect(dashboardGridTemplate(columns).split(' ').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('previews the item and the first two number or gold columns', () => {
+    const columns = createDashboardColumns(
+      {
+        source: 'crafting',
+        ruleGroups: [],
+        columns: ['profession', 'reagentCost', 'item', 'profit', 'roi'],
+      },
+      'en',
+      2,
+    );
+
+    expect(columns.map((column) => column.id)).toEqual(['itemName', 'reagentCost', 'profit']);
+  });
+
+  it('shows the market value, falling back to the listing price', () => {
+    const [column] = createDashboardColumns(
+      { source: 'market', ruleGroups: [], columns: ['marketValue'] },
+      'en',
+    );
+
+    expect(column.header).toBe('Market value');
+    const accessor = (column as unknown as { accessorFn: (row: unknown, index: number) => unknown })
+      .accessorFn;
+    expect(accessor({ p25PriceCopper: 950, listingPriceCopper: 900 }, 0)).toBe(950);
+    expect(accessor({ listingPriceCopper: 900 }, 0)).toBe(900);
+  });
+
   it('shows the definition sort on the matching column', () => {
     expect(
       dashboardSorting({

@@ -39,7 +39,7 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
           [skeletonRowCount]="5"
           [limit]="5"
           [compact]="true"
-          [maxColumns]="3"
+          [previewValues]="2"
           [label]="dashboard().title"
           [failed]="!!rows.error()"
           (retry)="rows.reload()"

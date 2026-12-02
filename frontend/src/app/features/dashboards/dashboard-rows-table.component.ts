@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   output,
@@ -47,7 +48,7 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
       </div>
     } @else {
       <ee-table
-        [cardView]="compact() || cardView()"
+        [cardView]="compact() ? narrowCard() : cardView()"
         [compactCards]="compact()"
         [columns]="columns()"
         [data]="data()"
@@ -78,10 +79,13 @@ export class DashboardRowsTableComponent {
   readonly skeletonRowCount = input(5);
   /** Shows only the first rows (cards); without it all rows of the page show. */
   readonly limit = input<number | undefined>(undefined);
-  /** Two-line row cards at every width, as the browsers show on phones. */
+  /**
+   * Card previews: a small table when this component is at least 640 px wide, else two-line row cards (as the
+   * browsers show on phones). Without it the page width decides (900 px, like the market and crafting tables).
+   */
   readonly compact = input(false);
-  /** Shows only the first columns (cards): the item and a few values. */
-  readonly maxColumns = input<number | undefined>(undefined);
+  /** Cards: only the item and this many number or gold columns. */
+  readonly previewValues = input<number | undefined>(undefined);
   readonly paged = input(false);
   readonly pageChange = output<number>();
 
@@ -90,11 +94,10 @@ export class DashboardRowsTableComponent {
   protected readonly emptyMessage = noRowsMessage();
   /** Phones get the browsers' card layout (same breakpoint as the market and crafting tables). */
   protected readonly cardView = signal(false);
+  /** Compact only: narrower than {@link CARD_TABLE_MIN_WIDTH}; row cards on the server and before measuring. */
+  protected readonly narrowCard = signal(true);
   protected readonly columns = computed(() =>
-    createDashboardColumns(this.definition(), this.locale.formatLocale()).slice(
-      0,
-      this.maxColumns(),
-    ),
+    createDashboardColumns(this.definition(), this.locale.formatLocale(), this.previewValues()),
   );
   protected readonly gridTemplate = computed(() => dashboardGridTemplate(this.columns()));
   protected readonly sorting = computed(() => dashboardSorting(this.definition()));
@@ -105,13 +108,23 @@ export class DashboardRowsTableComponent {
   });
 
   constructor() {
-    if (!isPlatformBrowser(inject(PLATFORM_ID)) || typeof window.matchMedia !== 'function') return;
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    const destroyRef = inject(DestroyRef);
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(([entry]) =>
+        this.narrowCard.set(entry.contentRect.width < CARD_TABLE_MIN_WIDTH),
+      );
+      observer.observe(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    }
+    if (typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia(CARD_VIEW_QUERY);
     const update = () => this.cardView.set(query.matches);
     update();
     query.addEventListener('change', update);
-    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
+    destroyRef.onDestroy(() => query.removeEventListener('change', update));
   }
 }
 
 const CARD_VIEW_QUERY = '(max-width: 899px)';
+const CARD_TABLE_MIN_WIDTH = 640;

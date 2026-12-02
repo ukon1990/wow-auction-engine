@@ -51,6 +51,48 @@ describe('DashboardRuleRowComponent', () => {
     });
   });
 
+  function choose(page: HTMLElement, label: string, value: string): void {
+    const select = Array.from(page.querySelectorAll('select')).find(
+      (candidate) =>
+        page.querySelector(`label[for="${candidate.id}"]`)?.textContent?.trim() === label,
+    )!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  }
+
+  it('compares to another field at 100 % and back to an amount', () => {
+    const { fixture, page, changes } = render({
+      field: 'price',
+      condition: 'lt',
+      target: { value: '125000' },
+    });
+
+    choose(page, 'Compare to', 'tsmMarketValue');
+    expect(changes).toHaveBeenLastCalledWith({
+      field: 'price',
+      condition: 'lt',
+      target: { field: 'tsmMarketValue', percent: 100 },
+    });
+
+    fixture.componentRef.setInput('rule', changes.mock.lastCall?.[0]);
+    fixture.detectChanges();
+    choose(page, 'Compare to', '');
+    expect(changes).toHaveBeenLastCalledWith({
+      field: 'price',
+      condition: 'lt',
+      target: { value: '' },
+    });
+  });
+
+  it('shows the condition as its symbol and names it in full in the list', () => {
+    const { page } = render({ field: 'price', condition: 'lt', target: { value: '' } });
+
+    expect(page.querySelector('select + span[aria-hidden="true"]')?.textContent?.trim()).toBe('<');
+    expect(
+      Array.from(page.querySelectorAll('option')).map((option) => option.textContent?.trim()),
+    ).toContain('less than (<)');
+  });
+
   it('caps the value at 100 characters', () => {
     const { page } = render({ field: 'price', condition: 'lt', target: { value: '' } });
 

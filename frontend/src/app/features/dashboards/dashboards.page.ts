@@ -29,7 +29,7 @@ import {
 
 import { DashboardCardAction, DashboardCardComponent } from './dashboard-card.component';
 import { moveItem } from './dashboard-editor.state';
-import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
+import { dashboardEditLink, dashboardsLink, focusMainAfterRender } from './dashboard-pages';
 import { DashboardService, httpStatus, orderQueue, toDashboardRequest } from './dashboard.service';
 import { DASHBOARD_BUTTON, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
 
@@ -130,10 +130,9 @@ export class DashboardsPage {
     this.own.reload();
   }
 
-  /** The editor link in a card's problem notice: own dashboards, and defaults for admins. */
-  protected editLink(dashboard: Dashboard, own: boolean): (string | number)[] | null {
-    if (own) return dashboardsLink(this.realm(), dashboard.id, 'edit');
-    return this.isAdmin() ? ['/admin/dashboards', dashboard.id, 'edit'] : null;
+  /** The editor link in a card's problem notice. */
+  protected editLink(dashboard: Dashboard, own: boolean): string[] | null {
+    return dashboardEditLink(this.realm(), dashboard, own, this.isAdmin());
   }
 
   protected onDrop(event: CdkDragDrop<Dashboard[]>): void {
@@ -159,6 +158,13 @@ export class DashboardsPage {
       case 'pullParent':
         return this.pullParent(dashboard);
     }
+  }
+
+  /** The card that takes focus when this one leaves the list. */
+  private neighbour(dashboard: Dashboard): Dashboard | undefined {
+    const cards = [...this.visibleOwn(), ...this.visibleDefaults()];
+    const index = cards.indexOf(dashboard);
+    return cards[index + 1] ?? cards[index - 1];
   }
 
   private shown(dashboard: Dashboard): boolean {
@@ -201,8 +207,7 @@ export class DashboardsPage {
   /** Own dashboards save `isHidden`; defaults are hidden for this user only. Focus moves to the next card. */
   private async toggleHidden(dashboard: Dashboard): Promise<void> {
     const hidden = !dashboard.isHidden;
-    const cards = [...this.visibleOwn(), ...this.visibleDefaults()];
-    const next = cards[cards.indexOf(dashboard) + 1] ?? cards[cards.indexOf(dashboard) - 1];
+    const next = this.neighbour(dashboard);
     if (dashboard.kind === 'default') {
       try {
         await firstValueFrom(this.service.setDefaultHidden(dashboard.id, hidden));
@@ -248,8 +253,10 @@ export class DashboardsPage {
       destructive: true,
     });
     if (!confirmed) return;
+    const next = this.neighbour(dashboard);
     try {
       await firstValueFrom(this.service.delete(dashboard.id));
+      if (next) this.focusAfterRender(`#dashboard-${next.id}`);
       this.own.update((list) => list?.filter((candidate) => candidate.id !== dashboard.id));
       this.toast.success($localize`:@@dashboard.deleted:Deleted ${title}:title:.`);
     } catch {

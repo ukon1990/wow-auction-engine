@@ -3806,8 +3806,8 @@
         <target><x id="title" equiv-text="title"/> wurde vom Original aktualisiert.</target>
       </trans-unit>
       <trans-unit id="dashboard.result.show" datatype="html">
-        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>) </source>
-        <target>Ergebnis anzeigen (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>)</target>
+        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ resultTotal() }}"/>) </source>
+        <target>Ergebnis anzeigen (<x id="INTERPOLATION" equiv-text="{{ resultTotal() }}"/>)</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.anAmount" datatype="html">
         <source>An amount</source>
@@ -3868,6 +3868,10 @@
       <trans-unit id="dashboards.public.introAll" datatype="html">
         <source> Dashboards other players have shared, and the defaults. Open one, or copy it to change it. </source>
         <target>Dashboards, die andere Spieler teilen, und die Standard-Dashboards. Öffne eines oder kopiere es, um es zu ändern.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.marketValue" datatype="html">
+        <source>Market value</source>
+        <target>Marktwert</target>
       </trans-unit>
     </body>
   </file>

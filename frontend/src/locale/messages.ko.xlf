@@ -3806,8 +3806,8 @@
         <target><x id="title" equiv-text="title"/>을(를) 원본에서 업데이트했습니다.</target>
       </trans-unit>
       <trans-unit id="dashboard.result.show" datatype="html">
-        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>) </source>
-        <target>결과 보기 (<x id="INTERPOLATION" equiv-text="{{ rows.page.totalItems }}"/>)</target>
+        <source> Show result (<x id="INTERPOLATION" equiv-text="{{ resultTotal() }}"/>) </source>
+        <target>결과 보기 (<x id="INTERPOLATION" equiv-text="{{ resultTotal() }}"/>)</target>
       </trans-unit>
       <trans-unit id="dashboard.rule.anAmount" datatype="html">
         <source>An amount</source>
@@ -3868,6 +3868,10 @@
       <trans-unit id="dashboards.public.introAll" datatype="html">
         <source> Dashboards other players have shared, and the defaults. Open one, or copy it to change it. </source>
         <target>다른 플레이어가 공유한 대시보드와 기본 대시보드입니다. 열어 보거나 복사해서 바꿔 보세요.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.marketValue" datatype="html">
+        <source>Market value</source>
+        <target>시장 가치</target>
       </trans-unit>
     </body>
   </file>

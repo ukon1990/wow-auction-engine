@@ -11,6 +11,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
+import { UserRole } from '@api/auth/auth.model';
 import { AuthService } from '@core/services/auth.service';
 import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
@@ -19,7 +20,7 @@ import { PageFrameComponent, SymbolIconComponent } from '@ui';
 import { DashboardCopyButtonComponent } from './dashboard-copy-button.component';
 import { unsupportedVersion } from './dashboard-labels';
 import { DashboardProblemsNoticeComponent } from './dashboard-problems-notice.component';
-import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
+import { dashboardEditLink, dashboardsLink, focusMainAfterRender } from './dashboard-pages';
 import { DashboardRowsTableComponent } from './dashboard-rows-table.component';
 import { DashboardService } from './dashboard.service';
 import { DASHBOARD_BUTTON } from './dashboard-styles';
@@ -68,10 +69,7 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
           </p>
         } @else {
           @if (problems().length > 0) {
-            <app-dashboard-problems-notice
-              [problems]="problems()"
-              [editLink]="isOwn() ? editLink() : null"
-            />
+            <app-dashboard-problems-notice [problems]="problems()" [editLink]="problemEditLink()" />
           }
           @if (!onlyProblems()) {
             <app-dashboard-rows-table
@@ -126,6 +124,11 @@ export class DashboardRowsPage {
   protected readonly isOwn = computed(
     () => this.own.hasValue() && this.own.value().some((dashboard) => dashboard.id === this.id),
   );
+  protected readonly problemEditLink = computed(() => {
+    const dashboard = this.current();
+    const admin = this.auth.user()?.roles.includes(UserRole.Admin) ?? false;
+    return dashboard ? dashboardEditLink(this.realm(), dashboard, this.isOwn(), admin) : null;
+  });
   protected readonly unsupportedVersion = computed(() => {
     const dashboard = this.current();
     return dashboard ? unsupportedVersion(dashboard, this.realm()) : null;

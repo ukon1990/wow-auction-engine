@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   input,
   output,
@@ -52,6 +53,7 @@ export class DashboardCardComponent {
   readonly action = output<DashboardCardAction>();
 
   private readonly service = inject(DashboardService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
   protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly chipClass = DASHBOARD_CHIP;
@@ -94,8 +96,10 @@ export class DashboardCardComponent {
     return $localize`:@@dashboard.card.reorder:Reorder ${title}:title:`;
   }
 
+  /** Focuses the more-actions button first, so a confirm dialog opened by the action returns focus there. */
   protected run(action: DashboardCardAction): void {
     this.menuOpen.set(false);
+    this.host.nativeElement.querySelector<HTMLElement>('ee-dropdown > button')?.focus();
     this.action.emit(action);
   }
 }

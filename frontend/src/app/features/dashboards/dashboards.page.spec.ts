@@ -141,6 +141,59 @@ describe('DashboardsPage', () => {
     expect(page.textContent).toContain('Show hidden (1)');
   });
 
+  it('unhides a hidden default from its menu', async () => {
+    service.defaults.mockReturnValue(
+      of([dashboard({ id: 10, kind: 'default', title: 'Profitable crafts', isHidden: true })]),
+    );
+    const page = await render(signedInUser);
+    (page.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
+    TestBed.tick();
+
+    button(page, 'More actions for Profitable crafts')!.click();
+    TestBed.tick();
+    button(page, 'Unhide')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    expect(service.setDefaultHidden).toHaveBeenCalledWith(10, false);
+    expect(toast.success).toHaveBeenCalledWith('Profitable crafts is shown again.');
+    expect(page.textContent).not.toContain('Show hidden (1)');
+  });
+
+  it('keeps a default listed when hiding it fails', async () => {
+    service.setDefaultHidden.mockReturnValue(throwError(() => new Error('down')));
+    const page = await render(signedInUser);
+
+    button(page, 'More actions for Profitable crafts')!.click();
+    TestBed.tick();
+    button(page, 'Hide')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    expect(toast.error).toHaveBeenCalledWith('The change could not be saved.');
+    expect(headings(page)).toEqual(['Profitable crafts']);
+  });
+
+  it('returns focus to the more-actions button when a menu action opens the confirm dialog', async () => {
+    service.own.mockReturnValue(of([dashboard({ id: 1, title: 'Cheap herbs' })]));
+    let focused: Element | null = null;
+    confirmDialog.confirm.mockImplementationOnce(() => {
+      focused = document.activeElement;
+      return Promise.resolve(false);
+    });
+    const page = await render(signedInUser);
+    document.body.appendChild(page);
+
+    const menu = button(page, 'More actions for Cheap herbs')!;
+    menu.click();
+    TestBed.tick();
+    button(page, 'Delete')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(focused).toBe(menu);
+    page.remove();
+  });
+
   it('shows own dashboards with their actions', async () => {
     service.own.mockReturnValue(of([dashboard({ id: 1, title: 'Cheap herbs', isPublic: true })]));
 
