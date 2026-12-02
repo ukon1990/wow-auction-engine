@@ -245,12 +245,7 @@ class CraftingSearchRepository(
                     cc.profession_name,
                     cc.skill_tier_name,
                     cc.profession_category_name,
-                    COALESCE(
-                        d.item_name_$loc,
-                        d.item_name_en_gb,
-                        d.item_name_en_us,
-                        CONCAT('Item #', cc.crafted_item_id)
-                    ) AS item_name,
+                    ${localizedItemNameSql({ "d.item_name_$it" }, loc, "cc.crafted_item_id")} AS item_name,
                     d.item_media_url,
                     d.quality_id,
                     d.quality_type,

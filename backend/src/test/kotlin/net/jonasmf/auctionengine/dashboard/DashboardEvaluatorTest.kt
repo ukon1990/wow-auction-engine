@@ -130,7 +130,7 @@ class DashboardEvaluatorTest {
         assertThat(evaluation.problems).containsExactly(DashboardProblem(Code.INVALID_VALUE, "item", 1, 0))
     }
 
-    private fun itemSql() = "COALESCE(i_l.en_gb, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
+    private fun itemSql() = "COALESCE(NULLIF(i_l.en_gb, ''), NULLIF(i_l.en_gb, ''), NULLIF(i_l.en_us, ''), CONCAT('Item #', a.item_id))"
 
     private fun evaluate(
         vararg groups: List<DashboardRule>,

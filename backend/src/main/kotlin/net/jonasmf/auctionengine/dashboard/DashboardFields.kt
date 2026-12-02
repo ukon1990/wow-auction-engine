@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
+import net.jonasmf.auctionengine.auction.repository.localizedItemNameSql
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition.Source
@@ -65,7 +66,7 @@ private const val KNOWN_RECIPE_SQL = """EXISTS (
     WHERE uc.owner_subject = ? AND ucp.profession_id = c.profession_id AND pst.expansion_id = c.expansion_id)"""
 
 /** The market search's displayed item name; the search joins `locale i_l` whenever a rule or sort uses it. */
-const val MARKET_ITEM_NAME_SQL = "COALESCE(i_l.{loc}, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
+val MARKET_ITEM_NAME_SQL = localizedItemNameSql({ "i_l.$it" }, "{loc}", "a.item_id")
 
 /** The only source of rule SQL: field id to fixed expression, per source. */
 val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =

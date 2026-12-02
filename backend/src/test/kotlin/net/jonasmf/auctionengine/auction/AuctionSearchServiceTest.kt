@@ -482,6 +482,37 @@ class AuctionSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `empty localized item names fall back to English`() {
+        seedAuctionData()
+        jdbcTemplate.update("UPDATE locale SET de_de = '' WHERE id = 1")
+
+        listOf("itemName", "price").forEach { sortBy ->
+            val result =
+                service.search(
+                    regionCode = "eu",
+                    realmSlug = "argent-dawn",
+                    localeOverride = "de_DE",
+                    page = 0,
+                    pageSize = 10,
+                    sortBy = sortBy,
+                    sortDirection = "asc",
+                    query = null,
+                    qualityIds = null,
+                    itemClassIds = null,
+                    itemSubclassIds = null,
+                    expansionIds = null,
+                    recipeOnly = null,
+                    minPrice = null,
+                    maxPrice = null,
+                    minQuantity = null,
+                    maxQuantity = null,
+                )
+
+            assertEquals(setOf("Healing Potion"), result.items.filter { it.item.id == 19019 }.map { it.item.name }.toSet())
+        }
+    }
+
+    @Test
     fun `search supports explicit locale override filters and pagination totals`() {
         seedAuctionData()
 

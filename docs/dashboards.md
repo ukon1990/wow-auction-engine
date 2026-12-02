@@ -86,8 +86,8 @@ and `roi` the crafting ROI percent); `number` decimal (at most 1e15 in magnitude
 `internal_id` with its class as `parentId`; `knownRecipe` is `true` or `false`). `knownRecipe` is retail only because
 profiles are keyed by retail professions: it is true when one of the viewer's characters has a profession profile for
 the recipe's profession and expansion (the same match as the crafting search's profile fit). Text `eq`/`ne` follow the
-database collation (case-insensitive). The market `item` is the displayed name (`Item #<id>` when the item has no
-name), read from the locale table joined once, as in the market search.
+database collation (case-insensitive). The market `item` is the displayed name (the locale's, then en_GB, en_US and
+`Item #<id>`; empty names count as missing), read from the locale table joined once, as in the market search.
 The market `price` is the price the market browser shows: the variant's cheapest `auction.buyout` in the latest
 snapshot (the unit price for retail commodities; for a stack on a realm house, as in the browser, the stack's buyout).
 

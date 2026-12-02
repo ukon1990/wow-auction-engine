@@ -26,7 +26,7 @@ CREATE TABLE dashboard (
 
 -- Published defaults a user removed from their dashboards page.
 CREATE TABLE dashboard_hidden_default (
-    owner_subject VARCHAR(64) NOT NULL,
+    owner_subject VARCHAR(255) NOT NULL,
     dashboard_id BIGINT NOT NULL,
     PRIMARY KEY (owner_subject, dashboard_id),
     CONSTRAINT fk_dashboard_hidden_default_dashboard FOREIGN KEY (dashboard_id) REFERENCES dashboard (id) ON DELETE CASCADE

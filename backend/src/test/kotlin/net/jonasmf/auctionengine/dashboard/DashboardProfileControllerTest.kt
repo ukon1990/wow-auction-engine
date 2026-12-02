@@ -6,13 +6,19 @@ import net.jonasmf.auctionengine.generated.model.DashboardRuleGroup
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.nullValue
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class DashboardProfileControllerTest : DashboardApiTestBase() {
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
     @Test
     fun `anonymous callers need to sign in`() {
         listOf(
@@ -173,12 +179,19 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
         mvcPost("/api/profile/dashboards", dashboardRequest().copy(title = ""), user)
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("title"))
-        listOf(dashboardRule(target = null, percent = null), dashboardRule(value = "1", target = "vendorSellPrice")).forEach { rule ->
-            val empty = dashboardRequest().copy(definition = dashboardDefinition().copy(ruleGroups = listOf(DashboardRuleGroup(listOf(dashboardRule(), rule)))))
-            mvcPut("/api/profile/dashboards/$id", empty, user)
-                .andExpect(status().isBadRequest)
-                .andExpect(jsonPath("$.detail", containsString("ruleGroups[0].rules[1].target")))
-            mvcPost("/api/admin/dashboards", empty, admin).andExpect(status().isBadRequest)
+        val default = createDefault()
+        listOf(
+            dashboardRule(target = null, percent = null),
+            dashboardRule(value = "1", target = "vendorSellPrice"),
+            dashboardRule(value = "1", percent = 50),
+        ).forEach { rule ->
+            val invalid = dashboardRequest().copy(definition = dashboardDefinition().copy(ruleGroups = listOf(DashboardRuleGroup(listOf(dashboardRule(), rule)))))
+            listOf(
+                mvcPost("/api/profile/dashboards", invalid, user),
+                mvcPut("/api/profile/dashboards/$id", invalid, user),
+                mvcPost("/api/admin/dashboards", invalid, admin),
+                mvcPut("/api/admin/dashboards/$default", invalid, admin),
+            ).forEach { it.andExpect(status().isBadRequest).andExpect(jsonPath("$.detail", containsString("ruleGroups[0].rules[1].target"))) }
         }
         mvcGet("/api/profile/dashboards", user).andExpect(jsonPath("$[0].definition.ruleGroups[0].rules[0].target.value").doesNotExist())
     }
@@ -205,6 +218,28 @@ class DashboardProfileControllerTest : DashboardApiTestBase() {
         mvcPut("/api/profile/dashboards/defaults/$published/hidden", DashboardHidden(false), user).andExpect(status().isNoContent)
         mvcGet("/api/dashboards/defaults", user).andExpect(jsonPath("$[0].isHidden").value(false))
         mvcGet("/api/dashboards/defaults", admin).andExpect(jsonPath("$[0].isHidden").value(true))
+    }
+
+    @Test
+    fun `deleting a published default removes its hidden rows`() {
+        val published = createDefault(publicRequest())
+        mvcPut("/api/profile/dashboards/defaults/$published/hidden", DashboardHidden(true), user).andExpect(status().isNoContent)
+
+        mvcDelete("/api/admin/dashboards/$published", admin).andExpect(status().isNoContent)
+
+        mvcGet("/api/dashboards/defaults", user).andExpect(jsonPath("$.length()").value(0))
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM dashboard_hidden_default", Int::class.java))
+    }
+
+    @Test
+    fun `an owner's hidden switch on a public dashboard is shown to the owner only`() {
+        val public = create(user, publicRequest().copy(isHidden = true))
+
+        mvcGet("/api/dashboards/$public", user).andExpect(jsonPath("$.isHidden").value(true))
+        listOf(null, otherUser, admin).forEach { actor ->
+            mvcGet("/api/dashboards/$public", actor).andExpect(jsonPath("$.isHidden").value(false))
+            mvcGet("/api/dashboards/public", actor).andExpect(jsonPath("$.items[0].isHidden").value(false))
+        }
     }
 
     @Test

@@ -144,7 +144,7 @@ class AuctionSearchRepository(
             $keysCte
             SELECT
                 page.item_id,
-                COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us, CONCAT('Item #', page.item_id)) AS item_name,
+                ${localizedItemNameSql({ "d.item_name_$it" }, loc, "page.item_id")} AS item_name,
                 d.item_media_url,
                 d.item_rank,
                 d.quality_id,
@@ -292,9 +292,9 @@ class AuctionSearchRepository(
             when {
                 usesDetails ->
                     "LEFT JOIN v_auction_market_item_details d ON d.item_id = a.item_id AND d.game_version_id = ${request.gameVersion.id}" to
-                        "COALESCE(d.item_name_$loc, d.item_name_en_gb, d.item_name_en_us, CONCAT('Item #', a.item_id))"
+                        localizedItemNameSql({ "d.item_name_$it" }, loc, "a.item_id")
                 sortColumn != null -> "" to "NULL"
-                else -> "" to "COALESCE(i_l.$loc, i_l.en_gb, i_l.en_us, CONCAT('Item #', a.item_id))"
+                else -> "" to localizedItemNameSql({ "i_l.$it" }, loc, "a.item_id")
             }
         val ruleSql = request.ruleFilter?.let { listOfNotNull(it.where, it.sort).joinToString(" ") }.orEmpty()
         val localeJoin = if ("i_l." in itemName || "i_l." in ruleSql) "LEFT JOIN locale i_l ON i_l.id = i.name_id" else ""
@@ -461,6 +461,13 @@ private val DIMENSION_SORT_COLUMNS =
 
 /** Names are `TEXT`; a bounded `CHAR` sort key keeps the sort in memory. Longest item name is under 70. */
 private const val SORT_NAME_LENGTH = 120
+
+/** The item name in [loc], then en_GB, en_US and `Item #<id>`; empty names count as missing. [column] names a locale's column. */
+internal fun localizedItemNameSql(
+    column: (String) -> String,
+    loc: String,
+    itemId: String,
+): String = "COALESCE(${listOf(loc, "en_gb", "en_us").joinToString { "NULLIF(${column(it)}, '')" }}, CONCAT('Item #', $itemId))"
 
 /** Escapes LIKE wildcards for `LIKE ? ESCAPE '!'`; shared with the crafting search. */
 internal fun String.escapeLike(): String =

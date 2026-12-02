@@ -132,11 +132,11 @@ class DashboardRepository(
     fun findVisible(
         id: Long,
         viewerSubject: String?,
-    ): Dashboard? = query("${select("?")} WHERE d.id = ? AND ${visibleTo("d", "?")}", viewerSubject, viewerSubject, id, viewerSubject).firstOrNull()
+    ): Dashboard? = query("${select("?")} WHERE d.id = ? AND ${visibleTo("d", "?")}", *viewerArgs(viewerSubject), id, viewerSubject).firstOrNull()
 
     /** Published defaults in admin order, with whether [viewerSubject] hid them. */
     fun publishedDefaults(viewerSubject: String?): List<Dashboard> =
-        query("${select("?")} WHERE ${DashboardScope.Defaults.where} AND d.is_public ORDER BY d.position, d.id", viewerSubject, viewerSubject)
+        query("${select("?")} WHERE ${DashboardScope.Defaults.where} AND d.is_public ORDER BY d.position, d.id", *viewerArgs(viewerSubject))
 
     /** Hides or shows a default for [owner]; the caller checks that [id] is a published default. */
     fun setDefaultHidden(
@@ -168,7 +168,7 @@ class DashboardRepository(
                 AND (? IS NULL OR JSON_VALUE(d.definition, '$.source') = ?)
             """
         val total = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM dashboard d $where", Long::class.java, *args.toTypedArray())!!
-        val items = query("${select("?")} $where ORDER BY d.updated_at DESC, d.id DESC LIMIT ? OFFSET ?", viewerSubject, viewerSubject, *(args + pageSize + page * pageSize).toTypedArray())
+        val items = query("${select("?")} $where ORDER BY d.updated_at DESC, d.id DESC LIMIT ? OFFSET ?", *viewerArgs(viewerSubject), *(args + pageSize + page * pageSize).toTypedArray())
         return items to total
     }
 
@@ -203,6 +203,9 @@ class DashboardRepository(
     private fun ResultSet.utc(column: String) = Instant.ofEpochMilli(getLong(column)).atOffset(ZoneOffset.UTC)
 
     private companion object {
+        /** The viewer arguments of `select("?")`. */
+        fun viewerArgs(subject: String?): Array<String?> = arrayOf(subject, subject, subject)
+
         val STRING_LIST = object : TypeReference<List<String>>() {}
 
         const val INSERT_COLUMNS = "owner_subject, kind, position, parent_id, title, description, tags, definition, is_public, is_hidden, parent_synced_at"
@@ -219,13 +222,14 @@ class DashboardRepository(
 
         /**
          * The parent is joined only when [viewer] (an SQL expression; the owner by default) can see it, so `parentId` and
-         * `parentChanged` never point at a dashboard the caller cannot open; `hidden` is the owner's switch or, for a
-         * default, whether [viewer] hid it. When [viewer] is `?`, it is the first two parameters of the statement.
+         * `parentChanged` never point at a dashboard the caller cannot open; `hidden` is the owner's switch (shown to the
+         * owner only) or, for a default, whether [viewer] hid it. When [viewer] is `?`, it is the first three parameters
+         * of the statement ([viewerArgs]).
          * UNIX_TIMESTAMP keeps the instants independent of the JVM and session time zones.
          */
         fun select(viewer: String = "d.owner_subject") =
             """
-            SELECT d.*, parent.id AS visible_parent_id, (d.is_hidden OR hidden.dashboard_id IS NOT NULL) AS hidden,
+            SELECT d.*, parent.id AS visible_parent_id, ((d.is_hidden AND d.owner_subject <=> $viewer) OR hidden.dashboard_id IS NOT NULL) AS hidden,
                 UNIX_TIMESTAMP(d.created_at) * 1000 AS created_ms, UNIX_TIMESTAMP(d.updated_at) * 1000 AS updated_ms,
                 COALESCE(parent.updated_at > d.parent_synced_at, FALSE) AS parent_changed,
                 (SELECT COUNT(*) FROM dashboard child WHERE child.parent_id = d.id) AS copy_count

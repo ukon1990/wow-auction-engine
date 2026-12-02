@@ -17,8 +17,8 @@ fun validateDashboardRequest(request: DashboardRequest) {
             request.tags.groupBy { it.trim().lowercase() }.filterValues { it.size > 1 }.keys.map { "tags: duplicate tag '$it'" } +
             request.definition.fieldIds().filter { it.isBlank() || it.length > MAX_FIELD_ID_LENGTH }.map { "definition: invalid field id '${it.take(MAX_FIELD_ID_LENGTH)}'" } +
             request.definition.ruleGroups.flatMapIndexed { groupIndex, group ->
-                group.rules.withIndex().filter { (_, rule) -> (rule.target.value == null) == (rule.target.field == null) }.map { (ruleIndex) ->
-                    "definition.ruleGroups[$groupIndex].rules[$ruleIndex].target: needs exactly one of value or field"
+                group.rules.withIndex().filter { (_, rule) -> (rule.target.value == null) == (rule.target.field == null) || (rule.target.value != null && rule.target.percent != null) }.map { (ruleIndex) ->
+                    "definition.ruleGroups[$groupIndex].rules[$ruleIndex].target: needs exactly one of value or field, and percent only with field"
                 }
             }
     if (problems.isNotEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, problems.take(3).joinToString("; "))

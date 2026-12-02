@@ -4,4 +4,4 @@ x-class-extra-annotation: "@com.fasterxml.jackson.annotation.JsonInclude(com.fas
 properties:
   value: { type: string, maxLength: 100 }
   field: { type: string, minLength: 1, maxLength: 64 }
-  percent: { type: integer, format: int32, minimum: 1, maximum: 1000, description: Defaults to 100. }
+  percent: { type: integer, format: int32, minimum: 1, maximum: 1000, description: Only with `field`; defaults to 100. }
