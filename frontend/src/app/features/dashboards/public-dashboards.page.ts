@@ -1,27 +1,33 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { debounceTime, firstValueFrom, map, of, Subject } from 'rxjs';
+import { debounceTime, map, of, Subject } from 'rxjs';
 
 import { Dashboard } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { ToastService } from '@core/services/toast.service';
 import {
   EE_FORMAT_LOCALE,
   PageFrameComponent,
   PaginationComponent,
   PillToggleComponent,
   SearchInputComponent,
-  SymbolIconComponent,
 } from '@ui';
 
 import { DashboardCardBodyComponent } from './dashboard-card-body.component';
-import { describeRule, realmLabel, relativeTime, sourceLabel } from './dashboard-labels';
+import { DashboardCopyButtonComponent } from './dashboard-copy-button.component';
+import {
+  describeRule,
+  realmLabel,
+  relativeTime,
+  sourceLabel,
+  sourceOptions,
+  unsupportedVersion,
+} from './dashboard-labels';
 import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
-import { DashboardService, httpStatus } from './dashboard.service';
+import { DashboardService } from './dashboard.service';
 import type { DashboardSource } from './dashboard-editor.state';
-import { DASHBOARD_BUTTON, DASHBOARD_CHIP, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
+import { DASHBOARD_CHIP, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
 
 interface PublicSearch {
   readonly query: string;
@@ -36,12 +42,12 @@ interface PublicSearch {
   selector: 'app-public-dashboards-page',
   imports: [
     DashboardCardBodyComponent,
+    DashboardCopyButtonComponent,
     PageFrameComponent,
     PaginationComponent,
     PillToggleComponent,
     RouterLink,
     SearchInputComponent,
-    SymbolIconComponent,
   ],
   templateUrl: './public-dashboards.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,10 +57,8 @@ export class PublicDashboardsPage {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly toast = inject(ToastService);
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
 
-  protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly primaryButtonClass = DASHBOARD_PRIMARY_BUTTON;
   protected readonly chipClass = DASHBOARD_CHIP;
   protected readonly sourceLabel = sourceLabel;
@@ -65,8 +69,7 @@ export class PublicDashboardsPage {
   protected readonly signedIn = computed(() => this.auth.user() !== null);
   protected readonly sourceOptions = [
     { id: '', label: $localize`:@@dashboards.public.allSources:All` },
-    { id: 'market', label: $localize`:@@dashboard.source.market:Market` },
-    { id: 'crafting', label: $localize`:@@dashboard.source.crafting:Crafting` },
+    ...sourceOptions(),
   ];
 
   protected readonly search = toSignal(this.route.queryParamMap.pipe(map(readSearch)), {
@@ -106,6 +109,10 @@ export class PublicDashboardsPage {
   protected readonly selected = computed(() =>
     this.selectedResource.hasValue() ? this.selectedResource.value() : null,
   );
+  protected readonly unsupportedVersion = computed(() => {
+    const dashboard = this.selected();
+    return dashboard ? unsupportedVersion(dashboard, this.realm()) : null;
+  });
   private readonly fields = rxResource({
     params: () => this.selected()?.definition.source,
     stream: ({ params }) => this.service.fields(params, this.realm()),
@@ -158,19 +165,6 @@ export class PublicDashboardsPage {
 
   protected toggleTag(tag: string): void {
     this.setSearch({ tag: this.search().tag === tag ? '' : tag, selected: null });
-  }
-
-  protected async copy(dashboard: Dashboard): Promise<void> {
-    try {
-      const copy = await firstValueFrom(this.service.copy(dashboard.id));
-      await this.router.navigate(dashboardsLink(this.realm(), copy.id, 'edit'));
-    } catch (error: unknown) {
-      this.toast.error(
-        httpStatus(error) === 409
-          ? $localize`:@@dashboard.copyLimit:You already have 50 dashboards. Delete one to copy another.`
-          : $localize`:@@dashboard.copyFailed:The dashboard could not be copied.`,
-      );
-    }
   }
 }
 

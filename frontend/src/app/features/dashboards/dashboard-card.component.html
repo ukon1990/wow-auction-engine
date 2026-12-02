@@ -6,14 +6,14 @@
 >
   <header class="flex flex-wrap items-center gap-2">
     @if (own()) {
-      <button
-        type="button"
+      <span
         cdkDragHandle
+        aria-hidden="true"
         class="inline-flex h-11 w-8 cursor-grab items-center justify-center rounded text-outline hover:text-on-surface"
-        [attr.aria-label]="dragLabel()"
+        [attr.title]="dragLabel()"
       >
         <ee-symbol-icon name="drag_indicator" />
-      </button>
+      </span>
     }
     <h3 class="min-w-0 flex-1 ee-section-heading text-on-surface" [id]="headingId()">
       <a class="no-underline hover:text-primary" [routerLink]="link()">{{ dashboard().title }}</a>
@@ -166,17 +166,7 @@
     </a>
     <span class="flex-1"></span>
     @if (!own()) {
-      @if (signedIn()) {
-        <button type="button" [class]="buttonClass" (click)="run('copy')">
-          <ee-symbol-icon name="content_copy" />
-          <ng-container i18n="@@dashboard.copy">Copy to my dashboards</ng-container>
-        </button>
-      } @else {
-        <a [class]="buttonClass" routerLink="/login" [queryParams]="{ returnTo: returnTo }">
-          <ee-symbol-icon name="content_copy" />
-          <ng-container i18n="@@dashboard.signInToCopy">Sign in to copy</ng-container>
-        </a>
-      }
+      <app-dashboard-copy-button [dashboardId]="dashboard().id" [signedIn]="signedIn()" />
     }
   </footer>
 </article>

@@ -3769,6 +3769,22 @@
         <source>Unpublished <x id="title" equiv-text="title"/>.</source>
         <target><x id="title" equiv-text="title"/> снята с публикации.</target>
       </trans-unit>
+      <trans-unit id="dashboard.result.paused" datatype="html">
+        <source> Fix the marked rules to update the result. </source>
+        <target>Исправьте отмеченные правила, чтобы обновить результат.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentRange" datatype="html">
+        <source>Enter a whole percent from 1 to 1000.</source>
+        <target>Введите целый процент от 1 до 1000.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
+        <source>A value has at most 100 characters.</source>
+        <target>Значение содержит не более 100 символов.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.rulesInvalid" datatype="html">
+        <source>Fix the marked rules before saving.</source>
+        <target>Исправьте отмеченные правила перед сохранением.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

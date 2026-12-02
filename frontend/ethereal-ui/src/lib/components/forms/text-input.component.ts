@@ -57,6 +57,7 @@ export type TextInputType = 'text' | 'email' | 'password' | 'number' | 'search' 
           [attr.name]="name() || null"
           [attr.autocomplete]="autocomplete() || null"
           [attr.inputmode]="inputMode() || null"
+          [attr.maxlength]="maxLength() ?? null"
           [disabled]="isDisabled()"
           [readonly]="readonly()"
           [required]="required()"

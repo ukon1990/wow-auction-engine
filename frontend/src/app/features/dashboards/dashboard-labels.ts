@@ -1,12 +1,16 @@
 import {
+  Dashboard,
+  DashboardDefinition,
   DashboardField,
   DashboardProblem,
   DashboardRule,
   DashboardRuleTarget,
   Realm,
 } from '@api/generated';
-import { gameVersionOptions, realmDisplayName } from '@core/utils/forever-realm';
+import { gameVersionOf, gameVersionOptions, realmDisplayName } from '@core/utils/forever-realm';
 import { formatCopperCurrency } from '@ui';
+
+import { DASHBOARD_LIMITS } from './dashboard-editor.state';
 
 type Labels = Readonly<Record<string, () => string>>;
 
@@ -60,6 +64,8 @@ const label = (labels: Labels, id: string): string => labels[id]?.() ?? id;
 export const fieldLabel = (id: string): string => label(FIELD_LABELS, id);
 export const conditionLabel = (id: string): string => label(CONDITION_LABELS, id);
 export const sourceLabel = (id: string): string => label(SOURCE_LABELS, id);
+export const sourceOptions = (): { id: string; label: string }[] =>
+  Object.keys(SOURCE_LABELS).map((id) => ({ id, label: sourceLabel(id) }));
 
 /** Enum option name: knownRecipe options are labelled here, the others come named from the API. */
 export function optionLabel(field: DashboardField | undefined, optionId: string): string {
@@ -74,6 +80,38 @@ export function realmLabel(realm: Realm | null): string {
 
 export function gameVersionLabel(version: Realm.GameVersionEnum): string {
   return gameVersionOptions().find((option) => option.id === version)?.label ?? version;
+}
+
+/** The realm's game version when the dashboard uses a field it lacks (crafting on MoP Classic), else null. */
+export function unsupportedVersion(dashboard: Dashboard, realm: Realm | null): string | null {
+  const version = gameVersionOf(realm);
+  return dashboard.gameVersions.includes(version) ? null : gameVersionLabel(version);
+}
+
+/** "No items match on Draenor (EU) right now." */
+export function noRowsMessage(realm: string): string {
+  return $localize`:@@dashboard.card.noRows:No items match on ${realm}:realm: right now.`;
+}
+
+/** What is wrong with a rule's percent or value before it is sent, or null. */
+export function ruleInputProblem(rule: DashboardRule): string | null {
+  const { field, percent = 100, value = '' } = rule.target;
+  const { minPercent, maxPercent, valueLength } = DASHBOARD_LIMITS;
+  if (
+    field !== undefined &&
+    !(Number.isInteger(percent) && percent >= minPercent && percent <= maxPercent)
+  ) {
+    return $localize`:@@dashboard.rule.percentRange:Enter a whole percent from 1 to 1000.`;
+  }
+  if (field === undefined && value.length > valueLength) {
+    return $localize`:@@dashboard.rule.valueTooLong:A value has at most 100 characters.`;
+  }
+  return null;
+}
+
+/** Whether any rule has a percent or value that {@link ruleInputProblem} rejects. */
+export function hasRuleInputProblem(definition: DashboardDefinition): boolean {
+  return definition.ruleGroups.some((group) => group.rules.some((rule) => ruleInputProblem(rule)));
 }
 
 /** Message for a preview problem; rule and group numbers count from 1. */

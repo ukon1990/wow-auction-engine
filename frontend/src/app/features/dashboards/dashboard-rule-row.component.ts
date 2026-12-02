@@ -17,8 +17,8 @@ import {
   TextInputComponent,
 } from '@ui';
 
-import { conditionLabel, fieldLabel, optionLabel } from './dashboard-labels';
-import { withField } from './dashboard-editor.state';
+import { DASHBOARD_LIMITS, withField } from './dashboard-editor.state';
+import { conditionLabel, fieldLabel, optionLabel, ruleInputProblem } from './dashboard-labels';
 import { goldText, parseGold } from './dashboard-gold';
 
 const NUMERIC_TYPES: ReadonlySet<string> = new Set(['gold', 'number', 'percent']);
@@ -76,6 +76,8 @@ const NUMERIC_TYPES: ReadonlySet<string> = new Set(['gold', 'number', 'percent']
               inputMode="numeric"
               [value]="percentText()"
               [describedByExtra]="problemId()"
+              [invalid]="hasProblem()"
+              [touched]="hasProblem()"
               (valueChanged)="onPercent($event)"
             />
             <ee-select-input
@@ -104,6 +106,7 @@ const NUMERIC_TYPES: ReadonlySet<string> = new Set(['gold', 'number', 'percent']
             label="Value"
             [inputMode]="isNumeric() ? 'decimal' : 'text'"
             [hint]="valueHint()"
+            [maxLength]="valueLength"
             [value]="valueText()"
             [describedByExtra]="problemId()"
             [invalid]="hasProblem()"
@@ -116,7 +119,7 @@ const NUMERIC_TYPES: ReadonlySet<string> = new Set(['gold', 'number', 'percent']
         <ee-icon-button icon="delete" [label]="removeLabel()" (pressed)="remove.emit()" />
       </div>
     </div>
-    @if (problem(); as message) {
+    @if (shownProblem(); as message) {
       <p [id]="problemId()" class="mt-2 flex items-start gap-2 text-sm text-error">
         <ee-symbol-icon class="mt-0.5 shrink-0" name="info" />
         <span>{{ message }}</span>
@@ -151,7 +154,10 @@ export class DashboardRuleRowComponent {
   protected readonly mode = computed(() =>
     this.rule().target.field === undefined ? 'value' : 'field',
   );
-  protected readonly hasProblem = computed(() => this.problem() !== null);
+  protected readonly valueLength = DASHBOARD_LIMITS.valueLength;
+  /** A percent or value the API would reject is marked here before it is sent; otherwise the preview's problem. */
+  protected readonly shownProblem = computed(() => ruleInputProblem(this.rule()) ?? this.problem());
+  protected readonly hasProblem = computed(() => this.shownProblem() !== null);
   protected readonly ruleKey = computed(() => `g${this.groupIndex()}-r${this.ruleIndex()}`);
   protected readonly problemId = computed(() =>
     this.hasProblem() ? `rule-${this.ruleKey()}-problem` : '',
@@ -187,7 +193,14 @@ export class DashboardRuleRowComponent {
       .filter((option) => !parent || !option.parentId || option.parentId === parent)
       .map((option) => ({ id: option.id, label: optionLabel(field, option.id) }));
   });
-  protected readonly percentText = computed(() => String(this.rule().target.percent ?? 100));
+  /** What the percent field shows; keeps the typed text while it still means the stored percent. */
+  protected readonly percentText = linkedSignal<number | undefined, string>({
+    source: () => this.rule().target.percent,
+    computation: (percent, previous) =>
+      previous && Object.is(toPercent(previous.value), percent ?? 100)
+        ? previous.value
+        : String(percent ?? 100),
+  });
   protected readonly valueHint = computed(() => {
     switch (this.field()?.type) {
       case 'gold':
@@ -226,10 +239,9 @@ export class DashboardRuleRowComponent {
   }
 
   protected onPercent(text: string): void {
-    const percent = Number.parseInt(text, 10);
-    if (Number.isFinite(percent)) {
-      this.ruleChange.emit({ ...this.rule(), target: { ...this.rule().target, percent } });
-    }
+    this.percentText.set(text);
+    const target = { ...this.rule().target, percent: toPercent(text) };
+    this.ruleChange.emit({ ...this.rule(), target });
   }
 
   protected onTargetField(fieldId: string): void {
@@ -251,4 +263,9 @@ export class DashboardRuleRowComponent {
   private display(value: string): string {
     return this.field()?.type === 'gold' ? goldText(value) : value;
   }
+}
+
+/** The typed percent; not a number (NaN) for text, which {@link ruleInputProblem} marks. */
+function toPercent(text: string): number {
+  return text.trim() === '' ? Number.NaN : Number(text.trim().replace(',', '.'));
 }

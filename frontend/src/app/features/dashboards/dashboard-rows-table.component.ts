@@ -21,6 +21,8 @@ import {
   dashboardSorting,
   toDashboardRows,
 } from './dashboard-columns';
+import { noRowsMessage } from './dashboard-labels';
+import { DASHBOARD_BUTTON } from './dashboard-styles';
 
 /** Dashboard rows with the market or crafting browser cells, in the definition's column order. */
 @Component({
@@ -28,22 +30,39 @@ import {
   host: { class: 'flex min-w-0' },
   imports: [TableComponent],
   template: `
-    <ee-table
-      [cardView]="cardView()"
-      [columns]="columns()"
-      [data]="data()"
-      [rowGridTemplateColumns]="gridTemplate()"
-      [manualSorting]="true"
-      [sorting]="sorting()"
-      [loading]="loading()"
-      [skeletonRowCount]="skeletonRowCount()"
-      [emptyMessage]="emptyMessage()"
-      [sectionAriaLabel]="label()"
-      [showFooter]="paged()"
-      [showPagination]="paged()"
-      [paginationState]="rows()?.page"
-      (pageChange)="pageChange.emit($event)"
-    />
+    @if (failed()) {
+      <div
+        class="flex flex-1 flex-wrap items-center gap-3 rounded-lg border border-error/40 p-4 text-sm"
+        role="alert"
+      >
+        <span i18n="@@dashboard.card.error">The rows could not be loaded.</span>
+        <button
+          type="button"
+          [class]="buttonClass"
+          (click)="retry.emit()"
+          i18n="@@dashboard.result.retry"
+        >
+          Retry
+        </button>
+      </div>
+    } @else {
+      <ee-table
+        [cardView]="cardView()"
+        [columns]="columns()"
+        [data]="data()"
+        [rowGridTemplateColumns]="gridTemplate()"
+        [manualSorting]="true"
+        [sorting]="sorting()"
+        [loading]="loading()"
+        [skeletonRowCount]="skeletonRowCount()"
+        [emptyMessage]="emptyMessage()"
+        [sectionAriaLabel]="label()"
+        [showFooter]="paged()"
+        [showPagination]="paged()"
+        [paginationState]="rows()?.page"
+        (pageChange)="pageChange.emit($event)"
+      />
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -51,7 +70,11 @@ export class DashboardRowsTableComponent {
   readonly definition = input.required<DashboardDefinition>();
   readonly rows = input<DashboardRows | null>(null);
   readonly label = input.required<string>();
-  readonly emptyMessage = input('');
+  /** The realm the rows are from, named in the empty message. */
+  readonly realmName = input.required<string>();
+  /** Shows an alert with Retry instead of the table. */
+  readonly failed = input(false);
+  readonly retry = output<void>();
   readonly loading = input(false);
   readonly skeletonRowCount = input(5);
   /** Shows only the first rows (cards); without it all rows of the page show. */
@@ -60,6 +83,8 @@ export class DashboardRowsTableComponent {
   readonly pageChange = output<number>();
 
   private readonly locale = inject(LocaleService);
+  protected readonly buttonClass = DASHBOARD_BUTTON;
+  protected readonly emptyMessage = computed(() => noRowsMessage(this.realmName()));
   /** Phones get the browsers' card layout (same breakpoint as the market and crafting tables). */
   protected readonly cardView = signal(false);
   protected readonly columns = computed(() =>

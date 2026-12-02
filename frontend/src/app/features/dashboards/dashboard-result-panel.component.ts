@@ -38,7 +38,11 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
           }
         </p>
       </div>
-      @if (dirty()) {
+      @if (paused()) {
+        <p class="text-sm text-error" i18n="@@dashboard.result.paused">
+          Fix the marked rules to update the result.
+        </p>
+      } @else if (dirty()) {
         <p class="text-sm text-on-surface-variant" i18n="@@dashboard.result.unsaved">
           Not saved yet. The table follows your edits.
         </p>
@@ -93,7 +97,7 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
         [skeletonRowCount]="12"
         [paged]="true"
         [label]="tableLabel"
-        [emptyMessage]="emptyMessage()"
+        [realmName]="realmLabel()"
         (pageChange)="pageChange.emit($event)"
       />
     </section>
@@ -107,6 +111,8 @@ export class DashboardResultPanelComponent {
   readonly updatedAt = input<number | null>(null);
   readonly realmLabel = input.required<string>();
   readonly dirty = input(false);
+  /** The draft has rules that are not sent until they are fixed; the last result stays. */
+  readonly paused = input(false);
   readonly retry = output<void>();
   readonly pageChange = output<number>();
 
@@ -129,9 +135,5 @@ export class DashboardResultPanelComponent {
   protected readonly updatedTime = computed(() => {
     const updatedAt = this.updatedAt();
     return updatedAt === null ? '' : formatLocaleDate(updatedAt, 'shortTime', this.formatLocale());
-  });
-  protected readonly emptyMessage = computed(() => {
-    const realm = this.realmLabel();
-    return $localize`:@@dashboard.card.noRows:No items match on ${realm}:realm: right now.`;
   });
 }

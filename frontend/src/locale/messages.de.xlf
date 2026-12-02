@@ -3769,6 +3769,22 @@
         <source>Unpublished <x id="title" equiv-text="title"/>.</source>
         <target><x id="title" equiv-text="title"/> zurückgezogen.</target>
       </trans-unit>
+      <trans-unit id="dashboard.result.paused" datatype="html">
+        <source> Fix the marked rules to update the result. </source>
+        <target>Korrigiere die markierten Regeln, um das Ergebnis zu aktualisieren.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentRange" datatype="html">
+        <source>Enter a whole percent from 1 to 1000.</source>
+        <target>Gib einen ganzzahligen Prozentwert von 1 bis 1000 ein.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
+        <source>A value has at most 100 characters.</source>
+        <target>Ein Wert hat höchstens 100 Zeichen.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.rulesInvalid" datatype="html">
+        <source>Fix the marked rules before saving.</source>
+        <target>Korrigiere vor dem Speichern die markierten Regeln.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

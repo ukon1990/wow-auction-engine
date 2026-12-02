@@ -10,9 +10,19 @@ describe('dashboard gold values', () => {
     expect(parseGold('-3g')).toBe('-30000');
   });
 
+  it('reads one or two digits after a separator as decimals and three as thousands', () => {
+    expect(parseGold('12.5g')).toBe('125000');
+    expect(parseGold('1,5g')).toBe('15000');
+    expect(parseGold('1.250g')).toBe('12500000');
+    expect(parseGold('1,250g')).toBe('12500000');
+    expect(parseGold('12.5')).toBe('125000');
+    expect(parseGold('1,234.56g 10s')).toBe('12346600');
+  });
+
   it('does not parse other text', () => {
     expect(parseGold('')).toBeNull();
     expect(parseGold('cheap')).toBeNull();
+    expect(parseGold('1.2345g')).toBeNull();
   });
 
   it('shows copper as coins and keeps unparsed text', () => {

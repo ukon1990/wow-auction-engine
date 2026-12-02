@@ -27,21 +27,6 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
           >Sign in</a
         >
       </div>
-    } @else if (rows.error()) {
-      <div
-        class="flex flex-wrap items-center gap-3 rounded-lg border border-error/40 p-4 text-sm"
-        role="alert"
-      >
-        <span i18n="@@dashboard.card.error">The rows could not be loaded.</span>
-        <button
-          type="button"
-          [class]="buttonClass"
-          (click)="rows.reload()"
-          i18n="@@dashboard.result.retry"
-        >
-          Retry
-        </button>
-      </div>
     } @else {
       <app-dashboard-rows-table
         [definition]="dashboard().definition"
@@ -50,7 +35,9 @@ import { DASHBOARD_BUTTON } from './dashboard-styles';
         [skeletonRowCount]="5"
         [limit]="5"
         [label]="dashboard().title"
-        [emptyMessage]="emptyMessage()"
+        [realmName]="realmName()"
+        [failed]="!!rows.error()"
+        (retry)="rows.reload()"
       />
     }
   `,
@@ -79,8 +66,5 @@ export class DashboardCardBodyComponent {
       !this.signedIn() &&
       (this.current()?.problems ?? []).some((problem) => problem.code === 'fieldUnavailable'),
   );
-  protected readonly emptyMessage = computed(() => {
-    const realm = realmLabel(this.realm());
-    return $localize`:@@dashboard.card.noRows:No items match on ${realm}:realm: right now.`;
-  });
+  protected readonly realmName = computed(() => realmLabel(this.realm()));
 }

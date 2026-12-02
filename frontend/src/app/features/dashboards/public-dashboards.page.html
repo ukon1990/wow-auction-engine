@@ -146,17 +146,7 @@
             {{ dashboard.title }}
           </h2>
           <span [class]="chipClass">{{ sourceLabel(dashboard.definition.source) }}</span>
-          @if (signedIn()) {
-            <button type="button" [class]="buttonClass" (click)="copy(dashboard)">
-              <ee-symbol-icon name="content_copy" />
-              <ng-container i18n="@@dashboard.copy">Copy to my dashboards</ng-container>
-            </button>
-          } @else {
-            <a [class]="buttonClass" routerLink="/login" [queryParams]="{ returnTo: returnTo }">
-              <ee-symbol-icon name="content_copy" />
-              <ng-container i18n="@@dashboard.signInToCopy">Sign in to copy</ng-container>
-            </a>
-          }
+          <app-dashboard-copy-button [dashboardId]="dashboard.id" [signedIn]="signedIn()" />
         </div>
         @if (dashboard.description) {
           <p class="text-sm text-on-surface-variant">{{ dashboard.description }}</p>
@@ -177,7 +167,14 @@
             </ul>
           }
         </div>
-        @if (realm(); as selectedRealm) {
+        @if (unsupportedVersion(); as version) {
+          <p
+            class="rounded-lg border border-white/10 p-4 text-sm text-on-surface-variant"
+            i18n="@@dashboard.card.unsupported"
+          >
+            Doesn't work on {{ version }}.
+          </p>
+        } @else if (realm(); as selectedRealm) {
           <app-dashboard-card-body
             [dashboard]="dashboard"
             [realm]="selectedRealm"

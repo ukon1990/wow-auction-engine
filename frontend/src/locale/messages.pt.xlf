@@ -3769,6 +3769,22 @@
         <source>Unpublished <x id="title" equiv-text="title"/>.</source>
         <target><x id="title" equiv-text="title"/> despublicado.</target>
       </trans-unit>
+      <trans-unit id="dashboard.result.paused" datatype="html">
+        <source> Fix the marked rules to update the result. </source>
+        <target>Corrija as regras marcadas para atualizar o resultado.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.percentRange" datatype="html">
+        <source>Enter a whole percent from 1 to 1000.</source>
+        <target>Insira uma porcentagem inteira de 1 a 1000.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.rule.valueTooLong" datatype="html">
+        <source>A value has at most 100 characters.</source>
+        <target>Um valor tem no máximo 100 caracteres.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.save.rulesInvalid" datatype="html">
+        <source>Fix the marked rules before saving.</source>
+        <target>Corrija as regras marcadas antes de salvar.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

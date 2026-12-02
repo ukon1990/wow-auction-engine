@@ -59,3 +59,18 @@ export const PillToggleErrorState: StoryObj<PillToggleComponent> = {
     ],
   },
 };
+
+export const PillToggleDisabledOption: StoryObj<PillToggleComponent> = {
+  args: {
+    label: 'Source',
+    value: 'market',
+    disabled: false,
+    required: false,
+    invalid: false,
+    error: '',
+    options: [
+      { id: 'market', label: 'Market' },
+      { id: 'crafting', label: 'Crafting', disabled: true },
+    ],
+  },
+};

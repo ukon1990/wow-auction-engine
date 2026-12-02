@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { EMPTY, filter, Subject } from 'rxjs';
+import { EMPTY, filter, Subject, tap } from 'rxjs';
 
 import { DashboardRequest, DashboardRule, DashboardSort, Realm } from '@api/generated';
 import { hasCrafting } from '@core/utils/forever-realm';
@@ -43,7 +43,13 @@ import {
   toRequest,
   updateRule,
 } from './dashboard-editor.state';
-import { fieldLabel, problemMessage, realmLabel } from './dashboard-labels';
+import {
+  fieldLabel,
+  hasRuleInputProblem,
+  problemMessage,
+  realmLabel,
+  sourceOptions,
+} from './dashboard-labels';
 import { dashboardPreview, PreviewState } from './dashboard-preview';
 import { DashboardResultPanelComponent } from './dashboard-result-panel.component';
 import { DashboardRuleGroupComponent } from './dashboard-rule-group.component';
@@ -95,14 +101,12 @@ export class DashboardEditorComponent {
   protected readonly definition = computed(() => this.state().definition());
   protected readonly source = computed(() => this.definition().source);
   protected readonly craftingAvailable = computed(() => hasCrafting(this.testRealm()));
-  protected readonly sourceOptions = computed(() => [
-    { id: 'market', label: $localize`:@@dashboard.source.market:Market` },
-    {
-      id: 'crafting',
-      label: $localize`:@@dashboard.source.crafting:Crafting`,
-      disabled: !this.craftingAvailable(),
-    },
-  ]);
+  protected readonly sourceOptions = computed(() =>
+    sourceOptions().map((option) => ({
+      ...option,
+      disabled: option.id === 'crafting' && !this.craftingAvailable(),
+    })),
+  );
   protected readonly directionOptions = [
     { id: 'asc', label: $localize`:@@dashboard.sort.asc:Ascending` },
     { id: 'desc', label: $localize`:@@dashboard.sort.desc:Descending` },
@@ -133,6 +137,9 @@ export class DashboardEditorComponent {
     source: () => JSON.stringify(this.definition()),
     computation: () => 0,
   });
+  /** Rules with a percent or value the API rejects are marked locally and not sent. */
+  protected readonly invalidRules = computed(() => hasRuleInputProblem(this.definition()));
+  protected readonly rulesError = signal('');
   private readonly previewRequests = computed(() => ({
     definition: this.definition(),
     realm: this.testRealm(),
@@ -141,9 +148,13 @@ export class DashboardEditorComponent {
   protected readonly preview = toSignal(
     this.browser
       ? dashboardPreview(
-          toObservable(this.previewRequests).pipe(filter((request) => request.realm !== null)),
+          toObservable(this.previewRequests).pipe(
+            filter((request) => request.realm !== null && !hasRuleInputProblem(request.definition)),
+          ),
           (request) =>
-            this.service.preview(request.definition, request.realm as Realm, request.page),
+            this.service
+              .preview(request.definition, request.realm as Realm, request.page)
+              .pipe(tap(() => this.previewedDefinition.set(JSON.stringify(request.definition)))),
           this.retry$,
         )
       : EMPTY,
@@ -155,7 +166,13 @@ export class DashboardEditorComponent {
     computation: (state, previous) =>
       state.status === 'ready' ? { rows: state.rows, at: Date.now() } : (previous?.value ?? null),
   });
-  private readonly problems = computed(() => this.result()?.rows.problems ?? []);
+  /** The definition the shown rows belong to; its problems are shown only while it is still the current one. */
+  private readonly previewedDefinition = signal('');
+  private readonly problems = computed(() =>
+    this.previewedDefinition() === JSON.stringify(this.definition())
+      ? (this.result()?.rows.problems ?? [])
+      : [],
+  );
   protected readonly columnProblems = computed(() =>
     this.unplacedProblems((field) => this.definition().columns.includes(field)),
   );
@@ -201,6 +218,7 @@ export class DashboardEditorComponent {
   }
 
   protected changeRule(group: number, change: { index: number; rule: DashboardRule }): void {
+    this.rulesError.set('');
     this.state().updateDefinition((definition) =>
       updateRule(definition, group, change.index, change.rule),
     );
@@ -244,6 +262,12 @@ export class DashboardEditorComponent {
   protected submit(): void {
     if (!this.draft().title.trim()) {
       this.titleError.set($localize`:@@dashboard.save.titleRequired:Enter a title.`);
+      return;
+    }
+    if (this.invalidRules()) {
+      this.rulesError.set(
+        $localize`:@@dashboard.save.rulesInvalid:Fix the marked rules before saving.`,
+      );
       return;
     }
     this.save.emit(toRequest(this.draft()));

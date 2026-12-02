@@ -18,7 +18,6 @@ const MAX_TAG_LENGTH = 32;
         label="Tags"
         [hint]="hint()"
         [error]="error() || serverError()"
-        [disabled]="full()"
         [value]="text()"
         (valueChanged)="onText($event)"
         (keydown.enter)="$event.preventDefault(); addTyped()"
@@ -53,11 +52,14 @@ export class DashboardTagInputComponent {
   protected readonly text = signal('');
   protected readonly error = signal('');
   protected readonly full = computed(() => this.tags().length >= DASHBOARD_LIMITS.tags);
-  protected readonly hint = computed(() =>
-    this.full()
-      ? $localize`:@@dashboard.tags.full:A dashboard has at most 8 tags.`
-      : $localize`:@@dashboard.tags.hint:Press Enter to add a tag (up to 8, 32 characters each).`,
-  );
+  private readonly fullMessage = $localize`:@@dashboard.tags.full:A dashboard has at most 8 tags.`;
+  /** Stays focusable when full; the hint (or, after Enter, the error) says no more tags fit. */
+  protected readonly hint = computed(() => {
+    if (!this.full()) {
+      return $localize`:@@dashboard.tags.hint:Press Enter to add a tag (up to 8, 32 characters each).`;
+    }
+    return this.error() ? '' : this.fullMessage;
+  });
 
   protected onText(text: string): void {
     this.error.set('');
@@ -72,6 +74,10 @@ export class DashboardTagInputComponent {
   protected addTyped(): void {
     const tag = this.text().trim();
     if (!tag) return;
+    if (this.full()) {
+      this.error.set(this.fullMessage);
+      return;
+    }
     if (tag.length > MAX_TAG_LENGTH) {
       this.error.set($localize`:@@dashboard.tags.tooLong:A tag has at most 32 characters.`);
       return;

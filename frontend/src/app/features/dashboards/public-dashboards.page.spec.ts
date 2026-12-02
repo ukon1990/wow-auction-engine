@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
@@ -13,17 +13,23 @@ import { PublicDashboardsPage } from './public-dashboards.page';
 
 describe('PublicDashboardsPage', () => {
   const searchPublic = vi.fn();
+  const get = vi.fn();
 
-  async function render(user: AuthUser | null): Promise<HTMLElement> {
+  async function render(
+    user: AuthUser | null,
+    realm = testRealm,
+    queryParams: Record<string, string> = {},
+  ): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       imports: [PublicDashboardsPage],
       providers: [
         provideRouter([]),
         authStub(user),
-        { provide: DashboardService, useValue: { searchPublic } },
-        { provide: RealmSelectionService, useValue: { selected: signal(testRealm) } },
+        { provide: DashboardService, useValue: { searchPublic, get, fields: () => of([]) } },
+        { provide: RealmSelectionService, useValue: { selected: signal(realm) } },
       ],
     });
+    await TestBed.inject(Router).navigate([], { queryParams });
     const fixture = TestBed.createComponent(PublicDashboardsPage);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -69,5 +75,23 @@ describe('PublicDashboardsPage', () => {
     const page = await render(signedInUser);
 
     expect(page.textContent).toContain('No public dashboard matches.');
+  });
+
+  it('says a selected crafting dashboard does not work on MoP Classic', async () => {
+    get.mockReturnValue(
+      of(dashboard({ id: 4, title: 'Crafts', gameVersions: ['retail', 'forever'] })),
+    );
+
+    const page = await render(
+      signedInUser,
+      { ...testRealm, gameVersion: 'classic' },
+      {
+        selected: '4',
+      },
+    );
+
+    const panel = page.querySelector('[aria-labelledby="public-selected-title"]');
+    expect(panel?.textContent).toContain("Doesn't work on MoP Classic.");
+    expect(panel?.querySelector('app-dashboard-card-body')).toBeNull();
   });
 });

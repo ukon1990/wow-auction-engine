@@ -18,6 +18,9 @@ export const DASHBOARD_LIMITS = {
   columns: 12,
   textRules: 2,
   tags: 8,
+  valueLength: 100,
+  minPercent: 1,
+  maxPercent: 1000,
 } as const;
 
 export const DEFAULT_COLUMNS: Readonly<Record<DashboardSource, readonly string[]>> = {

@@ -126,8 +126,6 @@ export class DashboardsPage {
     action: DashboardCardAction,
   ): Promise<void> {
     switch (action) {
-      case 'copy':
-        return this.copy(dashboard);
       case 'togglePublic':
         return this.save(dashboard, { isPublic: !dashboard.isPublic });
       case 'toggleHidden':
@@ -152,9 +150,9 @@ export class DashboardsPage {
   private async move(from: number, to: number, fromKeyboard: boolean): Promise<void> {
     const visible = this.visibleOwn();
     if (from === to || to < 0 || to >= visible.length) return;
-    const previous = this.ownList();
+    const list = this.ownList();
     const moved = visible[from];
-    const next = moveItem(previous, previous.indexOf(moved), previous.indexOf(visible[to]));
+    const next = moveItem(list, list.indexOf(moved), list.indexOf(visible[to]));
     this.own.set(next);
     const title = moved.title;
     const position = to + 1;
@@ -166,21 +164,9 @@ export class DashboardsPage {
     try {
       await firstValueFrom(this.service.order(next.map((dashboard) => dashboard.id)));
     } catch {
-      this.own.set(previous);
+      // Reload rather than roll back to a snapshot that may undo moves or changes saved meanwhile.
+      this.own.reload();
       this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
-    }
-  }
-
-  private async copy(dashboard: Dashboard): Promise<void> {
-    try {
-      const copy = await firstValueFrom(this.service.copy(dashboard.id));
-      await this.router.navigate(dashboardsLink(this.realm(), copy.id, 'edit'));
-    } catch (error: unknown) {
-      this.toast.error(
-        httpStatus(error) === 409
-          ? $localize`:@@dashboard.copyLimit:You already have 50 dashboards. Delete one to copy another.`
-          : $localize`:@@dashboard.copyFailed:The dashboard could not be copied.`,
-      );
     }
   }
 

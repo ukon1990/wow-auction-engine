@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { Dashboard } from '@api/generated';
 import { AuthUser } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { ToastService } from '@core/services/toast.service';
 
 import { authStub, dashboard, signedInUser, testRealm } from './dashboard-test-fixtures';
 import { DashboardService } from './dashboard.service';
@@ -17,7 +18,10 @@ describe('DashboardsPage', () => {
     defaults: ReturnType<typeof vi.fn>;
     own: ReturnType<typeof vi.fn>;
     order: ReturnType<typeof vi.fn>;
+    get: ReturnType<typeof vi.fn>;
+    pullParent: ReturnType<typeof vi.fn>;
   };
+  const toast = { error: vi.fn() };
 
   async function render(user: AuthUser | null, settle = true): Promise<HTMLElement> {
     TestBed.configureTestingModule({
@@ -27,6 +31,7 @@ describe('DashboardsPage', () => {
         provideRouter([]),
         authStub(user),
         { provide: DashboardService, useValue: service },
+        { provide: ToastService, useValue: toast },
         { provide: RealmSelectionService, useValue: { selected: signal(testRealm) } },
       ],
     });
@@ -60,7 +65,10 @@ describe('DashboardsPage', () => {
       ),
       own: vi.fn(() => of<Dashboard[]>([])),
       order: vi.fn(() => of(undefined)),
+      get: vi.fn(() => of(dashboard({ id: 5, title: 'Original' }))),
+      pullParent: vi.fn(),
     };
+    toast.error.mockReset();
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -97,7 +105,9 @@ describe('DashboardsPage', () => {
 
     expect(headings(page)).toContain('Cheap herbs');
     expect(button(page, 'More actions for Cheap herbs')).toBeTruthy();
-    expect(button(page, 'Reorder Cheap herbs')).toBeTruthy();
+    expect(page.querySelector('[title="Reorder Cheap herbs"]')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
     expect(page.textContent).toContain('Public');
   });
 
@@ -138,7 +148,7 @@ describe('DashboardsPage', () => {
     expect(headings(page).slice(-2)).toEqual(['Second', 'First']);
   });
 
-  it('puts the old order back when saving it fails', async () => {
+  it('reloads the saved order when saving the new one fails', async () => {
     service.own.mockReturnValue(
       of([dashboard({ id: 1, title: 'First' }), dashboard({ id: 2, title: 'Second' })]),
     );
@@ -151,6 +161,26 @@ describe('DashboardsPage', () => {
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
 
+    expect(service.own).toHaveBeenCalledTimes(2);
     expect(headings(page).slice(-2)).toEqual(['First', 'Second']);
+    expect(toast.error).toHaveBeenCalledWith('The new order could not be saved.');
+  });
+
+  it('drops the copy banner when the original is gone', async () => {
+    vi.stubGlobal('confirm', () => true);
+    service.own.mockReturnValue(
+      of([dashboard({ id: 1, title: 'My copy', parentId: 5, parentChanged: true })]),
+    );
+    service.pullParent.mockReturnValue(throwError(() => ({ status: 409 })));
+    const page = await render(signedInUser);
+    expect(page.textContent).toContain('Copy of Original.');
+
+    button(page, 'Update from original')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    expect(service.pullParent).toHaveBeenCalledWith(1);
+    expect(toast.error).toHaveBeenCalledWith('The original is no longer available.');
+    expect(button(page, 'Update from original')).toBeUndefined();
   });
 });

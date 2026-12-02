@@ -7,7 +7,7 @@ import { DashboardField, DashboardProblem, DashboardRows, Realm } from '@api/gen
 import { LocaleService } from '@core/services/locale.service';
 
 import { DashboardEditorComponent } from './dashboard-editor.component';
-import { DashboardEditorState, emptyDraft } from './dashboard-editor.state';
+import { DashboardEditorState, emptyDraft, removeGroup } from './dashboard-editor.state';
 import { PREVIEW_DEBOUNCE_MS } from './dashboard-preview';
 import { testRealm } from './dashboard-test-fixtures';
 import { DashboardService } from './dashboard.service';
@@ -127,5 +127,53 @@ describe('DashboardEditorComponent', () => {
     expect(page.querySelector('#dashboard-source-hint')?.textContent).toContain(
       'Crafting is not available on MoP Classic.',
     );
+  });
+
+  it('clears rule problems while the changed definition is not previewed yet', () => {
+    preview.mockReturnValue(
+      of(previewRows([{ group: 0, rule: 0, code: 'invalidValue', field: 'quantity' }])),
+    );
+    const fixture = render();
+    settle(fixture);
+
+    state.updateDefinition((definition) => removeGroup(definition, 0));
+    state.updateDefinition((definition) => ({
+      ...definition,
+      ruleGroups: [{ rules: [{ field: 'quantity', condition: 'lt', target: { value: '5' } }] }],
+    }));
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('#rule-g0-r0-problem')).toBeNull();
+  });
+
+  it('marks a too long value next to its rule and neither previews nor saves it', () => {
+    state.patch({ title: 'Long' });
+    state.updateDefinition((definition) => ({
+      ...definition,
+      ruleGroups: [
+        { rules: [{ field: 'quantity', condition: 'ge', target: { value: '1'.repeat(101) } }] },
+      ],
+    }));
+    const fixture = render();
+    const saved = vi.fn();
+    fixture.componentInstance.save.subscribe(saved);
+    const page = settle(fixture);
+
+    Array.from(page.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Save')
+      ?.click();
+    fixture.detectChanges();
+
+    expect(preview).not.toHaveBeenCalled();
+    expect(saved).not.toHaveBeenCalled();
+    expect(page.querySelector('#rule-g0-r0-problem')?.textContent).toContain(
+      'A value has at most 100 characters.',
+    );
+    expect(page.querySelector('[data-rule="g0-r0"] input')?.getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(page.textContent).toContain('Fix the marked rules before saving.');
+    expect(page.textContent).toContain('Fix the marked rules to update the result.');
   });
 });
