@@ -165,6 +165,33 @@ export const routes: TitledRoutes = [
             (module) => module.ProfessionTalentTreesPage,
           ),
       },
+      {
+        path: 'dashboards',
+        title: $localize`:@@route.dashboards:Dashboards`,
+        icon: 'dashboard',
+        loadComponent: () =>
+          import('@features/admin/dashboards/admin-dashboards.page').then(
+            (module) => module.AdminDashboardsPage,
+          ),
+      },
+      {
+        path: 'dashboards/new',
+        title: $localize`:@@admin.dashboards.newTitle:New default dashboard`,
+        canDeactivate: [pendingDashboardChangesGuard],
+        loadComponent: () =>
+          import('@features/admin/dashboards/admin-dashboard-editor.page').then(
+            (module) => module.AdminDashboardEditorPage,
+          ),
+      },
+      {
+        path: 'dashboards/:id/edit',
+        title: $localize`:@@admin.dashboards.editTitle:Edit default dashboard`,
+        canDeactivate: [pendingDashboardChangesGuard],
+        loadComponent: () =>
+          import('@features/admin/dashboards/admin-dashboard-editor.page').then(
+            (module) => module.AdminDashboardEditorPage,
+          ),
+      },
     ],
   },
   {

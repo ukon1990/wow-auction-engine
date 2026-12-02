@@ -83,14 +83,6 @@
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="filters.title" datatype="html">
-        <source>Deep Filters</source>
-        <target>Filtri avanzati</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">ethereal-ui/src/lib/components/market/filter-panel.component.ts</context>
-          <context context-type="linenumber">15,16</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="filters.min" datatype="html">
         <source>Min</source>
         <target>Min</target>
@@ -671,14 +663,6 @@
           <context context-type="linenumber">389,390</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="crafting.column.trend" datatype="html">
-        <source>Trend</source>
-        <target>Tendenza</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/crafting/crafting-browser-table.columns.ts</context>
-          <context context-type="linenumber">100</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="crafting.column.saleRate" datatype="html">
         <source>Sale rate</source>
         <target>Tasso di vendita</target>
@@ -782,26 +766,6 @@
       <trans-unit id="admin.users.table.aria" datatype="html">
         <source>Users</source>
         <target>Utenti</target>
-      </trans-unit>
-      <trans-unit id="common.close" datatype="html">
-        <source>Close</source>
-        <target>Chiudi</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.html</context>
-          <context context-type="linenumber">92,93</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">163,164</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="crafting.eyebrow" datatype="html">
-        <source>Recipe economics</source>
-        <target>Economia ricette</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">104</context>
-        </context-group>
       </trans-unit>
       <trans-unit id="filters.options" datatype="html">
         <source>Filter options</source>
@@ -1077,22 +1041,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
           <context context-type="linenumber">120,121</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="market.title" datatype="html">
-        <source>Market Browser</source>
-        <target>Esplora mercato</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">213</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="market.eyebrow" datatype="html">
-        <source>Search the auction house</source>
-        <target>Cerca nella casa d’aste</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.backLabel" datatype="html">
@@ -2828,10 +2776,6 @@
         <source>Most profitable use</source>
         <target>Uso più redditizio</target>
       </trans-unit>
-      <trans-unit id="itemDetail.onTheMarket" datatype="html">
-        <source>On the market</source>
-        <target>Sul mercato</target>
-      </trans-unit>
       <trans-unit id="itemDetail.perCraft" datatype="html">
         <source>Per craft · makes <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/></source>
         <target>Per creazione · produce <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/></target>
@@ -3122,8 +3066,8 @@
         <target>Una dashboard ha al massimo 12 colonne.</target>
       </trans-unit>
       <trans-unit id="dashboard.moved" datatype="html">
-        <source><x id="title" equiv-text="column"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
-        <target><x id="title" equiv-text="column"/> spostata in posizione <x id="position" equiv-text="position"/> di <x id="total" equiv-text="total"/></target>
+        <source><x id="title" equiv-text="title"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
+        <target><x id="title" equiv-text="title"/> spostata in posizione <x id="position" equiv-text="position"/> di <x id="total" equiv-text="total"/></target>
       </trans-unit>
       <trans-unit id="dashboard.columns.moveUp" datatype="html">
         <source>Move <x id="name" equiv-text="name"/> up</source>
@@ -3708,6 +3652,122 @@
       <trans-unit id="dashboards.public.allSources" datatype="html">
         <source>All</source>
         <target>Tutte</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.back" datatype="html">
+        <source> Back to default dashboards </source>
+        <target>Torna alle dashboard predefinite</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.actions" datatype="html">
+        <source>Actions</source>
+        <target>Azioni</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.order" datatype="html">
+        <source>Order</source>
+        <target>Ordine</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.rows" datatype="html">
+        <source>Rows on <x id="realm" equiv-text="realmName"/></source>
+        <target>Righe su <x id="realm" equiv-text="realmName"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.rowsNoRealm" datatype="html">
+        <source>Rows</source>
+        <target>Righe</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.source" datatype="html">
+        <source>Source</source>
+        <target>Origine</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.status" datatype="html">
+        <source>Status</source>
+        <target>Stato</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.title" datatype="html">
+        <source>Title</source>
+        <target>Titolo</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.worksOn" datatype="html">
+        <source>Works on</source>
+        <target>Funziona su</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.delete" datatype="html">
+        <source>Delete <x id="title" equiv-text="title"/></source>
+        <target>Elimina <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.editTitle" datatype="html">
+        <source>Edit default dashboard</source>
+        <target>Modifica dashboard predefinita</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.empty" datatype="html">
+        <source>There are no default dashboards yet. Create one with New default.</source>
+        <target>Non ci sono ancora dashboard predefinite. Creane una con Nuova predefinita.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.intro" datatype="html">
+        <source> Published defaults are shown to everyone, signed in or not, in this order. </source>
+        <target>Le dashboard predefinite pubblicate sono mostrate a tutti, con o senza accesso, in questo ordine.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.limit" datatype="html">
+        <source>There are already 50 default dashboards. Delete one before you add another.</source>
+        <target>Ci sono già 50 dashboard predefinite. Eliminane una prima di aggiungerne un’altra.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.loadFailed" datatype="html">
+        <source>The default dashboards could not be loaded.</source>
+        <target>Impossibile caricare le dashboard predefinite.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.new" datatype="html">
+        <source>New default</source>
+        <target>Nuova predefinita</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.newTitle" datatype="html">
+        <source>New default dashboard</source>
+        <target>Nuova dashboard predefinita</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.notFound" datatype="html">
+        <source>This default dashboard does not exist.</source>
+        <target>Questa dashboard predefinita non esiste.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.publish" datatype="html">
+        <source>Publish</source>
+        <target>Pubblica</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.published" datatype="html">
+        <source>Published <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/> pubblicata.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.rows.loading" datatype="html">
+        <source>Loading…</source>
+        <target>Caricamento…</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.rows.unavailable" datatype="html">
+        <source>Not available</source>
+        <target>Non disponibile</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.status.draft" datatype="html">
+        <source>Draft</source>
+        <target>Bozza</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.status.published" datatype="html">
+        <source>Published</source>
+        <target>Pubblicata</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOn" datatype="html">
+        <source>Test on</source>
+        <target>Prova su</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOnHint" datatype="html">
+        <source>The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing.</source>
+        <target>Il risultato dal vivo viene eseguito su questo reame o casa d’aste. Prova Retail, Forever e MoP Classic prima di pubblicare.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.title" datatype="html">
+        <source>Default dashboards</source>
+        <target>Dashboard predefinite</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublish" datatype="html">
+        <source>Unpublish</source>
+        <target>Ritira</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublished" datatype="html">
+        <source>Unpublished <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/> ritirata.</target>
       </trans-unit>
     </body>
   </file>

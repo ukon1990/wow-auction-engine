@@ -1,0 +1,186 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { AdminDashboardApiService, Dashboard } from '@api/generated';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
+import { ToastService } from '@core/services/toast.service';
+import { moveItem } from '@features/dashboards/dashboard-editor.state';
+import { realmLabel } from '@features/dashboards/dashboard-labels';
+import { focusMainAfterRender } from '@features/dashboards/dashboard-pages';
+import { toDashboardRequest } from '@features/dashboards/dashboard.service';
+import { DASHBOARD_BUTTON, DASHBOARD_PRIMARY_BUTTON } from '@features/dashboards/dashboard-styles';
+import { PageFrameComponent, SymbolIconComponent, TableComponent } from '@ui';
+
+import { createAdminDashboardColumns } from './admin-dashboards.columns';
+
+/** The default dashboards everyone sees: order, publish, edit and delete them. */
+@Component({
+  selector: 'app-admin-dashboards-page',
+  imports: [PageFrameComponent, RouterLink, SymbolIconComponent, TableComponent],
+  template: `
+    <ee-page-frame
+      i18n-title="@@admin.dashboards.title"
+      title="Default dashboards"
+      i18n-eyebrow="@@route.admin.title"
+      eyebrow="Admin"
+      titleId="admin-dashboards-title"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-on-surface-variant" i18n="@@admin.dashboards.intro">
+          Published defaults are shown to everyone, signed in or not, in this order.
+        </p>
+        <a [class]="primaryButtonClass" routerLink="/admin/dashboards/new">
+          <ee-symbol-icon name="add" />
+          <ng-container i18n="@@admin.dashboards.new">New default</ng-container>
+        </a>
+      </div>
+      @if (dashboards.error()) {
+        <div
+          class="flex flex-wrap items-center gap-3 rounded-lg border border-error/40 p-4 text-sm"
+          role="alert"
+        >
+          <span i18n="@@admin.dashboards.loadFailed"
+            >The default dashboards could not be loaded.</span
+          >
+          <button
+            type="button"
+            [class]="buttonClass"
+            (click)="dashboards.reload()"
+            i18n="@@dashboard.result.retry"
+          >
+            Retry
+          </button>
+        </div>
+      } @else {
+        <ee-table
+          [columns]="columns()"
+          [data]="list()"
+          [loading]="dashboards.isLoading()"
+          [skeletonRowCount]="6"
+          [getRowId]="rowId"
+          i18n-emptyMessage="@@admin.dashboards.empty"
+          emptyMessage="There are no default dashboards yet. Create one with New default."
+          i18n-sectionAriaLabel="@@admin.dashboards.title"
+          sectionAriaLabel="Default dashboards"
+        />
+      }
+    </ee-page-frame>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AdminDashboardsPage {
+  private readonly api = inject(AdminDashboardApiService);
+  private readonly toast = inject(ToastService);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly realm = inject(RealmSelectionService).selected;
+
+  protected readonly buttonClass = DASHBOARD_BUTTON;
+  protected readonly primaryButtonClass = DASHBOARD_PRIMARY_BUTTON;
+  protected readonly dashboards = rxResource({ stream: () => this.api.listAdminDashboards() });
+  protected readonly list = computed(() =>
+    this.dashboards.hasValue() ? this.dashboards.value() : [],
+  );
+  protected readonly columns = computed(() =>
+    createAdminDashboardColumns(
+      {
+        realm: this.realm,
+        move: (dashboard, offset) => void this.move(dashboard, offset),
+        togglePublished: (dashboard) => void this.togglePublished(dashboard),
+        remove: (dashboard) => void this.remove(dashboard),
+      },
+      realmLabel(this.realm()),
+    ),
+  );
+  protected readonly rowId = (dashboard: Dashboard): string => String(dashboard.id);
+
+  constructor() {
+    focusMainAfterRender();
+  }
+
+  /** Optimistic: the table moves at once and rolls back when the new order cannot be saved. */
+  private async move(dashboard: Dashboard, offset: -1 | 1): Promise<void> {
+    const previous = this.list();
+    const from = previous.findIndex((candidate) => candidate.id === dashboard.id);
+    const to = from + offset;
+    if (from < 0 || to < 0 || to >= previous.length) return;
+    const next = moveItem(previous, from, to);
+    this.dashboards.set(next);
+    const title = dashboard.title;
+    const position = to + 1;
+    const total = next.length;
+    void this.announcer.announce(
+      $localize`:@@dashboard.moved:${title}:title: moved to position ${position}:position: of ${total}:total:`,
+    );
+    this.focusOrderButton(dashboard.id, offset === 1 ? to < total - 1 : to === 0);
+    try {
+      await firstValueFrom(this.api.orderAdminDashboards({ ids: next.map(({ id }) => id) }));
+    } catch {
+      this.dashboards.set(previous);
+      this.toast.error($localize`:@@dashboard.orderFailed:The new order could not be saved.`);
+    }
+  }
+
+  private async togglePublished(dashboard: Dashboard): Promise<void> {
+    try {
+      const saved = await firstValueFrom(
+        this.api.updateAdminDashboard(
+          dashboard.id,
+          toDashboardRequest(dashboard, { isPublic: !dashboard.isPublic }),
+        ),
+      );
+      this.dashboards.update((list) =>
+        list?.map((candidate) => (candidate.id === saved.id ? saved : candidate)),
+      );
+      const title = saved.title;
+      void this.announcer.announce(
+        saved.isPublic
+          ? $localize`:@@admin.dashboards.published:Published ${title}:title:.`
+          : $localize`:@@admin.dashboards.unpublished:Unpublished ${title}:title:.`,
+      );
+    } catch {
+      this.toast.error($localize`:@@dashboard.saveFailed:The change could not be saved.`);
+    }
+  }
+
+  private async remove(dashboard: Dashboard): Promise<void> {
+    const title = dashboard.title;
+    if (
+      !window.confirm(
+        $localize`:@@dashboard.deleteConfirm:Delete '${title}:title:'? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await firstValueFrom(this.api.deleteAdminDashboard(dashboard.id));
+      this.dashboards.update((list) => list?.filter((candidate) => candidate.id !== dashboard.id));
+      void this.announcer.announce($localize`:@@dashboard.deleted:Deleted ${title}:title:.`);
+    } catch {
+      this.toast.error($localize`:@@dashboard.deleteFailed:The dashboard could not be deleted.`);
+    }
+  }
+
+  /** Keeps focus on the moved row: the pressed button, or its sibling once the row reached an end. */
+  private focusOrderButton(id: number, down: boolean): void {
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>(`#admin-dashboard-${id}-${down ? 'down' : 'up'} button`)
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+}

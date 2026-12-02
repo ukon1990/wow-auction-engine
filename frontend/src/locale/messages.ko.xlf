@@ -83,14 +83,6 @@
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="filters.title" datatype="html">
-        <source>Deep Filters</source>
-        <target>상세 필터</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">ethereal-ui/src/lib/components/market/filter-panel.component.ts</context>
-          <context context-type="linenumber">15,16</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="filters.min" datatype="html">
         <source>Min</source>
         <target>최소</target>
@@ -671,14 +663,6 @@
           <context context-type="linenumber">389,390</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="crafting.column.trend" datatype="html">
-        <source>Trend</source>
-        <target>추세</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/crafting/crafting-browser-table.columns.ts</context>
-          <context context-type="linenumber">100</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="crafting.column.saleRate" datatype="html">
         <source>Sale rate</source>
         <target>판매율</target>
@@ -782,26 +766,6 @@
       <trans-unit id="admin.users.table.aria" datatype="html">
         <source>Users</source>
         <target>사용자</target>
-      </trans-unit>
-      <trans-unit id="common.close" datatype="html">
-        <source>Close</source>
-        <target>닫기</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.html</context>
-          <context context-type="linenumber">92,93</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">163,164</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="crafting.eyebrow" datatype="html">
-        <source>Recipe economics</source>
-        <target>제조법 경제</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">104</context>
-        </context-group>
       </trans-unit>
       <trans-unit id="filters.options" datatype="html">
         <source>Filter options</source>
@@ -1077,22 +1041,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
           <context context-type="linenumber">120,121</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="market.title" datatype="html">
-        <source>Market Browser</source>
-        <target>시장 탐색기</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">213</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="market.eyebrow" datatype="html">
-        <source>Search the auction house</source>
-        <target>경매장 검색</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.backLabel" datatype="html">
@@ -2828,10 +2776,6 @@
         <source>Most profitable use</source>
         <target>가장 수익성 높은 용도</target>
       </trans-unit>
-      <trans-unit id="itemDetail.onTheMarket" datatype="html">
-        <source>On the market</source>
-        <target>시장 수량</target>
-      </trans-unit>
       <trans-unit id="itemDetail.perCraft" datatype="html">
         <source>Per craft · makes <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/></source>
         <target>제작당 · <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/>개 생산</target>
@@ -3122,8 +3066,8 @@
         <target>대시보드에는 최대 12개의 열을 둘 수 있습니다.</target>
       </trans-unit>
       <trans-unit id="dashboard.moved" datatype="html">
-        <source><x id="title" equiv-text="column"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
-        <target><x id="title" equiv-text="column"/>을(를) <x id="total" equiv-text="total"/>개 중 <x id="position" equiv-text="position"/>번째 위치로 이동했습니다</target>
+        <source><x id="title" equiv-text="title"/> moved to position <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/></source>
+        <target><x id="title" equiv-text="title"/>을(를) <x id="total" equiv-text="total"/>개 중 <x id="position" equiv-text="position"/>번째 위치로 이동했습니다</target>
       </trans-unit>
       <trans-unit id="dashboard.columns.moveUp" datatype="html">
         <source>Move <x id="name" equiv-text="name"/> up</source>
@@ -3708,6 +3652,122 @@
       <trans-unit id="dashboards.public.allSources" datatype="html">
         <source>All</source>
         <target>전체</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.back" datatype="html">
+        <source> Back to default dashboards </source>
+        <target>기본 대시보드로 돌아가기</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.actions" datatype="html">
+        <source>Actions</source>
+        <target>작업</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.order" datatype="html">
+        <source>Order</source>
+        <target>순서</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.rows" datatype="html">
+        <source>Rows on <x id="realm" equiv-text="realmName"/></source>
+        <target><x id="realm" equiv-text="realmName"/>의 행</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.rowsNoRealm" datatype="html">
+        <source>Rows</source>
+        <target>행</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.source" datatype="html">
+        <source>Source</source>
+        <target>소스</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.status" datatype="html">
+        <source>Status</source>
+        <target>상태</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.title" datatype="html">
+        <source>Title</source>
+        <target>제목</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.column.worksOn" datatype="html">
+        <source>Works on</source>
+        <target>지원 버전</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.delete" datatype="html">
+        <source>Delete <x id="title" equiv-text="title"/></source>
+        <target><x id="title" equiv-text="title"/> 삭제</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.editTitle" datatype="html">
+        <source>Edit default dashboard</source>
+        <target>기본 대시보드 편집</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.empty" datatype="html">
+        <source>There are no default dashboards yet. Create one with New default.</source>
+        <target>아직 기본 대시보드가 없습니다. 새 기본 대시보드로 만드세요.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.intro" datatype="html">
+        <source> Published defaults are shown to everyone, signed in or not, in this order. </source>
+        <target>게시된 기본 대시보드는 로그인 여부와 관계없이 모두에게 이 순서로 표시됩니다.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.limit" datatype="html">
+        <source>There are already 50 default dashboards. Delete one before you add another.</source>
+        <target>기본 대시보드가 이미 50개 있습니다. 새로 추가하기 전에 하나를 삭제하세요.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.loadFailed" datatype="html">
+        <source>The default dashboards could not be loaded.</source>
+        <target>기본 대시보드를 불러올 수 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.new" datatype="html">
+        <source>New default</source>
+        <target>새 기본 대시보드</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.newTitle" datatype="html">
+        <source>New default dashboard</source>
+        <target>새 기본 대시보드</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.notFound" datatype="html">
+        <source>This default dashboard does not exist.</source>
+        <target>이 기본 대시보드가 없습니다.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.publish" datatype="html">
+        <source>Publish</source>
+        <target>게시</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.published" datatype="html">
+        <source>Published <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/>을(를) 게시했습니다.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.rows.loading" datatype="html">
+        <source>Loading…</source>
+        <target>불러오는 중…</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.rows.unavailable" datatype="html">
+        <source>Not available</source>
+        <target>사용할 수 없음</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.status.draft" datatype="html">
+        <source>Draft</source>
+        <target>초안</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.status.published" datatype="html">
+        <source>Published</source>
+        <target>게시됨</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOn" datatype="html">
+        <source>Test on</source>
+        <target>테스트 대상</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.testOnHint" datatype="html">
+        <source>The live result runs on this realm or house. Try retail, Forever and MoP Classic before publishing.</source>
+        <target>실시간 결과는 이 서버 또는 경매장에서 실행됩니다. 게시하기 전에 정규 서버, Forever, MoP 클래식에서 테스트하세요.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.title" datatype="html">
+        <source>Default dashboards</source>
+        <target>기본 대시보드</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublish" datatype="html">
+        <source>Unpublish</source>
+        <target>게시 취소</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboards.unpublished" datatype="html">
+        <source>Unpublished <x id="title" equiv-text="title"/>.</source>
+        <target><x id="title" equiv-text="title"/>의 게시를 취소했습니다.</target>
       </trans-unit>
     </body>
   </file>

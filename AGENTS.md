@@ -39,8 +39,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.
 - **Privacy** (`/privacy`): public notice for the cookieless analytics and the essential cookies; linked from realm
   select.
-- **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees}`):
-  `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Items, recipes and auction houses have a
+- **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees,dashboards}`):
+  `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Dashboards curates the default
+  dashboards (order, publish, edit in the shared editor with a "Test on" realm picker, delete). Items, recipes and auction houses have a
   game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
   The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),

@@ -26,6 +26,18 @@ describe('routes', () => {
     expect(expansionsRoute?.loadComponent).toBeTruthy();
   });
 
+  it('lists default dashboards last in the admin menu, with guarded editor routes', () => {
+    const adminRoute = routes.find((route) => route.path === 'admin');
+    const children = (adminRoute?.children ?? []) as TitledRoutes;
+    const navPaths = children.filter((route) => route.title && route.icon).map(({ path }) => path);
+    const editRoute = children.find((route) => route.path === 'dashboards/:id/edit');
+
+    expect(navPaths.slice(-2)).toEqual(['profession-talent-trees', 'dashboards']);
+    expect(children.find((route) => route.path === 'dashboards/new')?.icon).toBeUndefined();
+    expect(editRoute?.canDeactivate).toContain(pendingDashboardChangesGuard);
+    expect(adminRoute?.canActivate).toHaveLength(1);
+  });
+
   it('lists dashboards first under the realm, with guarded editor routes before the dashboard id', () => {
     const realmRoute = routes.find((route) => route.path === ':region/:realm');
     const children = (realmRoute?.children ?? []) as TitledRoutes;

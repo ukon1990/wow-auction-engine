@@ -9,7 +9,8 @@ admin defaults, API notes).
 
 Status: implemented so far: table (`V31__dashboard.sql`) and definition schemas (#133); field catalogue,
 evaluation, preview and saved-dashboard rows (#134); user, public and admin dashboard APIs (#135); seeded presets
-(#137); dashboards page, editor with live testing and public search (#136). The admin UI follows in #137.
+(#137); dashboards page, editor with live testing and public search (#136); admin default dashboards page
+(`/admin/dashboards`: order, publish, edit with "Test on", delete) (#137).
 
 ## Data
 
