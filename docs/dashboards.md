@@ -60,8 +60,8 @@ the parent's `updated_at` is later than `parent_synced_at`. Public search shows 
 - Rule groups are joined by OR; rules in a group by AND. No groups: every row of the source matches.
 - `condition`: `gt ge eq le lt ne contains notContains`.
 - `target`: `{ "value": "<string>" }` or `{ "field": "<id>", "percent": <1..1000, default 100> }`, exactly one of
-  `value` and `field` (saving anything else answers 400; responses omit absent members). Values are strings in the
-  definition and parsed by the field's type on the server.
+  `value` and `field`, `percent` only with `field` (saving anything else answers 400; responses omit absent
+  members). Values are strings in the definition and parsed by the field's type on the server.
 - Limits: 5 groups, 10 rules per group, 2 text (`item`) rules per definition, 12 columns, value ≤ 100 chars, field
   ids ≤ 64 chars; 50 dashboards per user, 50 defaults.
 
@@ -147,6 +147,8 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
 - Defaults are never hidden for everyone: each signed-in user hides published defaults for themselves. On defaults,
   `isHidden` is the caller's choice (false for anonymous callers and in `/admin/dashboards`); the defaults list and
   public search still return hidden defaults, and the UI filters them.
+  Hiding or un-hiding a default that is no longer published answers 404 (its hidden row stays until the default is
+  deleted). A user dashboard's own `isHidden` is shown to its owner only; other viewers see false.
 - Public search covers public user dashboards and published defaults (`kind: default`); filters and paging apply to
   both. It answers `{ items, page }`, 25 per page, newest content first. `query` (≤ 100 chars) matches title or
   description, `tag` (≤ 32) one tag exactly, both case-insensitive; `page` ≤ 10000; an unknown `source` answers 400.
@@ -174,9 +176,24 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
   under `:region/:realm`, and `admin` stays last.
 - Routes: `/:region/:realm/dashboards` (page), `…/dashboards/new`, `…/dashboards/:id/edit`, `…/dashboards/:id`
   (all rows), `…/dashboards/public`; `/admin/dashboards` and its editor.
-- Editor: form on the left (details, source, rule groups, columns, sort), live result on the right on desktop,
-  below on phones. Edits re-run the preview (debounced); problems show next to their rule. Admin editor adds a
-  "Test on" realm picker.
+- Dashboards page: one list, the user's own dashboards first (their order, drag or Move up/down), then the
+  published defaults (admin order) with a "Default" badge. Hidden own dashboards and defaults the user hid
+  (`PUT /profile/dashboards/defaults/{id}/hidden`) show only with "Show hidden". Each card has a "⋯" menu (Open,
+  Copy or "Sign in to copy", Edit, Make public/private, Hide/Unhide, Move up/down, Delete) and a compact preview
+  (item and two values, five rows); the title opens all rows. The realm is not repeated (the nav shows it).
+- Rule problems from the API are shown on cards and the rows page ("This dashboard has rules that can't run here",
+  with an editor link for the owner or an admin) instead of "No items match".
+- Editor: form on the left (details, source, rule groups, columns, sort), live result on the right on desktop
+  (sticky, count always visible), below on phones with a sticky "Show result (n)" bar. Save, Back and "Unsaved
+  changes" sit beside the title. Each rule is one line: Field, condition (symbol shown, words in the list), value or
+  "% of" a field, and "Compare to" ("An amount" or a compatible column). A rule without a value is "not applied
+  yet": left out of the preview and blocks Save. New rules start on Price `<` (Profit `>` for crafting). Problems
+  say what to enter. Edits re-run the preview (debounced). The admin editor adds "Test on" (realms and houses of
+  the selected region grouped by game version) beside Back and Save.
+- Public dashboards list published defaults too (Default badge); a default the user hid offers "Add to my
+  dashboards" instead of Copy.
+- Delete, Update from original and leaving with unsaved changes ask in the app's confirm dialog; actions confirm with
+  a toast.
 - Anonymous visitors see published defaults and public dashboards and are asked to sign in to save or copy.
   Profile-based defaults ask them to sign in.
 

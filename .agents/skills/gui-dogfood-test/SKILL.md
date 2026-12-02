@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-03 (admin default dashboards step and dashboards flow added from code, not yet run in the browser; dashboards flow added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-03 (dashboards one-list page, card menus, rule row, problem notices and app confirm dialog updated from code, not yet run in the browser; admin default dashboards step added from code; admin default dashboards step and dashboards flow added from code, not yet run in the browser; dashboards flow added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -158,16 +158,24 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    without a listing" filter is ticked; the item cell carries profession, recipe, variant and the "Not selling"
    tag; Quantity, 24h and ROI columns appear as the window gets wider; same filter
    layout, chips and card view as the auctions.
-4a. **Dashboards** (`/en/:region/:realm/dashboards`, first nav item; Admin stays last): anonymous sees Defaults and
-   a "Sign in to save or copy dashboards" panel, cards show "Sign in to copy"; signed in: New dashboard → editor
-   (title, tags, Public, source; add groups and rules, a gold value like `12g 50s`, a field comparison with a
-   percent, columns up/down, sort); the live result refreshes about 0.6 s after an edit, problems appear under the
-   rule, and many fast edits show the "Too many updates" notice once, never a loop. Save returns to the page with
-   the card focused; card menu: Make public/private, Hide (Show hidden), Move up/down (also drag the handle),
-   Delete (asks first). Copy a default → its editor opens; `dashboards/public` search, tag chips, source and the
-   selected panel keep their query params; `dashboards/:id` pages all rows. On a MoP Classic realm crafting cards
-   say "Doesn't work on MoP Classic" and the editor's Crafting source is disabled. Leaving the editor with unsaved
-   changes asks first.
+4a. **Dashboards** (`/en/:region/:realm/dashboards`, first nav item; Admin stays last): one list, own dashboards
+   first (their order), then the defaults with a "Default" badge; no realm line (the nav shows it). Anonymous sees
+   the defaults and a "Sign in to save or copy dashboards" panel; each card's "⋯" menu has Open and "Sign in to
+   copy". Signed in: New dashboard → editor (title, tags, Public, source; Save, Back and "Unsaved changes" sit beside
+   the title). A new rule starts as "Price <" with "Not applied yet" under it and is left out of the live result
+   until a value is typed; each rule is one line (Field | condition symbol | value or "% of" | Compare to: "An amount"
+   or a column), gold rules hint "12g 50s"; problems say what to enter. Reopen a saved dashboard: value rules load
+   as values (not "100 % of …"). The live result is sticky on desktop (count stays visible); on a phone a "Show result
+   (n)" bar jumps to it. Save returns to the page with the card focused and a "Saved" toast. Card menu: Open, Copy,
+   Edit, Make public/private, Hide/Unhide (defaults too; Show hidden lists them), Move up/down (also drag the handle),
+   Delete (app dialog, Cancel focused). Toasts confirm each action; no announcer text is visible on the page. Cards
+   show item + 2 values, 5 rows, no inner scrollbar; the page has one scrollbar at 1440/1024/768/375. A dashboard
+   whose rules can't run shows "This dashboard has rules that can't run here" (with Edit the rules for the owner)
+   instead of "No items match". `dashboards/public` lists published defaults too (Default badge; a hidden default
+   offers "Add to my dashboards"); search, tag chips, source and the selected panel keep their query params;
+   `dashboards/:id` pages all rows and keeps the dashboard as tab title after paging. On a MoP Classic realm crafting
+   cards say "Doesn't work on MoP Classic" and the editor's Crafting source is disabled. Leaving the editor with
+   unsaved changes opens the app's "Discard changes" dialog.
 5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
    complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).
 6. **Profile** (`/en/profile`, `/en/profile/professions`): sign out from the **Session** card; add a character
@@ -183,9 +191,10 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    monitor** toggle adds a visitors part to the corner widget, sharing one card with the server part when both are on), users, auction houses
    (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items, recipes, profession
    talent trees, dashboards (last admin side-nav item: table with Order up/down, Works on chips, Published/Draft,
-   Rows on the selected realm; New default and Edit open the shared editor with a "Test on" realm picker whose live
-   result follows the chosen realm; Publish/Unpublish flips the status; Delete asks first; a failed reorder rolls
-   back with a toast). On items, recipes and auction houses, the Retail/Forever selector defaults to the selected realm and switches the
+   Rows on the selected realm; New default and Edit open the shared editor; beside the title "Test on" (realms and
+   houses of the selected region grouped Retail / Forever / MoP Classic, info icon), Back and Save; the live result
+   follows the chosen realm; Publish/Unpublish flips the status (buttons named with the dashboard title); Delete opens
+   the app dialog; a failed reorder reloads with a toast). On items, recipes and auction houses, the Retail/Forever selector defaults to the selected realm and switches the
    list. Read-only checks unless the user approved changes; never run destructive SQL.
 8. **Privacy** (`/en/privacy`, linked from realm select): readable as anonymous, translated in other locales.
 9. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for

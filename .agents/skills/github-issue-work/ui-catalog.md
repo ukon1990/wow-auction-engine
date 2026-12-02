@@ -23,9 +23,13 @@ Copy from existing stories under `frontend/ethereal-ui/src/stories/`.
 
 | Component              | Path under ethereal-ui        | Use for                          |
 | ---------------------- | ----------------------------- | -------------------------------- |
-| `PageFrameComponent`   | `shell/page-frame.component`  | Page layout frame                |
+| `PageFrameComponent`   | `shell/page-frame.component`  | Page layout frame; content marked `eePageActions` sits beside the title (wraps below on phones) |
 | `TopNavComponent`      | `shell/top-nav.component`     | Top navigation; `showRealm` adds the realm link (desktop) and drawer row (mobile) |
 | `SideNavComponent`     | `shell/side-nav.component`    | Side navigation                  |
+
+App-level confirm dialog (not in ethereal-ui): `ConfirmDialogService.confirm({ message, confirmLabel, destructive })`
+in `frontend/src/app/core/services/confirm-dialog.service.ts` (CDK dialog, focus trap, Cancel focused, Escape) instead
+of `window.confirm`.
 
 ## Forms
 
