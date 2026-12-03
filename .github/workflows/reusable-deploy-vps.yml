@@ -169,6 +169,8 @@ jobs:
           WAE_COGNITO_USER_POOL_ID: ${{ secrets.PROD_COGNITO_USER_POOL_ID }}
           JAVA_TOOL_OPTIONS: ${{ secrets.PROD_JAVA_TOOL_OPTIONS }}
           GHCR_PULL_TOKEN: ${{ secrets.PROD_GHCR_PULL_TOKEN || secrets.GHCR_PULL_TOKEN }}
+          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
         run: |
           set -euo pipefail
           required_vars=(
@@ -192,7 +194,12 @@ jobs:
           done
 
           kubectl apply -f infra/kubernetes/vps/namespace.yaml
-          kubectl apply -f infra/kubernetes/vps
+          # Apply with the real images so the placeholder never starts a rollout of its own.
+          manifests="$(mktemp -d)"
+          cp infra/kubernetes/vps/*.yaml "$manifests"
+          sed -i -e "s|ghcr.io/placeholder/ee-backend:latest|${BACKEND_IMAGE}|" \
+            -e "s|ghcr.io/placeholder/ee-frontend:latest|${FRONTEND_IMAGE}|" "$manifests"/*.yaml
+          kubectl apply -f "$manifests"
 
           kubectl -n "${APP_NAMESPACE}" create secret docker-registry ghcr \
             --docker-server=ghcr.io \

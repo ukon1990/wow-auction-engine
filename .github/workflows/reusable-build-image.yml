@@ -63,8 +63,8 @@ jobs:
         with:
           node-version: "22"
 
+      # Backend too: a local WAR build bundles the OpenAPI spec with Bun.
       - name: Set up Bun
-        if: ${{ inputs.service == 'frontend' }}
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.3
