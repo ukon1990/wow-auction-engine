@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import {
   AuthError,
@@ -7,36 +8,6 @@ import {
   type AuthConfig,
 } from './auth-session';
 
-const awsMock = vi.hoisted(() => ({
-  send: vi.fn(),
-}));
-
-vi.mock('@aws-sdk/client-cognito-identity-provider', () => {
-  class MockCommand {
-    constructor(readonly input: unknown) {}
-  }
-
-  class CognitoIdentityProviderClient {
-    send(command: unknown): unknown {
-      return awsMock.send(command);
-    }
-  }
-
-  return {
-    AuthFlowType: {
-      USER_PASSWORD_AUTH: 'USER_PASSWORD_AUTH',
-    },
-    ChangePasswordCommand: MockCommand,
-    CognitoIdentityProviderClient,
-    ConfirmForgotPasswordCommand: MockCommand,
-    ConfirmSignUpCommand: MockCommand,
-    ForgotPasswordCommand: MockCommand,
-    GetUserCommand: MockCommand,
-    InitiateAuthCommand: MockCommand,
-    SignUpCommand: MockCommand,
-  };
-});
-
 describe('Cognito password reset helpers', () => {
   const config: AuthConfig = {
     clientId: 'client-123',
@@ -44,12 +15,16 @@ describe('Cognito password reset helpers', () => {
     sessionSecret: 'secret',
   };
 
+  // Spy on the real client instead of vi.mock: the module mock was not applied in CI and requests reached AWS.
+  let send: MockInstance;
+
   beforeEach(() => {
-    awsMock.send.mockReset();
+    vi.restoreAllMocks();
+    send = vi.spyOn(CognitoIdentityProviderClient.prototype, 'send');
   });
 
   it('does not reveal missing users when requesting a password reset', async () => {
-    awsMock.send.mockRejectedValueOnce(namedError('UserNotFoundException'));
+    send.mockRejectedValueOnce(namedError('UserNotFoundException'));
 
     await expect(requestPasswordReset({ config, email: 'missing@example.test' })).resolves.toBe(
       undefined,
@@ -57,7 +32,7 @@ describe('Cognito password reset helpers', () => {
   });
 
   it('maps password reset request rate limits', async () => {
-    awsMock.send.mockRejectedValueOnce(namedError('LimitExceededException'));
+    send.mockRejectedValueOnce(namedError('LimitExceededException'));
 
     await expect(
       requestPasswordReset({ config, email: 'user@example.test' }),
@@ -73,7 +48,7 @@ describe('Cognito password reset helpers', () => {
     ['InvalidPasswordException', 'weak_password', 400],
     ['TooManyRequestsException', 'rate_limited', 429],
   ])('maps %s while confirming a password reset', async (name, code, status) => {
-    awsMock.send.mockRejectedValueOnce(namedError(name));
+    send.mockRejectedValueOnce(namedError(name));
 
     await expect(
       confirmPasswordReset({
