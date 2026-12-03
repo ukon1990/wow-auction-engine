@@ -94,7 +94,15 @@ const redridge: WorldZonePlaces = {
   nodeLoots: 10,
   valuePerKill: 10_400,
   places: [
-    place({ refId: 7, name: 'Redridge Mystic', kills: 16, itemsDropped: 9, valuePerLoot: 500 }),
+    place({
+      refId: 7,
+      name: 'Redridge Mystic',
+      kills: 16,
+      itemsDropped: 9,
+      valuePerLoot: 500,
+      worth: { coin: 100, vendor: 50, auction: 350, total: 500 },
+      facts: { levelMin: 20, levelMax: 21, reactionHorde: 'hostile', seenAtOnce: 4 },
+    }),
     place({ refId: 7, name: 'Redridge Mystic', x: 0.2, kills: 16, itemsDropped: 9 }),
     place({ refId: 8, name: 'Martie', role: 'vendor', itemsSold: 14, valuePerLoot: null }),
   ],
@@ -400,6 +408,24 @@ describe('WorldPage', () => {
     );
     expect(link?.getAttribute('href')).toBe('/world/npc/8');
     expect(element.textContent).toContain('seen by 2 players');
+  });
+
+  it('shows the facts, worth and sightings of a pin in its tooltip and card', async () => {
+    const { harness, element } = await render();
+    await viewAround(harness, 0.525, 0.425);
+    const flat = mapPicture(harness);
+    expect(flat.tooltip()).not.toBeNull();
+
+    flat.selectedKey.set(flat.pins().find((pin) => pin.label.startsWith('Redridge'))!.key);
+    await harness.fixture.whenStable();
+
+    const text = element.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Level 20–21');
+    expect(text).toContain('Horde: hostile');
+    expect(text).not.toContain('Alliance:');
+    expect(text).toContain('per kill');
+    expect(text).toContain('(coin');
+    expect(text).toContain('up to 4 at once');
   });
 
   it('opens the card of a picked row at its pin, flying to the zone when its pins are not shown', async () => {

@@ -302,6 +302,7 @@
                       (viewChange)="viewChanged($event)"
                       (markerSelected)="selectZone($event)"
                       [popup]="placeCard"
+                      [tooltip]="placeTip"
                       [(selectedKey)]="selectedKey"
                     >
                       <ng-container [ngTemplateOutlet]="buildStatus" />
@@ -316,6 +317,7 @@
                     [pins]="innerPins()"
                     [(hiddenKinds)]="hiddenKinds"
                     [popup]="placeCard"
+                    [tooltip]="placeTip"
                     [(selectedKey)]="selectedKey"
                   >
                     <ng-container [ngTemplateOutlet]="buildStatus" />
@@ -460,7 +462,7 @@
   </p>
 </ee-page-frame>
 
-<ng-template #summary let-place>
+<ng-template #summary let-place let-worth="worth">
   @switch (place.role) {
     @case ('vendor') {
       <!-- prettier-ignore -->
@@ -480,11 +482,70 @@
       ·
       <!-- prettier-ignore -->
       <ng-container i18n="@@world.drops">{place.itemsDropped ?? 0, plural, =1 {drops 1 item} other {drops {{ place.itemsDropped ?? 0 | number }} items} }</ng-container>
-      @if (place.valuePerLoot != null) {
+      @if (worth !== false && place.valuePerLoot != null) {
         · <ng-container i18n="@@world.worth">worth {{ copper(place.valuePerLoot) }}</ng-container>
       }
     }
   }
+</ng-template>
+
+<ng-template #placeTip let-pin>
+  @if (rowsByKey().get(pin.key); as row) {
+    <div class="flex flex-col gap-1">
+      <p class="font-semibold text-on-surface">
+        {{ row.name }}
+        <span class="text-xs font-normal text-on-surface-variant"
+          >· {{ roleLabels[row.place.role] }}</span
+        >
+      </p>
+      <ng-container
+        [ngTemplateOutlet]="placeDetails"
+        [ngTemplateOutletContext]="{ $implicit: row.place }"
+      />
+    </div>
+  }
+</ng-template>
+
+<ng-template #placeDetails let-place>
+  <app-npc-facts [facts]="place.facts" />
+  @if (place.worth; as value) {
+    <p class="mt-1 flex items-baseline gap-2">
+      <ee-currency-amount
+        class="text-lg"
+        [amount]="value.total | copperToCurrency"
+        [emphasis]="true"
+      />
+      <span class="text-xs text-on-surface-variant">
+        @if (place.kind === 'npc') {
+          <ng-container i18n="@@world.perKill">per kill</ng-container>
+        } @else {
+          <ng-container i18n="@@world.perLoot">per loot</ng-container>
+        }
+      </span>
+    </p>
+    <span class="text-[0.7rem] text-outline" i18n="@@world.valueSplit"
+      >(coin {{ copper(value.coin) }} · vendor {{ copper(value.vendor) }} · auction
+      {{ copper(value.auction) }})</span
+    >
+  }
+  <p class="text-xs text-on-surface-variant">
+    <ng-container
+      [ngTemplateOutlet]="summary"
+      [ngTemplateOutletContext]="{ $implicit: place, worth: false }"
+    />
+    ·
+    <!-- prettier-ignore -->
+    <ng-container i18n="@@world.seenBy">{place.players ?? 0, plural, =1 {seen by 1 player} other {seen by {{ place.players ?? 0 | number }} players} }</ng-container>
+    @if (place.facts?.seenAtOnce; as most) {
+      · <ng-container i18n="@@npcFacts.seenAtOnce">up to {{ most | number }} at once</ng-container>
+    }
+    @if (place.facts?.seenInWindow; as most) {
+      ·
+      <ng-container i18n="@@npcFacts.seenInWindow"
+        >{{ most | number }} within 10 minutes</ng-container
+      >
+    }
+  </p>
 </ng-template>
 
 <ng-template #placeCard>
@@ -493,15 +554,12 @@
       <a class="font-semibold underline" [routerLink]="row.link"
         >{{ row.name }} · {{ roleLabels[row.place.role] }}</a
       >
-      <span class="text-xs text-on-surface-variant"
-        ><ng-container
-          [ngTemplateOutlet]="summary"
-          [ngTemplateOutletContext]="{ $implicit: row.place }"
-      /></span>
+      <ng-container
+        [ngTemplateOutlet]="placeDetails"
+        [ngTemplateOutletContext]="{ $implicit: row.place }"
+      />
       <span class="ee-data text-xs text-on-surface-variant">
-        {{ coordinates(row.place.x, row.place.y) }} ·
-        <!-- prettier-ignore -->
-        <ng-container i18n="@@world.seenBy">{row.place.players ?? 0, plural, =1 {seen by 1 player} other {seen by {{ row.place.players ?? 0 | number }} players} }</ng-container>
+        {{ coordinates(row.place.x, row.place.y) }}
       </span>
       <a class="text-xs font-semibold underline" [routerLink]="row.link">
         @if (row.place.kind === 'npc') {

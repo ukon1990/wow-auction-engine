@@ -17,10 +17,12 @@
     </p>
   } @else if (source(); as data) {
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-on-surface-variant">
-        {{ roleLabels[role()] }}{{ data.faction ? ' · ' + data.faction : ''
-        }}{{ zonesSeen() ? ' · ' + zonesSeen() : '' }}
-      </p>
+      <div>
+        <p class="text-on-surface-variant">
+          {{ roleLabels[role()] }}{{ zonesSeen() ? ' · ' + zonesSeen() : '' }}
+        </p>
+        <app-npc-facts [facts]="data.facts" />
+      </div>
       <p class="flex flex-wrap gap-2 text-xs text-on-surface-variant">
         @if (data.players) {
           <!-- prettier-ignore -->
@@ -29,6 +31,11 @@
         @if (kills()) {
           <!-- prettier-ignore -->
           <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.kills">{kills(), plural, =1 {1 kill} other {{{ kills() | number }} kills} }</span>
+        }
+        @if (data.facts?.seenAtOnce; as most) {
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@npcFacts.seenAtOnce"
+            >up to {{ most | number }} at once</span
+          >
         }
         @if (data.lastSeen) {
           <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@world.lastSeen"

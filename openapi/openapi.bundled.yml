@@ -4010,6 +4010,12 @@ components:
       $ref: '#/components/schemas/world-search'
     WorldSource:
       $ref: '#/components/schemas/world-source'
+    NpcFacts:
+      $ref: '#/components/schemas/npc-facts'
+    NpcReaction:
+      $ref: '#/components/schemas/npc-reaction'
+    LootWorth:
+      $ref: '#/components/schemas/loot-worth'
     ItemSources:
       $ref: '#/components/schemas/item-sources'
     ItemDestroy:
@@ -9391,6 +9397,102 @@ components:
           description: Distinct contributed places on this map.
         hasPicture:
           type: boolean
+    loot-worth:
+      type: object
+      description: 'What one loot is worth on the requested house, by Tradewright''s rules: coin per loot plus, per item, amount per loot × its value. An item that sells often enough counts at the better of its vendor price and its usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").'
+      required:
+        - coin
+        - vendor
+        - auction
+        - total
+      properties:
+        coin:
+          type: integer
+          format: int64
+        vendor:
+          type: integer
+          format: int64
+        auction:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+    npc-reaction:
+      type: string
+      enum:
+        - hostile
+        - neutral
+        - friendly
+      description: How the NPC stands to players of a faction.
+    npc-facts:
+      type: object
+      additionalProperties: false
+      description: 'What players'' Tradewright addons read about an NPC, over all collectors: level range (widest seen; -1 is "??", a boss), and per fact the newest collector''s value. Fields nobody saw are left out.'
+      properties:
+        title:
+          type: string
+          maxLength: 128
+          description: The line under its name, e.g. "Innkeeper".
+        levelMin:
+          type: integer
+          format: int32
+          minimum: -1
+          maximum: 255
+        levelMax:
+          type: integer
+          format: int32
+          minimum: -1
+          maximum: 255
+        classification:
+          type: string
+          enum:
+            - elite
+            - rare
+            - rareElite
+            - worldBoss
+        creatureTypeId:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 255
+          description: The game's creature type id (1 beast, 7 humanoid, ...).
+        creatureType:
+          type: string
+          maxLength: 64
+          description: Creature type as the game client named it, when it gave no id.
+        family:
+          type: string
+          maxLength: 64
+          description: Creature family (wolf, spider, ...) as the game client named it, when it gave no id.
+        race:
+          type: string
+          maxLength: 64
+          description: The game's race file name, e.g. Tauren.
+        skin:
+          type: string
+          enum:
+            - leather
+            - herb
+            - ore
+            - engineering
+          description: What gathering its corpse takes.
+        reactionAlliance:
+          $ref: '#/components/schemas/npc-reaction'
+        reactionHorde:
+          $ref: '#/components/schemas/npc-reaction'
+        seenAtOnce:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000
+          description: The most of it seen together on one map.
+        seenInWindow:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1000
+          description: The most different ones seen on one map within ten minutes.
     world-place:
       type: object
       required:
@@ -9443,6 +9545,16 @@ components:
           format: int64
           nullable: true
           description: Copper one kill or loot is worth on the requested house (see WorldSource drops). Null without prices.
+        worth:
+          allOf:
+            - $ref: '#/components/schemas/loot-worth'
+          nullable: true
+          description: valuePerLoot split into coin, vendor and auction. Null without prices.
+        facts:
+          allOf:
+            - $ref: '#/components/schemas/npc-facts'
+          nullable: true
+          description: NPCs only, when any collector read its facts.
     world-zone-places:
       type: object
       required:
@@ -9609,6 +9721,12 @@ components:
         faction:
           type: string
           nullable: true
+          description: Faction of the players who saw it (Alliance, Horde or both), not the NPC's own.
+        facts:
+          allOf:
+            - $ref: '#/components/schemas/npc-facts'
+          nullable: true
+          description: NPCs only, when any collector read its facts.
         players:
           type: integer
           format: int32
@@ -9642,27 +9760,9 @@ components:
                 format: int64
                 description: Copper over all loots.
               valuePerLoot:
-                type: object
+                allOf:
+                  - $ref: '#/components/schemas/loot-worth'
                 nullable: true
-                description: 'What one loot is worth on the requested house, by Tradewright''s rules: coin per loot plus, per item, amount per loot × its value. An item that sells often enough counts at the better of its vendor price and its usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").'
-                required:
-                  - coin
-                  - vendor
-                  - auction
-                  - total
-                properties:
-                  coin:
-                    type: integer
-                    format: int64
-                  vendor:
-                    type: integer
-                    format: int64
-                  auction:
-                    type: integer
-                    format: int64
-                  total:
-                    type: integer
-                    format: int64
               items:
                 type: array
                 items:
@@ -10279,6 +10379,9 @@ components:
               faction:
                 type: string
                 maxLength: 16
+                description: Faction of the players who saw it, not the NPC's own.
+              facts:
+                $ref: '#/components/schemas/npc-facts'
               places:
                 type: array
                 maxItems: 500

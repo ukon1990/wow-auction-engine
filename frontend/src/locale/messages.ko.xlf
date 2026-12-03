@@ -7605,6 +7605,17 @@
       <trans-unit id="destroySource.ownHint" datatype="html"><source>From your own destroys</source><target>내 분해 기록 기준</target></trans-unit>
       <trans-unit id="destroySource.communityHint" datatype="html"><source>From players&apos; counted destroys</source><target>플레이어들의 집계된 분해 기준</target></trans-unit>
       <trans-unit id="destroySource.researchedHint" datatype="html"><source>From the addon&apos;s researched disenchant table</source><target>애드온의 연구된 마력 추출 표 기준</target></trans-unit>
+      <trans-unit id="npcFacts.level" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ level }}"/></source><target>레벨 <x id="INTERPOLATION" equiv-text="{{ level }}"/></target></trans-unit>
+      <trans-unit id="npcFacts.alliance" datatype="html"><source>Alliance</source><target>얼라이언스</target></trans-unit>
+      <trans-unit id="npcFacts.horde" datatype="html"><source>Horde</source><target>호드</target></trans-unit>
+      <trans-unit id="npcFacts.seenAtOnce" datatype="html"><source>up to <x id="INTERPOLATION" equiv-text="{{ most | number }}"/> at once</source><target>한 번에 최대 <x id="INTERPOLATION" equiv-text="{{ most | number }}"/></target></trans-unit>
+      <trans-unit id="npcFacts.seenInWindow" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ most | number }}"/> within 10 minutes</source><target>10분 내 <x id="INTERPOLATION" equiv-text="{{ most | number }}"/></target></trans-unit>
+      <trans-unit id="world.perKill" datatype="html"><source>per kill</source><target>처치당</target></trans-unit>
+      <trans-unit id="world.perLoot" datatype="html"><source>per loot</source><target>획득당</target></trans-unit>
+      <trans-unit id="npcFacts.classification" datatype="html"><source>{VAR_SELECT, select, elite {Elite} rare {Rare} rareElite {Rare elite} worldBoss {Boss} other {}}</source><target>{VAR_SELECT, select, elite {정예} rare {희귀} rareElite {희귀 정예} worldBoss {우두머리} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.type" datatype="html"><source>{VAR_SELECT, select, 1 {Beast} 2 {Dragonkin} 3 {Demon} 4 {Elemental} 5 {Giant} 6 {Undead} 7 {Humanoid} 8 {Critter} 9 {Mechanical} 11 {Totem} 12 {Non-combat pet} 13 {Gas cloud} 14 {Wild pet} 15 {Aberration} other {}}</source><target>{VAR_SELECT, select, 1 {야수} 2 {용족} 3 {악마} 4 {정령} 5 {거인} 6 {언데드} 7 {인간형} 8 {동물} 9 {기계} 11 {토템} 12 {애완동물} 13 {가스 구름} 14 {야생 애완동물} 15 {돌연변이} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.skin" datatype="html"><source>{VAR_SELECT, select, leather {Skinnable} herb {Herbalism} ore {Mining} engineering {Engineering} other {}}</source><target>{VAR_SELECT, select, leather {무두질 가능} herb {약초채집} ore {채광} engineering {기계공학} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.reaction" datatype="html"><source>{VAR_SELECT, select, hostile {hostile} neutral {neutral} friendly {friendly} other {}}</source><target>{VAR_SELECT, select, hostile {적대적} neutral {중립} friendly {우호적} other {}}</target></trans-unit>
     </body>
   </file>
 </xliff>

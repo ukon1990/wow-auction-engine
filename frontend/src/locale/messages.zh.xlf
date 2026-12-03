@@ -7605,6 +7605,17 @@
       <trans-unit id="destroySource.ownHint" datatype="html"><source>From your own destroys</source><target>来自你自己的分解</target></trans-unit>
       <trans-unit id="destroySource.communityHint" datatype="html"><source>From players&apos; counted destroys</source><target>来自玩家统计的分解</target></trans-unit>
       <trans-unit id="destroySource.researchedHint" datatype="html"><source>From the addon&apos;s researched disenchant table</source><target>来自插件研究的分解表</target></trans-unit>
+      <trans-unit id="npcFacts.level" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ level }}"/></source><target>等级 <x id="INTERPOLATION" equiv-text="{{ level }}"/></target></trans-unit>
+      <trans-unit id="npcFacts.alliance" datatype="html"><source>Alliance</source><target>联盟</target></trans-unit>
+      <trans-unit id="npcFacts.horde" datatype="html"><source>Horde</source><target>部落</target></trans-unit>
+      <trans-unit id="npcFacts.seenAtOnce" datatype="html"><source>up to <x id="INTERPOLATION" equiv-text="{{ most | number }}"/> at once</source><target>同时最多 <x id="INTERPOLATION" equiv-text="{{ most | number }}"/> 个</target></trans-unit>
+      <trans-unit id="npcFacts.seenInWindow" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ most | number }}"/> within 10 minutes</source><target>10 分钟内 <x id="INTERPOLATION" equiv-text="{{ most | number }}"/> 个</target></trans-unit>
+      <trans-unit id="world.perKill" datatype="html"><source>per kill</source><target>每次击杀</target></trans-unit>
+      <trans-unit id="world.perLoot" datatype="html"><source>per loot</source><target>每次拾取</target></trans-unit>
+      <trans-unit id="npcFacts.classification" datatype="html"><source>{VAR_SELECT, select, elite {Elite} rare {Rare} rareElite {Rare elite} worldBoss {Boss} other {}}</source><target>{VAR_SELECT, select, elite {精英} rare {稀有} rareElite {稀有精英} worldBoss {首领} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.type" datatype="html"><source>{VAR_SELECT, select, 1 {Beast} 2 {Dragonkin} 3 {Demon} 4 {Elemental} 5 {Giant} 6 {Undead} 7 {Humanoid} 8 {Critter} 9 {Mechanical} 11 {Totem} 12 {Non-combat pet} 13 {Gas cloud} 14 {Wild pet} 15 {Aberration} other {}}</source><target>{VAR_SELECT, select, 1 {野兽} 2 {龙类} 3 {恶魔} 4 {元素生物} 5 {巨人} 6 {亡灵} 7 {人型生物} 8 {小动物} 9 {机械} 11 {图腾} 12 {非战斗宠物} 13 {气体云雾} 14 {野生宠物} 15 {畸变怪} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.skin" datatype="html"><source>{VAR_SELECT, select, leather {Skinnable} herb {Herbalism} ore {Mining} engineering {Engineering} other {}}</source><target>{VAR_SELECT, select, leather {可剥皮} herb {草药学} ore {采矿} engineering {工程学} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.reaction" datatype="html"><source>{VAR_SELECT, select, hostile {hostile} neutral {neutral} friendly {friendly} other {}}</source><target>{VAR_SELECT, select, hostile {敌对} neutral {中立} friendly {友好} other {}}</target></trans-unit>
     </body>
   </file>
 </xliff>

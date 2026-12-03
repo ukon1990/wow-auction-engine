@@ -12,3 +12,13 @@ properties:
   itemsDropped: { type: integer, format: int32 }
   players: { type: integer, format: int32 }
   valuePerLoot: { type: integer, format: int64, nullable: true, description: 'Copper one kill or loot is worth on the requested house (see WorldSource drops). Null without prices.' }
+  worth:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/LootWorth"
+    nullable: true
+    description: valuePerLoot split into coin, vendor and auction. Null without prices.
+  facts:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/NpcFacts"
+    nullable: true
+    description: NPCs only, when any collector read its facts.

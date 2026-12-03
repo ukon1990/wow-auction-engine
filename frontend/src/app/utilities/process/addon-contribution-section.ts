@@ -5,6 +5,8 @@ import {
   AddonContributionSectionScansRowsInner,
   AddonPlace,
   NormalizedAuctionHelperRecipe,
+  NpcFacts,
+  NpcReaction,
 } from '@api/generated';
 
 import { toApiRecipe } from './auction-helper-file-processor';
@@ -41,6 +43,31 @@ const SALE_KINDS: Readonly<Record<string, AddonContributionSectionSalesInner.Kin
   expired: 'expired',
   cancelled: 'cancel',
 };
+/** The addon's `NpcInfoLogic.CLASS_CODES` and `SKIN_CODES`. */
+const CLASSIFICATIONS: readonly NpcFacts.ClassificationEnum[] = [
+  'elite',
+  'rare',
+  'rareElite',
+  'worldBoss',
+];
+const SKINS: readonly NpcFacts.SkinEnum[] = ['leather', 'herb', 'ore', 'engineering'];
+/** `UnitReaction` 1 hated … 8 exalted, by index. */
+const REACTIONS: readonly (NpcReaction | undefined)[] = [
+  undefined,
+  ...([
+    'hostile',
+    'hostile',
+    'hostile',
+    'neutral',
+    'friendly',
+    'friendly',
+    'friendly',
+    'friendly',
+  ] as const),
+];
+const MAX_LEVEL = 255;
+const MAX_SEEN = 1000;
+const MAX_KIND = 64;
 const MAX_YIELD_KEY = 48;
 const HOUR_MS = 3_600_000;
 const DAY_SECONDS = 24 * 3600;
@@ -81,6 +108,7 @@ export function contributionSection(
         npcId,
         ...text('name', npc['name']),
         ...text('faction', npc['faction'], 16),
+        ...npcFacts(npc, list(sources['profiles']), list(sources['texts'])),
         places: places(npc['places']),
       }))
       .slice(0, LIMITS.rows),
@@ -329,6 +357,47 @@ function yieldRow(epoch: number, key: string, record: LuaTable): Section['yields
       }))
       .slice(0, LIMITS.yieldItems),
   };
+}
+
+/**
+ * What the addon read about an NPC (`Tradewright_NpcInfoLogic.lua`): its level range, its profile with texts
+ * resolved, and the most seen at once and within ten minutes over its maps. Unknown or invalid values are left out.
+ */
+function npcFacts(
+  npc: LuaTable,
+  profiles: readonly LuaValue[],
+  texts: readonly LuaValue[],
+): { facts?: NpcFacts } {
+  const profile = table(profiles[whole(npc['profile']) - 1]);
+  const textOf = (key: string, max = MAX_KIND) => {
+    const value = texts[whole(profile[key]) - 1];
+    return typeof value === 'string' && value ? value.slice(0, max) : undefined;
+  };
+  const level = (value: LuaValue | undefined) =>
+    Number.isInteger(value) && (value as number) >= -1 && (value as number) <= MAX_LEVEL
+      ? (value as number)
+      : undefined;
+  const most = (value: LuaValue | undefined) =>
+    Math.min(MAX_SEEN, Math.max(0, ...Object.values(table(value)).map(whole))) || undefined;
+  const reaction = whole(profile['reaction']);
+  const typeId = whole(profile['type']);
+  const facts: NpcFacts = {
+    title: textOf('title', MAX_NAME),
+    levelMin: level(npc['levelMin'] ?? npc['level']),
+    levelMax: level(npc['levelMax'] ?? npc['level']),
+    classification: CLASSIFICATIONS[whole(profile['class']) - 1],
+    creatureTypeId: typeId >= 1 && typeId <= MAX_LEVEL ? typeId : undefined,
+    creatureType: textOf('typeText'),
+    family: textOf('familyText'),
+    race: textOf('race'),
+    skin: SKINS[whole(profile['skin']) - 1],
+    reactionAlliance: REACTIONS[Math.floor(reaction / 10) % 10],
+    reactionHorde: REACTIONS[reaction % 10],
+    seenAtOnce: most(npc['seenAtOnce']),
+    seenInWindow: most(npc['seenInWindow']),
+  };
+  const known = Object.entries(facts).filter(([, value]) => value !== undefined);
+  return known.length ? { facts: Object.fromEntries(known) } : {};
 }
 
 function places(value: LuaValue | undefined): AddonPlace[] {

@@ -8,6 +8,13 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
 - Contributions live in the `contrib_*` tables (V32+), keyed by game version and hashed collector. Aggregates are
   computed on read (`gamedata/ItemSourceRepository.kt`), so a withdrawal or an admin block is a delete.
 - Places keep the addon's `{ uiMapID, x, y }` (0..1 on that map).
+- NPC facts (V42, `contrib_npc` columns, `NpcFacts` in the spec): the browser reads each NPC's level range, its
+  profile (`TradewrightSourcesDB.profiles[]` with texts from `texts[]`: title, classification, creature type id or
+  text, family text, race, skinning kind, packed reaction `alliance * 10 + horde` turned into hostile/neutral/friendly)
+  and the most seen at once and within ten minutes over its maps. Per collector, levels and counts only widen and the
+  other facts take the newest upload's value; on read (`gamedata/NpcFactsRepository.kt`) the widest level range, the
+  largest counts and per fact the newest import's value win. Family ids without a name are not sent. `contrib_npc.faction`
+  is the faction of the players who saw the NPC, not the NPC's own, and is not shown.
 
 ## Map pictures (`gamedata/map/`)
 

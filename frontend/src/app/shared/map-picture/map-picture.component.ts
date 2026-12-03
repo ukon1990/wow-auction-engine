@@ -73,7 +73,8 @@ function loadStylesheet(document: Document, href: string): Promise<void> {
  * markers are 0..1 of the root, `focus` frames a part of it, and each move reports the part in view.
  *
  * With a `popup` template, a clicked pin (or a `selectedKey` set by the caller) opens it as a card at the pin; the
- * card takes the focus, and Escape or its close button closes it and gives the focus back.
+ * card takes the focus, and Escape or its close button closes it and gives the focus back. With a `tooltip` template
+ * (context: the pin), it is shown on hover instead of the pin's label.
  *
  * Leaflet loads in the browser only, once the map box has a size. Scroll-wheel zoom waits until the map is focused
  * (clicked or tabbed to), so scrolling the page never gets caught by the map.
@@ -101,6 +102,8 @@ export class MapPictureComponent {
   readonly markerSelected = output<number>();
   /** The card shown at the selected pin; without it, pins only have their tooltip. */
   readonly popup = input<TemplateRef<unknown> | null>(null);
+  /** Shown at a hovered pin instead of its label; the place lists and the popup are the keyboard path. */
+  readonly tooltip = input<TemplateRef<{ $implicit: MapPin }> | null>(null);
   /** The pin whose card is open; pins are not tab stops, the callers' place lists are the keyboard path. */
   readonly selectedKey = model<string | null>(null);
 
@@ -108,6 +111,9 @@ export class MapPictureComponent {
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly markerButtons = viewChildren<ElementRef<HTMLElement>>('markerButton');
   private readonly popupCard = viewChild.required<ElementRef<HTMLElement>>('popupCard');
+  private readonly tooltipCard = viewChild.required<ElementRef<HTMLElement>>('tooltipCard');
+  protected readonly hoveredPin = signal<MapPin | null>(null);
+  private shownTooltip?: Leaflet.Tooltip;
   private readonly leaflet = signal<{ lib: LeafletModule; view: Leaflet.Map } | null>(null);
   private readonly failedPictureId = signal<number | null>(null);
   /** The single picture's natural size, for maps whose tiles are not built yet. */
@@ -181,6 +187,11 @@ export class MapPictureComponent {
     afterRenderEffect((onCleanup) => this.drawPins(onCleanup));
     afterRenderEffect((onCleanup) => this.drawMarkers(onCleanup));
     afterRenderEffect(() => this.drawPopup());
+    // The tooltip opens with the previous pin's content; once the new one is rendered it is placed again.
+    afterRenderEffect(() => {
+      this.hoveredPin();
+      this.shownTooltip?.update();
+    });
     // Each new focus is flown to once; a redraw (a fetched atlas, a resized box) keeps the user's view.
     let flownTo: MapRect | null = null;
     afterRenderEffect(() => {
@@ -347,6 +358,7 @@ export class MapPictureComponent {
     const size = this.pictureSize();
     if (!leaflet || !size || !this.showPicture()) return;
     const { lib, view } = leaflet;
+    const card = this.tooltip() ? this.tooltipCard().nativeElement : null;
     const group = lib.layerGroup(
       this.visiblePins().map((pin) =>
         lib
@@ -356,7 +368,11 @@ export class MapPictureComponent {
             weight: 2,
             fillOpacity: 0.9,
           })
-          .bindTooltip(pin.label, { direction: 'right', className: 'tw-map-tooltip' })
+          .bindTooltip(card ?? pin.label, { direction: 'right', className: 'tw-map-tooltip' })
+          .on('tooltipopen', (event) => {
+            this.shownTooltip = (event as Leaflet.TooltipEvent).tooltip;
+            this.hoveredPin.set(pin);
+          })
           .on('click', () => this.popup() && this.selectedKey.set(pin.key)),
       ),
     );

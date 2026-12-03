@@ -13,7 +13,8 @@ properties:
       properties:
         npcId: { type: integer, format: int32, minimum: 1 }
         name: { type: string, maxLength: 128 }
-        faction: { type: string, maxLength: 16 }
+        faction: { type: string, maxLength: 16, description: "Faction of the players who saw it, not the NPC's own." }
+        facts: { $ref: "../../openapi.yml#/components/schemas/NpcFacts" }
         places: { type: array, maxItems: 500, items: { $ref: "./addon-place.yml" } }
   objects:
     type: array

@@ -513,6 +513,12 @@ components:
       $ref: ./components/schemas/world-search.yml
     WorldSource:
       $ref: ./components/schemas/world-source.yml
+    NpcFacts:
+      $ref: ./components/schemas/npc-facts.yml
+    NpcReaction:
+      $ref: ./components/schemas/npc-reaction.yml
+    LootWorth:
+      $ref: ./components/schemas/loot-worth.yml
     ItemSources:
       $ref: ./components/schemas/item-sources.yml
     ItemDestroy:

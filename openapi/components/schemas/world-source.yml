@@ -5,7 +5,12 @@ properties:
   kind: { type: string, enum: [npc, object] }
   id: { type: integer, format: int32 }
   name: { type: string, nullable: true }
-  faction: { type: string, nullable: true }
+  faction: { type: string, nullable: true, description: 'Faction of the players who saw it (Alliance, Horde or both), not the NPC''s own.' }
+  facts:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/NpcFacts"
+    nullable: true
+    description: NPCs only, when any collector read its facts.
   players: { type: integer, format: int32 }
   lastSeen: { type: string, format: date-time, nullable: true }
   drops:
@@ -19,18 +24,9 @@ properties:
         opened: { type: integer, format: int32 }
         coin: { type: integer, format: int64, description: Copper over all loots. }
         valuePerLoot:
-          type: object
+          allOf:
+            - $ref: "../../openapi.yml#/components/schemas/LootWorth"
           nullable: true
-          description: >-
-            What one loot is worth on the requested house, by Tradewright's rules: coin per loot plus, per item, amount
-            per loot × its value. An item that sells often enough counts at the better of its vendor price and its
-            usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").
-          required: [coin, vendor, auction, total]
-          properties:
-            coin: { type: integer, format: int64 }
-            vendor: { type: integer, format: int64 }
-            auction: { type: integer, format: int64 }
-            total: { type: integer, format: int64 }
         items:
           type: array
           items:

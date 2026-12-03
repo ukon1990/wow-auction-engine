@@ -1,0 +1,11 @@
+type: object
+description: >-
+  What one loot is worth on the requested house, by Tradewright's rules: coin per loot plus, per item, amount
+  per loot × its value. An item that sells often enough counts at the better of its vendor price and its
+  usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").
+required: [coin, vendor, auction, total]
+properties:
+  coin: { type: integer, format: int64 }
+  vendor: { type: integer, format: int64 }
+  auction: { type: integer, format: int64 }
+  total: { type: integer, format: int64 }

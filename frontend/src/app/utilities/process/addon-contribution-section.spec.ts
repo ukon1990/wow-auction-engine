@@ -86,6 +86,50 @@ describe('contributionSection', () => {
     expect(section.recipes).toHaveLength(20_000);
   });
 
+  it('sends NPC facts with the profile and texts resolved and drops invalid ones', () => {
+    const npc = (fields: Record<string, LuaValue>) => ({ name: 'Wolf', places: [], ...fields });
+    const section = contributionSection(
+      sections({
+        sources: {
+          texts: ['Innkeeper', 'Tauren', 'Bestie'],
+          profiles: [
+            { reaction: 24, class: 3, type: 1, skin: 1, title: 1, race: 2 },
+            { reaction: 50, class: 9, typeText: 3, familyText: 3, skin: 7 },
+          ],
+          npcs: {
+            '1': npc({ levelMin: 10, levelMax: 12, profile: 1, seenAtOnce: { '12': 3, '14': 5 } }),
+            '2': npc({ level: -1, profile: 2, seenInWindow: { '12': 4 } }),
+            '3': npc({ level: 900, profile: 7 }),
+          },
+        },
+      }),
+    );
+
+    expect(section.npcs.map((row) => row.facts)).toEqual([
+      {
+        title: 'Innkeeper',
+        levelMin: 10,
+        levelMax: 12,
+        classification: 'rareElite',
+        creatureTypeId: 1,
+        race: 'Tauren',
+        skin: 'leather',
+        reactionAlliance: 'hostile',
+        reactionHorde: 'neutral',
+        seenAtOnce: 5,
+      },
+      {
+        levelMin: -1,
+        levelMax: -1,
+        creatureType: 'Bestie',
+        family: 'Bestie',
+        reactionAlliance: 'friendly',
+        seenInWindow: 4,
+      },
+      undefined,
+    ]);
+  });
+
   it('keeps id-keyed NPCs, vendors and trainers and skips name keys and places off the map', () => {
     const section = contributionSection(
       sections({

@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.addon
 import net.jonasmf.auctionengine.generated.model.AddonContributionSection
 import net.jonasmf.auctionengine.generated.model.AddonContributor
 import net.jonasmf.auctionengine.generated.model.AddonPlace
+import net.jonasmf.auctionengine.generated.model.NpcFacts
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import java.time.Duration
@@ -33,6 +34,22 @@ private fun larger(vararg columns: String) =
     columns.joinToString(", ") { "$it = COALESCE(GREATEST($it, VALUES($it)), $it, VALUES($it))" }
 
 private fun known(vararg columns: String) = columns.joinToString(", ") { "$it = COALESCE(VALUES($it), $it)" }
+
+/** NPC facts: levels and seen counts only widen, the other facts take the newest upload's value when it has one. */
+private val NPC_FACTS =
+    listOf(
+        known("name", "faction", "title", "classification", "creature_type_id", "creature_type", "family", "race", "skin"),
+        known("reaction_alliance", "reaction_horde"),
+        "level_min = COALESCE(LEAST(level_min, VALUES(level_min)), level_min, VALUES(level_min))",
+        larger("level_max", "seen_at_once", "seen_in_window"),
+    ).joinToString(", ")
+
+private fun NpcFacts?.row() =
+    listOf(
+        this?.title, this?.classification?.value, this?.creatureTypeId, this?.creatureType, this?.family, this?.race,
+        this?.skin?.value, this?.reactionAlliance?.value, this?.reactionHorde?.value, this?.levelMin, this?.levelMax,
+        this?.seenAtOnce, this?.seenInWindow,
+    )
 
 /**
  * Writes the shared, anonymous part of an upload, keyed by collector and game version. Existing rows keep their
@@ -99,8 +116,13 @@ class AddonContributionRepository(
             places: List<AddonPlace>,
         ) = places.map { listOf(kind, refId, it.mapId, it.x, it.y) }
         with(section) {
-            val npcRows = npcs.map { listOf(it.npcId, it.name, it.faction) }
-            upsert("contrib_npc", "npc_id, name, faction", npcRows, known("name", "faction"))
+            upsert(
+                "contrib_npc",
+                "npc_id, name, faction, title, classification, creature_type_id, creature_type, family, race, skin, " +
+                    "reaction_alliance, reaction_horde, level_min, level_max, seen_at_once, seen_in_window",
+                npcs.map { listOf(it.npcId, it.name, it.faction) + it.facts.row() },
+                NPC_FACTS,
+            )
             upsert("contrib_object", "object_id, name", objects.map { listOf(it.objectId, it.name) }, known("name"))
             upsert(
                 "contrib_place",

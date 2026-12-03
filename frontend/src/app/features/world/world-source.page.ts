@@ -38,6 +38,7 @@ import {
   LocaleDatePipe,
   PageFrameComponent,
 } from '@ui';
+import { NpcFactsComponent } from './npc-facts.component';
 import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** What players saw one NPC or object do: drops per way of looting, wares, training, and where it stands. */
@@ -51,6 +52,7 @@ import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
     ItemLinkComponent,
     LocaleDatePipe,
     MapPictureComponent,
+    NpcFactsComponent,
     PageFrameComponent,
     PercentPipe,
     RouterLink,

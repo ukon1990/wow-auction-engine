@@ -1,0 +1,19 @@
+type: object
+additionalProperties: false
+description: >-
+  What players' Tradewright addons read about an NPC, over all collectors: level range (widest seen; -1 is "??", a
+  boss), and per fact the newest collector's value. Fields nobody saw are left out.
+properties:
+  title: { type: string, maxLength: 128, description: 'The line under its name, e.g. "Innkeeper".' }
+  levelMin: { type: integer, format: int32, minimum: -1, maximum: 255 }
+  levelMax: { type: integer, format: int32, minimum: -1, maximum: 255 }
+  classification: { type: string, enum: [elite, rare, rareElite, worldBoss] }
+  creatureTypeId: { type: integer, format: int32, minimum: 1, maximum: 255, description: "The game's creature type id (1 beast, 7 humanoid, ...)." }
+  creatureType: { type: string, maxLength: 64, description: 'Creature type as the game client named it, when it gave no id.' }
+  family: { type: string, maxLength: 64, description: 'Creature family (wolf, spider, ...) as the game client named it, when it gave no id.' }
+  race: { type: string, maxLength: 64, description: "The game's race file name, e.g. Tauren." }
+  skin: { type: string, enum: [leather, herb, ore, engineering], description: What gathering its corpse takes. }
+  reactionAlliance: { $ref: "../../openapi.yml#/components/schemas/NpcReaction" }
+  reactionHorde: { $ref: "../../openapi.yml#/components/schemas/NpcReaction" }
+  seenAtOnce: { type: integer, format: int32, minimum: 1, maximum: 1000, description: The most of it seen together on one map. }
+  seenInWindow: { type: integer, format: int32, minimum: 1, maximum: 1000, description: The most different ones seen on one map within ten minutes. }

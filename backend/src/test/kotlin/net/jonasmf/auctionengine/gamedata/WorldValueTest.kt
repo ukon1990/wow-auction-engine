@@ -1,7 +1,7 @@
 package net.jonasmf.auctionengine.gamedata
 
 import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerItemsInner.ValueKind
-import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerValuePerLoot
+import net.jonasmf.auctionengine.generated.model.LootWorth
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -43,6 +43,6 @@ class WorldValueTest {
             )
 
         // 101 / 4 = 25.25; 2 / 4 × 950 = 475; 6 / 4 × 30 = 45; the unpriced item adds nothing.
-        assertThat(worth).isEqualTo(WorldSourceDropsInnerValuePerLoot(coin = 25, vendor = 45, auction = 475, total = 545))
+        assertThat(worth).isEqualTo(LootWorth(coin = 25, vendor = 45, auction = 475, total = 545))
     }
 }

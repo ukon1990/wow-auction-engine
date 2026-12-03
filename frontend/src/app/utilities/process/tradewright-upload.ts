@@ -74,6 +74,8 @@ const KEEP: Keep = {
     collectorID: true,
     epoch: true,
     npcs: true,
+    profiles: true,
+    texts: true,
     objects: true,
     sold: true,
     taught: true,

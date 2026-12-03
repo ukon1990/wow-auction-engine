@@ -26,8 +26,8 @@ function fakeLeaflet() {
     const self = {
       addTo: () => self,
       remove: vi.fn(),
-      on: vi.fn(() => self),
-      bindTooltip: vi.fn(() => self),
+      on: vi.fn((_event: string, _handler: (event?: unknown) => void) => self),
+      bindTooltip: vi.fn((_content: unknown, _options?: object) => self),
       eachLayer: vi.fn(),
       addLayer: vi.fn(() => self),
       removeLayer: vi.fn(() => self),
@@ -99,10 +99,14 @@ function fakeLeaflet() {
   return { lib, view, popup };
 }
 
-/** A card template for the popup, as callers give one. */
-@Component({ template: `<ng-template #card><a href="/npc/8">Martie</a></ng-template>` })
+/** A card template for the popup and one for the tooltip, as callers give them. */
+@Component({
+  template: `<ng-template #card><a href="/npc/8">Martie</a></ng-template>
+    <ng-template #tip let-pin>Tip for {{ pin.label }}</ng-template>`,
+})
 class CardHost {
   readonly card = viewChild.required<TemplateRef<unknown>>('card');
+  readonly tip = viewChild.required<TemplateRef<{ $implicit: MapPin }>>('tip');
 }
 
 async function render(
@@ -257,10 +261,30 @@ describe('MapPictureComponent', () => {
     expect(element.querySelector('[role="region"]')?.closest('.hidden')).not.toBeNull();
   });
 
+  it('shows the label as tooltip, or the tooltip template for the hovered pin', async () => {
+    const { fixture, lib } = await render(zone, [pin({}), pin({ key: 'b', label: 'Thunderhide' })]);
+    const marker = (index: number) => lib.circleMarker.mock.results.at(index)!.value;
+    expect(marker(0).bindTooltip).toHaveBeenCalledWith('Bismuth deposit', expect.anything());
+
+    const host = TestBed.createComponent(CardHost);
+    host.detectChanges();
+    fixture.componentRef.setInput('tooltip', host.componentInstance.tip());
+    await fixture.whenStable();
+    const [card] = marker(-1).bindTooltip.mock.calls[0] as [HTMLElement];
+    const tooltip = { update: vi.fn() };
+    marker(-1).on.mock.calls.find(([event]: unknown[]) => event === 'tooltipopen')![1]({ tooltip });
+    await fixture.whenStable();
+
+    expect(card.textContent?.trim()).toBe('Tip for Thunderhide');
+    expect(tooltip.update).toHaveBeenCalled();
+  });
+
   describe('with a popup', () => {
     const pins = [pin({}), pin({ key: 'b', x: 0.5, size: 28, label: 'Thunderhide' })];
     const clickPin = (lib: ReturnType<typeof fakeLeaflet>['lib'], index: number) =>
-      lib.circleMarker.mock.results[index].value.on.mock.calls[0][1]();
+      lib.circleMarker.mock.results[index].value.on.mock.calls.find(
+        ([event]: unknown[]) => event === 'click',
+      )![1]();
 
     it('opens the card at a clicked pin, focuses its link and moves to the next pin clicked', async () => {
       const { fixture, lib, popup } = await render(zone, pins, null, null, true);

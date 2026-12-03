@@ -29,6 +29,7 @@ private const val MIN_SEARCH_LENGTH = 2
 @Service
 class WorldService(
     private val repository: WorldRepository,
+    private val npcFacts: NpcFactsRepository,
     private val maps: GameMapService,
     private val realms: RealmCatalogJdbcRepository,
     private val clock: Clock,
@@ -81,13 +82,14 @@ class WorldService(
                 ?.let { house -> repository.zoneLoot(version.id, mapId, house).groupBy({ it.kind to it.refId }, { it.item }) }
         val worth =
             loot?.let {
-                rows.filter { it.kills > 0 }.associate { (it.kind to it.refId) to lootWorth(it.kills, it.coin, loot[it.kind to it.refId].orEmpty()).total }
+                rows.filter { it.kills > 0 }.associate { (it.kind to it.refId) to lootWorth(it.kills, it.coin, loot[it.kind to it.refId].orEmpty()) }
             }
         val mobs = rows.filter { it.kind == WorldSourceKind.NPC && it.kills > 0 }.distinctBy { it.refId }
         val valuePerKill =
             worth?.takeIf { mobs.isNotEmpty() }?.let { values ->
-                round(mobs.sumOf { values.getValue(it.kind to it.refId).toDouble() * it.kills } / mobs.sumOf { it.kills })
+                round(mobs.sumOf { values.getValue(it.kind to it.refId).total.toDouble() * it.kills } / mobs.sumOf { it.kills })
             }
+        val facts = npcFacts.facts(version.id, rows.filter { it.kind == WorldSourceKind.NPC }.map { it.refId })
         val places =
             rows.map {
                 WorldPlace(
@@ -101,7 +103,9 @@ class WorldService(
                     kills = it.kills,
                     itemsDropped = it.itemsDropped,
                     players = it.players,
-                    valuePerLoot = worth?.get(it.kind to it.refId),
+                    valuePerLoot = worth?.get(it.kind to it.refId)?.total,
+                    worth = worth?.get(it.kind to it.refId),
+                    facts = if (it.kind == WorldSourceKind.NPC) facts[it.refId] else null,
                 )
             }
         return WorldZonePlaces(mapId, totals.players, totals.kills, totals.nodeLoots, places, valuePerKill)
@@ -166,6 +170,7 @@ class WorldService(
             places = repository.places(query),
             name = header.name,
             faction = header.faction,
+            facts = if (npc) npcFacts.facts(version.id, listOf(id))[id] else null,
             lastSeen = header.lastSeen,
         )
     }

@@ -7605,6 +7605,17 @@
       <trans-unit id="destroySource.ownHint" datatype="html"><source>From your own destroys</source><target>Issu de vos propres destructions</target></trans-unit>
       <trans-unit id="destroySource.communityHint" datatype="html"><source>From players&apos; counted destroys</source><target>Issu des destructions comptées des joueurs</target></trans-unit>
       <trans-unit id="destroySource.researchedHint" datatype="html"><source>From the addon&apos;s researched disenchant table</source><target>Issu de la table de désenchantement étudiée de l’addon</target></trans-unit>
+      <trans-unit id="npcFacts.level" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ level }}"/></source><target>Niveau <x id="INTERPOLATION" equiv-text="{{ level }}"/></target></trans-unit>
+      <trans-unit id="npcFacts.alliance" datatype="html"><source>Alliance</source><target>Alliance</target></trans-unit>
+      <trans-unit id="npcFacts.horde" datatype="html"><source>Horde</source><target>Horde</target></trans-unit>
+      <trans-unit id="npcFacts.seenAtOnce" datatype="html"><source>up to <x id="INTERPOLATION" equiv-text="{{ most | number }}"/> at once</source><target>jusqu’à <x id="INTERPOLATION" equiv-text="{{ most | number }}"/> à la fois</target></trans-unit>
+      <trans-unit id="npcFacts.seenInWindow" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ most | number }}"/> within 10 minutes</source><target><x id="INTERPOLATION" equiv-text="{{ most | number }}"/> en 10 minutes</target></trans-unit>
+      <trans-unit id="world.perKill" datatype="html"><source>per kill</source><target>par victime</target></trans-unit>
+      <trans-unit id="world.perLoot" datatype="html"><source>per loot</source><target>par butin</target></trans-unit>
+      <trans-unit id="npcFacts.classification" datatype="html"><source>{VAR_SELECT, select, elite {Elite} rare {Rare} rareElite {Rare elite} worldBoss {Boss} other {}}</source><target>{VAR_SELECT, select, elite {Élite} rare {Rare} rareElite {Élite rare} worldBoss {Boss} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.type" datatype="html"><source>{VAR_SELECT, select, 1 {Beast} 2 {Dragonkin} 3 {Demon} 4 {Elemental} 5 {Giant} 6 {Undead} 7 {Humanoid} 8 {Critter} 9 {Mechanical} 11 {Totem} 12 {Non-combat pet} 13 {Gas cloud} 14 {Wild pet} 15 {Aberration} other {}}</source><target>{VAR_SELECT, select, 1 {Bête} 2 {Draconien} 3 {Démon} 4 {Élémentaire} 5 {Géant} 6 {Mort-vivant} 7 {Humanoïde} 8 {Bestiole} 9 {Machine} 11 {Totem} 12 {Mascotte pacifique} 13 {Nuage de gaz} 14 {Mascotte sauvage} 15 {Aberration} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.skin" datatype="html"><source>{VAR_SELECT, select, leather {Skinnable} herb {Herbalism} ore {Mining} engineering {Engineering} other {}}</source><target>{VAR_SELECT, select, leather {Dépeçable} herb {Herboristerie} ore {Minage} engineering {Ingénierie} other {}}</target></trans-unit>
+      <trans-unit id="npcFacts.reaction" datatype="html"><source>{VAR_SELECT, select, hostile {hostile} neutral {neutral} friendly {friendly} other {}}</source><target>{VAR_SELECT, select, hostile {hostile} neutral {neutre} friendly {amical} other {}}</target></trans-unit>
     </body>
   </file>
 </xliff>

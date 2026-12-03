@@ -50,7 +50,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   contributed places (cities, caves, floors and dungeons nested), a keyboard combobox search over NPCs, objects,
   zones and items (an item, `?item=`, narrows pins and list to the places that drop or sell it), one flat
   pan-and-zoom map of every world (continent minimap tiles over the world map art, count bubbles far out, pins and
-  dungeon entrances close up, kind filters; the zone under the view's centre is the current one, `?zone=`), dungeons
+  dungeon entrances close up, kind filters; pin tooltips and cards show NPC facts (title, level, classification,
+  type, reactions to both factions), worth per kill with its coin/vendor/auction split and kills, players and most
+  seen at once; the zone under the view's centre is the current one, `?zone=`), dungeons
   and caves as their own map with floor buttons and "Back to <zone>", and a place list sortable by value. NPC and object pages
   (`world/npc/:id`, `world/object/:id`) show drops per way of looting with server-computed value per kill/loot on the
   selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge.

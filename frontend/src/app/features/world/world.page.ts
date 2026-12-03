@@ -36,7 +36,14 @@ import {
   type PlaceKind,
   pinSize,
 } from '@shared/map-picture/map.helpers';
-import { formatCopperCurrency, PageFrameComponent, qualityToneClasses } from '@ui';
+import {
+  CopperToCurrencyPipe,
+  CurrencyAmountComponent,
+  formatCopperCurrency,
+  PageFrameComponent,
+  qualityToneClasses,
+} from '@ui';
+import { NpcFactsComponent } from './npc-facts.component';
 import {
   atlasLayout,
   buildingMaps,
@@ -79,11 +86,14 @@ const placeName = (place: WorldPlace) =>
 @Component({
   selector: 'app-world-page',
   imports: [
+    CopperToCurrencyPipe,
+    CurrencyAmountComponent,
     CurseforgeLinkComponent,
     DecimalPipe,
     ItemLinkComponent,
     MapPictureComponent,
     NgTemplateOutlet,
+    NpcFactsComponent,
     PageFrameComponent,
     RouterLink,
   ],
@@ -253,10 +263,16 @@ export class WorldPage {
   );
   /** The pin or row last picked, shown as a card at its pin. */
   protected readonly selectedKey = signal<string | null>(null);
-  protected readonly selectedRow = computed(() => {
-    const key = this.selectedKey();
-    return key ? this.rowsOf(Number(key.split(':')[0])).find((row) => row.key === key) : undefined;
-  });
+  /** Rows of every loaded map, for the cards and tooltips at their pins. */
+  protected readonly rowsByKey = computed(
+    () =>
+      new Map(
+        [...this.placesByMap().keys()].flatMap((id) =>
+          this.rowsOf(id).map((row) => [row.key, row]),
+        ),
+      ),
+  );
+  protected readonly selectedRow = computed(() => this.rowsByKey().get(this.selectedKey() ?? ''));
 
   protected readonly search = signal('');
   /** Debounced: a new term cancels the wait and the request of the previous one. */

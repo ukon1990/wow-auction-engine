@@ -1,7 +1,7 @@
 package net.jonasmf.auctionengine.gamedata
 
 import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerItemsInner.ValueKind
-import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerValuePerLoot
+import net.jonasmf.auctionengine.generated.model.LootWorth
 import kotlin.math.floor
 
 /** Tradewright's defaults (`FarmLogic`): the AH cut, and the turnover an item needs to count at its AH price. */
@@ -50,7 +50,7 @@ fun lootWorth(
     opened: Int,
     coin: Long?,
     items: List<LootedItem>,
-): WorldSourceDropsInnerValuePerLoot {
+): LootWorth {
     val loots = opened.coerceAtLeast(1)
     val coinPerLoot = round((coin ?: 0).toDouble() / loots)
     val byKind =
@@ -60,7 +60,7 @@ fun lootWorth(
             .mapValues { it.value.sum() }
     val vendor = byKind[ValueKind.VENDOR] ?: 0
     val auction = byKind[ValueKind.AUCTION] ?: 0
-    return WorldSourceDropsInnerValuePerLoot(coinPerLoot, vendor, auction, coinPerLoot + vendor + auction)
+    return LootWorth(coinPerLoot, vendor, auction, coinPerLoot + vendor + auction)
 }
 
 internal fun round(copper: Double): Long = floor(copper + 0.5).toLong()
