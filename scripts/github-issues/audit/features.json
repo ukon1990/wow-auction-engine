@@ -269,6 +269,24 @@
           }
         ]
       }
+    },
+    {
+      "id": "profession-aware-value",
+      "summary": "Mob and loot value with the player's professions",
+      "match": {
+        "title": ["with your professions"],
+        "labelsAny": ["enhancement"]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "professionWorth|worthWithProfessions",
+              "paths": ["openapi/components/schemas"]
+            }
+          }
+        ]
+      }
     }
   ]
 }
