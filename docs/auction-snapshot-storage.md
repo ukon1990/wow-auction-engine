@@ -55,7 +55,8 @@ and per variant, for every game version.
   ended. Market search, crafting search and the item detail header use it.
 - **Limits:** a listing posted and bought between two snapshots is never seen, so the figures are a lower bound,
   most of all for fast commodities. On realm houses sold and cancelled are told apart by price and repost
-  heuristics only.
+  heuristics only. A listing that disappears with under two hours left counts as expired, so a purchase in a
+  listing's last two hours is missed.
 - **Retention:** `app.scheduling.deleted-auction-cleanup.sale-retention` (30 days), deleted in batches by the
   price cleanup schedule through `auction_sale_daily_date_idx`.
 

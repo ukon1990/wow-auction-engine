@@ -16,10 +16,12 @@ class AuctionSaleClassifierTest {
     }
 
     @Test
-    fun `a listing gone with a short time left expired`() {
-        val counts = classifyEndedListings(listOf(previous(1, price = 100, quantity = 5, timeLeft = SHORT)), emptyList(), true)
+    fun `a listing gone with under two hours left expired, even when it was the cheapest`() {
+        val previous = listOf(previous(1, price = 100, quantity = 5, timeLeft = SHORT), previous(2, price = 100, timeLeft = MEDIUM))
 
-        assertEquals(SaleCounts(expired = 5), counts)
+        val counts = classifyEndedListings(previous, emptyList(), true)
+
+        assertEquals(SaleCounts(expired = 6), counts)
     }
 
     @Test

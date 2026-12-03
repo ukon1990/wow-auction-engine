@@ -23,9 +23,9 @@ data class SaleCounts(
 /**
  * Estimates why the listings of one variant changed or left between two snapshots. Blizzard does not say, so:
  * - fewer units on the same listing were bought (a cancel removes the whole listing);
- * - a listing gone with under 30 minutes left expired;
- * - a listing gone while a cheaper one of the previous snapshot is still there was not bought: it expired if it
- *   had under two hours left, else it was cancelled;
+ * - a listing gone with under two hours left expired: with hourly snapshots it can run out before it is seen
+ *   with under 30 minutes left, and the cheapest listings would otherwise count as sold;
+ * - a listing gone while a cheaper one of the previous snapshot is still there was not bought, so it was cancelled;
  * - where buyers pick a listing themselves ([cheapestFirst] false), a new listing with the same quantity at the
  *   same or a lower price is the seller reposting, so the old one was cancelled;
  * - everything else was sold.
@@ -83,7 +83,7 @@ private fun fateOf(
     val timeLeft = gone.timeLeft ?: return null
     val notBought = cheapestSurvivor != null && price > cheapestSurvivor
     return when {
-        timeLeft == AuctionTimeLeft.SHORT || (notBought && timeLeft == AuctionTimeLeft.MEDIUM) -> Fate.EXPIRED
+        timeLeft == AuctionTimeLeft.SHORT || timeLeft == AuctionTimeLeft.MEDIUM -> Fate.EXPIRED
         notBought || newListings.removeRepostOf(gone, price) -> Fate.CANCELLED
         else -> Fate.SOLD
     }
