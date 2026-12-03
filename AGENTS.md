@@ -32,13 +32,17 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.
-- **Admin** (`/admin/{status,users,auction-houses,expansions,items,recipes,profession-talent-trees}`):
+- **Privacy** (`/privacy`): public notice for the cookieless analytics and the essential cookies; linked from realm
+  select.
+- **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees}`):
   `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Items, recipes and auction houses have a
   game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
   The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),
   database storage and counters, and an optional floating mini monitor on every page
-  ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)).
+  ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
+  (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
+  per-minute server load; both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup
   (`schedules/`, `auction/`), health at `GET /api/health`. WoW Forever and MoP Classic houses update in their own
   loops; item catalogues sync once per game version, profession/recipe catalogues for retail and Forever
@@ -61,6 +65,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   the **frontend** process environment; without them `/auth/login` answers `503 auth_not_configured`. The backend
   validates JWTs only when `WAE_COGNITO_ISSUER_URI` is set; admin user management needs `WAE_COGNITO_USER_POOL_ID`.
   There are no seed users or dev auth bypass.
+- Analytics (`docs/analytics.md`): `WAE_ANALYTICS_ENABLED`, `WAE_ANALYTICS_RETENTION`,
+  `WAE_ANALYTICS_SERVER_METRICS_RETENTION`, `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
+  `WAE_ANALYTICS_GEOIP_DATABASE` (backend).
 - Pages need synced data: the first Blizzard sync starts about 30 s after backend start and needs
   `BLIZZARD_CLIENT_ID`/`BLIZZARD_CLIENT_SECRET`.
 
@@ -94,7 +101,7 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
 
 ## Backend
 
-`backend/src/main/kotlin/net/jonasmf/auctionengine/`, feature packages (`auction`, `admin`, `item`, `profession`,
+`backend/src/main/kotlin/net/jonasmf/auctionengine/`, feature packages (`analytics`, `auction`, `admin`, `item`, `profession`,
 `realm`, `profile`, `tsm`, `media`, `locale`, `health`) plus cross-cutting `config`, `integration` (Blizzard, TSM),
 `schedules`, `repository` (JDBC helpers), `dbo`, `domain`, `interceptor`.
 

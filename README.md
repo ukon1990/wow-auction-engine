@@ -172,6 +172,11 @@ docker compose -f docker-compose-db.yml down
 | `WAE_STATIC_DATA_REGION` | No | `Europe` | Region used for static/reference Blizzard data such as professions, recipes, items, and related metadata. Defaults to `Europe`. |
 | `WAE_MONITORING_ENABLED` | No | `true` | Server-side performance sampling, request and SQL timing for `/admin/status`. |
 | `WAE_MONITORING_SAMPLE_INTERVAL_MS` | No | `5000` | Sample interval; 17 280 samples (24 h at 5 s, about 8 MB) are kept in memory. |
+| `WAE_ANALYTICS_ENABLED` | No | `true` | Cookieless analytics ingest and per-minute server load history (`docs/analytics.md`). |
+| `WAE_ANALYTICS_RETENTION` | No | `P395D` | How long analytics events are kept. |
+| `WAE_ANALYTICS_SERVER_METRICS_RETENTION` | No | `P90D` | How long per-minute server load and hourly route timings are kept. |
+| `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` | No | `120` | Events per visitor and minute (10x per IP). |
+| `WAE_ANALYTICS_GEOIP_DATABASE` | No | empty | Path to a DB-IP/MaxMind country `.mmdb`; the backend image sets it. Empty records no countries. |
 | `WAE_AWS_REGION` | No | `eu-north-1` | Optional locally; defaults to `eu-north-1`. |
 | `AWS_ACCESS_KEY` | No | `local-dev-key` | Optional locally; defaults to a dummy value. |
 | `AWS_SECRET_KEY` | No | `local-dev-secret` | Optional locally; defaults to a dummy value. |

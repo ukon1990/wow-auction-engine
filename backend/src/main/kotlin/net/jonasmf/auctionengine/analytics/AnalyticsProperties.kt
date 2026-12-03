@@ -1,0 +1,23 @@
+package net.jonasmf.auctionengine.analytics
+
+import org.springframework.boot.context.properties.ConfigurationProperties
+import java.time.Duration
+
+/** Cookieless analytics (docs/analytics.md). */
+@ConfigurationProperties(prefix = "app.analytics")
+data class AnalyticsProperties(
+    val enabled: Boolean = true,
+    val retention: Duration = Duration.ofDays(395),
+    val serverMetricsRetention: Duration = Duration.ofDays(90),
+    val maxEventsPerMinute: Int = 120,
+    /** Optional DB-IP / MaxMind country `.mmdb` file; without it the country is not recorded. */
+    val geoIpDatabase: String? = null,
+) {
+    init {
+        require(!retention.isNegative && !retention.isZero) { "Analytics retention must be positive" }
+        require(!serverMetricsRetention.isNegative && !serverMetricsRetention.isZero) {
+            "Server metrics retention must be positive"
+        }
+        require(maxEventsPerMinute > 0) { "maxEventsPerMinute must be positive" }
+    }
+}

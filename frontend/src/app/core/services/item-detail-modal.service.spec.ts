@@ -1,10 +1,16 @@
+import { TestBed } from '@angular/core/testing';
+
+import { AnalyticsService } from '@core/analytics/analytics.service';
 import { ItemDetailModalService } from './item-detail-modal.service';
 
 describe('ItemDetailModalService', () => {
   let service: ItemDetailModalService;
 
   beforeEach(() => {
-    service = new ItemDetailModalService();
+    TestBed.configureTestingModule({
+      providers: [{ provide: AnalyticsService, useValue: { track: vi.fn() } }],
+    });
+    service = TestBed.inject(ItemDetailModalService);
   });
 
   it('opens and closes modal state', () => {

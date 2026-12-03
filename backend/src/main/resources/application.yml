@@ -97,6 +97,14 @@ app:
     slow-request-ms: 1000
     slow-query-ms: 250
 
+  # Cookieless analytics and persisted server load (docs/analytics.md).
+  analytics:
+    enabled: ${WAE_ANALYTICS_ENABLED:true}
+    retention: ${WAE_ANALYTICS_RETENTION:P395D}
+    server-metrics-retention: ${WAE_ANALYTICS_SERVER_METRICS_RETENTION:P90D}
+    max-events-per-minute: ${WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE:120}
+    geo-ip-database: ${WAE_ANALYTICS_GEOIP_DATABASE:}
+
   media-backfill:
     # Limit parallel Blizzard media API calls (each row may perform metadata + asset download).
     concurrency: 3

@@ -4978,6 +4978,153 @@
           <context context-type="linenumber">231</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="route.privacy" datatype="html">
+        <source>Privacy</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.title" datatype="html">
+        <source>Privacy</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">9,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.short.title" datatype="html">
+        <source> The short version </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">20,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.short.cookieless" datatype="html">
+        <source> We count visits without cookies and without storing anything in your browser. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">24,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.short.noIp" datatype="html">
+        <source> We never store your IP address, and we cannot tell who you are or follow you from one day to the next. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">27,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.short.cookies" datatype="html">
+        <source> Cookies are only used to keep you signed in and to remember your language. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.short.noAds" datatype="html">
+        <source> No ads, no third-party trackers, and no data sold or shared. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">34,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.measure.title" datatype="html">
+        <source> What we measure </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">45,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.measure.intro" datatype="html">
+        <source> To learn which pages are used and how fast they are, your browser sends a small note when you open a page or use a feature. Each note holds the kind of page (not its full address or your search text), the region, realm, game version and item you looked at, your country, your device type, browser, operating system, screen size and connection speed in broad groups, the name of the site that linked you here, whether you are signed in (not which account), and how long pages take to load. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">48,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.count.title" datatype="html">
+        <source> How we count visitors </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.count.body" datatype="html">
+        <source> The server mixes your IP address and browser name with a random value and turns the result into a short code. The random value lives only in the server&apos;s memory and is replaced every day at midnight (UTC), so the code cannot be linked to you or to an earlier visit. Your country is looked up from the IP address, which is then thrown away and never written down. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">66,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.cookies.title" datatype="html">
+        <source> Cookies and browser storage </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">80,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.cookies.body" datatype="html">
+        <source> The site needs these to work, so it does not ask for consent: session cookies that keep you signed in (only after you sign in, for up to 30 days), a cookie that remembers your language (one year), your chosen realm in browser storage, and a random id that lives only while the tab is open and links requests in our error logs. None of them are used for analytics. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">83,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.keep.title" datatype="html">
+        <source> How long we keep it </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">97,99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.keep.body" datatype="html">
+        <source> Analytics notes are deleted after 13 months. If you have an account, your email address and saved professions stay until you delete the account. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">100,102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.choices.title" datatype="html">
+        <source> Your choices </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">111,113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.choices.body" datatype="html">
+        <source> If your browser sends Global Privacy Control, we still count the page you open, but without a visitor code, country, device, browser, screen size, connection or the site that linked you here. Because analytics cannot be linked to a person, there is nothing in them we could show or delete for you. Our legal basis is a legitimate interest in keeping the site useful and fast (GDPR Art. 6(1)(f)). </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">114,118</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.contact" datatype="html">
+        <source>Questions or requests about your account:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">122,124</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="selectRealm.privacyLink" datatype="html">
+        <source>Privacy: cookieless, anonymous analytics</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/select-realm/select-realm.page.html</context>
+          <context context-type="linenumber">132,136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.measure.errors" datatype="html">
+        <source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">56,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="privacy.measure.engaged" datatype="html">
+        <source> It also notes how long a page stayed open while you were looking at it. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">56,58</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

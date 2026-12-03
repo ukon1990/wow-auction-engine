@@ -17,8 +17,9 @@ data class MonitoringProperties(
 
 const val UNMATCHED_ROUTE = "unmatched"
 
-/** The monitoring endpoints poll themselves; counting them would drown out real traffic. */
-private val MONITORING_ROUTE_PREFIXES = listOf("/admin/performance", "/admin/status", "/health")
+/** The monitoring and analytics endpoints poll or beacon themselves; counting them would drown out real traffic. */
+private val MONITORING_ROUTE_PREFIXES =
+    listOf("/admin/performance", "/admin/status", "/admin/analytics", "/analytics/events", "/health")
 
 fun isMonitoringRoute(routePattern: String?): Boolean =
     routePattern != null && MONITORING_ROUTE_PREFIXES.any(routePattern::startsWith)

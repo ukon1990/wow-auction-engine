@@ -69,9 +69,16 @@ polled. It returns:
 
 ## Mini monitor
 
-An admin can tick **Mini monitor on every page** on the status page. The choice is kept in `localStorage`
-(`wae.admin.monitor-widget`). The widget polls `GET /admin/performance/summary` at the sample interval and shows
-heap, CPU, p95, pool and a heap sparkline.
+An admin can tick **Mini monitor on every page** on the status page and **Visitors in the mini monitor** on the
+analytics page. Each choice is kept in `localStorage` (`wae.admin.monitor-widget`, `wae.admin.analytics-widget`).
+
+- **Server part:** polls `GET /admin/performance/summary` at the sample interval and shows heap, CPU, p95 and pool.
+- **Visitors part:** polls `GET /admin/analytics/summary` every 15 s and shows live visitors (last 5 minutes),
+  today's visitors and page views, the busiest pages right now and today's errors
+  ([analytics.md](analytics.md)).
+
+With both on they share one card and one sparkline over the last 10 minutes: heap % and live visitors are plotted
+by time, so a visitor peak lines up with the heap use at that moment.
 
 ## Configuration
 

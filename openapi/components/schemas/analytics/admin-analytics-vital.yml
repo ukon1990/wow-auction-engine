@@ -1,0 +1,22 @@
+type: object
+required: [name, count, p75, good, needsWork, poor]
+properties:
+    name:
+        type: string
+    route:
+        type: string
+    count:
+        type: integer
+        format: int64
+    p75:
+        type: number
+        format: double
+    good:
+        type: integer
+        format: int64
+    needsWork:
+        type: integer
+        format: int64
+    poor:
+        type: integer
+        format: int64

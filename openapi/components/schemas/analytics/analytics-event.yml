@@ -1,0 +1,53 @@
+type: object
+description: One anonymous event. Free text is never sent; `name` is a route template, event, metric or error name.
+required: [type, name]
+properties:
+    type:
+        type: string
+        enum: [pageview, engagement, event, vital, api, error]
+    name:
+        type: string
+        maxLength: 160
+        description: >-
+            pageview and engagement: the route template. event: a feature event name. vital: LCP, INP, CLS, FCP,
+            TTFB or page_load. api: the API path with ids replaced by `{id}`. error: `<Name>: <message>` or `api_<status>`.
+    route:
+        type: string
+        maxLength: 120
+        description: Route template of the page the event happened on.
+    value:
+        type: number
+        format: double
+        description: Milliseconds, or the CLS score.
+    entityId:
+        type: integer
+        format: int64
+        description: Item id on an item page or item event.
+    wowRegion:
+        type: string
+        maxLength: 8
+    realm:
+        type: string
+        maxLength: 64
+    gameVersion:
+        type: string
+        maxLength: 16
+    locale:
+        type: string
+        maxLength: 8
+    screen:
+        type: string
+        enum: [xs, sm, md, lg, xl]
+    connection:
+        type: string
+        maxLength: 16
+    correlationId:
+        type: string
+        maxLength: 36
+        description: >-
+            The failed request's X-Correlation-ID, sent on `error` events only, so the error can be found in the server
+            logs. Ignored on every other type and for Global Privacy Control batches.
+    referrer:
+        type: string
+        maxLength: 512
+        description: document.referrer on the first page view. Only its host is kept, and only when it is another site.

@@ -153,6 +153,7 @@ function proxyRequestHeaders(
     'host',
     'cookie',
     'authorization',
+    'x-forwarded-for',
     CORRELATION_ID_HEADER.toLowerCase(),
     CLIENT_SESSION_ID_HEADER.toLowerCase(),
   ]);
@@ -162,6 +163,9 @@ function proxyRequestHeaders(
     else headers.set(key, value);
   }
   headers.set(CORRELATION_ID_HEADER, identifiers.correlationId);
+  // The client address as Express resolves it behind the trusted ingress; the backend only uses it for
+  // anonymous analytics (country lookup and the daily visitor hash) and never stores it.
+  if (req.ip) headers.set('X-Forwarded-For', req.ip);
   return headers;
 }
 

@@ -1,0 +1,26 @@
+type: object
+required: [liveVisitors, visitorsToday, pageViewsToday, errorsToday, livePages, lastMinutes]
+properties:
+    liveVisitors:
+        type: integer
+        format: int64
+        description: Visitors with an event in the last 5 minutes.
+    visitorsToday:
+        type: integer
+        format: int64
+    pageViewsToday:
+        type: integer
+        format: int64
+    errorsToday:
+        type: integer
+        format: int64
+    lastMinutes:
+        type: array
+        description: Visitors and page views per minute over the last 10 minutes, oldest first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsPoint"
+    livePages:
+        type: array
+        description: The most viewed pages in the last 5 minutes, at most 3.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount"

@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  ErrorHandler,
   LOCALE_ID,
   inject,
   provideAppInitializer,
@@ -17,10 +18,15 @@ import { RealmSelectionService } from './core/services/realm-selection.service';
 import { PageTitleStrategy } from './core/services/page-title.strategy';
 import { requestIdentifiersInterceptor } from './core/http/request-identifiers.interceptor';
 import { ClientSessionIdService } from './core/http/client-session-id.service';
+import { AnalyticsService } from './core/analytics/analytics.service';
+import { analyticsInterceptor } from './core/analytics/analytics.interceptor';
+import { AnalyticsErrorHandler } from './core/analytics/analytics-error-handler';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: AnalyticsErrorHandler },
+    provideAppInitializer(() => inject(AnalyticsService).start()),
     provideAppInitializer(() => inject(ClientSessionIdService).initialize()),
     {
       provide: LOCALE_ID,
@@ -34,7 +40,10 @@ export const appConfig: ApplicationConfig = {
       },
     },
     provideAppInitializer(() => inject(RealmSelectionService).hydrateStoredSelectionFromApi()),
-    provideHttpClient(withFetch(), withInterceptors([requestIdentifiersInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([requestIdentifiersInterceptor, analyticsInterceptor]),
+    ),
     provideApi('/api'),
     provideRouter(
       routes,

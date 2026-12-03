@@ -1,0 +1,19 @@
+type: object
+required: [name, count, visitors, lastSeen]
+properties:
+    name:
+        type: string
+    route:
+        type: string
+    count:
+        type: integer
+        format: int64
+    visitors:
+        type: integer
+        format: int64
+    lastCorrelationId:
+        type: string
+        description: Correlation id of the newest occurrence that had one, for searching the server logs.
+    lastSeen:
+        type: string
+        format: date-time

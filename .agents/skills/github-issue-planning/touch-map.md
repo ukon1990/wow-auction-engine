@@ -71,6 +71,8 @@ SSR/BFF auth lives under `frontend/src/server/`.
 ### Admin
 
 - Status + SQL editor: `features/admin/status/`
+- Analytics dashboard: `features/admin/analytics/`; tracking: `core/analytics/`; privacy page: `features/privacy/`;
+  backend `analytics/` (`docs/analytics.md`)
 - Expansions: `features/admin/expansions/`
 - Users: `features/admin/user-administration/`
 - Auction houses, items, recipes, talent trees: `features/admin/{auction-house,items,recipes,profession-talent-trees}/`

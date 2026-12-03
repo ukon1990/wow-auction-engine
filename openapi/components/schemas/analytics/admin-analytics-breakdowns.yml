@@ -1,0 +1,27 @@
+type: object
+description: Ranked lists, highest first. Lists of pages, entries, items and referrers hold at most 20 rows.
+required: [pages, entryPages, referrers, countries, regions, realms, gameVersions, roles, devices, browsers, os, screens, connections, locales, features, items, roundTripByCountry]
+properties:
+    pages: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    entryPages: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    referrers: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    countries: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    regions: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    realms:
+        type: array
+        description: "Keyed `<region>|<gameVersion>|<realmSlug>`, with `label` the realm name and `detail` its auction house (`#<connectedRealmId>: <realm names>`)."
+        items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" }
+    gameVersions: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    roles: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    devices: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    browsers: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    os: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    screens: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    connections: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    locales: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    features: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    items:
+        type: array
+        description: "Item ids opened, keyed `<itemId>|<gameVersion>`, with `label` the item name and `detail` its quality."
+        items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" }
+    roundTripByCountry: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }

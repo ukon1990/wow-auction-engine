@@ -1,0 +1,23 @@
+type: object
+description: An API route; server timing comes from the hourly route table, the round trip from browser events.
+required: [route, calls, errors]
+properties:
+    method:
+        type: string
+    route:
+        type: string
+    calls:
+        type: integer
+        format: int64
+    errors:
+        type: integer
+        format: int64
+    serverP50Ms:
+        type: integer
+        format: int64
+    serverP95Ms:
+        type: integer
+        format: int64
+    roundTripP75Ms:
+        type: integer
+        format: int64

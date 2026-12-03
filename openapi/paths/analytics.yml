@@ -1,0 +1,56 @@
+recordEvents:
+    post:
+        tags:
+            - Analytics
+        operationId: recordAnalyticsEvents
+        summary: Records anonymous usage events from the browser
+        description: >-
+            Cookieless and anonymous. The server derives a visitor hash from the IP address and user agent with a salt
+            that lives only in memory and changes daily; the IP address and user agent are never stored. The role
+            (anonymous, user or admin) comes from the bearer token, never from the body.
+        requestBody:
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: "../openapi.yml#/components/schemas/AnalyticsEventBatch"
+        responses:
+            "204":
+                description: Accepted, or dropped when the caller is a bot or over the rate limit
+            "400":
+                description: Malformed batch
+getReport:
+    get:
+        tags:
+            - AdminAnalytics
+        operationId: getAdminAnalyticsReport
+        summary: Gets the analytics report for a time range
+        parameters:
+            -   name: range
+                in: query
+                required: false
+                schema:
+                    type: string
+                    enum: [24h, 7d, 30d, 90d]
+                    default: 30d
+        responses:
+            "200":
+                description: Analytics report
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminAnalyticsReport"
+getSummary:
+    get:
+        tags:
+            - AdminAnalytics
+        operationId: getAdminAnalyticsSummary
+        summary: Gets live and today's analytics for the admin mini monitor
+        description: Cheap enough to poll every few seconds; "today" is the current UTC day.
+        responses:
+            "200":
+                description: Analytics summary
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminAnalyticsSummary"

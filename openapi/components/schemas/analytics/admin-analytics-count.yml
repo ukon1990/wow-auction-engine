@@ -1,0 +1,25 @@
+type: object
+required: [key, count, visitors, signedIn]
+properties:
+    key:
+        type: string
+    count:
+        type: integer
+        format: int64
+    visitors:
+        type: integer
+        format: int64
+    signedIn:
+        type: integer
+        format: int64
+        description: Events from signed-in visitors.
+    valueMs:
+        type: integer
+        format: int64
+        description: Average engaged time for pages, round-trip p75 for countries.
+    label:
+        type: string
+        description: Display name when the key is an id (items).
+    detail:
+        type: string
+        description: Extra detail for the key, such as an item's quality.

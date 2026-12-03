@@ -1,0 +1,42 @@
+type: object
+required: [at, requests, serverErrors, requestP95Ms, cpuMaxPercent, heapUsedMb, heapMaxMb, gcMs, poolActiveMax, poolMax, poolPendingMax]
+properties:
+    at:
+        type: string
+        format: date-time
+    requests:
+        type: integer
+        format: int64
+    serverErrors:
+        type: integer
+        format: int64
+    requestP95Ms:
+        type: integer
+        format: int64
+    cpuMaxPercent:
+        type: number
+        format: double
+    heapUsedMb:
+        type: integer
+        format: int64
+    heapMaxMb:
+        type: integer
+        format: int64
+    gcMs:
+        type: integer
+        format: int64
+    poolActiveMax:
+        type: integer
+        format: int64
+    poolMax:
+        type: integer
+        format: int64
+    poolPendingMax:
+        type: integer
+        format: int64
+    dbThreadsRunningMax:
+        type: integer
+        format: int64
+    jobs:
+        type: string
+        description: Background tasks that ran during the minute, comma separated.

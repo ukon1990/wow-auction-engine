@@ -57,3 +57,6 @@ docker/dynamodb/shared-local-instance.db
 .claude/skills
 
 .claude/worktrees/
+
+# Country database for local analytics (docs/analytics.md); downloaded, not committed
+backend/.geoip/

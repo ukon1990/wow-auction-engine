@@ -19,6 +19,7 @@ import {
 } from '@api/generated';
 import { PageFrameComponent, SelectInputComponent, TextInputComponent } from '@ui';
 import { UserRole } from '@api/auth/auth.model';
+import { AnalyticsService } from '@core/analytics/analytics.service';
 import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { CharacterProfessionPreviewStorageService } from './character-profession-preview-storage.service';
@@ -62,6 +63,7 @@ const professions = [
 })
 export class ProfessionProfilesPage {
   private readonly profileApi = inject(ProfileApiService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly previewStorage = inject(CharacterProfessionPreviewStorageService);
   private readonly auth = inject(AuthService);
   private readonly realmSelection = inject(RealmSelectionService);
@@ -434,6 +436,7 @@ export class ProfessionProfilesPage {
         this.profileApi.putProfessionProfile(character.id, professionId, request),
       );
       this.applyProfile(profile, tree.id);
+      this.analytics.track('profession_saved');
       await this.loadKnownProfessions(character.id);
       this.status.set($localize`:@@professionProfiles.status.saved:Skill-tree profile saved.`);
     } catch {

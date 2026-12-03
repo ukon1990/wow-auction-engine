@@ -1,0 +1,14 @@
+type: object
+required: [events]
+properties:
+    limited:
+        type: boolean
+        default: false
+        description: >-
+            Set when the browser sends Global Privacy Control. The events are kept without a visitor hash, country,
+            device, browser, operating system, screen, connection or referrer, so they count as page views only.
+    events:
+        type: array
+        maxItems: 50
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AnalyticsEvent"

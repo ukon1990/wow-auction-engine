@@ -1,5 +1,6 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 
+import { AnalyticsService } from '@core/analytics/analytics.service';
 import type { ItemDetailOpenParams } from '@core/services/item-detail-url.helpers';
 import type { ItemDetailScope } from '@core/services/market-item-detail.service';
 
@@ -12,6 +13,7 @@ export type ItemDetailModalState = ItemDetailOpenParams & {
 })
 export class ItemDetailModalService {
   private readonly stateSignal = signal<ItemDetailModalState | null>(null);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly state = this.stateSignal.asReadonly();
 
@@ -26,6 +28,7 @@ export class ItemDetailModalService {
   }
 
   open(params: ItemDetailOpenParams): void {
+    this.analytics.track('item_opened', params.itemId);
     this.stateSignal.set({
       itemId: params.itemId,
       bonusKey: params.bonusKey ?? '',

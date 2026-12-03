@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { PillToggleComponent, SearchInputComponent, SkeletonDirective } from '@ui';
 
 import { Realm } from '@api/generated';
+import { AnalyticsService } from '@core/analytics/analytics.service';
 import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import {
@@ -33,6 +34,7 @@ import {
 export class SelectRealmPage {
   private readonly auth = inject(AuthService);
   private readonly selection = inject(RealmSelectionService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly platformId = inject(PLATFORM_ID);
 
   protected readonly query = signal('');
@@ -113,10 +115,12 @@ export class SelectRealmPage {
 
   protected onGameVersionSelected(gameVersion: string): void {
     this.chosenGameVersion.set(gameVersion);
+    this.analytics.track('game_version_switched');
   }
 
   protected rememberSelection(realm: Realm): void {
     this.selection.select(realm);
+    this.analytics.track('realm_selected');
   }
 
   protected trackByKey(_: number, realm: Realm): string {

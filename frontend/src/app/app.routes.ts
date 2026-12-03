@@ -51,6 +51,12 @@ export const routes: TitledRoutes = [
     loadComponent: () => import('./features/login/login.page').then((module) => module.LoginPage),
   },
   {
+    path: 'privacy',
+    title: $localize`:@@route.privacy:Privacy`,
+    loadComponent: () =>
+      import('./features/privacy/privacy.page').then((module) => module.PrivacyPage),
+  },
+  {
     path: 'profile/professions',
     title: $localize`:@@professionProfiles.title:Profession profiles`,
     canActivate: [authenticatedGuard],
@@ -85,6 +91,15 @@ export const routes: TitledRoutes = [
         loadComponent: () =>
           import('@features/admin/status/admin-status.page').then(
             (module) => module.AdminStatusPage,
+          ),
+      },
+      {
+        path: 'analytics',
+        title: 'Analytics',
+        icon: 'show_chart',
+        loadComponent: () =>
+          import('@features/admin/analytics/admin-analytics.page').then(
+            (module) => module.AdminAnalyticsPage,
           ),
       },
       {

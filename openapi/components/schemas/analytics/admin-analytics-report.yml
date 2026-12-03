@@ -1,0 +1,64 @@
+type: object
+required: [range, from, to, bucket, kpis, previous, liveVisitors, traffic, gameVersions, breakdowns, vitals, pageVitals, responseTimes, apiRoutes, errors, serverLoad, slowestMinutes]
+properties:
+    range:
+        type: string
+    from:
+        type: string
+        format: date-time
+    to:
+        type: string
+        format: date-time
+    bucket:
+        type: string
+        enum: [hour, day]
+        description: Length of each point in the series.
+    kpis:
+        $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsKpis"
+    previous:
+        $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsKpis"
+    liveVisitors:
+        type: integer
+        format: int64
+        description: Visitors with an event in the last 5 minutes.
+    traffic:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsPoint"
+    gameVersions:
+        type: array
+        description: Visitors per bucket and game version; `key` is the game version, empty when no realm was picked.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsPoint"
+    breakdowns:
+        $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsBreakdowns"
+    vitals:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsVital"
+    pageVitals:
+        type: array
+        description: p75 per route and metric.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsVital"
+    responseTimes:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsResponsePoint"
+    apiRoutes:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsApiRoute"
+    errors:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsError"
+    serverLoad:
+        type: array
+        description: Per bucket; maxima are the highest minute in the bucket.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminServerMinute"
+    slowestMinutes:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminServerMinute"

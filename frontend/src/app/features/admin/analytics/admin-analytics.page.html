@@ -1,0 +1,637 @@
+<ee-page-frame
+  title="Analytics"
+  eyebrow="Admin"
+  [loading]="loading() && !report()"
+  titleId="admin-analytics-title"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-on-surface-variant">
+      Cookieless and anonymous. Visitors are counted per day and cannot be followed across days.
+    </p>
+    <div class="flex flex-wrap items-center gap-3">
+      @if (report(); as data) {
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface-container px-3 py-1.5 text-xs"
+        >
+          <span class="h-2 w-2 rounded-full bg-tertiary-container" aria-hidden="true"></span>
+          <span class="ee-data">{{ data.liveVisitors }}</span> visitors in the last 5 min
+        </span>
+        <span class="ee-data text-xs text-outline">
+          Updated {{ updatedAt()?.toLocaleTimeString() }} · refreshes every 30 s
+        </span>
+        <button
+          type="button"
+          class="rounded-md border border-white/10 bg-surface-container px-3 py-1.5 text-xs hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary-container"
+          (click)="refresh()"
+        >
+          Refresh
+        </button>
+      }
+      <label class="ee-label flex items-center gap-2 text-on-surface">
+        <input
+          type="checkbox"
+          class="h-4 w-4 rounded border-white/20 bg-surface-container text-primary accent-primary"
+          [checked]="monitorWidget.analyticsEnabled()"
+          (change)="monitorWidget.setAnalytics($any($event.target).checked)"
+        />
+        Visitors in the mini monitor
+      </label>
+      <ee-pill-toggle
+        label="Time range"
+        [options]="ranges"
+        [value]="range()"
+        (valueChange)="setRange($event)"
+      />
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+      Could not load analytics. Try again.
+    </p>
+  } @else if (report(); as data) {
+    <app-admin-tabs
+      label="Analytics sections"
+      idPrefix="admin-analytics-tab"
+      [tabs]="tabs"
+      [selected]="tab()"
+      (selectedChange)="selectTab($event)"
+    />
+    <div
+      role="tabpanel"
+      id="admin-analytics-tab-panel"
+      class="grid gap-4"
+      [attr.aria-labelledby]="'admin-analytics-tab-' + tab()"
+    >
+      @if (tab() === 'overview') {
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Key figures">
+          @for (kpi of kpis(); track kpi.label) {
+            <ee-item-stat-card
+              [label]="kpi.label"
+              [icon]="kpi.icon"
+              [value]="kpi.value"
+              [caption]="kpi.caption"
+              [tone]="kpi.tone"
+            />
+          }
+        </section>
+
+        <section
+          class="ee-glass grid min-w-0 gap-3 rounded-lg p-inner-padding"
+          aria-labelledby="analytics-traffic"
+        >
+          <h2 id="analytics-traffic" class="font-cinzel text-lg font-bold text-primary-container">
+            Visitors and page views
+          </h2>
+          @if (trafficChart(); as options) {
+            <div class="min-w-0" [style.height.px]="260">
+              <ee-chart [options]="options" [minHeightPx]="260" />
+            </div>
+          }
+          <p class="text-xs text-on-surface-variant">
+            Visitors are unique per day. A visitor on two days counts twice.
+          </p>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section
+            class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+            aria-labelledby="analytics-pages"
+          >
+            <h2
+              id="analytics-pages"
+              class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+            >
+              Top pages
+            </h2>
+            <table class="w-full text-sm">
+              <thead class="bg-surface-container-high text-left">
+                <tr>
+                  <th scope="col" class="ee-label px-4 py-2 text-outline">Page</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Views</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Engaged</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (page of data.breakdowns.pages; track page.key) {
+                  <tr class="border-t border-white/5">
+                    <td class="ee-data px-4 py-2">{{ page.key }}</td>
+                    <td class="ee-data px-4 py-2 text-right">{{ formatNumber(page.count) }}</td>
+                    <td class="ee-data px-4 py-2 text-right">{{ formatNumber(page.visitors) }}</td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ page.valueMs === undefined ? '–' : formatDuration(page.valueMs) }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="px-4 py-3 text-on-surface-variant">
+                      No page views in this range.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <section
+            class="ee-glass grid min-w-0 gap-3 rounded-lg p-inner-padding"
+            aria-labelledby="analytics-versions"
+          >
+            <h2
+              id="analytics-versions"
+              class="font-cinzel text-lg font-bold text-primary-container"
+            >
+              Game version
+            </h2>
+            <dl class="mt-2 flex flex-wrap gap-6">
+              @for (version of gameVersionShares(); track version.label) {
+                <div>
+                  <dt class="text-xs text-on-surface-variant">{{ version.label }}</dt>
+                  <dd class="ee-data text-2xl font-bold">{{ version.share }}</dd>
+                </div>
+              }
+            </dl>
+            @if (gameVersionChart(); as options) {
+              <div class="min-w-0" [style.height.px]="220">
+                <ee-chart [options]="options" [minHeightPx]="220" />
+              </div>
+            }
+          </section>
+        </div>
+
+        <section
+          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+          aria-labelledby="analytics-realms"
+        >
+          <h2
+            id="analytics-realms"
+            class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+          >
+            Realms and auction houses
+          </h2>
+          <table class="w-full text-sm">
+            <thead class="bg-surface-container-high text-left">
+              <tr>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Realm</th>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Region</th>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Game version</th>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Auction house</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Page views</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Signed in</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (realm of realms(); track realm.key) {
+                <tr class="border-t border-white/5">
+                  <td class="px-4 py-2 font-semibold">{{ realm.name }}</td>
+                  <td class="ee-data px-4 py-2">{{ realm.region }}</td>
+                  <td class="px-4 py-2 text-on-surface-variant">{{ realm.gameVersion }}</td>
+                  <td class="px-4 py-2 text-on-surface-variant">{{ realm.auctionHouse }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(realm.pageViews) }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(realm.visitors) }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ realm.signedIn }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="px-4 py-3 text-on-surface-variant">
+                    No realm pages viewed in this range.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          @for (list of rankedLists(); track list.title) {
+            <app-admin-analytics-ranked-list [title]="list.title" [rows]="list.rows" />
+          }
+        </div>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <section
+            class="ee-glass grid min-w-0 gap-3 rounded-lg p-inner-padding"
+            aria-labelledby="analytics-audience"
+          >
+            <h2
+              id="analytics-audience"
+              class="font-cinzel text-lg font-bold text-primary-container"
+            >
+              Audience
+            </h2>
+            <div class="mt-3 grid gap-4">
+              @for (split of audience(); track split.title) {
+                <div class="grid gap-1.5">
+                  <span class="ee-label text-outline">{{ split.title }}</span>
+                  <div class="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                    @for (part of split.parts; track part.label) {
+                      <div [class]="part.color" [style.width.%]="part.width"></div>
+                    }
+                  </div>
+                  <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+                    @for (part of split.parts; track part.label) {
+                      <li class="inline-flex items-center gap-1.5">
+                        <span
+                          class="h-2.5 w-2.5 rounded-sm"
+                          [class]="part.color"
+                          aria-hidden="true"
+                        ></span>
+                        {{ part.label }}
+                        <span class="ee-data text-on-surface">{{ part.share }}</span>
+                      </li>
+                    } @empty {
+                      <li>No data in this range.</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </section>
+
+          <section
+            class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+            aria-labelledby="analytics-features"
+          >
+            <h2
+              id="analytics-features"
+              class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+            >
+              Feature use
+            </h2>
+            <table class="w-full text-sm">
+              <thead class="bg-surface-container-high text-left">
+                <tr>
+                  <th scope="col" class="ee-label px-4 py-2 text-outline">Event</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Count</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Signed in</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (feature of data.breakdowns.features; track feature.key) {
+                  <tr class="border-t border-white/5">
+                    <td class="px-4 py-2">
+                      <div>{{ featureLabel(feature.key) }}</div>
+                      <div class="ee-data text-xs text-outline">{{ feature.key }}</div>
+                    </td>
+                    <td class="ee-data px-4 py-2 text-right">{{ formatNumber(feature.count) }}</td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ formatNumber(feature.visitors) }}
+                    </td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ share(feature.signedIn, feature.count) }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="px-4 py-3 text-on-surface-variant">
+                      No feature events in this range.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <section
+          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+          aria-labelledby="analytics-items"
+        >
+          <h2
+            id="analytics-items"
+            class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+          >
+            Most viewed items
+          </h2>
+          <table class="w-full text-sm">
+            <thead class="bg-surface-container-high text-left">
+              <tr>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Item</th>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Game version</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Opened</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.breakdowns.items; track item.key) {
+                <tr class="border-t border-white/5">
+                  <td class="px-4 py-2">
+                    <span class="font-semibold" [class]="qualityClass(item.detail)">{{
+                      item.label ?? 'Unknown item'
+                    }}</span>
+                    <span class="ee-data ml-2 text-outline">#{{ item.key.split('|')[0] }}</span>
+                  </td>
+                  <td class="px-4 py-2 text-on-surface-variant">
+                    {{ gameVersionLabel(item.key.split('|')[1]) }}
+                  </td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(item.count) }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(item.visitors) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="px-4 py-3 text-on-surface-variant">
+                    No items opened in this range.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else {
+        <section
+          class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          aria-label="Web Vitals, 75th percentile"
+        >
+          @for (vital of vitals(); track vital.label) {
+            <div class="ee-glass grid gap-2 rounded-lg p-inner-padding">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="ee-label text-outline">{{ vital.label }}</span>
+                <span
+                  class="text-xs font-semibold"
+                  [class.text-tertiary-container]="vital.rating === 'Good'"
+                  [class.text-primary]="vital.rating === 'Needs work'"
+                  [class.text-error]="vital.rating === 'Poor'"
+                  >{{ vital.rating }}</span
+                >
+              </div>
+              <span class="ee-data text-3xl font-bold">{{ vital.value }}</span>
+              <span class="text-xs text-on-surface-variant">{{ vital.what }}</span>
+              <div class="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                <div class="bg-tertiary-container" [style.width.%]="vital.good"></div>
+                <div class="bg-primary" [style.width.%]="vital.needsWork"></div>
+                <div class="bg-error" [style.width.%]="vital.poor"></div>
+              </div>
+              <span class="ee-data text-xs text-outline">{{ vital.split }}</span>
+            </div>
+          } @empty {
+            <p class="text-sm text-on-surface-variant">No Web Vitals in this range.</p>
+          }
+        </section>
+        <p class="text-xs text-on-surface-variant">
+          Values are the 75th percentile of page views. Thresholds follow Google's Web Vitals.
+        </p>
+
+        <section
+          class="ee-glass grid min-w-0 gap-3 rounded-lg p-inner-padding"
+          aria-labelledby="analytics-response"
+        >
+          <h2 id="analytics-response" class="font-cinzel text-lg font-bold text-primary-container">
+            Response times
+          </h2>
+          @if (responseChart(); as options) {
+            <div class="min-w-0" [style.height.px]="260">
+              <ee-chart [options]="options" [minHeightPx]="260" />
+            </div>
+          }
+          <p class="text-xs text-on-surface-variant">
+            The gap between the browser's round trip and the server's time is spent in the network
+            and the SSR proxy.
+          </p>
+        </section>
+
+        <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-load">
+          <div class="grid gap-3 p-inner-padding">
+            <h2 id="analytics-load" class="font-cinzel text-lg font-bold text-primary-container">
+              Server load
+            </h2>
+            @if (serverLoadChart(); as options) {
+              <div class="min-w-0" [style.height.px]="260">
+                <ee-chart [options]="options" [minHeightPx]="260" />
+              </div>
+            }
+            <p class="text-xs text-on-surface-variant">
+              Taken from the 5-second server samples and saved once a minute, so it costs no request
+              time. Red bands mark when requests waited for a database connection.
+            </p>
+          </div>
+          <div class="overflow-x-auto border-t border-white/10">
+            <table class="w-full text-sm">
+              <caption class="px-4 pb-1 pt-3 text-left font-semibold">
+                Slowest minutes and how the server was doing
+              </caption>
+              <thead class="bg-surface-container-high text-left">
+                <tr>
+                  <th scope="col" class="ee-label px-4 py-2 text-outline">Minute</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Requests</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Server p95</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">CPU max</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Heap</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">GC</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">
+                    DB conn. busy
+                  </th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Waiting</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-outline">Also running</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (minute of data.slowestMinutes; track minute.at) {
+                  <tr class="border-t border-white/5">
+                    <td class="ee-data whitespace-nowrap px-4 py-2">
+                      {{ minute.at.slice(0, 16).replace('T', ' ') }}
+                    </td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ formatNumber(minute.requests) }}
+                    </td>
+                    <td class="ee-data px-4 py-2 text-right font-bold">
+                      {{ formatMs(minute.requestP95Ms) }}
+                    </td>
+                    <td
+                      class="ee-data px-4 py-2 text-right"
+                      [class.text-error]="minute.cpuMaxPercent > 80"
+                    >
+                      {{ minute.cpuMaxPercent.toFixed(0) }}%
+                    </td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ share(minute.heapUsedMb, minute.heapMaxMb) }}
+                    </td>
+                    <td class="ee-data px-4 py-2 text-right">{{ formatMs(minute.gcMs) }}</td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ minute.poolActiveMax }} / {{ minute.poolMax }}
+                    </td>
+                    <td
+                      class="ee-data px-4 py-2 text-right"
+                      [class.text-error]="minute.poolPendingMax > 0"
+                    >
+                      {{ minute.poolPendingMax }}
+                    </td>
+                    <td class="px-4 py-2 text-on-surface-variant">{{ minute.jobs ?? '–' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="9" class="px-4 py-3 text-on-surface-variant">
+                      No server minutes recorded in this range.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section
+          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+          aria-labelledby="analytics-api"
+        >
+          <h2
+            id="analytics-api"
+            class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+          >
+            Slowest API routes
+          </h2>
+          <table class="w-full text-sm">
+            <thead class="bg-surface-container-high text-left">
+              <tr>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Route</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Calls</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Server p50</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Server p95</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">
+                  Round trip p75
+                </th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Errors</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (route of data.apiRoutes; track route.route) {
+                <tr class="border-t border-white/5">
+                  <td class="ee-data px-4 py-2">
+                    <span class="text-outline">{{ route.method ?? '' }}</span> {{ route.route }}
+                  </td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(route.calls) }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatMs(route.serverP50Ms) }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatMs(route.serverP95Ms) }}</td>
+                  <td class="ee-data px-4 py-2 text-right font-bold">
+                    {{ formatMs(route.roundTripP75Ms) }}
+                  </td>
+                  <td class="ee-data px-4 py-2 text-right" [class.text-error]="route.errors > 0">
+                    {{ route.errors }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="px-4 py-3 text-on-surface-variant">
+                    No API calls in this range.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <app-admin-analytics-ranked-list
+            title="Round trip by country"
+            unit="p75"
+            [rows]="roundTripByCountry()"
+          />
+
+          <section
+            class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+            aria-labelledby="analytics-page-vitals"
+          >
+            <h2
+              id="analytics-page-vitals"
+              class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+            >
+              Vitals by page
+            </h2>
+            <table class="w-full text-sm">
+              <thead class="bg-surface-container-high text-left">
+                <tr>
+                  <th scope="col" class="ee-label px-4 py-2 text-outline">Page</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">LCP</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">INP</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">CLS</th>
+                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Load</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (page of pageVitals(); track page.route) {
+                  <tr class="border-t border-white/5">
+                    <td class="ee-data px-4 py-2">{{ page.route }}</td>
+                    <td class="ee-data px-4 py-2 text-right">{{ page.values['LCP'] ?? '–' }}</td>
+                    <td class="ee-data px-4 py-2 text-right">{{ page.values['INP'] ?? '–' }}</td>
+                    <td class="ee-data px-4 py-2 text-right">{{ page.values['CLS'] ?? '–' }}</td>
+                    <td class="ee-data px-4 py-2 text-right">
+                      {{ page.values['page_load'] ?? '–' }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="px-4 py-3 text-on-surface-variant">
+                      No Web Vitals in this range.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <section
+          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
+          aria-labelledby="analytics-errors"
+        >
+          <h2
+            id="analytics-errors"
+            class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
+          >
+            Errors
+          </h2>
+          <table class="w-full text-sm">
+            <thead class="bg-surface-container-high text-left">
+              <tr>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Error</th>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Page</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Count</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
+                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Last seen</th>
+                <th scope="col" class="ee-label px-4 py-2 text-outline">Correlation id</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (error of data.errors; track error.name + error.route) {
+                <tr class="border-t border-white/5">
+                  <td class="ee-data px-4 py-2 text-error">{{ error.name }}</td>
+                  <td class="ee-data px-4 py-2 text-on-surface-variant">
+                    {{ error.route ?? '–' }}
+                  </td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(error.count) }}</td>
+                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(error.visitors) }}</td>
+                  <td class="ee-data whitespace-nowrap px-4 py-2 text-right">
+                    {{ error.lastSeen.slice(0, 16).replace('T', ' ') }}
+                  </td>
+                  <td class="ee-data select-all px-4 py-2 text-xs text-on-surface-variant">
+                    {{ error.lastCorrelationId ?? '–' }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="px-4 py-3 text-on-surface-variant">
+                    No errors in this range.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="px-4 py-3 text-xs text-on-surface-variant">
+            Only the error name and the first 150 characters of the message are kept, no stack
+            traces. A failed API call keeps its correlation id, so it can be found in the server
+            logs.
+          </p>
+        </section>
+      }
+    </div>
+  }
+
+  <p class="text-xs text-outline">
+    Bots are not counted. Browsers that send Global Privacy Control count as page views only,
+    without visitor, country or device. Times are UTC. Countries:
+    <a class="underline" href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY
+    4.0).
+  </p>
+</ee-page-frame>

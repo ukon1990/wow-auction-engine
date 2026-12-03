@@ -1,0 +1,16 @@
+type: object
+required: [visitors, pageViews, signedInVisitors, averageEngagedMs]
+properties:
+    visitors:
+        type: integer
+        format: int64
+        description: Sum of daily unique visitors.
+    pageViews:
+        type: integer
+        format: int64
+    signedInVisitors:
+        type: integer
+        format: int64
+    averageEngagedMs:
+        type: integer
+        format: int64

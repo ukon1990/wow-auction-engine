@@ -1,3 +1,14 @@
+# DB-IP Lite country database for anonymous analytics (CC BY 4.0, https://db-ip.com). Published monthly; falls back to
+# last month early in a month, and the image still builds (without countries) if the download fails.
+# curl 8.11.1, pinned to the multi-arch index digest verified on 2026-12-03.
+FROM docker.io/curlimages/curl:8.11.1@sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69 AS geoip
+RUN mkdir -p /tmp/geoip && cd /tmp/geoip && \
+    for month in "$(date +%Y-%m)" "$(date -d "@$(( $(date +%s) - 2678400 ))" +%Y-%m)"; do \
+      curl -fsSL "https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz" -o country.mmdb.gz && break; \
+    done; \
+    if [ -s country.mmdb.gz ] && gunzip country.mmdb.gz; then mv country.mmdb dbip-country-lite.mmdb; \
+    else rm -f country.mmdb.gz; echo "WARNING: DB-IP country database not downloaded; analytics will record no countries"; fi
+
 # Temurin 25.0.4.1+1 JRE (Ubuntu 24.04), pinned to the multi-arch index digest verified on 2026-10-09.
 # Keep in sync with .github/actions/setup-backend-java/action.yml and backend/.sdkmanrc.
 FROM eclipse-temurin:25.0.4.1_1-jre-noble@sha256:d9a39a23634650173f1e2bbc176227af9728587ecf0f4b62d53e9355cd7a19ab
@@ -7,8 +18,10 @@ WORKDIR /app
 RUN useradd --create-home --shell /bin/bash appuser
 
 COPY app.war /app/app.war
+COPY --from=geoip /tmp/geoip/ /app/geoip/
 
 ENV SPRING_PROFILES_ACTIVE=production
+ENV WAE_ANALYTICS_GEOIP_DATABASE=/app/geoip/dbip-country-lite.mmdb
 ENV JVM_MAX_RAM_PERCENTAGE=65.0
 ENV JVM_XMS=
 ENV JVM_XMX=

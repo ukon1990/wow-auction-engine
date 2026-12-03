@@ -29,6 +29,10 @@ class RequestMetrics(
     private val interval = LatencyHistogram()
     private val intervalServerErrors = LongAdder()
     private val routes = ConcurrentHashMap<String, RouteAccumulator>()
+
+    /** Per-route latency since the last [drainHourRoutes]; persisted hourly for analytics. */
+    @Volatile
+    private var hourRoutes = ConcurrentHashMap<String, RouteAccumulator>()
     private val slow = BoundedRing<AdminPerformanceSlowRequest>(config.recentSlowSize)
 
     @Volatile
@@ -48,7 +52,8 @@ class RequestMetrics(
         val serverError = status >= SERVER_ERROR_STATUS
         interval.record(durationMs)
         if (serverError) intervalServerErrors.increment()
-        routeAccumulator(method, route).record(durationMs, serverError)
+        routeAccumulator(routes, method, route).record(durationMs, serverError)
+        routeAccumulator(hourRoutes, method, route).record(durationMs, serverError)
         if (durationMs >= config.slowRequestMs) {
             val at = Instant.now().atOffset(ZoneOffset.UTC)
             slow.add(AdminPerformanceSlowRequest(at, method, route, status.toLong(), durationMs, correlationId))
@@ -58,21 +63,29 @@ class RequestMetrics(
     fun intervalSnapshotAndReset(): RequestInterval =
         RequestInterval(interval.snapshotAndReset(), intervalServerErrors.sumThenReset())
 
-    fun routes(): List<AdminPerformanceRoute> =
-        routes.values.map {
-            val latency = it.latency.snapshot()
-            AdminPerformanceRoute(
-                method = it.method,
-                route = it.route,
-                count = latency.count,
-                errorCount = it.errors.sum(),
-                totalMs = latency.sumMs,
-                averageMs = latency.averageMs,
-                p50Ms = latency.percentileMs(P50),
-                p95Ms = latency.percentileMs(P95),
-                maxMs = latency.maxMs,
-            )
-        }
+    fun routes(): List<AdminPerformanceRoute> = routes.values.map { it.toRoute() }
+
+    /** Route statistics since the previous drain; a record racing the swap may be dropped. */
+    fun drainHourRoutes(): List<AdminPerformanceRoute> {
+        val drained = hourRoutes
+        hourRoutes = ConcurrentHashMap()
+        return drained.values.map { it.toRoute() }
+    }
+
+    private fun RouteAccumulator.toRoute(): AdminPerformanceRoute {
+        val snapshot = latency.snapshot()
+        return AdminPerformanceRoute(
+            method = method,
+            route = route,
+            count = snapshot.count,
+            errorCount = errors.sum(),
+            totalMs = snapshot.sumMs,
+            averageMs = snapshot.averageMs,
+            p50Ms = snapshot.percentileMs(P50),
+            p95Ms = snapshot.percentileMs(P95),
+            maxMs = snapshot.maxMs,
+        )
+    }
 
     /** Newest first. */
     fun slowRequests(): List<AdminPerformanceSlowRequest> = slow.toList().asReversed()
@@ -84,6 +97,7 @@ class RequestMetrics(
     }
 
     private fun routeAccumulator(
+        routes: ConcurrentHashMap<String, RouteAccumulator>,
         method: String,
         route: String,
     ): RouteAccumulator {

@@ -11,6 +11,7 @@ import {
   AuthSignupResponse,
   UserRole,
 } from '@api/auth/auth.model';
+import { AnalyticsService } from '@core/analytics/analytics.service';
 export type AuthUser = {
   readonly email: string | null;
   readonly roles: UserRole[];
@@ -19,6 +20,7 @@ export type AuthUser = {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly analytics = inject(AnalyticsService);
   readonly user = signal<AuthUser | null>(null);
   readonly loaded = signal(false);
   private refreshPromise: Promise<AuthUser | null> | null = null;
@@ -59,9 +61,10 @@ export class AuthService {
   }
 
   login(email: string, password: string) {
-    return this.http
-      .post<AuthLoginResponse>('/auth/login', { email, password })
-      .pipe(switchMap((response) => from(this.refresh({ force: true })).pipe(map(() => response))));
+    return this.http.post<AuthLoginResponse>('/auth/login', { email, password }).pipe(
+      tap(() => this.analytics.track('sign_in')),
+      switchMap((response) => from(this.refresh({ force: true })).pipe(map(() => response))),
+    );
   }
 
   requestVerificationCode(email: string, password: string) {
@@ -72,10 +75,9 @@ export class AuthService {
   }
 
   confirmEmailCode(email: string, code: string) {
-    return this.http.post<AuthConfirmResponse>('/auth/confirm', {
-      email,
-      code,
-    });
+    return this.http
+      .post<AuthConfirmResponse>('/auth/confirm', { email, code })
+      .pipe(tap(() => this.analytics.track('sign_up')));
   }
 
   requestPasswordReset(email: string) {

@@ -29,6 +29,10 @@ tags:
     description: Crafting market search and filter metadata.
   - name: Profile
     description: Authenticated character profession profiles.
+  - name: Analytics
+    description: Anonymous, cookieless usage events.
+  - name: AdminAnalytics
+    description: Admin analytics report.
 paths:
   /health:
     get:
@@ -252,6 +256,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/admin-database-stats'
+  /admin/analytics:
+    get:
+      tags:
+        - AdminAnalytics
+      operationId: getAdminAnalyticsReport
+      summary: Gets the analytics report for a time range
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - 24h
+              - 7d
+              - 30d
+              - 90d
+            default: 30d
+      responses:
+        '200':
+          description: Analytics report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-analytics-report'
+  /admin/analytics/summary:
+    get:
+      tags:
+        - AdminAnalytics
+      operationId: getAdminAnalyticsSummary
+      summary: Gets live and today's analytics for the admin mini monitor
+      description: Cheap enough to poll every few seconds; "today" is the current UTC day.
+      responses:
+        '200':
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-analytics-summary'
+  /analytics/events:
+    post:
+      tags:
+        - Analytics
+      operationId: recordAnalyticsEvents
+      summary: Records anonymous usage events from the browser
+      description: Cookieless and anonymous. The server derives a visitor hash from the IP address and user agent with a salt that lives only in memory and changes daily; the IP address and user agent are never stored. The role (anonymous, user or admin) comes from the bearer token, never from the body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/analytics-event-batch'
+      responses:
+        '204':
+          description: Accepted, or dropped when the caller is a bot or over the rate limit
+        '400':
+          description: Malformed batch
   /admin/sql/execute:
     post:
       tags:
@@ -2130,6 +2191,32 @@ components:
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
       example: 0198c728-a27c-7286-a24e-230ea6be5045
   schemas:
+    AnalyticsEventBatch:
+      $ref: '#/components/schemas/analytics-event-batch'
+    AnalyticsEvent:
+      $ref: '#/components/schemas/analytics-event'
+    AdminAnalyticsReport:
+      $ref: '#/components/schemas/admin-analytics-report'
+    AdminAnalyticsKpis:
+      $ref: '#/components/schemas/admin-analytics-kpis'
+    AdminAnalyticsPoint:
+      $ref: '#/components/schemas/admin-analytics-point'
+    AdminAnalyticsCount:
+      $ref: '#/components/schemas/admin-analytics-count'
+    AdminAnalyticsBreakdowns:
+      $ref: '#/components/schemas/admin-analytics-breakdowns'
+    AdminAnalyticsVital:
+      $ref: '#/components/schemas/admin-analytics-vital'
+    AdminAnalyticsResponsePoint:
+      $ref: '#/components/schemas/admin-analytics-response-point'
+    AdminAnalyticsApiRoute:
+      $ref: '#/components/schemas/admin-analytics-api-route'
+    AdminAnalyticsError:
+      $ref: '#/components/schemas/admin-analytics-error'
+    AdminServerMinute:
+      $ref: '#/components/schemas/admin-server-minute'
+    AdminAnalyticsSummary:
+      $ref: '#/components/schemas/admin-analytics-summary'
     User:
       $ref: '#/components/schemas/user'
     AdminAuctionHousePage:
@@ -3192,6 +3279,512 @@ components:
           description: The largest indexes, largest first.
           items:
             $ref: '#/components/schemas/admin-database-index'
+    admin-analytics-kpis:
+      type: object
+      required:
+        - visitors
+        - pageViews
+        - signedInVisitors
+        - averageEngagedMs
+      properties:
+        visitors:
+          type: integer
+          format: int64
+          description: Sum of daily unique visitors.
+        pageViews:
+          type: integer
+          format: int64
+        signedInVisitors:
+          type: integer
+          format: int64
+        averageEngagedMs:
+          type: integer
+          format: int64
+    admin-analytics-point:
+      type: object
+      required:
+        - at
+        - visitors
+        - pageViews
+      properties:
+        at:
+          type: string
+          format: date-time
+        key:
+          type: string
+        visitors:
+          type: integer
+          format: int64
+        pageViews:
+          type: integer
+          format: int64
+    admin-analytics-count:
+      type: object
+      required:
+        - key
+        - count
+        - visitors
+        - signedIn
+      properties:
+        key:
+          type: string
+        count:
+          type: integer
+          format: int64
+        visitors:
+          type: integer
+          format: int64
+        signedIn:
+          type: integer
+          format: int64
+          description: Events from signed-in visitors.
+        valueMs:
+          type: integer
+          format: int64
+          description: Average engaged time for pages, round-trip p75 for countries.
+        label:
+          type: string
+          description: Display name when the key is an id (items).
+        detail:
+          type: string
+          description: Extra detail for the key, such as an item's quality.
+    admin-analytics-breakdowns:
+      type: object
+      description: Ranked lists, highest first. Lists of pages, entries, items and referrers hold at most 20 rows.
+      required:
+        - pages
+        - entryPages
+        - referrers
+        - countries
+        - regions
+        - realms
+        - gameVersions
+        - roles
+        - devices
+        - browsers
+        - os
+        - screens
+        - connections
+        - locales
+        - features
+        - items
+        - roundTripByCountry
+      properties:
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        entryPages:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        referrers:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        countries:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        regions:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        realms:
+          type: array
+          description: 'Keyed `<region>|<gameVersion>|<realmSlug>`, with `label` the realm name and `detail` its auction house (`#<connectedRealmId>: <realm names>`).'
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        gameVersions:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        browsers:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        os:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        locales:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        items:
+          type: array
+          description: Item ids opened, keyed `<itemId>|<gameVersion>`, with `label` the item name and `detail` its quality.
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+        roundTripByCountry:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+    admin-analytics-vital:
+      type: object
+      required:
+        - name
+        - count
+        - p75
+        - good
+        - needsWork
+        - poor
+      properties:
+        name:
+          type: string
+        route:
+          type: string
+        count:
+          type: integer
+          format: int64
+        p75:
+          type: number
+          format: double
+        good:
+          type: integer
+          format: int64
+        needsWork:
+          type: integer
+          format: int64
+        poor:
+          type: integer
+          format: int64
+    admin-analytics-response-point:
+      type: object
+      required:
+        - at
+      properties:
+        at:
+          type: string
+          format: date-time
+        roundTripP75Ms:
+          type: integer
+          format: int64
+        serverP50Ms:
+          type: integer
+          format: int64
+        serverP95Ms:
+          type: integer
+          format: int64
+    admin-analytics-api-route:
+      type: object
+      description: An API route; server timing comes from the hourly route table, the round trip from browser events.
+      required:
+        - route
+        - calls
+        - errors
+      properties:
+        method:
+          type: string
+        route:
+          type: string
+        calls:
+          type: integer
+          format: int64
+        errors:
+          type: integer
+          format: int64
+        serverP50Ms:
+          type: integer
+          format: int64
+        serverP95Ms:
+          type: integer
+          format: int64
+        roundTripP75Ms:
+          type: integer
+          format: int64
+    admin-analytics-error:
+      type: object
+      required:
+        - name
+        - count
+        - visitors
+        - lastSeen
+      properties:
+        name:
+          type: string
+        route:
+          type: string
+        count:
+          type: integer
+          format: int64
+        visitors:
+          type: integer
+          format: int64
+        lastCorrelationId:
+          type: string
+          description: Correlation id of the newest occurrence that had one, for searching the server logs.
+        lastSeen:
+          type: string
+          format: date-time
+    admin-server-minute:
+      type: object
+      required:
+        - at
+        - requests
+        - serverErrors
+        - requestP95Ms
+        - cpuMaxPercent
+        - heapUsedMb
+        - heapMaxMb
+        - gcMs
+        - poolActiveMax
+        - poolMax
+        - poolPendingMax
+      properties:
+        at:
+          type: string
+          format: date-time
+        requests:
+          type: integer
+          format: int64
+        serverErrors:
+          type: integer
+          format: int64
+        requestP95Ms:
+          type: integer
+          format: int64
+        cpuMaxPercent:
+          type: number
+          format: double
+        heapUsedMb:
+          type: integer
+          format: int64
+        heapMaxMb:
+          type: integer
+          format: int64
+        gcMs:
+          type: integer
+          format: int64
+        poolActiveMax:
+          type: integer
+          format: int64
+        poolMax:
+          type: integer
+          format: int64
+        poolPendingMax:
+          type: integer
+          format: int64
+        dbThreadsRunningMax:
+          type: integer
+          format: int64
+        jobs:
+          type: string
+          description: Background tasks that ran during the minute, comma separated.
+    admin-analytics-report:
+      type: object
+      required:
+        - range
+        - from
+        - to
+        - bucket
+        - kpis
+        - previous
+        - liveVisitors
+        - traffic
+        - gameVersions
+        - breakdowns
+        - vitals
+        - pageVitals
+        - responseTimes
+        - apiRoutes
+        - errors
+        - serverLoad
+        - slowestMinutes
+      properties:
+        range:
+          type: string
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        bucket:
+          type: string
+          enum:
+            - hour
+            - day
+          description: Length of each point in the series.
+        kpis:
+          $ref: '#/components/schemas/admin-analytics-kpis'
+        previous:
+          $ref: '#/components/schemas/admin-analytics-kpis'
+        liveVisitors:
+          type: integer
+          format: int64
+          description: Visitors with an event in the last 5 minutes.
+        traffic:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-point'
+        gameVersions:
+          type: array
+          description: Visitors per bucket and game version; `key` is the game version, empty when no realm was picked.
+          items:
+            $ref: '#/components/schemas/admin-analytics-point'
+        breakdowns:
+          $ref: '#/components/schemas/admin-analytics-breakdowns'
+        vitals:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-vital'
+        pageVitals:
+          type: array
+          description: p75 per route and metric.
+          items:
+            $ref: '#/components/schemas/admin-analytics-vital'
+        responseTimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-response-point'
+        apiRoutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-api-route'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-error'
+        serverLoad:
+          type: array
+          description: Per bucket; maxima are the highest minute in the bucket.
+          items:
+            $ref: '#/components/schemas/admin-server-minute'
+        slowestMinutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-server-minute'
+    admin-analytics-summary:
+      type: object
+      required:
+        - liveVisitors
+        - visitorsToday
+        - pageViewsToday
+        - errorsToday
+        - livePages
+        - lastMinutes
+      properties:
+        liveVisitors:
+          type: integer
+          format: int64
+          description: Visitors with an event in the last 5 minutes.
+        visitorsToday:
+          type: integer
+          format: int64
+        pageViewsToday:
+          type: integer
+          format: int64
+        errorsToday:
+          type: integer
+          format: int64
+        lastMinutes:
+          type: array
+          description: Visitors and page views per minute over the last 10 minutes, oldest first.
+          items:
+            $ref: '#/components/schemas/admin-analytics-point'
+        livePages:
+          type: array
+          description: The most viewed pages in the last 5 minutes, at most 3.
+          items:
+            $ref: '#/components/schemas/admin-analytics-count'
+    analytics-event:
+      type: object
+      description: One anonymous event. Free text is never sent; `name` is a route template, event, metric or error name.
+      required:
+        - type
+        - name
+      properties:
+        type:
+          type: string
+          enum:
+            - pageview
+            - engagement
+            - event
+            - vital
+            - api
+            - error
+        name:
+          type: string
+          maxLength: 160
+          description: 'pageview and engagement: the route template. event: a feature event name. vital: LCP, INP, CLS, FCP, TTFB or page_load. api: the API path with ids replaced by `{id}`. error: `<Name>: <message>` or `api_<status>`.'
+        route:
+          type: string
+          maxLength: 120
+          description: Route template of the page the event happened on.
+        value:
+          type: number
+          format: double
+          description: Milliseconds, or the CLS score.
+        entityId:
+          type: integer
+          format: int64
+          description: Item id on an item page or item event.
+        wowRegion:
+          type: string
+          maxLength: 8
+        realm:
+          type: string
+          maxLength: 64
+        gameVersion:
+          type: string
+          maxLength: 16
+        locale:
+          type: string
+          maxLength: 8
+        screen:
+          type: string
+          enum:
+            - xs
+            - sm
+            - md
+            - lg
+            - xl
+        connection:
+          type: string
+          maxLength: 16
+        correlationId:
+          type: string
+          maxLength: 36
+          description: The failed request's X-Correlation-ID, sent on `error` events only, so the error can be found in the server logs. Ignored on every other type and for Global Privacy Control batches.
+        referrer:
+          type: string
+          maxLength: 512
+          description: document.referrer on the first page view. Only its host is kept, and only when it is another site.
+    analytics-event-batch:
+      type: object
+      required:
+        - events
+      properties:
+        limited:
+          type: boolean
+          default: false
+          description: Set when the browser sends Global Privacy Control. The events are kept without a visitor hash, country, device, browser, operating system, screen, connection or referrer, so they count as page views only.
+        events:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/analytics-event'
     admin-sql-execute-request:
       type: object
       required:

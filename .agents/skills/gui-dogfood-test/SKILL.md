@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-02 (sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-03 (analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -168,15 +168,18 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 7. **Admin** (`/en/admin/...`, admin account): status console (charts in local time; performance charts show the
    chosen range (1 h / 6 h / 24 h) straight after a reload; route and SQL tables fill while other pages are used; Reset statistics empties
    them but keeps the charts; Database and storage section; the mini monitor toggle shows a corner widget on every
-   page), users, auction houses
+   page), analytics (Overview and Experience tabs fill after browsing a few pages; range toggle; the browser's
+   `/api/analytics/events` requests carry no new cookie and no new storage keys appear; the **Visitors in the mini
+   monitor** toggle adds a visitors part to the corner widget, sharing one card with the server part when both are on), users, auction houses
    (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items, recipes, profession
    talent trees. On items, recipes and auction houses, the Retail/Forever selector defaults to the selected realm and switches the
    list. Read-only checks unless the user approved changes; never run destructive SQL.
-8. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for
+8. **Privacy** (`/en/privacy`, linked from realm select): readable as anonymous, translated in other locales.
+9. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for
    untranslated fragments, overflow and truncated buttons.
-9. **Accessibility spot checks:** keyboard-only through one full flow, visible focus, dialog focus trap and return,
+10. **Accessibility spot checks:** keyboard-only through one full flow, visible focus, dialog focus trap and return,
    form errors announced, page titles change per route.
-10. **Responsive:** `resize_window` `mobile` on the market browser and item detail; reset to `desktop` afterwards.
+11. **Responsive:** `resize_window` `mobile` on the market browser and item detail; reset to `desktop` afterwards.
 
 ## 5. Access-leak checks (required when admin or profile code changed)
 

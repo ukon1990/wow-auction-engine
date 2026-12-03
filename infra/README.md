@@ -19,6 +19,8 @@ EC2 app rollouts are disabled while `instance_enabled` is `"false"` in `infra/re
 - `.github/workflows/deploy-production.yml`: orchestrates EC2 production deployment from `master`
 - `.github/workflows/deploy-vps.yml`: orchestrates VPS Kubernetes deployment from `master`
 - `.github/workflows/reusable-build-image.yml`: builds backend or frontend runtime images from deployable artifacts
+  - The backend image downloads the DB-IP Lite country database at build time (needs outbound HTTPS to
+    `download.db-ip.com`; without it the image still builds, logs a warning and records no countries).
 - `.github/workflows/reusable-deploy-region.yml`: deploys one EC2 region at a time
 
 ## What Happens On Push To `master`

@@ -1,0 +1,15 @@
+type: object
+required: [at]
+properties:
+    at:
+        type: string
+        format: date-time
+    roundTripP75Ms:
+        type: integer
+        format: int64
+    serverP50Ms:
+        type: integer
+        format: int64
+    serverP95Ms:
+        type: integer
+        format: int64

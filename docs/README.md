@@ -11,6 +11,7 @@ Index of project documentation. Agents start at [`../AGENTS.md`](../AGENTS.md); 
 - [Flyway reset/bootstrap runbook](flyway-reset-bootstrap-runbook.md)
 - [Admin performance and database monitoring](admin-monitoring.md): server-side sampling, request and SQL timing,
   database storage view, mini monitor
+- [Analytics](analytics.md): cookieless visitor counting, events, persisted server load, retention, privacy model
 - [Production memory footprint and cost action criteria](production-memory-footprint.md)
 - [Search database performance](performance/search-database-performance.md): profiling of auction, crafting and
   item detail queries, gaps and proposed fixes
