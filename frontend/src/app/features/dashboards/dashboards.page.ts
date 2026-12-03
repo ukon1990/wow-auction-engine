@@ -82,7 +82,7 @@ export class DashboardsPage {
   /** Region and slug: navigation may set a new realm object for the same realm. */
   private readonly realmKey = computed(() => {
     const realm = this.realm();
-    return realm ? `${realm.region}/${realm.slug}` : '';
+    return realm ? `${realm.region}/${realm.slug}`.toLowerCase() : '';
   });
   /** Cards whose rows loaded with no rows and no problems on the selected realm. */
   private readonly emptyIds = linkedSignal<string, ReadonlySet<number>>({
@@ -145,6 +145,7 @@ export class DashboardsPage {
   protected readonly allEmpty = computed(
     () =>
       this.emptyCount() > 0 &&
+      this.query().trim() === '' &&
       this.visibleOwn().length === 0 &&
       this.visibleDefaults().length === 0,
   );
