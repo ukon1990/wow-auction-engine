@@ -152,7 +152,8 @@ class CraftingSearchRepository(
                         COALESCE(a.bonus_key, '') AS bonus_key,
                         COALESCE(a.modifier_key, '') AS modifier_key,
                         CASE WHEN a.id IS NULL THEN 0 ELSE COALESCE(a.pet_species_id, -1) END AS pet_species_id,
-                        a.buyout AS output_unit_price,
+                        -- Capped like reagent prices: an output listed at many times its usual price is a joke listing.
+                        ${RecipeReagentPricingSql.cappedSql("a.buyout", RecipeReagentPricingSql.usualPriceSql("$sel, $com", request.gameVersion, "rd.crafted_item_id"))} AS output_unit_price,
                         a.p25 AS output_p25_price,
                         a.p75 AS output_p75_price,
                         a.quantity AS listing_quantity,

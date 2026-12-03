@@ -111,6 +111,43 @@ class CraftingSearchServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `crafting search caps an output listed far above its usual price`() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, marketValue = 100)
+
+        val result =
+            craftingSearchService.search(
+                regionCode = "eu",
+                realmSlug = "argent-dawn",
+                localeOverride = null,
+                page = 0,
+                pageSize = 10,
+                sortBy = "itemName",
+                sortDirection = "asc",
+                query = null,
+                professionIds = null,
+                expansionIds = null,
+                qualityIds = null,
+                minProfit = null,
+                maxProfit = null,
+                minRoiPercent = null,
+                maxRoiPercent = null,
+                minReagentCost = null,
+                maxReagentCost = null,
+                minOutputPrice = null,
+                maxOutputPrice = null,
+                minOutputPriceChangePercent = null,
+                maxOutputPriceChangePercent = null,
+                requireCompleteReagentPricing = false,
+            )
+
+        val row = result.items.single()
+        assertEquals(300L, row.outputPriceCopper) // listed at 1000, capped at 3 x 100
+        assertEquals(200L, row.profitCopper)
+    }
+
+    @Test
     fun `crafting search filters by minSaleRatePercent excluding rows below threshold`() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
         AuctionSearchTestFixtures.addCraftingData(jdbcTemplate)

@@ -42,7 +42,7 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   player's own first). Wowhead links and tooltips follow the realm's game version.
 - **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices (AH, else players' recent
   scans, else contributed vendor prices; a cheaper vendor price wins; an AH price is capped at 3× the item's usual
-  price when only absurd listings are left), most profitable first;
+  price when only absurd listings are left, and so is the crafted item's price), most profitable first;
   same filter layout and cards as the auctions, including the destroy value and "destroy profit" (value − material
   cost). Hidden for MoP Classic
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.

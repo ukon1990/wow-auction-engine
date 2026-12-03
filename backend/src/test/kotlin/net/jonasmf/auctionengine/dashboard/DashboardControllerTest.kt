@@ -327,14 +327,19 @@ class DashboardControllerTest : DashboardApiTestBase() {
 
     @ParameterizedTest(name = "{0} on {1} lists {2}")
     @CsvSource(
-        "Profitable crafts, argent-dawn, craftingRows, Healing Potion",
-        "Profitable crafts, forever-normal-alliance, craftingRows, Forever Draught",
+        "Profitable crafts that sell, argent-dawn, craftingRows, Healing Potion",
+        "Profitable crafts that sell, forever-normal-alliance, craftingRows, Forever Draught",
         "Profitable crafts you know, argent-dawn, craftingRows, Healing Potion",
+        "Fast-selling crafts, argent-dawn, craftingRows, Healing Potion",
+        "Deals below market value, argent-dawn, marketRows, Healing Potion",
+        "Deals below market value, forever-normal-alliance, marketRows, Forever Draught",
+        "Trade goods under market value, argent-dawn, marketRows, Healing Potion",
+        "Dips below the region average, argent-dawn, marketRows, Healing Potion",
+        "Expensive items at half the region value, argent-dawn, marketRows, Healing Potion",
+        "Nearly sold out, argent-dawn, marketRows, Healing Potion",
+        "Nearly sold out, forever-normal-alliance, marketRows, Forever Draught",
         "Below vendor sell price, argent-dawn, marketRows, Peacebloom",
         "Below vendor sell price, forever-normal-alliance, marketRows, Forever Herb",
-        "Potential deals, argent-dawn, marketRows, Healing Potion",
-        "Potential deals, forever-normal-alliance, marketRows, Forever Herb",
-        "Cheap trade goods, argent-dawn, marketRows, Healing Potion",
     )
     fun `each preset shows rows on a retail realm and on a Forever house where its fields exist`(
         title: String,
@@ -345,13 +350,24 @@ class DashboardControllerTest : DashboardApiTestBase() {
         AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
         seedAlchemyProfile(user.subject)
         jdbcTemplate.update("UPDATE auction SET cheapest_since = last_seen")
-        jdbcTemplate.update("UPDATE item SET sell_price = 5000 WHERE id = 19050")
+        // Fixture prices are coppers; the presets ignore anything under a gold.
+        jdbcTemplate.update("UPDATE auction SET buyout = buyout * 10000")
+        jdbcTemplate.update("UPDATE item SET sell_price = 1100000 WHERE id = 19050")
         jdbcTemplate.update("INSERT INTO locale (id, en_gb, source_type, source_key, source_field) VALUES (9, 'Tradeskill', 'ITEM_CLASS', '7', 'name')")
         jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 9)")
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = 19019")
         jdbcTemplate.update("UPDATE auction SET p25 = buyout * 2, quantity = GREATEST(quantity, 5)")
-        jdbcTemplate.update("UPDATE tsm_region_metric SET sold_per_day = 10")
-        AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 140, unsold = 0)
+        jdbcTemplate.update("UPDATE tsm_region_metric SET sold_per_day = 30, sale_rate = 0.5, market_value = 30000000, historical = 30000000")
+        AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 420, unsold = 0)
+        // Forever has no TSM value: its usual price is the median of the house's daily averages.
+        val averages = (1..31).map { "avg%02d".format(it) }
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_daily (connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, ${averages.joinToString()})
+            SELECT connected_realm_id, item_id, CURDATE() - INTERVAL 1 DAY, -1, '', '', ${averages.joinToString { "buyout * 3" }}
+            FROM auction WHERE id = 'forever-19019'
+            """.trimIndent(),
+        )
         val preset = DASHBOARD_PRESETS.single { it.title == title }
 
         mvcPost("/api/dashboards/preview", DashboardPreviewRequest(preset.definition, DashboardPreviewRequest.Region.EU, realm), user)

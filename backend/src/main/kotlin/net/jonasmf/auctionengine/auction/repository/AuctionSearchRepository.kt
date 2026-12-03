@@ -177,6 +177,7 @@ class AuctionSearchRepository(
                 $SOLD_PER_DAY AS sold_per_day,
                 tsm.market_value AS tsm_market_value,
                 tsm.historical AS tsm_historical,
+                ${RecipeReagentPricingSql.MARKET_USUAL_PRICE_SQL} AS usual_price,
                 d.vendor_sell_price,
                 page.faction_price_0,
                 page.faction_price_1,

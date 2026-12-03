@@ -76,7 +76,7 @@ frontend labels them. Labels are frontend i18n strings keyed by field id. Each f
 
 | Source | Fields | Game versions |
 | --- | --- | --- |
-| market | `item price marketValue quantity saleRate soldPerDay vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
+| market | `item price marketValue usualPrice quantity saleRate soldPerDay vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
 | market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` (optional; presets use our own data) | retail |
 | crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity saleRate soldPerDay profession` | retail, forever |
 | crafting | `knownRecipe` (signed in; not sortable) | retail |
@@ -93,7 +93,9 @@ snapshot (the unit price for retail commodities; for a stack on a realm house, a
 `marketValue` (label "Market value") is our own market value: the variant's 25th-percentile listing price in the same
 snapshot (`auction.p25`, in the same unit as `price`, the value behind the market browser's "below typical" chip), or
 the cheapest listing price when there is no p25 (`COALESCE(p25, buyout)`). TSM's value stays the optional
-`tsmMarketValue`. On retail, stackable goods are commodities and prices are per unit. On Forever and MoP Classic realm
+`tsmMarketValue`. `usualPrice` ("Usual price") is what the item usually costs, a reference a single snapshot cannot
+inflate: TSM's region market value where there is one (retail), else the median of the house's daily average prices
+of the last 7 days (`RecipeReagentPricingSql.MARKET_USUAL_PRICE_SQL`); missing for an item with neither. On retail, stackable goods are commodities and prices are per unit. On Forever and MoP Classic realm
 houses `price` and `p25` are per listing (a whole stack), so comparisons that mix stack sizes are rough there; per-unit
 realm-house prices are a follow-up (they need a snapshot change).
 `saleRate` ("Sale rate") and `soldPerDay` ("Sold per day") are the market and crafting searches' figures
@@ -225,17 +227,46 @@ are no defaults at all, logging one line. Check and inserts run in one transacti
 the next start retries. Admin edits are never overwritten; deleting every default re-seeds the presets on the next
 start. "Works on" follows from the fields.
 
-| Preset | Source | Rules (one group) | Columns | Sort | Works on |
-| --- | --- | --- | --- | --- | --- |
-| Profitable crafts | crafting | `profit > 0`, `roi >= 10`, `outputListingAgeHours < 24` | item profit roi reagentCost outputPrice | profit desc | retail, forever |
-| Profitable crafts you know | crafting | the same and `knownRecipe = true` (sign-in) | as above | profit desc | retail |
-| Below vendor sell price | market | `price < vendorSellPrice` | item price vendorSellPrice quantity | price asc | all |
-| Potential deals | market | `price <= 70 % of marketValue`, `soldPerDay >= 5` | item price marketValue soldPerDay quantity | soldPerDay desc | all |
-| Cheap trade goods | market | `itemClass = 7` (Tradeskill), `price <= 80 % of marketValue` | item price marketValue quantity | price asc | all |
+| Preset | Source | Rules (one group) | Sort | Works on |
+| --- | --- | --- | --- | --- |
+| Profitable crafts that sell | crafting | `profit >= 1g`, `roi >= 20`, `saleRate >= 10`, `soldPerDay >= 3`, `outputListingAgeHours < 24`, `roi <= 2000` | profit desc | retail, forever |
+| Profitable crafts you know | crafting | the same and `knownRecipe = true` (sign-in) | profit desc | retail |
+| Fast-selling crafts | crafting | `profit > 0`, `roi >= 10`, `saleRate >= 30`, `soldPerDay >= 20`, `outputListingAgeHours < 24`, `roi <= 2000` | soldPerDay desc | retail, forever |
+| Deals below market value | market | `price <= 70 % of marketValue`, `price <= 70 % of usualPrice` and the flip guards | soldPerDay desc | all |
+| Trade goods under market value | market | `itemClass = 7`, `price <= 80 % of marketValue`, `price <= 80 % of usualPrice` and the flip guards | soldPerDay desc | all |
+| Dips below the region average | market | `price <= 75 % of tsmMarketValue`, `tsmMarketValue >= 90 % of tsmHistorical`, `price >= 1g`, `tsmSaleRate >= 20`, `tsmSoldPerDay >= 3` | tsmSoldPerDay desc | retail |
+| Expensive items at half the region value | market | `price >= 1000g`, `price <= 50 % of tsmMarketValue`, `price <= 50 % of tsmHistorical`, `tsmSaleRate >= 5` | price desc | retail |
+| Nearly sold out | market | `quantity <= soldPerDay`, `price >= 1g`, `saleRate >= 30`, `soldPerDay >= 3` | soldPerDay desc | all |
+| Below vendor sell price | market | `price < vendorSellPrice` | vendorSellPrice desc | all |
 
-All are published. "Cheap reagents for your professions" became "Cheap trade goods": no market field ties an item
-to the viewer's professions. "Milling and prospecting" is left out: the catalogue's mass mill and prospect recipes
-list one arbitrary output (sometimes the herb or ore itself) and no field names the recipe, so profit rules on them
-would mislead. "Potential deals" filters on `soldPerDay` (ours, TSM where present) rather than the listed quantity,
-so it shows items that actually sell; on Forever and MoP Classic it fills once our sale estimate has a few days of
-snapshots.
+Flip guards: `price >= 1g`, `marketValue >= 500 % of vendorSellPrice`, `saleRate >= 20`, `soldPerDay >= 3`. All are
+published.
+
+The thresholds are the community conventions collected in the Tradewright addon's market research (none comes from
+a peer-reviewed source), tried on production data:
+
+- Profit is before the 5 % auction cut, so break-even is about 5.3 % return; 20 % leaves about 15 %, the low end of
+  the usual 15–30 % target. Buying at 80 % of market value and selling at 100 % leaves the same 15 %.
+- A listed price is not a sale: every preset except the vendor one asks for a sale rate and sales per day. Sale rate
+  10 % is CraftSim's queue threshold; below about 3 sold a day our estimate rests on one or two vanished listings.
+  Without these the old "Profitable crafts" listed 4,499 recipes on one retail realm, led by single 10,000,000g
+  listings that never sell; with them 214.
+- Crafts above 2,000 % return are left out: there the output price is almost always a listing nobody pays (a 15g
+  elixir listed at 991g). Real high returns on production, such as Forever's Mooncloth at about 1,700 %, stay in;
+  some cheap but real crafts above the limit are lost.
+- The crafting search itself caps a crafted item's price at 3× its usual price, as it does for reagents, so an
+  output listed at many times its usual price no longer shows that as profit. A single reagent unit listed far below
+  the rest still makes a craft look cheap.
+- A market value under 5× the vendor price is skipped: the deposit (a share of the vendor price) eats the margin.
+  The 1g floor keeps copper-priced goods out, which filled the Forever lists.
+- The snapshot's own p25 can sit far above what the item usually costs (joke listings lift it), so the two flip
+  presets also ask for the same discount against `usualPrice`: the lower of two references decides. Two retail
+  presets compare with TSM's 14-day and 60-day values instead; requiring the 14-day value at 90 % of the 60-day one or more separates a dip from a
+  falling market, and the expensive-item preset takes the lower of the two references.
+- "Nearly sold out" is the scarcity signal (under a day of sales listed). On retail the sales figure is the region's,
+  so it is exact for commodities and rough for realm-house items.
+
+Not expressible with today's fields: listing depth at the deal price, destroy (disenchant, mill, prospect) margins,
+cross-faction gaps, and absolute floors per game version
+(1g is small on retail). "Milling and prospecting" is still left out: the catalogue's mass mill and prospect recipes
+list one arbitrary output (sometimes the herb or ore itself) and no field names the recipe.

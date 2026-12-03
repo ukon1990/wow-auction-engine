@@ -54,33 +54,52 @@ internal object RecipeReagentPricingSql {
         ) chain
         """.trimIndent()
 
+    private val LAST_7_DAYS = (1..7).joinToString(" UNION ALL ") { "SELECT CURDATE() - INTERVAL $it DAY AS day" }
+    private val DAY_AVERAGE = (1..31).joinToString(prefix = "ELT(DAY(d.date), ", postfix = ")") { "d.avg%02d".format(it) }
+
     /**
-     * The usual price of `pi.item_id`: TSM's region market value (retail; the region of [houseIds]), else the median of
-     * the houses' daily average prices of the last 7 days (`auction_stats_daily`, one row per day and variant). Both are
-     * primary-key lookups; NULL when neither exists, which leaves the AH price uncapped.
+     * The median of the daily average prices of [itemId] over the last 7 days (`auction_stats_daily`, one row per day
+     * and variant) on the houses of [houseJoin], which names their id as [houseId]. Joined from constant tables, so
+     * each house and day is a primary-key lookup with the item, not a range scan.
      */
-    private fun usualPriceSql(
+    private fun ownUsualPriceSql(
+        itemId: String,
+        houseId: String,
+        houseJoin: String = "",
+    ) = """
+        (SELECT CAST(MEDIAN(CAST($DAY_AVERAGE AS SIGNED)) OVER () AS SIGNED)
+         FROM ($LAST_7_DAYS) dd $houseJoin
+            JOIN auction_stats_daily d ON d.connected_realm_id = $houseId AND d.date = dd.day AND d.item_id = $itemId
+         LIMIT 1)
+        """.trimIndent()
+
+    /**
+     * The usual price of [itemId]: TSM's region market value (retail; the region of [houseIds]), else the median of
+     * the houses' daily average prices of the last 7 days. NULL when neither exists, which leaves a price uncapped.
+     */
+    fun usualPriceSql(
         houseIds: String,
         gameVersion: GameVersion,
+        itemId: String = "pi.item_id",
     ): String {
-        // Joined from constant tables, so each house and day is a primary-key lookup with the item, not a range scan.
         val houses = houseIds.split(",").joinToString(" UNION ALL ") { "SELECT ${it.trim()} AS id" }
-        val days = (1..7).joinToString(" UNION ALL ") { "SELECT CURDATE() - INTERVAL $it DAY AS day" }
-        val dayAverage = (1..31).joinToString(prefix = "ELT(DAY(d.date), ", postfix = ")") { "d.avg%02d".format(it) }
-        val own =
-            """
-            (SELECT CAST(MEDIAN(CAST($dayAverage AS SIGNED)) OVER () AS SIGNED)
-             FROM ($houses) dh CROSS JOIN ($days) dd
-                JOIN auction_stats_daily d ON d.connected_realm_id = dh.id AND d.date = dd.day AND d.item_id = pi.item_id
-             LIMIT 1)
-            """.trimIndent()
+        val own = ownUsualPriceSql(itemId, "dh.id", "CROSS JOIN ($houses) dh")
         if (gameVersion != GameVersion.RETAIL) return own
         return """
             COALESCE((SELECT t.market_value FROM tsm_region_metric t
                 WHERE t.region = (SELECT h.region FROM auction_house h WHERE h.connected_id IN ($houseIds) LIMIT 1)
-                  AND t.subject_type = 'ITEM' AND t.subject_id = pi.item_id AND t.market_value > 0), $own)
+                  AND t.subject_type = 'ITEM' AND t.subject_id = $itemId AND t.market_value > 0), $own)
             """.trimIndent()
     }
+
+    /** [usualPriceSql] of the market search row: `a` is the listing and `tsm` its joined TSM metric (NULL off retail). */
+    val MARKET_USUAL_PRICE_SQL = "COALESCE(NULLIF(tsm.market_value, 0), ${ownUsualPriceSql("a.item_id", "a.connected_realm_id")})"
+
+    /** [price] capped at [USUAL_PRICE_CAP] × [usualPrice]; unchanged when there is no usual price. */
+    fun cappedSql(
+        price: String,
+        usualPrice: String,
+    ) = "LEAST($price, COALESCE($USUAL_PRICE_CAP * $usualPrice, $price))"
 
     fun allPricingItemIdsSql(gameVersion: GameVersion): String =
         """

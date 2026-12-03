@@ -4614,6 +4614,13 @@
           <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="dashboard.field.usualPrice" datatype="html">
+        <source>Usual price</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="dashboard.field.vendorSellPrice" datatype="html">
         <source>Vendor sell price</source>
         <context-group purpose="location">

@@ -36,6 +36,7 @@ internal val auctionSearchRowMapper =
             soldPerDay = resultSet.nullableDouble("sold_per_day"),
             tsmMarketValue = resultSet.nullableLong("tsm_market_value"),
             tsmHistorical = resultSet.nullableLong("tsm_historical"),
+            usualPrice = resultSet.nullableLong("usual_price"),
             vendorSellPrice = resultSet.nullableLong("vendor_sell_price"),
             factionPrices = (0 until AuctionFactionSql.PRICE_COLUMNS).map { resultSet.nullableLong("faction_price_$it") },
             factionGapPercent = resultSet.nullableDouble("faction_gap"),

@@ -91,6 +91,7 @@ data class AuctionRow(
     val soldPerDay: Double?,
     val tsmMarketValue: Long?,
     val tsmHistorical: Long?,
+    val usualPrice: Long? = null,
     val vendorSellPrice: Long?,
     /** Lowest buyout on each other house of the WoW Forever ruleset, in `factionHouseIds` order; empty otherwise. */
     val factionPrices: List<Long?> = emptyList(),

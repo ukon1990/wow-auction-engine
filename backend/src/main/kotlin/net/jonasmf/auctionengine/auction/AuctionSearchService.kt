@@ -217,6 +217,7 @@ class AuctionSearchService(
                             quantityChangePercent = changePercent(row.quantity, row.previousQuantity),
                             tsmMarketValue = row.tsmMarketValue,
                             tsmHistorical = row.tsmHistorical,
+                            usualPrice = row.usualPrice,
                             vendorSellPrice = row.vendorSellPrice,
                             factionPrices =
                                 otherHouses.zip(row.factionPrices) { house, price ->

@@ -71,6 +71,13 @@ properties:
     format: int64
     nullable: true
     description: TSM regional historical price in copper. Null without a TSM metric row.
+  usualPrice:
+    type: integer
+    format: int64
+    nullable: true
+    description: |
+      What the item usually costs, in copper: the TSM regional market value where there is one, else the median of
+      the house's daily average prices of the last 7 days. Null without either.
   vendorSellPrice:
     type: integer
     format: int64

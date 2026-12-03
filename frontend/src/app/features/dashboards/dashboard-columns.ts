@@ -25,6 +25,7 @@ import { fieldLabel } from './dashboard-labels';
 export type DashboardMarketRow = MarketItemRow & {
   readonly tsmMarketValue: number | null;
   readonly tsmHistorical: number | null;
+  readonly usualPrice: number | null;
   readonly vendorSellPrice: number | null;
   readonly expansionName: string | null;
 };
@@ -117,6 +118,7 @@ function toDashboardMarketRow(row: AuctionMarketSearchRow): DashboardMarketRow {
     ...toMarketRow(row),
     tsmMarketValue: row.tsmMarketValue ?? null,
     tsmHistorical: row.tsmHistorical ?? null,
+    usualPrice: row.usualPrice ?? null,
     vendorSellPrice: row.vendorSellPrice ?? null,
     expansionName: row.item.expansion?.name ?? null,
   };
@@ -142,6 +144,7 @@ function extraColumns(locale: string): DashboardColumn[] {
     }),
     currencyColumn('tsmMarketValue', (row) => (row as DashboardMarketRow).tsmMarketValue),
     currencyColumn('tsmHistorical', (row) => (row as DashboardMarketRow).tsmHistorical),
+    currencyColumn('usualPrice', (row) => (row as DashboardMarketRow).usualPrice),
     currencyColumn('vendorSellPrice', (row) => (row as DashboardMarketRow).vendorSellPrice),
     textColumn('itemQuality', (row) => formatQuality((row as DashboardMarketRow).quality), 'left'),
     textColumn('itemClass', (row) => (row as DashboardMarketRow).itemClassName ?? null, 'left'),
