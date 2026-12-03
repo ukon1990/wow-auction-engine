@@ -26,6 +26,7 @@ import {
 
 import {
   AdminAnalyticsApiService,
+  AdminAnalyticsBreakdowns,
   AdminAnalyticsCount,
   AdminAnalyticsKpis,
   AdminAnalyticsReport,
@@ -298,7 +299,7 @@ export class AdminAnalyticsPage {
         title: 'Regions',
         rows: this.visitorRows(breakdowns.regions, (key) => key.toUpperCase() || 'No realm yet'),
       },
-      { title: 'Referrers', rows: this.visitorRows(breakdowns.referrers) },
+      { title: 'Referrers', rows: this.referrerRows(breakdowns) },
       { title: 'Entry pages', rows: this.visitorRows(breakdowns.entryPages) },
       { title: 'Locales', rows: this.visitorRows(breakdowns.locales) },
     ];
@@ -419,6 +420,23 @@ export class AdminAnalyticsPage {
   private vitalValue(name: string, p75: number): string {
     if (VITALS[name]?.unit === 'score') return p75.toFixed(2);
     return p75 >= 1000 ? `${(p75 / 1000).toFixed(1)} s` : `${Math.round(p75)} ms`;
+  }
+
+  /** Each referrer host with its link tags (`ref=…`) and, when the site sent one, the path it came from. */
+  private referrerRows(breakdowns: AdminAnalyticsBreakdowns): RankedRow[] {
+    const children = (host: string) =>
+      this.visitorRows(
+        [...breakdowns.referrerTags, ...breakdowns.referrerPaths].filter(
+          (row) => row.key.split('|')[0] === host,
+        ),
+        (key) => {
+          const value = key.slice(key.indexOf('|') + 1);
+          return value.startsWith('/') ? value : `ref=${value}`;
+        },
+      );
+    return this.visitorRows(breakdowns.referrers, (key) => key || 'Tagged, no referrer').map(
+      (row, index) => ({ ...row, children: children(breakdowns.referrers[index].key) }),
+    );
   }
 
   private visitorRows(

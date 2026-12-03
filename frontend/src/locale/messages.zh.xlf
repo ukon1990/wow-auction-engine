@@ -851,7 +851,7 @@
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
-            <trans-unit id="realm.foreverLabel" datatype="html"><source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source><target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
+      <trans-unit id="realm.foreverLabel" datatype="html"><source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source><target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
@@ -6243,81 +6243,88 @@
           <context context-type="linenumber">48,53</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="privacy.measure.referrer" datatype="html"><source> On the first page you open, it also keeps the page of the other site that linked you here when your browser shares it (never its search terms), and the tag of a link we posted, such as &quot;ref=reddit&quot;. </source><target>在你打开的第一个页面上，如果浏览器提供，还会保存链接你到这里的其他网站页面（绝不包括其搜索词），以及我们发布的链接标签，例如 &quot;ref=reddit&quot;。</target>
+        
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">56,59</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>还会记录您查看某个页面时该页面打开了多长时间。</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">56,58</context>
+          <context context-type="linenumber">61,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>如果对我们服务器的某个请求失败，记录中还会保留该请求的随机 ID，以便我们在服务器日志中找到这个错误。</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">59,61</context>
+          <context context-type="linenumber">64,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.title" datatype="html"><source> How we count visitors </source><target>我们如何统计访客</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">70,72</context>
+          <context context-type="linenumber">75,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.body" datatype="html"><source> The server mixes your IP address and browser name with a random value and turns the result into a short code. The random value lives only in the server&apos;s memory and is replaced every day at midnight (UTC), so the code cannot be linked to you or to an earlier visit. Your country is looked up from the IP address, which is then thrown away and never written down. </source><target>服务器会将您的 IP 地址和浏览器名称与一个随机值混合，并将结果转换为一个简短代码。该随机值只保存在服务器内存中，并在每天午夜（UTC）更换，因此该代码无法与您或您之前的访问关联。您的国家根据 IP 地址查询得出，之后 IP 地址会被丢弃，从不记录。</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">73,77</context>
+          <context context-type="linenumber">78,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.title" datatype="html"><source> Cookies and browser storage </source><target>Cookie 和浏览器存储</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">87,89</context>
+          <context context-type="linenumber">92,94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.body" datatype="html"><source> The site needs these to work, so it does not ask for consent: session cookies that keep you signed in (only after you sign in, for up to 30 days), a cookie that remembers your language (one year), your chosen realm in browser storage, and a random id that lives only while the tab is open and links requests in our error logs. None of them are used for analytics. </source><target>网站运行需要以下内容，因此不会征求您的同意：保持登录状态的会话 Cookie（仅在您登录后使用，最长 30 天）、记住您语言的 Cookie（一年）、浏览器存储中您选择的服务器，以及一个仅在标签页打开期间存在、用于在错误日志中关联请求的随机 ID。它们都不会用于统计分析。</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">90,94</context>
+          <context context-type="linenumber">95,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.title" datatype="html"><source> How long we keep it </source><target>我们保存多久</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">104,106</context>
+          <context context-type="linenumber">109,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.body" datatype="html"><source> Analytics notes are deleted after 13 months. If you have an account, your email address and saved professions stay until you delete the account. </source><target>统计记录会在 13 个月后删除。如果您有账号，您的电子邮件地址和已保存的专业技能会一直保留，直到您删除账号。</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">107,109</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.title" datatype="html"><source> Your choices </source><target>您的选择</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">118,120</context>
+          <context context-type="linenumber">123,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.body" datatype="html"><source> If your browser sends Global Privacy Control, we still count the page you open, but without a visitor code, country, device, browser, screen size, connection or the site that linked you here. Because analytics cannot be linked to a person, there is nothing in them we could show or delete for you. Our legal basis is a legitimate interest in keeping the site useful and fast (GDPR Art. 6(1)(f)). </source><target>如果您的浏览器发送 Global Privacy Control 信号，我们仍会统计您打开的页面，但不会记录访客代码、国家、设备、浏览器、屏幕尺寸、网络连接或将您引导至此的网站。由于统计数据无法与个人关联，其中没有任何可以向您展示或为您删除的内容。我们的法律依据是保持网站实用、快速的正当利益（GDPR 第 6(1)(f) 条）。</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">121,125</context>
+          <context context-type="linenumber">126,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.contact" datatype="html"><source>Questions or requests about your account:</source><target>关于您账号的问题或请求：</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">129,131</context>
+          <context context-type="linenumber">134,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionProfiles.eyebrow" datatype="html"><source>Character crafting</source><target>Character crafting</target>

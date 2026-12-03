@@ -35,6 +35,8 @@ data class AnalyticsRow(
     val realm: String?,
     val gameVersion: String?,
     val referrerHost: String?,
+    val referrerPath: String? = null,
+    val referrerTag: String? = null,
     val correlationId: String? = null,
 )
 
@@ -61,6 +63,7 @@ private const val MAX_VALUE = 3_600_000.0
 private const val SECONDS_PER_MINUTE = 60L
 private val ROUTE = Regex("^/[A-Za-z0-9_:{}./-]{0,119}$")
 private val REGION = Regex("^[a-z]{2,4}$")
+private val REFERRER_TAG = Regex("^[a-z0-9._/-]{1,64}$")
 private val SLUG = Regex("^[a-z0-9-]{1,64}$")
 private val LOCALE = Regex("^[A-Za-z]{2}(-[A-Za-z]{2})?$")
 private val GAME_VERSIONS = setOf("retail", "classic", "forever")
@@ -162,6 +165,8 @@ class AnalyticsIngestService(
             realm = realm?.lowercase()?.takeIf(SLUG::matches),
             gameVersion = gameVersion?.takeIf { it in GAME_VERSIONS },
             referrerHost = referrer?.let(::referrerHost),
+            referrerPath = referrer?.let(::referrerPath),
+            referrerTag = referrerTag?.lowercase()?.takeIf { type == "pageview" && REFERRER_TAG.matches(it) },
             correlationId = correlationId?.takeIf { type == "error" && UUID.matches(it) }?.lowercase(),
         )
     }
@@ -177,6 +182,8 @@ private fun AnalyticsRow.withoutDeviceDetails() =
         connection = null,
         country = null,
         referrerHost = null,
+        referrerPath = null,
+        referrerTag = null,
         correlationId = null,
     )
 
@@ -187,3 +194,11 @@ internal fun referrerHost(referrer: String): String? =
         ?.lowercase()
         ?.removePrefix("www.")
         ?.takeIf { it.isNotBlank() && it.length <= 255 }
+
+/** The referrer's path without query or fragment; null when the other site sent only its origin. */
+internal fun referrerPath(referrer: String): String? =
+    runCatching { URI(referrer).path }
+        .getOrNull()
+        ?.trimEnd('/')
+        ?.takeIf { it.isNotEmpty() }
+        ?.take(255)

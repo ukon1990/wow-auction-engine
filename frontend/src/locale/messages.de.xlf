@@ -851,7 +851,7 @@
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
-            <trans-unit id="realm.foreverLabel" datatype="html"><source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source><target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
+      <trans-unit id="realm.foreverLabel" datatype="html"><source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source><target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
@@ -6243,81 +6243,88 @@
           <context context-type="linenumber">48,53</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="privacy.measure.referrer" datatype="html"><source> On the first page you open, it also keeps the page of the other site that linked you here when your browser shares it (never its search terms), and the tag of a link we posted, such as &quot;ref=reddit&quot;. </source><target>Auf der ersten Seite, die du öffnest, wird außerdem die Seite der anderen Website gespeichert, die dich hierher verlinkt hat, sofern dein Browser sie mitteilt (nie ihre Suchbegriffe), sowie die Markierung eines von uns geposteten Links, etwa &quot;ref=reddit&quot;.</target>
+        
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">56,59</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>Außerdem wird notiert, wie lange eine Seite geöffnet war, während du sie angesehen hast.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">56,58</context>
+          <context context-type="linenumber">61,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>Wenn eine Anfrage an unseren Server fehlschlägt, behält die Notiz auch die zufällige ID dieser einen Anfrage, damit wir den Fehler in unseren Server-Logs finden können.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">59,61</context>
+          <context context-type="linenumber">64,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.title" datatype="html"><source> How we count visitors </source><target>Wie wir Besucher zählen</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">70,72</context>
+          <context context-type="linenumber">75,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.body" datatype="html"><source> The server mixes your IP address and browser name with a random value and turns the result into a short code. The random value lives only in the server&apos;s memory and is replaced every day at midnight (UTC), so the code cannot be linked to you or to an earlier visit. Your country is looked up from the IP address, which is then thrown away and never written down. </source><target>Der Server mischt deine IP-Adresse und den Namen deines Browsers mit einem Zufallswert und macht daraus einen kurzen Code. Der Zufallswert liegt nur im Arbeitsspeicher des Servers und wird jeden Tag um Mitternacht (UTC) ersetzt, sodass der Code weder mit dir noch mit einem früheren Besuch verknüpft werden kann. Dein Land wird anhand der IP-Adresse ermittelt, die danach verworfen und nie gespeichert wird.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">73,77</context>
+          <context context-type="linenumber">78,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.title" datatype="html"><source> Cookies and browser storage </source><target>Cookies und Browserspeicher</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">87,89</context>
+          <context context-type="linenumber">92,94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.body" datatype="html"><source> The site needs these to work, so it does not ask for consent: session cookies that keep you signed in (only after you sign in, for up to 30 days), a cookie that remembers your language (one year), your chosen realm in browser storage, and a random id that lives only while the tab is open and links requests in our error logs. None of them are used for analytics. </source><target>Die Seite braucht diese, um zu funktionieren, daher fragt sie nicht nach deiner Einwilligung: Sitzungscookies, die dich angemeldet halten (erst nach der Anmeldung, für bis zu 30 Tage), ein Cookie, das sich deine Sprache merkt (ein Jahr), dein gewählter Realm im Browserspeicher und eine zufällige ID, die nur existiert, solange der Tab offen ist, und Anfragen in unseren Fehlerprotokollen verknüpft. Keines davon wird für Analysen verwendet.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">90,94</context>
+          <context context-type="linenumber">95,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.title" datatype="html"><source> How long we keep it </source><target>Wie lange wir sie aufbewahren</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">104,106</context>
+          <context context-type="linenumber">109,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.body" datatype="html"><source> Analytics notes are deleted after 13 months. If you have an account, your email address and saved professions stay until you delete the account. </source><target>Analyse-Notizen werden nach 13 Monaten gelöscht. Wenn du ein Konto hast, bleiben deine E-Mail-Adresse und gespeicherten Berufe erhalten, bis du das Konto löschst.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">107,109</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.title" datatype="html"><source> Your choices </source><target>Deine Wahlmöglichkeiten</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">118,120</context>
+          <context context-type="linenumber">123,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.body" datatype="html"><source> If your browser sends Global Privacy Control, we still count the page you open, but without a visitor code, country, device, browser, screen size, connection or the site that linked you here. Because analytics cannot be linked to a person, there is nothing in them we could show or delete for you. Our legal basis is a legitimate interest in keeping the site useful and fast (GDPR Art. 6(1)(f)). </source><target>Wenn dein Browser Global Privacy Control sendet, zählen wir die aufgerufene Seite trotzdem, aber ohne Besuchercode, Land, Gerät, Browser, Bildschirmgröße, Verbindung oder die Seite, die dich hierher verlinkt hat. Da Analysedaten keiner Person zugeordnet werden können, gibt es darin nichts, was wir dir zeigen oder für dich löschen könnten. Unsere Rechtsgrundlage ist ein berechtigtes Interesse daran, die Seite nützlich und schnell zu halten (Art. 6 Abs. 1 lit. f DSGVO).</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">121,125</context>
+          <context context-type="linenumber">126,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.contact" datatype="html"><source>Questions or requests about your account:</source><target>Fragen oder Anliegen zu deinem Konto:</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">129,131</context>
+          <context context-type="linenumber">134,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionProfiles.eyebrow" datatype="html"><source>Character crafting</source><target>Character crafting</target>

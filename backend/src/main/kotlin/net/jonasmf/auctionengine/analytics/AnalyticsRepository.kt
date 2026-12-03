@@ -98,14 +98,15 @@ class AnalyticsRepository(
             """
             INSERT INTO analytics_event (occurred_at, visitor_hash, type, name, route, value, entity_id, role, device,
                 browser, os, screen, connection, locale, country, wow_region, realm, game_version, referrer_host,
-                correlation_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                referrer_path, referrer_tag, correlation_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent(),
             rows.map {
                 arrayOf<Any?>(
                     it.occurredAt, it.visitorHash, it.type, it.name, it.route, it.value, it.entityId, it.role, it.device,
                     it.browser, it.os, it.screen, it.connection, it.locale, it.country, it.wowRegion, it.realm,
-                    it.gameVersion, it.referrerHost, it.correlationId,
+                    it.gameVersion, it.referrerHost, it.referrerPath,
+                    it.referrerTag, it.correlationId,
                 )
             },
         )

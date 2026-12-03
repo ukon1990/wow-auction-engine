@@ -52,6 +52,11 @@ import { PageFrameComponent } from '@ui';
             speed in broad groups, the name of the site that linked you here, whether you are signed
             in (not which account), and how long pages take to load.
           </p>
+          <p i18n="@@privacy.measure.referrer">
+            On the first page you open, it also keeps the page of the other site that linked you
+            here when your browser shares it (never its search terms), and the tag of a link we
+            posted, such as "ref=reddit".
+          </p>
           <p i18n="@@privacy.measure.engaged">
             It also notes how long a page stayed open while you were looking at it.
           </p>

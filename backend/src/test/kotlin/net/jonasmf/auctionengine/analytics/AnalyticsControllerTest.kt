@@ -38,12 +38,17 @@ class AnalyticsControllerTest : MVCIntegrationTest() {
             """
             {"events":[{"type":"pageview","name":"/:region/:realm/item/:itemId","wowRegion":"EU","realm":"silvermoon",
              "gameVersion":"classic","locale":"en","screen":"lg","connection":"4g",
-             "referrer":"https://www.reddit.com/r/wow/comments/abc?utm=1"}]}
+             "referrer":"https://www.reddit.com/r/wow/comments/abc?utm=1","referrerTag":"WowEconomy"}]}
             """.trimIndent(),
         ).andExpect(status().isNoContent)
 
         val row = jdbcTemplate.queryForMap("SELECT * FROM analytics_event")
         assertThat(row["referrer_host"]).isEqualTo("reddit.com")
+        assertThat(row["referrer_path"]).isEqualTo("/r/wow/comments/abc")
+        assertThat(row["referrer_tag"]).isEqualTo("woweconomy")
+        mvcGet("/api/admin/analytics?range=24h", admin)
+            .andExpect(jsonPath("$.breakdowns.referrerTags[0].key").value("reddit.com|woweconomy"))
+            .andExpect(jsonPath("$.breakdowns.referrerPaths[0].key").value("reddit.com|/r/wow/comments/abc"))
         assertThat(row["wow_region"]).isEqualTo("eu")
         assertThat(row["game_version"]).isEqualTo("classic")
         assertThat(row["browser"]).isEqualTo("Chrome")
@@ -58,14 +63,16 @@ class AnalyticsControllerTest : MVCIntegrationTest() {
         send(
             """
             {"limited":true,"events":[{"type":"pageview","name":"/:region/:realm/auctions","wowRegion":"eu",
-             "realm":"draenor","gameVersion":"retail","screen":"lg","connection":"4g","referrer":"https://reddit.com/r/wow"}]}
+             "realm":"draenor","gameVersion":"retail","screen":"lg","connection":"4g","referrer":"https://reddit.com/r/wow",
+             "referrerTag":"woweconomy"}]}
             """.trimIndent(),
         ).andExpect(status().isNoContent)
 
         val row = jdbcTemplate.queryForMap("SELECT * FROM analytics_event")
         assertThat(row["name"]).isEqualTo("/:region/:realm/auctions")
         assertThat(row["realm"]).isEqualTo("draenor")
-        listOf("visitor_hash", "device", "browser", "os", "screen", "connection", "country", "referrer_host")
+        listOf("visitor_hash", "device", "browser", "os", "screen", "connection", "country", "referrer_host", "referrer_path",
+            "referrer_tag")
             .forEach { column -> assertThat(row[column]).describedAs(column).isNull() }
         mvcGet("/api/admin/analytics?range=24h", admin)
             .andExpect(jsonPath("$.kpis.pageViews").value(1))

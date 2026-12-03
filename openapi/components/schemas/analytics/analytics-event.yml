@@ -50,4 +50,12 @@ properties:
     referrer:
         type: string
         maxLength: 512
-        description: document.referrer on the first page view. Only its host is kept, and only when it is another site.
+        description: >-
+            document.referrer on the first page view, only when it is another site. Its host and path are kept, never
+            the query string; most sites send only their origin.
+    referrerTag:
+        type: string
+        maxLength: 64
+        description: >-
+            First page view only: the landing URL's `ref` parameter, else `utm_source` and `utm_campaign` joined with
+            `/`. Kept lowercase when it matches `[a-z0-9._/-]{1,64}`.

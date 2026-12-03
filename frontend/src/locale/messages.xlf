@@ -6243,81 +6243,88 @@
           <context context-type="linenumber">48,53</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="privacy.measure.referrer" datatype="html">
+        <source> On the first page you open, it also keeps the page of the other site that linked you here when your browser shares it (never its search terms), and the tag of a link we posted, such as &quot;ref=reddit&quot;. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">56,59</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html">
         <source> It also notes how long a page stayed open while you were looking at it. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">56,58</context>
+          <context context-type="linenumber">61,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html">
         <source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">59,61</context>
+          <context context-type="linenumber">64,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.title" datatype="html">
         <source> How we count visitors </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">70,72</context>
+          <context context-type="linenumber">75,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.body" datatype="html">
         <source> The server mixes your IP address and browser name with a random value and turns the result into a short code. The random value lives only in the server&apos;s memory and is replaced every day at midnight (UTC), so the code cannot be linked to you or to an earlier visit. Your country is looked up from the IP address, which is then thrown away and never written down. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">73,77</context>
+          <context context-type="linenumber">78,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.title" datatype="html">
         <source> Cookies and browser storage </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">87,89</context>
+          <context context-type="linenumber">92,94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.body" datatype="html">
         <source> The site needs these to work, so it does not ask for consent: session cookies that keep you signed in (only after you sign in, for up to 30 days), a cookie that remembers your language (one year), your chosen realm in browser storage, and a random id that lives only while the tab is open and links requests in our error logs. None of them are used for analytics. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">90,94</context>
+          <context context-type="linenumber">95,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.title" datatype="html">
         <source> How long we keep it </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">104,106</context>
+          <context context-type="linenumber">109,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.body" datatype="html">
         <source> Analytics notes are deleted after 13 months. If you have an account, your email address and saved professions stay until you delete the account. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">107,109</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.title" datatype="html">
         <source> Your choices </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">118,120</context>
+          <context context-type="linenumber">123,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.body" datatype="html">
         <source> If your browser sends Global Privacy Control, we still count the page you open, but without a visitor code, country, device, browser, screen size, connection or the site that linked you here. Because analytics cannot be linked to a person, there is nothing in them we could show or delete for you. Our legal basis is a legitimate interest in keeping the site useful and fast (GDPR Art. 6(1)(f)). </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">121,125</context>
+          <context context-type="linenumber">126,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.contact" datatype="html">
         <source>Questions or requests about your account:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">129,131</context>
+          <context context-type="linenumber">134,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionProfiles.eyebrow" datatype="html">

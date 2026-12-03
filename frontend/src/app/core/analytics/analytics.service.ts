@@ -28,7 +28,7 @@ const FLUSH_MS = 10_000;
 const MAX_BATCH = 50;
 const MAX_ERROR_LENGTH = 150;
 const SEARCH_PARAMS = /^(q|query|search|name|text)$/i;
-const IGNORED_PARAMS = /^(page|pageSize|size|item|modal)$/i;
+const IGNORED_PARAMS = /^(page|pageSize|size|item|modal|ref|utm_\w+)$/i;
 
 /** `/:region/:realm/item/:itemId` from the matched route configs. */
 export function routeTemplate(root: ActivatedRouteSnapshot): string {
@@ -149,6 +149,7 @@ export class AnalyticsService {
         type: 'pageview',
         name: route,
         referrer: firstView && !this.limited ? this.externalReferrer() : undefined,
+        referrerTag: firstView && !this.limited ? referrerTag(query) : undefined,
       });
       const itemId = Number(this.deepestParams(snapshot)['itemId']);
       if (itemId) this.track('item_opened', itemId);
@@ -250,4 +251,10 @@ export class AnalyticsService {
       connection: connection?.effectiveType,
     };
   }
+}
+
+/** The `ref` link tag, else `utm_source/utm_campaign`, so posted links can be told apart. */
+function referrerTag(query: URLSearchParams): string | undefined {
+  const utm = [query.get('utm_source'), query.get('utm_campaign')].filter(Boolean).join('/');
+  return (query.get('ref') || utm).slice(0, 64) || undefined;
 }

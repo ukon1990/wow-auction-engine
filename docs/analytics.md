@@ -15,7 +15,7 @@ public privacy notice is `/privacy`.
   is random, lives only in memory and is replaced every UTC day (and on restart, which overcounts returning visitors on
   that day). After the salt is gone a stored hash cannot be linked to a person or to another day. "Visitors" in the
   report are daily unique visitors summed over the range.
-- **Never stored:** IP address, user agent, user id or token subject, query strings, search text, full referrer URLs,
+- **Never stored:** IP address, user agent, user id or token subject, query strings (also not the referrer's), search text,
   stack traces, client session ids.
 - **Correlation ids, on errors only.** A failed API call (`api_0`, `api_5xx`) keeps that one request's
   `X-Correlation-ID`, so the error can be looked up in the server logs (Grafana). It is a fresh UUID per request, but
@@ -25,7 +25,12 @@ public privacy notice is `/privacy`.
 - **Stored per event (`analytics_event`):** type, route template (`/:region/:realm/item/:itemId`) or event / metric /
   error name, value (ms or CLS score), item id, role (`anonymous`, `user`, `admin`, from the bearer token the SSR proxy
   attaches, never from the body), device, browser and OS families (`UserAgentClassifier`), screen-width bucket,
-  connection type, UI locale, country code, Blizzard region, realm slug, game version and the referrer host.
+  connection type, UI locale, country code, Blizzard region, realm slug, game version and, on the first page view, where the
+  visit came from: the referrer host, its path when the other site sends one (most send only their origin, so
+  `reddit.com` usually comes without the thread), and a link tag from the landing URL: `ref`, else
+  `utm_source/utm_campaign`. Tag links you post, such as `?ref=reddit-woweconomy`, to tell them apart. The admin
+  page lists tags and paths under each referrer (expand the row); tagged visits without a referrer are listed as
+  "Tagged, no referrer".
 - **Country.** Looked up in memory from a DB-IP Lite country `.mmdb` file (CC BY 4.0, attributed on the analytics
   page; `WAE_ANALYTICS_GEOIP_DATABASE`, read by `CountryLookup`). Without the file the country is null.
     - **Production:** the backend `Dockerfile` downloads the current month's file at image build time (falling back to

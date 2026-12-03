@@ -41,6 +41,8 @@ function report(): AdminAnalyticsReport {
       pages: [count('/:region/:realm/auctions', 120, { valueMs: 61_000 })],
       entryPages: empty,
       referrers: [count('reddit.com', 30)],
+      referrerTags: [count('reddit.com|woweconomy', 12)],
+      referrerPaths: [count('reddit.com|/r/wow', 4)],
       countries: [count('DE', 80)],
       regions: [count('eu', 150)],
       realms: empty,
@@ -134,6 +136,8 @@ describe('AdminAnalyticsPage', () => {
     expect(text).toContain('Germany');
     expect(text).toContain('auction_search');
     expect(text).toContain('Thunderfury');
+    expect(text).toContain('ref=woweconomy');
+    expect(text).toContain('/r/wow');
   });
 
   it('shows vitals, server load and errors on the experience tab', async () => {

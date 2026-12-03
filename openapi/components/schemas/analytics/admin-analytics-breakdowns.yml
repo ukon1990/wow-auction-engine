@@ -1,10 +1,18 @@
 type: object
 description: Ranked lists, highest first. Lists of pages, entries, items and referrers hold at most 20 rows.
-required: [pages, entryPages, referrers, countries, regions, realms, gameVersions, roles, devices, browsers, os, screens, connections, locales, features, items, roundTripByCountry]
+required: [pages, entryPages, referrers, referrerTags, referrerPaths, countries, regions, realms, gameVersions, roles, devices, browsers, os, screens, connections, locales, features, items, roundTripByCountry]
 properties:
     pages: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
     entryPages: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
     referrers: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
+    referrerTags:
+        type: array
+        description: "Link tags keyed `<referrerHost>|<tag>`, with an empty host for visits without a referrer."
+        items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" }
+    referrerPaths:
+        type: array
+        description: "Referrer paths keyed `<referrerHost>|<path>`, only for referrers that sent more than their origin."
+        items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" }
     countries: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
     regions: { type: array, items: { $ref: "../../../openapi.yml#/components/schemas/AdminAnalyticsCount" } }
     realms:

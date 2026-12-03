@@ -9,7 +9,13 @@ import { AnalyticsService, apiRoute, errorName } from './analytics.service';
 class BlankPage {}
 
 interface SentBatch {
-  readonly events: readonly { type: string; name: string; entityId?: number; referrer?: string }[];
+  readonly events: readonly {
+    type: string;
+    name: string;
+    entityId?: number;
+    referrer?: string;
+    referrerTag?: string;
+  }[];
 }
 
 describe('AnalyticsService', () => {
@@ -92,6 +98,22 @@ describe('AnalyticsService', () => {
     ]);
   });
 
+  it('sends the link tag on the first page view only and ignores it as a filter', async () => {
+    TestBed.inject(AnalyticsService).start();
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/eu/silvermoon/auctions?utm_source=reddit&utm_campaign=woweconomy');
+    await router.navigateByUrl('/eu/silvermoon/auctions');
+    await router.navigateByUrl('/eu/silvermoon/item/19019?ref=discord');
+    hidePage();
+
+    const events = sentEvents();
+    expect(events.some((event) => event.name.startsWith('auction_'))).toBe(false);
+    expect(
+      events.filter((event) => event.type === 'pageview').map((event) => event.referrerTag),
+    ).toEqual(['reddit/woweconomy', undefined]);
+  });
+
   it('sends limited events without device details when the browser sends Global Privacy Control', async () => {
     Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
     const analytics = TestBed.inject(AnalyticsService);
@@ -108,6 +130,7 @@ describe('AnalyticsService', () => {
       expect(event.screen).toBeUndefined();
       expect(event.connection).toBeUndefined();
       expect(event.referrer).toBeUndefined();
+      expect(event.referrerTag).toBeUndefined();
     }
   });
 

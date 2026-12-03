@@ -4,6 +4,8 @@ export interface RankedRow {
   readonly label: string;
   readonly value: number;
   readonly display: string;
+  /** Shown when the row is expanded, such as the paths and link tags of a referrer. */
+  readonly children?: readonly RankedRow[];
 }
 
 /** A titled list of rows with a bar scaled to the largest value. */
@@ -21,10 +23,29 @@ export interface RankedRow {
         <ul class="grid gap-2.5 px-4 py-3">
           @for (row of bars(); track row.label) {
             <li class="grid gap-1">
-              <div class="flex justify-between gap-2 text-sm">
-                <span class="truncate">{{ row.label }}</span>
-                <span class="ee-data">{{ row.display }}</span>
-              </div>
+              @if (row.children?.length) {
+                <details>
+                  <summary class="flex cursor-pointer justify-between gap-2 text-sm">
+                    <span class="truncate">{{ row.label }} ▾</span>
+                    <span class="ee-data">{{ row.display }}</span>
+                  </summary>
+                  <ul
+                    class="mt-1 grid gap-1 border-l border-white/10 pl-3 text-xs text-on-surface-variant"
+                  >
+                    @for (child of row.children; track child.label) {
+                      <li class="flex justify-between gap-2">
+                        <span class="truncate" [title]="child.label">{{ child.label }}</span>
+                        <span class="ee-data">{{ child.display }}</span>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              } @else {
+                <div class="flex justify-between gap-2 text-sm">
+                  <span class="truncate">{{ row.label }}</span>
+                  <span class="ee-data">{{ row.display }}</span>
+                </div>
+              }
               <div class="h-1.5 rounded-full bg-surface-container-high" aria-hidden="true">
                 <div class="h-1.5 rounded-full bg-primary" [style.width.%]="row.width"></div>
               </div>

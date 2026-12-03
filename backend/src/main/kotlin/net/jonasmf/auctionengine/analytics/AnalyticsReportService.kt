@@ -104,7 +104,9 @@ class AnalyticsReportService(
         return AdminAnalyticsBreakdowns(
             pages = pageviews("name").map { page -> page.copy(valueMs = engaged[page.key]?.let { (it / page.count).roundToLong() }) },
             entryPages = events.entryPages(from, to, TOP).map { it.toCount() },
-            referrers = pageviews("referrer_host", where = "AND referrer_host IS NOT NULL"),
+            referrers = pageviews("referrer_host", where = "AND (referrer_host IS NOT NULL OR referrer_tag IS NOT NULL)"),
+            referrerTags = pageviews("CONCAT(COALESCE(referrer_host, ''), '|', referrer_tag)", where = "AND referrer_tag IS NOT NULL"),
+            referrerPaths = pageviews("CONCAT(referrer_host, '|', referrer_path)", where = "AND referrer_path IS NOT NULL"),
             countries = pageviews("country"),
             regions = pageviews("wow_region"),
             realms = realms(pageviews(REALM_KEY, where = "AND realm IS NOT NULL")),

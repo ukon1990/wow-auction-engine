@@ -851,7 +851,7 @@
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
-            <trans-unit id="realm.foreverLabel" datatype="html"><source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source><target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
+      <trans-unit id="realm.foreverLabel" datatype="html"><source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source><target>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
@@ -6243,81 +6243,88 @@
           <context context-type="linenumber">48,53</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="privacy.measure.referrer" datatype="html"><source> On the first page you open, it also keeps the page of the other site that linked you here when your browser shares it (never its search terms), and the tag of a link we posted, such as &quot;ref=reddit&quot;. </source><target>처음 여는 페이지에서는 브라우저가 공유하는 경우 이곳으로 연결한 다른 사이트의 페이지(검색어는 제외)와 &quot;ref=reddit&quot;처럼 저희가 게시한 링크의 태그도 저장합니다.</target>
+        
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">56,59</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="privacy.measure.engaged" datatype="html"><source> It also notes how long a page stayed open while you were looking at it. </source><target>페이지를 보고 있는 동안 그 페이지가 얼마나 오래 열려 있었는지도 기록합니다.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">56,58</context>
+          <context context-type="linenumber">61,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.measure.errors" datatype="html"><source> When a request to our server fails, the note also keeps that one request&apos;s random id, so we can find the failure in our server logs. </source><target>서버 요청이 실패하면 오류를 서버 로그에서 찾을 수 있도록 그 요청 하나의 임의 ID도 함께 기록합니다.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">59,61</context>
+          <context context-type="linenumber">64,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.title" datatype="html"><source> How we count visitors </source><target>방문자를 세는 방법</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">70,72</context>
+          <context context-type="linenumber">75,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.count.body" datatype="html"><source> The server mixes your IP address and browser name with a random value and turns the result into a short code. The random value lives only in the server&apos;s memory and is replaced every day at midnight (UTC), so the code cannot be linked to you or to an earlier visit. Your country is looked up from the IP address, which is then thrown away and never written down. </source><target>서버는 IP 주소와 브라우저 이름을 무작위 값과 섞어 짧은 코드로 바꿉니다. 무작위 값은 서버 메모리에만 존재하며 매일 자정(UTC)에 교체되므로, 이 코드는 여러분이나 이전 방문과 연결될 수 없습니다. 국가는 IP 주소로 확인한 뒤, IP 주소는 바로 버리며 어디에도 기록하지 않습니다.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">73,77</context>
+          <context context-type="linenumber">78,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.title" datatype="html"><source> Cookies and browser storage </source><target>쿠키와 브라우저 저장소</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">87,89</context>
+          <context context-type="linenumber">92,94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.cookies.body" datatype="html"><source> The site needs these to work, so it does not ask for consent: session cookies that keep you signed in (only after you sign in, for up to 30 days), a cookie that remembers your language (one year), your chosen realm in browser storage, and a random id that lives only while the tab is open and links requests in our error logs. None of them are used for analytics. </source><target>사이트가 작동하려면 다음 항목이 필요하므로 별도로 동의를 묻지 않습니다: 로그인 상태를 유지하는 세션 쿠키(로그인한 후에만, 최대 30일), 언어를 기억하는 쿠키(1년), 브라우저 저장소에 저장된 선택한 서버, 그리고 탭이 열려 있는 동안만 존재하며 오류 로그에서 요청을 연결하는 무작위 ID. 이 중 어느 것도 분석에 사용되지 않습니다.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">90,94</context>
+          <context context-type="linenumber">95,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.title" datatype="html"><source> How long we keep it </source><target>보관 기간</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">104,106</context>
+          <context context-type="linenumber">109,111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.keep.body" datatype="html"><source> Analytics notes are deleted after 13 months. If you have an account, your email address and saved professions stay until you delete the account. </source><target>분석 기록은 13개월 후 삭제됩니다. 계정이 있다면 이메일 주소와 저장한 전문 기술은 계정을 삭제할 때까지 보관됩니다.</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">107,109</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.title" datatype="html"><source> Your choices </source><target>선택 사항</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">118,120</context>
+          <context context-type="linenumber">123,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.choices.body" datatype="html"><source> If your browser sends Global Privacy Control, we still count the page you open, but without a visitor code, country, device, browser, screen size, connection or the site that linked you here. Because analytics cannot be linked to a person, there is nothing in them we could show or delete for you. Our legal basis is a legitimate interest in keeping the site useful and fast (GDPR Art. 6(1)(f)). </source><target>브라우저가 Global Privacy Control 신호를 보내면 여러분이 연 페이지는 계속 집계하지만, 방문자 코드, 국가, 기기, 브라우저, 화면 크기, 연결 유형, 이곳으로 연결한 사이트는 기록하지 않습니다. 분석 데이터는 개인과 연결될 수 없으므로, 여러분에게 보여 주거나 삭제해 드릴 수 있는 내용이 없습니다. 법적 근거는 사이트를 유용하고 빠르게 유지하려는 정당한 이익입니다(GDPR 제6조 제1항 (f)호).</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">121,125</context>
+          <context context-type="linenumber">126,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.contact" datatype="html"><source>Questions or requests about your account:</source><target>계정에 관한 질문이나 요청:</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
-          <context context-type="linenumber">129,131</context>
+          <context context-type="linenumber">134,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionProfiles.eyebrow" datatype="html"><source>Character crafting</source><target>Character crafting</target>

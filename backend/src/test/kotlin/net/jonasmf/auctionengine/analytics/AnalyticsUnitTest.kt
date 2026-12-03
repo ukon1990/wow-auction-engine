@@ -50,6 +50,8 @@ class AnalyticsUnitTest {
     fun `keeps only the referrer host`() {
         assertThat(referrerHost("https://www.Google.com/search?q=secret")).isEqualTo("google.com")
         assertThat(referrerHost("not a url")).isNull()
+        assertThat(referrerPath("https://www.reddit.com/r/wow/?q=secret")).isEqualTo("/r/wow")
+        assertThat(referrerPath("https://www.reddit.com/")).isNull()
     }
 
     @Test
