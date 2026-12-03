@@ -3037,6 +3037,7 @@ paths:
             type: string
             maxLength: 64
           description: Values places at this realm's or Forever house's prices.
+        - $ref: '#/components/parameters/WorldProfessions'
       responses:
         '200':
           description: Places with their role and what they rest on.
@@ -3045,7 +3046,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/world-zone-places'
         '400':
-          description: Unsupported game version.
+          description: Unsupported game version or profession.
   /world/{gameVersion}/search:
     get:
       tags:
@@ -3128,6 +3129,7 @@ paths:
             type: string
             maxLength: 64
           description: Prices items on this realm or Forever house.
+        - $ref: '#/components/parameters/WorldProfessions'
       responses:
         '200':
           description: Sections without data are empty.
@@ -3183,6 +3185,7 @@ paths:
           schema:
             type: string
             maxLength: 64
+        - $ref: '#/components/parameters/WorldProfessions'
       responses:
         '200':
           description: Loot and places.
@@ -3834,6 +3837,24 @@ components:
         type: integer
         format: int32
         minimum: 1
+    WorldProfessions:
+      name: professions
+      in: query
+      required: false
+      style: form
+      explode: false
+      description: Comma list of the professions (WorldProfession) to value with (worthWithProfessions); empty for none. Without it, signed-in callers get their saved choice (AddonSettings.worldProfessions), else the gathering professions and Enchanting of their profile characters (retail only), else none.
+      schema:
+        type: array
+        maxItems: 5
+        items:
+          type: string
+          enum:
+            - skinning
+            - herbalism
+            - mining
+            - enchanting
+            - pickpocket
     ImportId:
       name: importId
       in: path
@@ -4218,6 +4239,10 @@ components:
       $ref: '#/components/schemas/npc-reaction'
     LootWorth:
       $ref: '#/components/schemas/loot-worth'
+    WorldProfession:
+      $ref: '#/components/schemas/world-profession'
+    WorthByProfession:
+      $ref: '#/components/schemas/worth-by-profession'
     ItemSources:
       $ref: '#/components/schemas/item-sources'
     ItemDestroy:
@@ -9938,6 +9963,15 @@ components:
           description: Distinct contributed places on this map.
         hasPicture:
           type: boolean
+    world-profession:
+      type: string
+      description: What a player can do with a mob or its loot besides killing it; gathering from corpses is split by the gather results' item subclass.
+      enum:
+        - skinning
+        - herbalism
+        - mining
+        - enchanting
+        - pickpocket
     loot-worth:
       type: object
       description: 'What one loot is worth on the requested house, by Tradewright''s rules: coin per loot plus, per item, amount per loot × its value. An item that sells often enough counts at the better of its vendor price and its usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").'
@@ -9957,6 +9991,35 @@ components:
           type: integer
           format: int64
         total:
+          type: integer
+          format: int64
+    worth-by-profession:
+      type: object
+      description: Copper per kill (per loot for objects) on the requested house, split by what the player can do. base is the kill or object loot (LootWorth.total); skinning, herbalism and mining are the corpse gathering results of that subclass per kill (gather loot value ÷ kills); pickpocket is the value of one pickpocket (coin and items); enchanting is what disenchanting the gear drops adds over their value (max(0, disenchant value − item value) per kill). Parts the source does not have are 0.
+      required:
+        - base
+        - skinning
+        - herbalism
+        - mining
+        - enchanting
+        - pickpocket
+      properties:
+        base:
+          type: integer
+          format: int64
+        skinning:
+          type: integer
+          format: int64
+        herbalism:
+          type: integer
+          format: int64
+        mining:
+          type: integer
+          format: int64
+        enchanting:
+          type: integer
+          format: int64
+        pickpocket:
           type: integer
           format: int64
     npc-reaction:
@@ -10095,6 +10158,16 @@ components:
             - $ref: '#/components/schemas/loot-worth'
           nullable: true
           description: valuePerLoot split into coin, vendor and auction. Null without prices.
+        worthByProfession:
+          allOf:
+            - $ref: '#/components/schemas/worth-by-profession'
+          nullable: true
+          description: Value per kill (per loot for objects) split by profession. Null without prices or kills.
+        worthWithProfessions:
+          type: integer
+          format: int64
+          nullable: true
+          description: worthByProfession.base plus the parts of the applied professions. Null without prices.
         facts:
           allOf:
             - $ref: '#/components/schemas/npc-facts'
@@ -10108,6 +10181,7 @@ components:
         - players
         - kills
         - nodeLoots
+        - professions
       properties:
         mapId:
           type: integer
@@ -10127,6 +10201,17 @@ components:
           nullable: true
           description: Average value per kill over the zone's mobs
           weighted by kills.: null
+        professions:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: The professions worthWithProfessions applies (the request's, else the default).
+        ownProfessions:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: 'Signed-in callers only: the professions of their profile characters (retail), the default when nothing is saved.'
         places:
           type: array
           maxItems: 2000
@@ -10255,6 +10340,7 @@ components:
         - sells
         - trains
         - places
+        - professions
       properties:
         kind:
           type: string
@@ -10287,6 +10373,27 @@ components:
           type: string
           format: date-time
           nullable: true
+        worthByProfession:
+          allOf:
+            - $ref: '#/components/schemas/worth-by-profession'
+          nullable: true
+          description: Value per kill (per loot for objects) split by profession, as on WorldPlace. Null without prices or kills.
+        worthWithProfessions:
+          type: integer
+          format: int64
+          nullable: true
+          description: worthByProfession.base plus the parts of the applied professions. Null without prices.
+        professions:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: The professions worthWithProfessions applies (the request's, else the default).
+        ownProfessions:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: 'Signed-in callers only: the professions of their profile characters (retail), the default when nothing is saved.'
         drops:
           type: array
           description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).
@@ -11273,6 +11380,13 @@ components:
         preferOwnSaleRates:
           type: boolean
           description: '"Prefer my own data": use your own sale rate and sale price where you have sold an item often enough (10 posts in 30 days), and your own destroy yields where you destroyed a group often enough (20 casts). The name is kept for compatibility.'
+        worldProfessions:
+          type: array
+          nullable: true
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: Professions the World page and NPC pages value with by default. Null until saved (then the profile's professions apply); an empty list is none. A PUT without it keeps the saved choice.
     recipe-proposal:
       type: object
       required:

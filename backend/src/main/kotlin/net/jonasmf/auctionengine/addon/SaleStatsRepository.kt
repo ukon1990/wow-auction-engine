@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.addon
 
 import net.jonasmf.auctionengine.generated.model.ItemSaleStatsCommunity
 import net.jonasmf.auctionengine.generated.model.ItemSaleStatsOwn
+import net.jonasmf.auctionengine.generated.model.WorldProfession
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import java.time.Duration
@@ -162,15 +163,26 @@ class SaleStatsRepository(
             .query("SELECT prefer_own_sale_rates FROM addon_setting WHERE owner_subject = ?", { rs, _ -> rs.getBoolean(1) }, subject)
             .firstOrNull() ?: true
 
-    fun savePreferOwnSaleRates(
+    /** The saved World professions; null when never saved. */
+    fun worldProfessions(subject: String): List<WorldProfession>? =
+        jdbcTemplate
+            .query("SELECT world_professions FROM addon_setting WHERE owner_subject = ?", { rs, _ -> rs.getString(1) }, subject)
+            .firstOrNull()
+            ?.let { saved -> saved.split(',').filter { it.isNotEmpty() }.map(WorldProfession::forValue) }
+
+    /** Saves the settings; null [worldProfessions] keeps the saved ones. */
+    fun saveSettings(
         subject: String,
         prefer: Boolean,
+        worldProfessions: List<WorldProfession>?,
     ) {
         jdbcTemplate.update(
-            "INSERT INTO addon_setting (owner_subject, prefer_own_sale_rates) VALUES (?, ?) " +
-                "ON DUPLICATE KEY UPDATE prefer_own_sale_rates = VALUES(prefer_own_sale_rates)",
+            "INSERT INTO addon_setting (owner_subject, prefer_own_sale_rates, world_professions) VALUES (?, ?, ?) " +
+                "ON DUPLICATE KEY UPDATE prefer_own_sale_rates = VALUES(prefer_own_sale_rates), " +
+                "world_professions = COALESCE(VALUES(world_professions), world_professions)",
             subject,
             prefer,
+            worldProfessions?.distinct()?.joinToString(",") { it.value },
         )
     }
 

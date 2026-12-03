@@ -56,7 +56,11 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   and caves as their own map with floor buttons and "Back to <zone>", and a place list led by worth per kill/loot
   (AH / Vendor / Coin tags), sortable by value. NPC and object pages
   (`world/npc/:id`, `world/object/:id`) show drops per way of looting with server-computed value per kill/loot on the
-  selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge.
+  selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge. The API
+  also splits worth per kill by profession (skinning/herbalism/mining from corpse gathering, enchanting from
+  disenchanting gear drops, pickpocket) with `worthWithProfessions` for the `professions` parameter, else the
+  signed-in user's saved choice (addon settings) or profile professions; gather loot counts only gathering
+  materials, not Forever's kill-loot copies ([`docs/game-maps.md`](docs/game-maps.md#world-value)).
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.

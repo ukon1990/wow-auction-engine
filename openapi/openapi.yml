@@ -571,6 +571,10 @@ components:
       $ref: ./components/schemas/npc-reaction.yml
     LootWorth:
       $ref: ./components/schemas/loot-worth.yml
+    WorldProfession:
+      $ref: ./components/schemas/world-profession.yml
+    WorthByProfession:
+      $ref: ./components/schemas/worth-by-profession.yml
     ItemSources:
       $ref: ./components/schemas/item-sources.yml
     ItemDestroy:

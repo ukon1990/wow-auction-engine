@@ -5,6 +5,7 @@ import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.gamedata.contributedGameVersion
 import net.jonasmf.auctionengine.generated.model.AddonSettings
 import net.jonasmf.auctionengine.generated.model.ItemSaleStats
+import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.ItemSaleStats.Source
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -55,15 +56,18 @@ class SaleStatsService(
     /** [subject] when they prefer their own sale rates (the default), for market and crafting searches. */
     fun ownSaleSubject(subject: String?): String? = subject?.takeIf { repository.preferOwnSaleRates(it) }
 
-    fun settings(subject: String) = AddonSettings(repository.preferOwnSaleRates(subject))
+    fun settings(subject: String) = AddonSettings(repository.preferOwnSaleRates(subject), repository.worldProfessions(subject))
+
+    /** The World professions [subject] saved; null when they never did. */
+    fun worldProfessions(subject: String): List<WorldProfession>? = repository.worldProfessions(subject)
 
     @Transactional
     fun saveSettings(
         subject: String,
         settings: AddonSettings,
     ): AddonSettings {
-        repository.savePreferOwnSaleRates(subject, settings.preferOwnSaleRates)
-        return settings
+        repository.saveSettings(subject, settings.preferOwnSaleRates, settings.worldProfessions)
+        return settings(subject)
     }
 
     /**

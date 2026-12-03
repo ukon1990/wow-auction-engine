@@ -5,6 +5,9 @@ import net.jonasmf.auctionengine.gamedata.contribution
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.hasSize
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -131,6 +134,24 @@ class SaleStatsIntegrationTest : ContributionMvcTest() {
 
         mvcGet(SETTINGS).andExpect(jsonPath("$.preferOwnSaleRates").value(false))
         mvcGet(SETTINGS, admin).andExpect(jsonPath("$.preferOwnSaleRates").value(true))
+    }
+
+    @Test
+    fun `world professions are the caller's own, kept by a save without them`() {
+        mvcPut(SETTINGS, mapOf("preferOwnSaleRates" to true, "worldProfessions" to listOf("skinning")), actor = null)
+            .andExpect(status().isUnauthorized)
+
+        mvcGet(SETTINGS).andExpect(jsonPath("$.worldProfessions").value(nullValue()))
+        mvcPut(SETTINGS, mapOf("preferOwnSaleRates" to true, "worldProfessions" to listOf("skinning", "enchanting", "skinning")))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.worldProfessions", contains("skinning", "enchanting")))
+        mvcPut(SETTINGS, mapOf("preferOwnSaleRates" to false)).andExpect(jsonPath("$.worldProfessions", contains("skinning", "enchanting")))
+        mvcGet(SETTINGS, otherUser).andExpect(jsonPath("$.worldProfessions").value(nullValue()))
+        mvcPut(SETTINGS, mapOf("preferOwnSaleRates" to true, "worldProfessions" to emptyList<String>()), admin)
+            .andExpect(jsonPath("$.worldProfessions", hasSize<Any>(0)))
+
+        mvcGet(SETTINGS).andExpect(jsonPath("$.worldProfessions", contains("skinning", "enchanting")))
+        mvcPut(SETTINGS, mapOf("preferOwnSaleRates" to true, "worldProfessions" to listOf("fishing"))).andExpect(status().isBadRequest)
     }
 
     @Test

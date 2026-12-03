@@ -131,11 +131,12 @@ worldZonePlaces:
       - { name: mapId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
       - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
       - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 }, description: Values places at this realm's or Forever house's prices. }
+      - $ref: "#/components/parameters/WorldProfessions"
     responses:
       "200":
         description: Places with their role and what they rest on.
         content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldZonePlaces" } } }
-      "400": { description: Unsupported game version. }
+      "400": { description: Unsupported game version or profession. }
 
 worldSearch:
   get:
@@ -163,6 +164,7 @@ worldNpc:
       - { name: npcId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
       - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
       - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 }, description: Prices items on this realm or Forever house. }
+      - $ref: "#/components/parameters/WorldProfessions"
     responses:
       "200":
         description: Sections without data are empty.
@@ -181,6 +183,7 @@ worldObject:
       - { name: objectId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
       - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
       - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 } }
+      - $ref: "#/components/parameters/WorldProfessions"
     responses:
       "200":
         description: Loot and places.
@@ -209,3 +212,17 @@ gameMapTile:
       "400": { description: Unsupported game version. }
       "404": { description: "No such tile (nothing of the map lies there), or no picture for this map." }
       "503": { description: 'The picture is being prepared in the background; try again after the Retry-After header.' }
+
+components:
+  parameters:
+    WorldProfessions:
+      name: professions
+      in: query
+      required: false
+      style: form
+      explode: false
+      description: >-
+        Comma list of the professions (WorldProfession) to value with (worthWithProfessions); empty for none. Without it, signed-in
+        callers get their saved choice (AddonSettings.worldProfessions), else the gathering professions and
+        Enchanting of their profile characters (retail only), else none.
+      schema: { type: array, maxItems: 5, items: { type: string, enum: [skinning, herbalism, mining, enchanting, pickpocket] } }

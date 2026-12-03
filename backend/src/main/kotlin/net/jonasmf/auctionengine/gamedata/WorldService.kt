@@ -1,10 +1,12 @@
 package net.jonasmf.auctionengine.gamedata
 
+import net.jonasmf.auctionengine.addon.SaleStatsService
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.gamedata.map.GameMapService
 import net.jonasmf.auctionengine.generated.model.WorldAtlas
 import net.jonasmf.auctionengine.generated.model.WorldPlace
+import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.WorldSearch
 import net.jonasmf.auctionengine.generated.model.WorldSearchNpcsInner
 import net.jonasmf.auctionengine.generated.model.WorldSearchObjectsInner
@@ -14,6 +16,7 @@ import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerItemsInner
 import net.jonasmf.auctionengine.generated.model.WorldZone
 import net.jonasmf.auctionengine.generated.model.WorldZonePlaces
 import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
+import net.jonasmf.auctionengine.profile.repository.ProfileRepository
 import net.jonasmf.auctionengine.realm.repository.RealmCatalogJdbcRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
@@ -26,6 +29,16 @@ import java.util.concurrent.ConcurrentHashMap
 
 private const val MIN_SEARCH_LENGTH = 2
 
+/** Blizzard profession ids (retail profiles) of the World professions; pickpocketing is a rogue's, not a profession. */
+private val PROFILE_PROFESSIONS =
+    mapOf(393 to WorldProfession.SKINNING, 182 to WorldProfession.HERBALISM, 186 to WorldProfession.MINING, 333 to WorldProfession.ENCHANTING)
+
+/** The professions values apply and, for signed-in callers, their profile's. */
+private data class ProfessionChoice(
+    val applied: List<WorldProfession>,
+    val own: List<WorldProfession>?,
+)
+
 /** The world as players' Tradewright data shows it: zones, the NPCs and objects on them, and what they drop. Public. */
 @Service
 class WorldService(
@@ -34,6 +47,8 @@ class WorldService(
     private val portraits: NpcPortraitRepository,
     private val maps: GameMapService,
     private val realms: RealmCatalogJdbcRepository,
+    private val saleStats: SaleStatsService,
+    private val profiles: ProfileRepository,
     private val clock: Clock,
     @param:Value("\${wae.world.zones-cache:PT5M}") private val zonesCache: Duration,
 ) {
@@ -67,25 +82,25 @@ class WorldService(
     ): WorldAtlas = maps.atlas(gameVersion, placesPerMap(contributedGameVersion(gameVersion).id), locale)
 
     /**
-     * Every place on the map; valued on [region]/[realmSlug] when given. Values count the main loot only: kills for
-     * NPCs (not pickpocketing or skinning) and opening for objects.
+     * Every place on the map; valued on [region]/[realmSlug] when given. `worth` counts the main loot (kills for NPCs,
+     * opening for objects); `worthByProfession` adds gathering, pickpocketing and disenchanting, see [professions].
      */
     fun zonePlaces(
         gameVersion: String,
         mapId: Int,
         region: String?,
         realmSlug: String?,
+        requested: List<String>?,
+        subject: String?,
     ): WorldZonePlaces {
         val version = contributedGameVersion(gameVersion)
+        val choice = professions(version, requested, subject)
         val totals = repository.zoneTotals(version.id, mapId)
         val rows = repository.zonePlaces(version.id, mapId)
-        val loot =
-            priceHouse(version, region, realmSlug)
-                ?.let { house -> repository.zoneLoot(version.id, mapId, house).groupBy({ it.kind to it.refId }, { it.item }) }
-        val worth =
-            loot?.let {
-                rows.filter { it.kills > 0 }.associate { (it.kind to it.refId) to lootWorth(it.kills, it.coin, loot[it.kind to it.refId].orEmpty()) }
-            }
+        val loot = priceHouse(version, region, realmSlug)?.let { house -> repository.zoneLoot(version.id, mapId, house).groupBy { it.kind to it.refId } }
+        val loots = loot?.let { rows.filter { it.kills > 0 }.associate { (it.kind to it.refId) to it.sourceLoot(loot[it.kind to it.refId].orEmpty()) } }
+        val worth = loots?.mapValues { lootWorth(it.value.opened, it.value.coin, it.value.main) }
+        val split = loots?.mapValues { it.value.worthByProfession() }
         val mobs = rows.filter { it.kind == WorldSourceKind.NPC && it.kills > 0 }.distinctBy { it.refId }
         val valuePerKill =
             worth?.takeIf { mobs.isNotEmpty() }?.let { values ->
@@ -110,10 +125,41 @@ class WorldService(
                     players = it.players,
                     valuePerLoot = worth?.get(it.kind to it.refId)?.total,
                     worth = worth?.get(it.kind to it.refId),
+                    worthByProfession = split?.get(it.kind to it.refId),
+                    worthWithProfessions = split?.get(it.kind to it.refId)?.with(choice.applied),
                     facts = if (it.kind == WorldSourceKind.NPC) facts[it.refId] else null,
                 )
             }
-        return WorldZonePlaces(mapId, totals.players, totals.kills, totals.nodeLoots, places, valuePerKill)
+        return WorldZonePlaces(
+            mapId = mapId,
+            players = totals.players,
+            kills = totals.kills,
+            nodeLoots = totals.nodeLoots,
+            professions = choice.applied,
+            places = places,
+            valuePerKill = valuePerKill,
+            ownProfessions = choice.own,
+        )
+    }
+
+    /**
+     * The [requested] professions; without them a signed-in caller's saved choice, else their profile's (retail
+     * profiles only, as Forever characters have none), else none.
+     */
+    private fun professions(
+        version: GameVersion,
+        requested: List<String>?,
+        subject: String?,
+    ): ProfessionChoice {
+        val own =
+            subject?.let {
+                if (version == GameVersion.RETAIL) profiles.professionIds(it).mapNotNull(PROFILE_PROFESSIONS::get).sorted() else emptyList()
+            }
+        val parsed =
+            runCatching { requested?.filter { it.isNotBlank() }?.map(WorldProfession::forValue) }
+                .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown profession") }
+        val applied = parsed ?: subject?.let(saleStats::worldProfessions) ?: own.orEmpty()
+        return ProfessionChoice(applied.distinct().sorted(), own)
     }
 
     fun search(
@@ -155,23 +201,32 @@ class WorldService(
         locale: String?,
         region: String?,
         realmSlug: String?,
+        requested: List<String>?,
+        subject: String?,
     ): WorldSource {
         val version = contributedGameVersion(gameVersion)
+        val choice = professions(version, requested, subject)
         val query = WorldSourceQuery(kind, id, version.id, localeColumn(locale), priceHouse(version, region, realmSlug))
         val header = repository.header(query)
         if (header.players == 0) throw ResponseStatusException(HttpStatus.NOT_FOUND, "Nothing contributed")
         val items = repository.lootItems(query).groupBy { it.sourceKind }
+        val looted = { sourceKind: String -> items[sourceKind].orEmpty().map { LootedItem(it.amount, it.price, it.profession) } }
+        val totals = repository.lootTotals(query).sortedBy { kind.lootKinds.indexOf(it.sourceKind) }
         val drops =
-            repository.lootTotals(query).sortedBy { kind.lootKinds.indexOf(it.sourceKind) }.map { total ->
-                val looted = items[total.sourceKind].orEmpty()
+            totals.map { total ->
                 WorldSourceDropsInner(
                     sourceKind = WorldSourceDropsInner.SourceKind.forValue(total.sourceKind),
                     opened = total.opened,
-                    items = looted.map { it.toDropItem(priced = query.house != null) },
+                    items = items[total.sourceKind].orEmpty().map { it.toDropItem(priced = query.house != null) },
                     coin = total.coin,
-                    valuePerLoot = query.house?.let { lootWorth(total.opened, total.coin, looted.map { LootedItem(it.amount, it.price) }) },
+                    valuePerLoot = query.house?.let { lootWorth(total.opened, total.coin, looted(total.sourceKind)) },
                 )
             }
+        val pickpocket = totals.find { it.sourceKind == "pickpocket" }?.let { lootWorth(it.opened, it.coin, looted(it.sourceKind)) }
+        val split =
+            totals
+                .find { it.sourceKind == kind.lootKinds.first() && it.opened > 0 && query.house != null }
+                ?.let { SourceLoot(it.opened, it.coin, looted(it.sourceKind), pickpocket, looted("gather")).worthByProfession() }
         val npc = kind == WorldSourceKind.NPC
         return WorldSource(
             kind = WorldSource.Kind.forValue(kind.place),
@@ -186,6 +241,10 @@ class WorldService(
             faction = header.faction,
             facts = if (npc) npcFacts.facts(version.id, listOf(id))[id] else null,
             lastSeen = header.lastSeen,
+            worthByProfession = split,
+            worthWithProfessions = split?.with(choice.applied),
+            professions = choice.applied,
+            ownProfessions = choice.own,
         )
     }
 
@@ -202,6 +261,18 @@ class WorldService(
             ?.takeIf { it.gameVersionId == version.id }
             ?.let { PriceHouse(it.connectedRealmId, it.commodityConnectedRealmId, parsed.name.takeIf { version == GameVersion.RETAIL }) }
     }
+}
+
+/** The place's loots per way of looting from [items]: kills (or opening), pickpocketing and gathering. */
+private fun ZonePlaceRow.sourceLoot(items: List<ZoneLootRow>): SourceLoot {
+    val byKind = items.groupBy({ it.sourceKind }, { it.item })
+    return SourceLoot(
+        opened = kills,
+        coin = coin,
+        main = byKind[kind.lootKinds.first()].orEmpty(),
+        pickpocket = if (pickpockets > 0) lootWorth(pickpockets, pickpocketCoin, byKind["pickpocket"].orEmpty()) else null,
+        gather = byKind["gather"].orEmpty(),
+    )
 }
 
 private fun LootItemRow.toDropItem(priced: Boolean): WorldSourceDropsInnerItemsInner {

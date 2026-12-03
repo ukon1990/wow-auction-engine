@@ -1,6 +1,6 @@
 type: object
 description: An NPC or object with everything players saw it do.
-required: [kind, id, players, drops, sells, trains, places]
+required: [kind, id, players, drops, sells, trains, places, professions]
 properties:
   kind: { type: string, enum: [npc, object] }
   id: { type: integer, format: int32 }
@@ -14,6 +14,14 @@ properties:
     description: NPCs only, when any collector read its facts.
   players: { type: integer, format: int32 }
   lastSeen: { type: string, format: date-time, nullable: true }
+  worthByProfession:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/WorthByProfession"
+    nullable: true
+    description: 'Value per kill (per loot for objects) split by profession, as on WorldPlace. Null without prices or kills.'
+  worthWithProfessions: { type: integer, format: int64, nullable: true, description: 'worthByProfession.base plus the parts of the applied professions. Null without prices.' }
+  professions: { type: array, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: "The professions worthWithProfessions applies (the request's, else the default)." }
+  ownProfessions: { type: array, nullable: true, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: 'Signed-in callers only: the professions of their profile characters (retail), the default when nothing is saved.' }
   drops:
     type: array
     description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).

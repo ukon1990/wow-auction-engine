@@ -18,6 +18,12 @@ properties:
       - $ref: "../../openapi.yml#/components/schemas/LootWorth"
     nullable: true
     description: valuePerLoot split into coin, vendor and auction. Null without prices.
+  worthByProfession:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/WorthByProfession"
+    nullable: true
+    description: 'Value per kill (per loot for objects) split by profession. Null without prices or kills.'
+  worthWithProfessions: { type: integer, format: int64, nullable: true, description: 'worthByProfession.base plus the parts of the applied professions. Null without prices.' }
   facts:
     allOf:
       - $ref: "../../openapi.yml#/components/schemas/NpcFacts"

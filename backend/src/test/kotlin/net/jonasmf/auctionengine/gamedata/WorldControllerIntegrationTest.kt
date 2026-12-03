@@ -6,6 +6,7 @@ import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasSize
 import org.hamcrest.Matchers.nullValue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -24,12 +25,36 @@ private const val TRAINER = 6
 private const val MOB = 8
 private const val VEIN = 9
 
-/** Priced on Argent Dawn by [AuctionSearchTestFixtures.seedAuctionData] (1000 copper); vendor-only [HIDE]. */
+/** Priced on Argent Dawn by [AuctionSearchTestFixtures.seedAuctionData] (1000 copper, a rare weapon); vendor-only [HIDE], leather. */
 private const val POTION = 19019
 private const val HIDE = 100
 private const val HIDE_VENDOR_PRICE = 30
+private const val OTHER_MOB = 5
+private const val HOUSE = "region=eu&realmSlug=argent-dawn"
 
 class WorldControllerIntegrationTest : ContributionMvcTest() {
+    /** [HIDE] is Leather (Trade Goods 7, subclass 6), so skinning it counts as gathering. */
+    @BeforeEach
+    fun insertHide() {
+        jdbcTemplate.update(
+            "INSERT INTO locale (id, en_gb, en_us, source_type, source_key, source_field) VALUES (?, 'Hide', 'Hide', 'ITEM', ?, 'name')",
+            HIDE,
+            "1:$HIDE",
+        )
+        jdbcTemplate.update("INSERT INTO item_class (id) VALUES (7)")
+        jdbcTemplate.update("INSERT INTO item_subclass (internal_id, class_id, subclass_id) VALUES (706, 7, 6)")
+        jdbcTemplate.update(
+            """
+            INSERT INTO item (id, game_version_id, is_equippable, is_stackable, level, rank, max_count, purchase_price,
+                              purchase_quantity, required_level, sell_price, name_id, is_override, media_url, item_class_id, item_subclass_id)
+            VALUES (?, 1, FALSE, TRUE, 1, 1, 200, 0, 1, 1, ?, ?, FALSE, 'https://render.example/hide.jpg', 7, 706)
+            """.trimIndent(),
+            HIDE,
+            HIDE_VENDOR_PRICE,
+            HIDE,
+        )
+    }
+
     @Test
     fun `zones list the maps with places and their parent chain`() {
         upload(world())
@@ -171,23 +196,8 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     fun `items are priced and loot valued on the requested house`() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
         AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, soldPerDay = "1.50000000")
-        jdbcTemplate.update(
-            "INSERT INTO locale (id, en_gb, en_us, source_type, source_key, source_field) VALUES (?, 'Hide', 'Hide', 'ITEM', ?, 'name')",
-            HIDE,
-            "1:$HIDE",
-        )
-        jdbcTemplate.update(
-            """
-            INSERT INTO item (id, game_version_id, is_equippable, is_stackable, level, rank, max_count, purchase_price,
-                              purchase_quantity, required_level, sell_price, name_id, is_override, media_url)
-            VALUES (?, 1, FALSE, TRUE, 1, 1, 200, 0, 1, 1, ?, ?, FALSE, 'https://render.example/hide.jpg')
-            """.trimIndent(),
-            HIDE,
-            HIDE_VENDOR_PRICE,
-            HIDE,
-        )
         upload(world(hideInKill = true))
-        val house = "region=eu&realmSlug=argent-dawn"
+        val house = HOUSE
 
         // 4 kills: 101 coin → 25; 2 potions at 1000 − 5% → 475 (auction); 6 hides at 30 → 45 (vendor).
         mvcGet("/api/world/retail/npc/$MOB?$house", actor = null)
@@ -214,6 +224,99 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
+    fun `gather records count only gathering materials that are no copy of the kill loot`() {
+        // As WoW Forever's addon files them: the mob's kill loot again under its gather key, so the record is dropped.
+        val copy = listOf(mapOf("itemId" to POTION, "held" to 2, "amount" to 2), mapOf("itemId" to HIDE, "held" to 3, "amount" to 6))
+        upload(
+            contribution(
+                "npcs" to listOf(MOB, OTHER_MOB).map { mapOf("npcId" to it, "name" to "Mob $it", "places" to emptyList<Any>()) },
+                "loot" to
+                    listOf(
+                        loot("kill", MOB, 4, copy),
+                        loot("gather", MOB, 4, copy),
+                        loot("kill", OTHER_MOB, 1, listOf(mapOf("itemId" to POTION, "held" to 1, "amount" to 1))),
+                        loot("gather", OTHER_MOB, 2, listOf(mapOf("itemId" to POTION, "held" to 1, "amount" to 1), mapOf("itemId" to HIDE, "held" to 1, "amount" to 3))),
+                    ),
+            ),
+        )
+
+        mvcGet("/api/world/retail/npc/$MOB", actor = null).andExpect(jsonPath("$.drops[*].sourceKind", contains("kill")))
+        // The potion is no gathering material (and copies the kill), the hide is a real skinning result.
+        mvcGet("/api/world/retail/npc/$OTHER_MOB", actor = null)
+            .andExpect(jsonPath("$.drops[*].sourceKind", contains("kill", "gather")))
+            .andExpect(jsonPath("$.drops[1].opened").value(2))
+            .andExpect(jsonPath("$.drops[1].items[*].itemId", contains(HIDE)))
+        mvcGet("/api/items/$HIDE/sources?gameVersion=retail", actor = null)
+            .andExpect(jsonPath("$.droppedBy[?(@.sourceKind == 'gather')].sourceId", contains(OTHER_MOB)))
+        mvcGet("/api/items/$POTION/sources?gameVersion=retail", actor = null)
+            .andExpect(jsonPath("$.droppedBy[*].sourceKind", contains("kill", "kill")))
+    }
+
+    @Test
+    fun `worth per kill splits into the main loot, gathering, pickpocketing and disenchanting`() {
+        seedWorthPrices()
+        upload(world(pickpocket = true))
+
+        // Kills: 101 coin / 4 → 25 + 2 potions × 950 / 4 → 475. Skinning: 2 hides × 30 / 4 kills → 15. Pickpocket
+        // (2): 50 coin → 25 + 2 hides × 30 → 30. Disenchanting the potion (a rare weapon): 100 hides at the contributed
+        // vendor price 13 → 1300, 350 over its 950, × 2 / 4 kills → 175.
+        mvcGet("/api/world/retail/npc/$MOB?$HOUSE&professions=skinning,enchanting", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.worthByProfession.base").value(500))
+            .andExpect(jsonPath("$.worthByProfession.skinning").value(15))
+            .andExpect(jsonPath("$.worthByProfession.herbalism").value(0))
+            .andExpect(jsonPath("$.worthByProfession.mining").value(0))
+            .andExpect(jsonPath("$.worthByProfession.pickpocket").value(55))
+            .andExpect(jsonPath("$.worthByProfession.enchanting").value(175))
+            .andExpect(jsonPath("$.professions", contains("skinning", "enchanting")))
+            .andExpect(jsonPath("$.worthWithProfessions").value(690))
+            .andExpect(jsonPath("$.ownProfessions").value(nullValue()))
+        mvcGet("/api/world/retail/zones/$ZONE/places?$HOUSE&professions=pickpocket", actor = null)
+            .andExpect(jsonPath("$.professions", contains("pickpocket")))
+            .andExpect(jsonPath("$.places[?(@.refId == $MOB)].worthByProfession.enchanting", contains(175)))
+            .andExpect(jsonPath("$.places[?(@.refId == $MOB)].worthWithProfessions", contains(555)))
+            .andExpect(jsonPath("$.places[?(@.refId == $VENDOR)].worthByProfession", contains(nullValue())))
+        mvcGet("/api/world/retail/npc/$MOB?$HOUSE", actor = null)
+            .andExpect(jsonPath("$.professions", hasSize<Any>(0)))
+            .andExpect(jsonPath("$.worthWithProfessions").value(500))
+        mvcGet("/api/world/retail/npc/$MOB", actor = null).andExpect(jsonPath("$.worthByProfession").value(nullValue()))
+    }
+
+    @Test
+    fun `signed-in callers default to their saved professions, else their profile's`() {
+        seedWorthPrices()
+        upload(world(pickpocket = true))
+        jdbcTemplate.update("INSERT INTO user_character (id, owner_subject, region, realm_name, character_name) VALUES (1, 'test-user', 'eu', 'Argent Dawn', 'Skinner')")
+        jdbcTemplate.update("INSERT INTO profession (id, game_version_id) VALUES (393, 1), (171, 1)")
+        jdbcTemplate.update("INSERT INTO user_character_profession_profile (character_id, profession_id) VALUES (1, 393), (1, 171)")
+        val npc = "/api/world/retail/npc/$MOB?$HOUSE"
+
+        mvcGet(npc)
+            .andExpect(jsonPath("$.ownProfessions", contains("skinning")))
+            .andExpect(jsonPath("$.professions", contains("skinning")))
+            .andExpect(jsonPath("$.worthWithProfessions").value(515))
+        mvcGet(npc, otherUser).andExpect(jsonPath("$.professions", hasSize<Any>(0))).andExpect(jsonPath("$.ownProfessions", hasSize<Any>(0)))
+        mvcGet(npc, actor = null).andExpect(jsonPath("$.professions", hasSize<Any>(0)))
+        mvcGet("$npc&professions=").andExpect(jsonPath("$.professions", hasSize<Any>(0))).andExpect(jsonPath("$.worthWithProfessions").value(500))
+        mvcGet("/api/world/forever/zones/$ZONE/places").andExpect(jsonPath("$.professions", hasSize<Any>(0)))
+
+        mvcPut("/api/profile/addon-data/settings", mapOf("preferOwnSaleRates" to true, "worldProfessions" to listOf("mining", "pickpocket")))
+            .andExpect(status().isOk)
+        mvcGet(npc).andExpect(jsonPath("$.professions", contains("mining", "pickpocket"))).andExpect(jsonPath("$.worthWithProfessions").value(555))
+        mvcGet("$npc&professions=enchanting").andExpect(jsonPath("$.professions", contains("enchanting")))
+        mvcGet("/api/world/retail/zones/$ZONE/places?$HOUSE")
+            .andExpect(jsonPath("$.professions", contains("mining", "pickpocket")))
+            .andExpect(jsonPath("$.places[?(@.refId == $MOB)].worthWithProfessions", contains(555)))
+    }
+
+    @Test
+    fun `unknown professions are rejected`() {
+        upload(world())
+
+        mvcGet("/api/world/retail/npc/$MOB?professions=fishing", actor = null).andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `nothing contributed is not found`() {
         mvcGet("/api/world/retail/npc/$MOB", actor = null).andExpect(status().isNotFound)
         mvcGet("/api/world/retail/object/$VEIN", actor = null).andExpect(status().isNotFound)
@@ -235,13 +338,39 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         mvcGet("/api/world/classic/atlas", actor = null).andExpect(status().isBadRequest)
         mvcGet("/api/world/classic/search?q=imp", actor = null).andExpect(status().isBadRequest)
         mvcGet("/api/world/classic/npc/$MOB", actor = null).andExpect(status().isBadRequest)
+        mvcGet("/api/world/classic/zones/$ZONE/places?professions=skinning", actor = null).andExpect(status().isBadRequest)
+        mvcGet("/api/world/classic/object/$VEIN?professions=skinning").andExpect(status().isBadRequest)
     }
 
     /**
      * On the zone: a vendor selling hides, a trainer, a mob killed 4 times and skinned once; a vein opened 3 times
      * in the cave and on the zone; a place on a map the game files do not know.
      */
-    private fun world(hideInKill: Boolean = false): Map<String, Any> {
+    /**
+     * Argent Dawn prices with the potion selling 1.5 a day, and community yields disenchanting it (a rare Vanilla
+     * weapon, `d:0:3:W`) into 100 hides each.
+     */
+    private fun seedWorthPrices() {
+        AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, soldPerDay = "1.50000000")
+        jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = $POTION")
+        jdbcTemplate.update(
+            "INSERT INTO contrib_salvage_stat (game_version_id, yield_key, result_item_id, per_input, chance, casts, inputs, players) " +
+                "VALUES (1, 'd:0:3:W', $HIDE, 100, NULL, 20, 20, 3)",
+        )
+    }
+
+    private fun loot(
+        kind: String,
+        id: Int,
+        opened: Int,
+        items: List<Map<String, Int>>,
+    ) = mapOf("epoch" to 1, "sourceKind" to kind, "sourceId" to id, "opened" to opened, "items" to items)
+
+    private fun world(
+        hideInKill: Boolean = false,
+        pickpocket: Boolean = false,
+    ): Map<String, Any> {
         val place = { mapId: Int, left: Double -> listOf(mapOf("mapId" to mapId, "x" to left, "y" to 0.5)) }
         val killItems =
             listOf(mapOf("itemId" to POTION, "held" to 2, "amount" to 2)) +
@@ -269,7 +398,17 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
                         "items" to listOf(mapOf("itemId" to HIDE, "held" to 1, "amount" to 2)),
                     ),
                     mapOf("epoch" to 1, "sourceKind" to "object", "sourceId" to VEIN, "opened" to 3, "items" to emptyList<Any>()),
-                ),
+                ) +
+                    listOf(
+                        mapOf(
+                            "epoch" to 1,
+                            "sourceKind" to "pickpocket",
+                            "sourceId" to MOB,
+                            "opened" to 2,
+                            "coin" to 50,
+                            "items" to listOf(mapOf("itemId" to HIDE, "held" to 2, "amount" to 2)),
+                        ),
+                    ).takeIf { pickpocket }.orEmpty(),
         )
     }
 }

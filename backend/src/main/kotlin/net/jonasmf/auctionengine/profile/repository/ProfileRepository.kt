@@ -34,6 +34,15 @@ class ProfileRepository(
             subject,
         )
 
+    /** Blizzard profession ids any of the owner's characters has a profile for. */
+    fun professionIds(subject: String): Set<Int> =
+        jdbcTemplate
+            .query(
+                "SELECT DISTINCT p.profession_id FROM user_character c JOIN user_character_profession_profile p ON p.character_id = c.id WHERE c.owner_subject = ?",
+                { rs, _ -> rs.getInt(1) },
+                subject,
+            ).toSet()
+
     fun createCharacter(subject: String, request: ProfileCharacterRequest): ProfileCharacter {
         val id = characterInsert.executeAndReturnKey(mapOf("owner_subject" to subject, "region" to request.region.trim(), "realm_name" to request.realmName.trim(), "character_name" to request.characterName.trim(), "source_guid" to request.sourceGuid?.trim()?.ifBlank { null })).toLong()
         return findCharacter(subject, id) ?: error("Created character was not found")

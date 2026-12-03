@@ -1,0 +1,15 @@
+type: object
+description: >-
+  Copper per kill (per loot for objects) on the requested house, split by what the player can do. base is the
+  kill or object loot (LootWorth.total); skinning, herbalism and mining are the corpse gathering results of that
+  subclass per kill (gather loot value ÷ kills); pickpocket is the value of one pickpocket (coin and items);
+  enchanting is what disenchanting the gear drops adds over their value (max(0, disenchant value − item value)
+  per kill). Parts the source does not have are 0.
+required: [base, skinning, herbalism, mining, enchanting, pickpocket]
+properties:
+  base: { type: integer, format: int64 }
+  skinning: { type: integer, format: int64 }
+  herbalism: { type: integer, format: int64 }
+  mining: { type: integer, format: int64 }
+  enchanting: { type: integer, format: int64 }
+  pickpocket: { type: integer, format: int64 }

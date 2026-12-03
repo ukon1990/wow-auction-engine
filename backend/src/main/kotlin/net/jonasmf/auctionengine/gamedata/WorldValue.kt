@@ -2,6 +2,8 @@ package net.jonasmf.auctionengine.gamedata
 
 import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerItemsInner.ValueKind
 import net.jonasmf.auctionengine.generated.model.LootWorth
+import net.jonasmf.auctionengine.generated.model.WorldProfession
+import net.jonasmf.auctionengine.generated.model.WorthByProfession
 import kotlin.math.floor
 
 /** Tradewright's defaults (`FarmLogic`): the AH cut, and the turnover an item needs to count at its AH price. */
@@ -15,6 +17,8 @@ data class ItemPrice(
     /** The current unit price on the house. */
     val usual: Long?,
     val soldPerDay: Double?,
+    /** Disenchanting one of this gear on the house (docs/destroy-value.md); null for anything else. */
+    val disenchant: Long? = null,
 )
 
 data class ItemValue(
@@ -36,10 +40,11 @@ fun ItemPrice.value(): ItemValue? {
     }
 }
 
-/** One item a source dropped: [amount] over all its loots. */
+/** One item a source dropped: [amount] over all its loots; [profession] gathers it (gather loot only). */
 data class LootedItem(
     val amount: Int,
     val price: ItemPrice,
+    val profession: WorldProfession? = null,
 )
 
 /**
@@ -62,5 +67,55 @@ fun lootWorth(
     val auction = byKind[ValueKind.AUCTION] ?: 0
     return LootWorth(coinPerLoot, vendor, auction, coinPerLoot + vendor + auction)
 }
+
+/** What disenchanting the gear among [items] adds per loot: amount per loot × max(0, disenchant value − item value). */
+fun disenchantUplift(
+    opened: Int,
+    items: List<LootedItem>,
+): Long =
+    round(
+        items.sumOf { item ->
+            item.price.disenchant?.let { (it - (item.price.value()?.copper ?: 0.0)).coerceAtLeast(0.0) * item.amount } ?: 0.0
+        } / opened.coerceAtLeast(1),
+    )
+
+/** One source's loots per way of looting: kill (or object) as [main], its [pickpocket] and its [gather] loot. */
+data class SourceLoot(
+    val opened: Int,
+    val coin: Long?,
+    val main: List<LootedItem>,
+    val pickpocket: LootWorth? = null,
+    val gather: List<LootedItem> = emptyList(),
+)
+
+/**
+ * Worth per kill (per loot for objects) by profession: the main loot, gathering per kill split by the results'
+ * profession (gather value ÷ kills, which is gathers per kill × value per gather), one pickpocket, and what
+ * disenchanting the main loot's gear adds.
+ */
+fun SourceLoot.worthByProfession(): WorthByProfession {
+    val gathering = { profession: WorldProfession -> lootWorth(opened, null, gather.filter { it.profession == profession }).total }
+    return WorthByProfession(
+        base = lootWorth(opened, coin, main).total,
+        skinning = gathering(WorldProfession.SKINNING),
+        herbalism = gathering(WorldProfession.HERBALISM),
+        mining = gathering(WorldProfession.MINING),
+        enchanting = disenchantUplift(opened, main),
+        pickpocket = pickpocket?.total ?: 0,
+    )
+}
+
+/** [WorthByProfession.base] plus the parts of [professions]. */
+fun WorthByProfession.with(professions: Collection<WorldProfession>): Long =
+    base +
+        professions.sumOf {
+            when (it) {
+                WorldProfession.SKINNING -> skinning
+                WorldProfession.HERBALISM -> herbalism
+                WorldProfession.MINING -> mining
+                WorldProfession.ENCHANTING -> enchanting
+                WorldProfession.PICKPOCKET -> pickpocket
+            }
+        }
 
 internal fun round(copper: Double): Long = floor(copper + 0.5).toLong()

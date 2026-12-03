@@ -3,3 +3,11 @@ additionalProperties: false
 required: [preferOwnSaleRates]
 properties:
   preferOwnSaleRates: { type: boolean, description: '"Prefer my own data": use your own sale rate and sale price where you have sold an item often enough (10 posts in 30 days), and your own destroy yields where you destroyed a group often enough (20 casts). The name is kept for compatibility.' }
+  worldProfessions:
+    type: array
+    nullable: true
+    maxItems: 5
+    items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }
+    description: >-
+      Professions the World page and NPC pages value with by default. Null until saved (then the profile's
+      professions apply); an empty list is none. A PUT without it keeps the saved choice.

@@ -1,9 +1,12 @@
 package net.jonasmf.auctionengine.gamedata
 
+import net.jonasmf.auctionengine.auction.repository.DestroyValueSql
 import net.jonasmf.auctionengine.auction.repository.SaleMetricSql
 import net.jonasmf.auctionengine.auction.repository.currentUnitPriceSql
 import net.jonasmf.auctionengine.auction.repository.escapeLike
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AddonPlace
+import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.WorldSearchItemsInner
 import net.jonasmf.auctionengine.generated.model.WorldSourceSellsInner
 import net.jonasmf.auctionengine.generated.model.WorldSourceTrainsInner
@@ -50,19 +53,26 @@ private fun PriceHouse?.params(): Map<String, Any?> =
 
 /**
  * CTE `prices` for the item ids [items] selects (column `item_id`) on the requested house: Blizzard's vendor sell
- * price, the current unit price and sold per day as the market search has it (TSM's, else the house's estimate).
+ * price, the current unit price and sold per day as the market search has it (TSM's, else the house's estimate), the
+ * gathering profession of gathering materials and, with [disenchantOn], gear's community disenchant value there.
  */
 private fun pricesCte(
     items: String,
     gameVersionId: Int,
+    disenchantOn: PriceHouse? = null,
 ): String {
     val soldPerDay = SaleMetricSql.soldPerDayOfItem("k.item_id", listOf(":houseId", ":commodityId"))
+    val destroy = DestroyValueSql(GameVersion.fromId(gameVersionId), ownSubject = null)
     return """
+        ${disenchantOn?.let { "${destroy.ctes(it.houseId, it.commodityId)}," }.orEmpty()}
         prices AS (
             SELECT k.item_id, pv.sell_price AS vendor_price, ${currentUnitPriceSql("k.item_id", ":houseId", ":commodityId")} AS unit_price,
-                   $soldPerDay AS sold_per_day
+                   $soldPerDay AS sold_per_day, ${gatherProfessionSql("ps")} AS gather_profession,
+                   ${if (disenchantOn == null) "NULL" else "IF(dv.action = 'disenchant', dv.value, NULL)"} AS disenchant_value
             FROM ($items) k
             LEFT JOIN v_item pv ON pv.id = k.item_id AND pv.game_version_id = $gameVersionId
+            LEFT JOIN item_subclass ps ON ps.internal_id = pv.item_subclass_id
+            ${if (disenchantOn == null) "" else destroy.join("k.item_id", "pv")}
             LEFT JOIN tsm_region_metric tsm ON tsm.region = :tsmRegion AND tsm.subject_type = 'ITEM' AND tsm.subject_id = k.item_id
         )
         """.trimIndent()
@@ -73,12 +83,16 @@ private fun ResultSet.itemPrice() =
         vendor = getLong("vendor_price").takeUnless { wasNull() },
         usual = getLong("unit_price").takeUnless { wasNull() },
         soldPerDay = getDouble("sold_per_day").takeUnless { wasNull() },
+        disenchant = getLong("disenchant_value").takeUnless { wasNull() },
     )
 
-/** Items a place's NPC or object dropped from its main loot (kills, or opening the object). */
+private fun ResultSet.gatherProfession() = getString("gather_profession")?.let(WorldProfession::forValue)
+
+/** Items a place's NPC or object dropped per loot kind (fishing aside). */
 data class ZoneLootRow(
     val kind: WorldSourceKind,
     val refId: Int,
+    val sourceKind: String,
     val item: LootedItem,
 )
 
@@ -107,6 +121,8 @@ data class ZonePlaceRow(
     val coin: Long?,
     val itemsDropped: Int,
     val players: Int,
+    val pickpockets: Int,
+    val pickpocketCoin: Long?,
 )
 
 data class ZoneTotals(
@@ -174,11 +190,13 @@ class WorldRepository(
                        ${npcActivity("r.ref_id", "r.kind = 'npc'")},
                        (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $MAIN_LOOT) AS kills,
                        (SELECT SUM(ls.coin) FROM contrib_loot_source ls WHERE $MAIN_LOOT) AS coin,
+                       (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $PICKPOCKET) AS pickpockets,
+                       (SELECT SUM(ls.coin) FROM contrib_loot_source ls WHERE $PICKPOCKET) AS pickpocket_coin,
                        COALESCE(d.items_dropped, 0) AS items_dropped
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
                 LEFT JOIN $ITEMS_DROPPED d ON d.kind = r.kind AND d.ref_id = r.ref_id
             )
-            SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.coin, s.items_dropped
+            SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.coin, s.items_dropped, s.pickpockets, s.pickpocket_coin
             FROM p JOIN s ON s.kind = p.kind AND s.ref_id = p.ref_id
             ORDER BY p.kind, p.ref_id, p.x, p.y
             """.trimIndent(),
@@ -196,6 +214,8 @@ class WorldRepository(
                 coin = rs.getLong("coin").takeUnless { rs.wasNull() },
                 itemsDropped = rs.getInt("items_dropped"),
                 players = rs.getInt("players"),
+                pickpockets = rs.getInt("pickpockets"),
+                pickpocketCoin = rs.getLong("pickpocket_coin").takeUnless { rs.wasNull() },
             )
         }
 
@@ -217,7 +237,7 @@ class WorldRepository(
         ) { rs, _ -> ZoneTotals(rs.getInt("players"), rs.getInt("kills"), rs.getInt("node_loots")) }
             .single()
 
-    /** The main loot items of the NPCs and objects of the capped places, with their prices on [house]. */
+    /** The counted loot items of the NPCs and objects of the capped places per loot kind, priced on [house]. */
     fun zoneLoot(
         gameVersionId: Int,
         mapId: Int,
@@ -227,21 +247,23 @@ class WorldRepository(
             """
             WITH $CAPPED_PLACES,
             li AS (
-                SELECT r.kind, r.ref_id, li.item_id, SUM(li.amount) AS amount
+                SELECT r.kind, r.ref_id, li.source_kind, li.item_id, SUM(li.amount) AS amount
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
-                JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_id = r.ref_id
-                     AND li.source_kind = IF(r.kind = 'npc', 'kill', 'object')
-                GROUP BY r.kind, r.ref_id, li.item_id
+                JOIN ($LOOT_KINDS) k ON k.kind = r.kind AND k.source_kind <> 'fishing'
+                JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
+                WHERE ${countedLootSql("li")}
+                GROUP BY r.kind, r.ref_id, li.source_kind, li.item_id
             ),
-            ${pricesCte("SELECT DISTINCT item_id FROM li", gameVersionId)}
-            SELECT li.kind, li.ref_id, li.amount, prices.* FROM li JOIN prices ON prices.item_id = li.item_id
+            ${pricesCte("SELECT DISTINCT item_id FROM li", gameVersionId, house)}
+            SELECT li.kind, li.ref_id, li.source_kind, li.amount, prices.* FROM li JOIN prices ON prices.item_id = li.item_id
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "mapId" to mapId) + house.params(),
         ) { rs, _ ->
             ZoneLootRow(
                 kind = WorldSourceKind.entries.first { it.place == rs.getString("kind") },
                 refId = rs.getInt("ref_id"),
-                item = LootedItem(rs.getInt("amount"), rs.itemPrice()),
+                sourceKind = rs.getString("source_kind"),
+                item = LootedItem(rs.getInt("amount"), rs.itemPrice(), rs.gatherProfession()),
             )
         }
 
@@ -330,7 +352,8 @@ class WorldRepository(
                         UNION ALL
                         SELECT collector_id FROM contrib_place WHERE game_version_id = :gameVersionId AND kind = :kind AND ref_id = :id
                         UNION ALL
-                        SELECT collector_id FROM contrib_loot_source WHERE game_version_id = :gameVersionId AND source_kind IN (:lootKinds) AND source_id = :id
+                        SELECT ls.collector_id FROM contrib_loot_source ls
+                        WHERE ls.game_version_id = :gameVersionId AND ls.source_kind IN (:lootKinds) AND ls.source_id = :id AND ${countedSourceSql("ls")}
                         ${npcOnly("SELECT collector_id FROM contrib_vendor_item WHERE game_version_id = :gameVersionId AND npc_id = :id")}
                         ${npcOnly("SELECT collector_id FROM contrib_trainer WHERE game_version_id = :gameVersionId AND npc_id = :id")}
                    ) c) AS players,
@@ -350,24 +373,25 @@ class WorldRepository(
     fun lootTotals(query: WorldSourceQuery): List<LootTotal> =
         jdbc.query(
             """
-            SELECT source_kind, SUM(opened) AS opened, SUM(coin) AS coin FROM contrib_loot_source
-            WHERE game_version_id = :gameVersionId AND source_kind IN (:lootKinds) AND source_id = :id
-            GROUP BY source_kind
+            SELECT ls.source_kind, SUM(ls.opened) AS opened, SUM(ls.coin) AS coin FROM contrib_loot_source ls
+            WHERE ls.game_version_id = :gameVersionId AND ls.source_kind IN (:lootKinds) AND ls.source_id = :id AND ${countedSourceSql("ls")}
+            GROUP BY ls.source_kind
             """.trimIndent(),
             query.params,
         ) { rs, _ -> LootTotal(rs.getString("source_kind"), rs.getInt("opened"), rs.getLong("coin").takeUnless { rs.wasNull() }) }
 
-    /** Items per loot kind, summed over collectors and epochs. */
+    /** Counted items per loot kind, summed over collectors and epochs. */
     fun lootItems(query: WorldSourceQuery): List<LootItemRow> =
         jdbc.query(
             """
             WITH g AS (
-                SELECT source_kind, item_id, SUM(held) AS held, SUM(amount) AS amount FROM contrib_loot_item
-                WHERE game_version_id = :gameVersionId AND source_kind IN (:lootKinds) AND source_id = :id
-                GROUP BY source_kind, item_id
+                SELECT li.source_kind, li.item_id, SUM(li.held) AS held, SUM(li.amount) AS amount FROM contrib_loot_item li
+                WHERE li.game_version_id = :gameVersionId AND li.source_kind IN (:lootKinds) AND li.source_id = :id AND ${countedLootSql("li")}
+                GROUP BY li.source_kind, li.item_id
             ),
-            ${pricesCte("SELECT DISTINCT item_id FROM g", query.gameVersionId)}
-            SELECT g.*, ${itemColumns(query.locale)}, prices.vendor_price, prices.unit_price, prices.sold_per_day
+            ${pricesCte("SELECT DISTINCT item_id FROM g", query.gameVersionId, query.house)}
+            SELECT g.*, ${itemColumns(query.locale)}, prices.vendor_price, prices.unit_price, prices.sold_per_day, prices.gather_profession,
+                   prices.disenchant_value
             FROM g JOIN prices ON prices.item_id = g.item_id
             ${itemJoin("g.item_id", query.gameVersionId)}
             ORDER BY g.held DESC, g.item_id
@@ -385,6 +409,7 @@ class WorldRepository(
                 itemClass = rs.getString("item_class_name"),
                 itemSubclass = rs.getString("item_subclass_name"),
                 price = rs.itemPrice(),
+                profession = rs.gatherProfession(),
             )
         }
 
@@ -468,12 +493,17 @@ private val ITEMS_DROPPED =
      FROM (SELECT DISTINCT kind, ref_id FROM p) r
      JOIN ($LOOT_KINDS) k ON k.kind = r.kind
      JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
+     WHERE ${countedLootSql("li")}
      GROUP BY r.kind, r.ref_id)
     """.trimIndent()
 
 /** Loot source rows `ls` of the main loot of the NPC or object `r`: kills, or opening the object. */
 private const val MAIN_LOOT =
     "ls.game_version_id = :gameVersionId AND ls.source_kind = IF(r.kind = 'npc', 'kill', 'object') AND ls.source_id = r.ref_id"
+
+/** Pickpocket source rows `ls` of the NPC `r`. */
+private const val PICKPOCKET =
+    "ls.game_version_id = :gameVersionId AND ls.source_kind = 'pickpocket' AND ls.source_id = r.ref_id AND r.kind = 'npc'"
 
 private const val NEWEST_FACTION =
     "(SELECT n.faction FROM contrib_npc n WHERE n.game_version_id = :gameVersionId AND n.npc_id = :id AND n.faction IS NOT NULL ORDER BY n.import_id DESC LIMIT 1)"
@@ -514,4 +544,5 @@ data class LootItemRow(
     val itemClass: String?,
     val itemSubclass: String?,
     val price: ItemPrice,
+    val profession: WorldProfession?,
 )

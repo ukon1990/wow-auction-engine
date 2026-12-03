@@ -37,6 +37,9 @@ class ItemSourcesControllerIntegrationTest : ContributionMvcTest() {
         )
         jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 900)")
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = $ORE")
+        // Metal & Stone, so gathering it from a corpse (mining) counts.
+        jdbcTemplate.update("INSERT INTO item_subclass (internal_id, class_id, subclass_id) VALUES (707, 7, 7)")
+        jdbcTemplate.update("UPDATE item SET item_class_id = 7, item_subclass_id = 707 WHERE id = $ITEM")
         upload(section(price = 12.4, seenAt = 100, opened = 10, held = 4, casts = 5, npcName = "Old name"))
         upload(section(price = 15.6, seenAt = 200, opened = 30, held = 6, casts = 7, npcName = "Vendor"), otherUser, "other-collector")
         jdbcTemplate.update("INSERT INTO npc_portrait (npc_id, game_version_id, media_url) VALUES ($VENDOR, 1, 's3/npc/$VENDOR.jpg'), ($MOB, 1, 's3/npc/$MOB.jpg')")
@@ -120,7 +123,11 @@ class ItemSourcesControllerIntegrationTest : ContributionMvcTest() {
                 "sourceKind" to kind,
                 "sourceId" to id,
                 "opened" to count,
-                "items" to listOf(mapOf("itemId" to ITEM, "held" to held, "amount" to held * 2)).takeIf { epoch == 3 }.orEmpty(),
+                // Gathering gives other amounts than the kills, or it would be a copy of their loot.
+                "items" to
+                    listOf(mapOf("itemId" to ITEM, "held" to held, "amount" to if (kind == "gather") held else held * 2))
+                        .takeIf { epoch == 3 }
+                        .orEmpty(),
             )
         }
         return mapOf(

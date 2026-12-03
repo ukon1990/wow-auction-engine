@@ -115,7 +115,9 @@ class GameDataController(
         locale: String?,
         region: String?,
         realmSlug: String?,
-    ): ResponseEntity<WorldZonePlaces> = ResponseEntity.ok(world.zonePlaces(gameVersion, mapId, region, realmSlug))
+        professions: List<String>?,
+    ): ResponseEntity<WorldZonePlaces> =
+        ResponseEntity.ok(world.zonePlaces(gameVersion, mapId, region, realmSlug, professions, authenticatedSubject()))
 
     override suspend fun searchWorld(
         gameVersion: String,
@@ -129,7 +131,9 @@ class GameDataController(
         locale: String?,
         region: String?,
         realmSlug: String?,
-    ): ResponseEntity<WorldSource> = ResponseEntity.ok(world.source(WorldSourceKind.NPC, npcId, gameVersion, locale, region, realmSlug))
+        professions: List<String>?,
+    ): ResponseEntity<WorldSource> =
+        ResponseEntity.ok(world.source(WorldSourceKind.NPC, npcId, gameVersion, locale, region, realmSlug, professions, authenticatedSubject()))
 
     override suspend fun getWorldObject(
         gameVersion: String,
@@ -137,5 +141,7 @@ class GameDataController(
         locale: String?,
         region: String?,
         realmSlug: String?,
-    ): ResponseEntity<WorldSource> = ResponseEntity.ok(world.source(WorldSourceKind.OBJECT, objectId, gameVersion, locale, region, realmSlug))
+        professions: List<String>?,
+    ): ResponseEntity<WorldSource> =
+        ResponseEntity.ok(world.source(WorldSourceKind.OBJECT, objectId, gameVersion, locale, region, realmSlug, professions, authenticatedSubject()))
 }
