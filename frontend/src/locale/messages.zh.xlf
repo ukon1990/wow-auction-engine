@@ -3533,6 +3533,14 @@
         <source>Show empty (<x id="count" equiv-text="count"/>)</source>
         <target>显示空的 (<x id="count" equiv-text="count"/>)</target>
       </trans-unit>
+      <trans-unit id="dashboards.allEmpty" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {The only dashboard is empty right now.} other {All <x id="INTERPOLATION"/> dashboards are empty right now.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {唯一的仪表板目前为空。} other {全部 <x id="INTERPOLATION"/> 个仪表板目前都为空。}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.allEmptyShow" datatype="html">
+        <source> Show empty dashboards </source>
+        <target> 显示空的仪表板 </target>
+      </trans-unit>
       <trans-unit id="dashboard.orderFailed" datatype="html">
         <source>The new order could not be saved.</source>
         <target>无法保存新顺序。</target>

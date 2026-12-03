@@ -52,6 +52,21 @@
     <p class="text-on-surface-variant" role="status" i18n="@@dashboards.loading">
       Loading dashboards…
     </p>
+  } @else if (allEmpty()) {
+    <div class="flex flex-wrap items-center gap-3" role="status">
+      <span i18n="@@dashboards.allEmpty">{emptyCount(), plural,
+        =1 {The only dashboard is empty right now.}
+        other {All {{ emptyCount() }} dashboards are empty right now.}
+      }</span>
+      <button
+        type="button"
+        [class]="buttonClass"
+        (click)="setShowEmpty(true)"
+        i18n="@@dashboards.allEmptyShow"
+      >
+        Show empty dashboards
+      </button>
+    </div>
   } @else if (nothingMatches()) {
     <div class="flex flex-wrap items-center gap-3" role="status">
       <span i18n="@@dashboards.noMatch">No dashboard matches '{{ query() }}'.</span>

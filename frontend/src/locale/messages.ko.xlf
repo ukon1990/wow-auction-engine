@@ -3533,6 +3533,14 @@
         <source>Show empty (<x id="count" equiv-text="count"/>)</source>
         <target>빈 항목 표시 (<x id="count" equiv-text="count"/>)</target>
       </trans-unit>
+      <trans-unit id="dashboards.allEmpty" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {The only dashboard is empty right now.} other {All <x id="INTERPOLATION"/> dashboards are empty right now.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {유일한 대시보드가 지금 비어 있습니다.} other {대시보드 <x id="INTERPOLATION"/>개가 모두 지금 비어 있습니다.}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.allEmptyShow" datatype="html">
+        <source> Show empty dashboards </source>
+        <target> 빈 대시보드 표시 </target>
+      </trans-unit>
       <trans-unit id="dashboard.orderFailed" datatype="html">
         <source>The new order could not be saved.</source>
         <target>새 순서를 저장하지 못했습니다.</target>

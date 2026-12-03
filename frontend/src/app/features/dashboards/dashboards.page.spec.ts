@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import {
   ComponentFixture,
   DeferBlockBehavior,
@@ -9,7 +9,7 @@ import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
-import { Dashboard, DashboardRows } from '@api/generated';
+import { Dashboard, DashboardRows, Realm } from '@api/generated';
 import { AuthUser } from '@core/services/auth.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
@@ -31,6 +31,7 @@ describe('DashboardsPage', () => {
     rows: ReturnType<typeof vi.fn>;
   };
   let fixture: ComponentFixture<DashboardsPage>;
+  let realm: WritableSignal<Realm>;
   const toast = { error: vi.fn(), success: vi.fn() };
   const confirmDialog = { confirm: vi.fn(() => Promise.resolve(true)) };
 
@@ -48,7 +49,7 @@ describe('DashboardsPage', () => {
         { provide: DashboardService, useValue: service },
         { provide: ToastService, useValue: toast },
         { provide: ConfirmDialogService, useValue: confirmDialog },
-        { provide: RealmSelectionService, useValue: { selected: signal(testRealm) } },
+        { provide: RealmSelectionService, useValue: { selected: realm } },
       ],
     });
     if (focusDashboardId !== undefined) {
@@ -95,6 +96,7 @@ describe('DashboardsPage', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    realm = signal(testRealm);
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -390,6 +392,71 @@ describe('DashboardsPage', () => {
 
       expect(headings(page)).not.toContain('Classic only');
       expect(page.textContent).toContain('Show empty (1)');
+    });
+
+    it('says so when every dashboard is empty and offers to show them', async () => {
+      service.defaults.mockReturnValue(of([]));
+      service.rows.mockReturnValue(of(rows(0)));
+      const page = await render(signedInUser);
+      await loadCards();
+
+      expect(headings(page)).toEqual([]);
+      expect(page.querySelector('[role="status"]')?.textContent).toContain(
+        'All 2 dashboards are empty right now.',
+      );
+
+      button(page, 'Show empty dashboards')!.click();
+      TestBed.tick();
+
+      expect(headings(page)).toEqual(['Nothing here', 'Busy']);
+    });
+
+    it('keeps empty dashboards hidden when the same realm is selected again', async () => {
+      const page = await render(signedInUser);
+      await loadCards();
+
+      realm.set({ ...testRealm });
+      TestBed.tick();
+
+      expect(headings(page)).toEqual(['Busy', 'Profitable crafts']);
+    });
+
+    it('lists empty dashboards again on another realm until their rows load', async () => {
+      const page = await render(signedInUser);
+      await loadCards();
+
+      realm.set({ ...testRealm, slug: 'silvermoon', name: 'Silvermoon' });
+      TestBed.tick();
+
+      expect(headings(page)).toEqual(['Nothing here', 'Busy', 'Profitable crafts']);
+    });
+
+    it('moves focus to the next card when the focused card turns out empty', async () => {
+      const page = await render(signedInUser);
+      document.body.appendChild(page);
+      page.querySelector<HTMLElement>('#dashboard-1')!.focus();
+
+      await loadCards();
+      TestBed.tick();
+
+      expect(document.activeElement?.id).toBe('dashboard-2');
+      page.remove();
+    });
+
+    it('moves focus to the previous card when the last card turns out empty', async () => {
+      service.defaults.mockReturnValue(of([]));
+      service.own.mockReturnValue(
+        of([dashboard({ id: 2, title: 'Busy' }), dashboard({ id: 1, title: 'Nothing here' })]),
+      );
+      const page = await render(signedInUser);
+      document.body.appendChild(page);
+      page.querySelector<HTMLElement>('#dashboard-1')!.focus();
+
+      await loadCards();
+      TestBed.tick();
+
+      expect(document.activeElement?.id).toBe('dashboard-2');
+      page.remove();
     });
 
     it('keeps the just-saved dashboard listed even when it is empty', async () => {

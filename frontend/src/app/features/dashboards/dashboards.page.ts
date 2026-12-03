@@ -79,9 +79,14 @@ export class DashboardsPage {
   protected readonly showHidden = signal(false);
   /** Remembered per browser; read after the first render so SSR and hydration agree. */
   protected readonly showEmpty = signal(false);
+  /** Region and slug: navigation may set a new realm object for the same realm. */
+  private readonly realmKey = computed(() => {
+    const realm = this.realm();
+    return realm ? `${realm.region}/${realm.slug}` : '';
+  });
   /** Cards whose rows loaded with no rows and no problems on the selected realm. */
-  private readonly emptyIds = linkedSignal<unknown, ReadonlySet<number>>({
-    source: this.realm,
+  private readonly emptyIds = linkedSignal<string, ReadonlySet<number>>({
+    source: this.realmKey,
     computation: () => new Set(),
   });
 
@@ -104,12 +109,10 @@ export class DashboardsPage {
     this.defaultList().filter((dashboard) => this.shown(dashboard)),
   );
   protected readonly visibleOwn = computed(() =>
-    this.matchingOwn().filter((dashboard) => this.showEmpty() || !this.hidesWhenEmpty(dashboard)),
+    this.matchingOwn().filter((dashboard) => this.listed(dashboard)),
   );
   protected readonly visibleDefaults = computed(() =>
-    this.matchingDefaults().filter(
-      (dashboard) => this.showEmpty() || !this.hidesWhenEmpty(dashboard),
-    ),
+    this.matchingDefaults().filter((dashboard) => this.listed(dashboard)),
   );
   protected readonly emptyCount = computed(
     () =>
@@ -137,6 +140,13 @@ export class DashboardsPage {
       this.query().trim() !== '' &&
       this.matchingDefaults().length === 0 &&
       this.matchingOwn().length === 0,
+  );
+  /** Every matching dashboard is empty, so the list would be blank without a word. */
+  protected readonly allEmpty = computed(
+    () =>
+      this.emptyCount() > 0 &&
+      this.visibleOwn().length === 0 &&
+      this.visibleDefaults().length === 0,
   );
   /** Saves reorders one after another, so a later order never lands before an earlier one. */
   private readonly saveOrder = orderQueue(
@@ -221,6 +231,10 @@ export class DashboardsPage {
     const cards = [...this.visibleOwn(), ...this.visibleDefaults()];
     const index = cards.indexOf(dashboard);
     return cards[index + 1] ?? cards[index - 1];
+  }
+
+  private listed(dashboard: Dashboard): boolean {
+    return this.showEmpty() || !this.hidesWhenEmpty(dashboard);
   }
 
   /** Empty, or not for this realm's game version; the just-saved dashboard stays listed. */

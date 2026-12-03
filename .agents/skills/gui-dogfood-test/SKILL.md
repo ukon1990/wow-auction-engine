@@ -169,14 +169,14 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    (n)" bar jumps to it. Save returns to the page with the card focused and a "Saved" toast. Card menu: Open, Copy,
    Edit, Make public/private, Hide/Unhide (defaults too; Show hidden lists them), Move up/down (also drag the handle),
    Delete (app dialog, Cancel focused). Empty dashboards (no rows, or "Doesn't work on …") drop out once their rows
-   load; "Show empty (n)" lists them again and survives a reload; a just-saved empty dashboard stays listed. Toasts confirm each action; no announcer text is visible on the page. Cards
-   show item + 2 values, 5 rows, no inner scrollbar; the page has one scrollbar at 1440/1024/768/375. A dashboard
-   whose rules can't run shows "This dashboard has rules that can't run here" (with Edit the rules for the owner)
-   instead of "No items match". `dashboards/public` lists published defaults too (Default badge; a hidden default
-   offers "Add to my dashboards"); search, tag chips, source and the selected panel keep their query params;
-   `dashboards/:id` pages all rows and keeps the dashboard as tab title after paging. On a MoP Classic realm crafting
-   cards say "Doesn't work on MoP Classic" and the editor's Crafting source is disabled. Leaving the editor with
-   unsaved changes opens the app's "Discard changes" dialog.
+   load; "Show empty (n)" lists them again and survives a reload; a just-saved empty dashboard stays listed. Toasts
+   confirm each action; no announcer text is visible on the page. Cards show item + 2 values, 5 rows, no inner
+   scrollbar; the page has one scrollbar at 1440/1024/768/375. A dashboard whose rules can't run shows "This dashboard
+   has rules that can't run here" (with Edit the rules for the owner) instead of "No items match". `dashboards/public`
+   lists published defaults too (Default badge; a hidden default offers "Add to my dashboards"); search, tag chips,
+   source and the selected panel keep their query params; `dashboards/:id` pages all rows and keeps the dashboard as
+   tab title after paging. On a MoP Classic realm crafting cards say "Doesn't work on MoP Classic" and the editor's
+   Crafting source is disabled. Leaving the editor with unsaved changes opens the app's "Discard changes" dialog.
 5. **Login** (`/en/login`): sign-in with a test account, wrong password message, forgot-password screen (don't
    complete a reset on a shared account), sign-out. Return-to after login (`/login?returnTo=`).
 6. **Profile** (`/en/profile`, `/en/profile/professions`): sign out from the **Session** card; add a character

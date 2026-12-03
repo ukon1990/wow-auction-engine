@@ -3533,6 +3533,14 @@
         <source>Show empty (<x id="count" equiv-text="count"/>)</source>
         <target>Afficher les vides (<x id="count" equiv-text="count"/>)</target>
       </trans-unit>
+      <trans-unit id="dashboards.allEmpty" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {The only dashboard is empty right now.} other {All <x id="INTERPOLATION"/> dashboards are empty right now.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {Le seul tableau de bord est vide pour le moment.} other {Les <x id="INTERPOLATION"/> tableaux de bord sont vides pour le moment.}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.allEmptyShow" datatype="html">
+        <source> Show empty dashboards </source>
+        <target> Afficher les tableaux de bord vides </target>
+      </trans-unit>
       <trans-unit id="dashboard.orderFailed" datatype="html">
         <source>The new order could not be saved.</source>
         <target>Impossible d'enregistrer le nouvel ordre.</target>

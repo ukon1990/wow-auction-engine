@@ -188,17 +188,17 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
   under `:region/:realm`, and `admin` stays last.
 - Routes: `/:region/:realm/dashboards` (page), `…/dashboards/new`, `…/dashboards/:id/edit`, `…/dashboards/:id`
   (all rows), `…/dashboards/public`; `/admin/dashboards` and its editor.
-- Dashboards page: one list, the user's own dashboards first (their order, drag or Move up/down), then the
-  published defaults (admin order) with a "Default" badge. Hidden own dashboards and defaults the user hid
-  (`PUT /profile/dashboards/defaults/{id}/hidden`) show only with "Show hidden". Empty dashboards (rows loaded with
-  none and no rule problems, or "Doesn't work on …" for the realm's game version) are left out unless "Show empty
-  (n)" is on (remembered per browser in `localStorage`); cards stay until their rows load, and a dashboard just saved
-  from the editor stays listed. Each card has a "⋯" menu (Open,
-  Copy or "Sign in to copy", Edit, Make public/private, Hide/Unhide, Move up/down, Delete) and a compact preview
-  (item first, then the first two number or gold columns, five rows); the title opens all rows. The preview is a small
-  table when the card is at least 640 px wide (measured in the browser; row cards on the server and before measuring)
-  and two-line row cards below that; the full table on the rows page and in the editor switches to cards below 900 px
-  page width. The "Market value" column shows `p25Price`, or the listing price when there is no p25. The realm is not repeated (the nav shows it).
+- Dashboards page: one list, the user's own dashboards first (their order, drag or Move up/down), then the published
+  defaults (admin order) with a "Default" badge. Hidden own dashboards and defaults the user hid (`PUT
+  /profile/dashboards/defaults/{id}/hidden`) show only with "Show hidden". Empty dashboards (rows loaded with none
+  and no rule problems, or "Doesn't work on …" for the realm's game version) are left out unless "Show empty (n)" is
+  on (remembered per browser in `localStorage`); cards stay until their rows load, and a dashboard just saved from
+  the editor stays listed. Each card has a "⋯" menu (Open, Copy or "Sign in to copy", Edit, Make public/private,
+  Hide/Unhide, Move up/down, Delete) and a compact preview (item first, then the first two number or gold columns,
+  five rows); the title opens all rows. The preview is a small table when the card is at least 640 px wide (measured
+  in the browser; row cards on the server and before measuring) and two-line row cards below that; the full table on
+  the rows page and in the editor switches to cards below 900 px page width. The "Market value" column shows
+  `p25Price`, or the listing price when there is no p25. The realm is not repeated (the nav shows it).
 - Rule problems from the API are shown on cards and the rows page ("This dashboard has rules that can't run here",
   with an editor link for the owner or an admin) instead of "No items match".
 - Editor: form on the left (details, source, rule groups, columns, sort), live result on the right on desktop

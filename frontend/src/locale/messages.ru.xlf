@@ -3533,6 +3533,14 @@
         <source>Show empty (<x id="count" equiv-text="count"/>)</source>
         <target>Показать пустые (<x id="count" equiv-text="count"/>)</target>
       </trans-unit>
+      <trans-unit id="dashboards.allEmpty" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {The only dashboard is empty right now.} other {All <x id="INTERPOLATION"/> dashboards are empty right now.}}</source>
+        <target>{VAR_PLURAL, plural, =1 {Единственная панель сейчас пуста.} other {Все панели (<x id="INTERPOLATION"/>) сейчас пусты.}}</target>
+      </trans-unit>
+      <trans-unit id="dashboards.allEmptyShow" datatype="html">
+        <source> Show empty dashboards </source>
+        <target> Показать пустые панели </target>
+      </trans-unit>
       <trans-unit id="dashboard.orderFailed" datatype="html">
         <source>The new order could not be saved.</source>
         <target>Не удалось сохранить новый порядок.</target>
