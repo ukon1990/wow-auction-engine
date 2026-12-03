@@ -3873,6 +3873,14 @@
         <source>Market value</source>
         <target>Valor de mercado</target>
       </trans-unit>
+      <trans-unit id="dashboard.field.saleRate" datatype="html">
+        <source>Sale rate</source>
+        <target>Taxa de venda</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.soldPerDay" datatype="html">
+        <source>Sold per day</source>
+        <target>Vendidos por dia</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

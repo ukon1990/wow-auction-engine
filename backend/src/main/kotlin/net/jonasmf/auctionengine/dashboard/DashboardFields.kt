@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
+import net.jonasmf.auctionengine.auction.repository.SaleMetricSql
 import net.jonasmf.auctionengine.auction.repository.localizedItemNameSql
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
@@ -68,6 +69,9 @@ private const val KNOWN_RECIPE_SQL = """EXISTS (
 /** The market search's displayed item name; the search joins `locale i_l` whenever a rule or sort uses it. */
 val MARKET_ITEM_NAME_SQL = localizedItemNameSql({ "i_l.$it" }, "{loc}", "a.item_id")
 
+/** Our sale figures of the market row `a`: TSM where present, else our own estimate (the `tsm.` part joins TSM). */
+private const val MARKET_SALE_SCOPE = "s.auction_id = a.id"
+
 /** The only source of rule SQL: field id to fixed expression, per source. */
 val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
     mapOf(
@@ -82,6 +86,8 @@ val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
                 market("itemClass", Type.ENUM, "i.item_class_id", options = FieldOptions.ITEM_CLASS),
                 market("itemSubclass", Type.ENUM, "i.item_subclass_id", options = FieldOptions.ITEM_SUBCLASS),
                 market("expansion", Type.ENUM, "i.expansion_id", options = FieldOptions.EXPANSION),
+                market("saleRate", Type.PERCENT, "${SaleMetricSql.saleRate(MARKET_SALE_SCOPE)} * 100"),
+                market("soldPerDay", Type.NUMBER, SaleMetricSql.soldPerDay(MARKET_SALE_SCOPE)),
                 market("tsmMarketValue", Type.GOLD, "tsm.market_value", RETAIL_ONLY),
                 market("tsmHistorical", Type.GOLD, "tsm.historical", RETAIL_ONLY),
                 market("tsmSaleRate", Type.PERCENT, "tsm.sale_rate * 100", RETAIL_ONLY),
@@ -96,6 +102,8 @@ val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
                 crafting("outputPrice", Type.GOLD, "output_unit_price"),
                 crafting("outputListingAgeHours", Type.NUMBER, "output_listing_age_hours"),
                 crafting("craftedQuantity", Type.NUMBER, "crafted_quantity"),
+                DashboardFieldDefinition("saleRate", Type.PERCENT, "c.sale_rate * 100", "wrapped.sale_rate", CRAFTING_VERSIONS),
+                crafting("soldPerDay", Type.NUMBER, "sold_per_day"),
                 crafting("profession", Type.ENUM, "profession_id", sortColumn = "profession_name", options = FieldOptions.PROFESSION),
                 DashboardFieldDefinition("knownRecipe", Type.ENUM, KNOWN_RECIPE_SQL, null, RETAIL_ONLY, requiresSignIn = true, options = FieldOptions.KNOWN),
             ),

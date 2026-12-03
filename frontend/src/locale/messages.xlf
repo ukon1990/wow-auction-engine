@@ -371,7 +371,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows.page.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">146</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.html</context>
@@ -452,7 +452,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="route.crafting" datatype="html">
@@ -463,11 +463,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">127</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">290,291</context>
+          <context context-type="linenumber">288,289</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.fallbackCharacter.name" datatype="html">
@@ -665,7 +665,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.column.quantity" datatype="html">
@@ -684,7 +684,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">76</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser-table.columns.ts</context>
@@ -696,7 +696,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">64</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
@@ -756,98 +756,98 @@
         <source>Retail</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">6</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gameVersion.classic" datatype="html">
         <source>MoP Classic</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
       <trans-unit id="gameVersion.forever" datatype="html">
         <source>Forever</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="realm.classicLabel" datatype="html">
         <source>MoP Classic · <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="realm.foreverLabel" datatype="html">
         <source>Forever · <x id="ruleset" equiv-text="ruleset"/> · <x id="faction" equiv-text="faction"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="faction.neutralNote" datatype="html">
         <source>Neutral, cross-faction</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ruleset.pvp" datatype="html">
         <source>PvP</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ruleset.rp" datatype="html">
         <source>RP</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ruleset.rpPvp" datatype="html">
         <source>RP-PvP</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ruleset.hardcore" datatype="html">
         <source>Hardcore</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ruleset.normal" datatype="html">
         <source>Normal</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="faction.alliance" datatype="html">
         <source>Alliance</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="faction.horde" datatype="html">
         <source>Horde</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="faction.blackwater" datatype="html">
         <source>Blackwater</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/utils/forever-realm.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.auction-house.viewEdit" datatype="html">
@@ -1373,7 +1373,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows-table.component.ts</context>
-          <context context-type="linenumber">45,47</context>
+          <context context-type="linenumber">46,48</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboards.page.html</context>
@@ -2795,7 +2795,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">544,545</context>
+          <context context-type="linenumber">542,543</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.recipes.form.removeOutput" datatype="html">
@@ -3385,7 +3385,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.column.materialCost" datatype="html">
@@ -3400,7 +3400,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.column.buyout" datatype="html">
@@ -3415,7 +3415,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.column.profit" datatype="html">
@@ -3430,15 +3430,15 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">70</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">387,388</context>
+          <context context-type="linenumber">385,386</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">521,522</context>
+          <context context-type="linenumber">519,520</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.column.roi" datatype="html">
@@ -3453,11 +3453,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">72</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">523,524</context>
+          <context context-type="linenumber">521,522</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.column.change24h" datatype="html">
@@ -3472,7 +3472,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">75</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser-table.columns.ts</context>
@@ -3495,7 +3495,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.column.soldPerDay" datatype="html">
@@ -3510,7 +3510,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.pagination.empty" datatype="html">
@@ -3521,7 +3521,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.table.aria" datatype="html">
@@ -3535,18 +3535,18 @@
         <source>Profession</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">77</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">516,517</context>
+          <context context-type="linenumber">514,515</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.loadingRecipes" datatype="html">
         <source>Loading recipes...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="crafting.output.notSelling" datatype="html">
@@ -4172,277 +4172,291 @@
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="dashboard.field.saleRate" datatype="html">
+        <source>Sale rate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboard.field.soldPerDay" datatype="html">
+        <source>Sold per day</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="dashboard.field.tsmMarketValue" datatype="html">
         <source>Market value (TSM)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.tsmHistorical" datatype="html">
         <source>Historical price (TSM)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.tsmSaleRate" datatype="html">
         <source>Sale rate (TSM)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.tsmSoldPerDay" datatype="html">
         <source>Sold per day (TSM)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.profit" datatype="html">
         <source>Profit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.roi" datatype="html">
         <source>ROI</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.reagentCost" datatype="html">
         <source>Reagent cost</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.outputPrice" datatype="html">
         <source>Sell price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.outputListingAgeHours" datatype="html">
         <source>Hours as cheapest listing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.craftedQuantity" datatype="html">
         <source>Crafted quantity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.profession" datatype="html">
         <source>Profession</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.field.knownRecipe" datatype="html">
         <source>Known recipe</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.gt" datatype="html">
         <source>greater than (&gt;)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.ge" datatype="html">
         <source>at least (≥)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.eq" datatype="html">
         <source>equal to (=)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.le" datatype="html">
         <source>at most (≤)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.lt" datatype="html">
         <source>less than (&lt;)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.ne" datatype="html">
         <source>not equal to (≠)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.contains" datatype="html">
         <source>contains</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.condition.notContains" datatype="html">
         <source>does not contain</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.conditionShort.contains" datatype="html">
         <source>contains</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.conditionShort.notContains" datatype="html">
         <source>doesn&apos;t contain</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.source.market" datatype="html">
         <source>Market</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.source.crafting" datatype="html">
         <source>Crafting</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.knownRecipe.true" datatype="html">
         <source>Yes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.knownRecipe.false" datatype="html">
         <source>No</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.noRows" datatype="html">
         <source>No items match right now.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.pickColumn" datatype="html">
         <source>Pick a column to compare with.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.enterGold" datatype="html">
         <source>Enter an amount such as 12g 50s.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">109</context>
+          <context context-type="linenumber">111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.enterNumber" datatype="html">
         <source>Enter a number such as 5.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.enterPercent" datatype="html">
         <source>Enter a percent such as 25.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.enterText" datatype="html">
         <source>Enter a word to look for.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">115</context>
+          <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.pickValue" datatype="html">
         <source>Pick a value.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.ignored" datatype="html">
         <source><x id="field" equiv-text="field"/> cannot be used here and is ignored.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">125</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.emptyGroup" datatype="html">
         <source>Group <x id="group" equiv-text="group"/> has no rules and is left out.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.unknownField" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/>: unknown field <x id="field" equiv-text="field"/>. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.fieldUnavailable" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/>: <x id="field" equiv-text="field"/> is not available on this realm or needs sign-in. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.problem.invalidValue" datatype="html">
         <source>Rule <x id="rule" equiv-text="rule"/>: check the condition and value. Group <x id="group" equiv-text="group"/> is left out until it is fixed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">138</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.rule.of" datatype="html">
         <source>of</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-labels.ts</context>
-          <context context-type="linenumber">152</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.editor.confirmDiscard" datatype="html">
@@ -4558,7 +4572,7 @@
         <source>The rows could not be loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboards/dashboard-rows-table.component.ts</context>
-          <context context-type="linenumber">38,40</context>
+          <context context-type="linenumber">39,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dashboard.group.legend" datatype="html">
@@ -5183,7 +5197,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.column.saleRate" datatype="html">
@@ -5198,7 +5212,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">65</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
@@ -5217,7 +5231,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.pagination.empty" datatype="html">
@@ -5228,7 +5242,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.table.aria" datatype="html">
@@ -5242,7 +5256,7 @@
         <source>Loading market items...</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="market.item.itemRank" datatype="html">
@@ -5295,11 +5309,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">302</context>
+          <context context-type="linenumber">301</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">325</context>
+          <context context-type="linenumber">324</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.legend.roi" datatype="html">
@@ -5310,11 +5324,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">305</context>
+          <context context-type="linenumber">304</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">333</context>
+          <context context-type="linenumber">332</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.tooltip.date" datatype="html">
@@ -5461,7 +5475,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">336</context>
+          <context context-type="linenumber">335</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.breadcrumb" datatype="html">
@@ -5493,7 +5507,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">414,416</context>
+          <context context-type="linenumber">412,414</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.sections" datatype="html">
@@ -5514,334 +5528,334 @@
         <source>Price spread</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">127,128</context>
+          <context context-type="linenumber">125,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.priceSpreadCaption" datatype="html">
         <source>25th to 75th percentile of current listings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">138,141</context>
+          <context context-type="linenumber">136,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.craftCost" datatype="html">
         <source>Craft cost</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">144,146</context>
+          <context context-type="linenumber">142,144</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">517,518</context>
+          <context context-type="linenumber">515,516</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.profitPerCraft" datatype="html">
         <source>Profit per craft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">151,153</context>
+          <context context-type="linenumber">149,151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.mostProfitableUse" datatype="html">
         <source>Most profitable use</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">160,162</context>
+          <context context-type="linenumber">158,160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.priceRange" datatype="html">
         <source>Price history range</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">175,176</context>
+          <context context-type="linenumber">173,174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.priceHistory" datatype="html">
         <source>Price history</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">183,184</context>
+          <context context-type="linenumber">181,182</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.priceHistoryDescription" datatype="html">
         <source>Quantity as bars, prices as lines. Crafted items also show the craft cost per item.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">190,193</context>
+          <context context-type="linenumber">188,191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.whenSells" datatype="html">
         <source> Price by weekday and hour </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">198,199</context>
+          <context context-type="linenumber">196,197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.hourlyPriceHeatmap" datatype="html">
         <source>Hourly price heatmap</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">203,204</context>
+          <context context-type="linenumber">201,202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.range14Days" datatype="html">
         <source>14 days</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">206</context>
+          <context context-type="linenumber">204</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">426</context>
+          <context context-type="linenumber">424</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">466</context>
+          <context context-type="linenumber">464</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.hourlyPriceHeatmapDescription" datatype="html">
         <source>Average market unit price by day and hour.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">207,209</context>
+          <context context-type="linenumber">205,207</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.listings" datatype="html">
         <source>Listings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">224,226</context>
+          <context context-type="linenumber">222,224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.listingsCount" datatype="html">
         <source>listings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">228,230</context>
+          <context context-type="linenumber">226,228</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.unitPrice" datatype="html">
         <source>Unit price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">237,238</context>
+          <context context-type="linenumber">235,236</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">312,313</context>
+          <context context-type="linenumber">310,311</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.quantityShort" datatype="html">
         <source>Qty</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">239</context>
+          <context context-type="linenumber">237</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">312</context>
+          <context context-type="linenumber">310</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.cumulative" datatype="html">
         <source>Buy up to</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">239,241</context>
+          <context context-type="linenumber">237,239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.cumulativeHelp" datatype="html">
         <source> Buy up to: the cost of every listing at or below this price. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">266,268</context>
+          <context context-type="linenumber">264,266</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.recipes" datatype="html">
         <source>Recipes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">296</context>
+          <context context-type="linenumber">294</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.reagent" datatype="html">
         <source>Reagent</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">310,311</context>
+          <context context-type="linenumber">308,309</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.lineTotal" datatype="html">
         <source>Total</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">313,314</context>
+          <context context-type="linenumber">311,312</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.shareOfCost" datatype="html">
         <source>Share</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">314,316</context>
+          <context context-type="linenumber">312,314</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.purchaseRank" datatype="html">
         <source>Rank <x id="INTERPOLATION" equiv-text="{{ purchaseRank }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">333,334</context>
+          <context context-type="linenumber">331,332</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.missingPrice" datatype="html">
         <source>missing price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">340,341</context>
+          <context context-type="linenumber">338,339</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.perCraft" datatype="html">
         <source>Per craft · makes <x id="INTERPOLATION" equiv-text="{{ crafting.craftedQuantity }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">372,373</context>
+          <context context-type="linenumber">370,371</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.reagentCost" datatype="html">
         <source>Reagent cost</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">375,376</context>
+          <context context-type="linenumber">373,374</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">307</context>
+          <context context-type="linenumber">306</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.sellsFor" datatype="html">
         <source>Sells for (each)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">379,380</context>
+          <context context-type="linenumber">377,378</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">519,520</context>
+          <context context-type="linenumber">517,518</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">311</context>
+          <context context-type="linenumber">310</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.profitHidden" datatype="html">
         <source> Profit hidden until all reagents have prices. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">395,397</context>
+          <context context-type="linenumber">393,395</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.reagentRankNote" datatype="html">
         <source> Each reagent uses its cheapest rank that still gives this rank. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">399,401</context>
+          <context context-type="linenumber">397,399</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.craftingAnalyticsError" datatype="html">
         <source> Could not load crafting analytics. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">406,409</context>
+          <context context-type="linenumber">404,407</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.craftingProfitRoi" datatype="html">
         <source>Crafting profit / ROI</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">423,424</context>
+          <context context-type="linenumber">421,422</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.craftingProfitDescription" datatype="html">
         <source>Daily profit and ROI for selected recipe. Missing points mean incomplete pricing.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">431,434</context>
+          <context context-type="linenumber">429,432</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.bestTimeToSell" datatype="html">
         <source>Best time to sell</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">438,440</context>
+          <context context-type="linenumber">436,438</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.showHeatmap" datatype="html">
         <source> Weekday × hour heatmap </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">458,459</context>
+          <context context-type="linenumber">456,457</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.craftingProfitHeatmap" datatype="html">
         <source>Crafting profit heatmap</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">463,464</context>
+          <context context-type="linenumber">461,462</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.craftingProfitHeatmapDescription" datatype="html">
         <source>Average profit by day and hour for selected recipe.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">467,469</context>
+          <context context-type="linenumber">465,467</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.usedIn" datatype="html">
         <source>Used in</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">489,491</context>
+          <context context-type="linenumber">487,489</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.profession" datatype="html">
         <source>Profession</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">494,495</context>
+          <context context-type="linenumber">492,493</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.usedInError" datatype="html">
         <source> Could not load the recipes that use this item. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">503,505</context>
+          <context context-type="linenumber">501,503</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.makes" datatype="html">
         <source>Makes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">515,516</context>
+          <context context-type="linenumber">513,514</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.usedInEmpty" datatype="html">
         <source> None of the recipes that use this item have a crafted item on the market. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">577,578</context>
+          <context context-type="linenumber">575,576</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.usedInHelp" datatype="html">
         <source> Profit uses current prices and the best reagent rank per recipe. Unpriced recipes sort last. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.html</context>
-          <context context-type="linenumber">585,587</context>
+          <context context-type="linenumber">583,585</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.soldPerDay" datatype="html">
@@ -5855,119 +5869,119 @@
         <source>Hourly</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.range30Days" datatype="html">
         <source>30 days</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.range90Days" datatype="html">
         <source>90 days</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.chartNotEnoughHistory" datatype="html">
         <source>Not enough price history yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.noCurrentListings" datatype="html">
         <source>No current listings for this item.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.market.forever" datatype="html">
         <source>Forever auction house</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">182</context>
+          <context context-type="linenumber">181</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.market.commodity" datatype="html">
         <source>Commodity · <x id="region" equiv-text="region"/> region</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">185</context>
+          <context context-type="linenumber">184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.market.realm" datatype="html">
         <source><x id="realm" equiv-text="realm"/> realm</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">188</context>
+          <context context-type="linenumber">187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.recipeWithRank" datatype="html">
         <source><x id="name" equiv-text="crafting.recipeName"/> · Rank <x id="rank" equiv-text="crafting.recipeRank"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">211</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.section.overview" datatype="html">
         <source>Overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">220</context>
+          <context context-type="linenumber">219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.section.history" datatype="html">
         <source>Price history</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">221</context>
+          <context context-type="linenumber">220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.section.crafting" datatype="html">
         <source>Crafting · <x id="count" equiv-text="count"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">227</context>
+          <context context-type="linenumber">226</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.section.usedIn" datatype="html">
         <source>Used in · <x id="count" equiv-text="count"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">234</context>
+          <context context-type="linenumber">233</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.section.listings" datatype="html">
         <source>Listings · <x id="count" equiv-text="listings"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">240</context>
+          <context context-type="linenumber">239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.tooltip.price" datatype="html">
         <source>price</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">329</context>
+          <context context-type="linenumber">328</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.usedIn.all" datatype="html">
         <source>All · <x id="count" equiv-text="rows.length"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">385</context>
+          <context context-type="linenumber">384</context>
         </context-group>
       </trans-unit>
       <trans-unit id="itemDetail.dayLabel" datatype="html">
         <source>Day <x id="PH" equiv-text="Math.round(domainValue) + 1"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
-          <context context-type="linenumber">593</context>
+          <context context-type="linenumber">592</context>
         </context-group>
       </trans-unit>
       <trans-unit id="professionProfiles.eyebrow" datatype="html">

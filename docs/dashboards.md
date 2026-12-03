@@ -46,13 +46,13 @@ the parent's `updated_at` is later than `parent_synced_at`. Public search shows 
   "source": "market",
   "ruleGroups": [
     { "rules": [
-      { "field": "price", "condition": "lt", "target": { "field": "tsmMarketValue", "percent": 70 } },
-      { "field": "tsmSoldPerDay", "condition": "ge", "target": { "value": "5" } } ] },
+      { "field": "price", "condition": "lt", "target": { "field": "marketValue", "percent": 70 } },
+      { "field": "soldPerDay", "condition": "ge", "target": { "value": "5" } } ] },
     { "rules": [
       { "field": "price", "condition": "lt", "target": { "field": "vendorSellPrice" } } ] }
   ],
-  "columns": ["item", "price", "tsmMarketValue", "tsmSoldPerDay", "quantity"],
-  "sort": { "field": "tsmSoldPerDay", "direction": "desc" }
+  "columns": ["item", "price", "marketValue", "soldPerDay", "quantity"],
+  "sort": { "field": "soldPerDay", "direction": "desc" }
 }
 ```
 
@@ -76,13 +76,13 @@ frontend labels them. Labels are frontend i18n strings keyed by field id. Each f
 
 | Source | Fields | Game versions |
 | --- | --- | --- |
-| market | `item price marketValue quantity vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
+| market | `item price marketValue quantity saleRate soldPerDay vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
 | market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` (optional; presets use our own data) | retail |
-| crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity profession` | retail, forever |
+| crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity saleRate soldPerDay profession` | retail, forever |
 | crafting | `knownRecipe` (signed in; not sortable) | retail |
 
 Value units: `gold` in copper; `percent` as the UI shows it (`25` = 25 %, so `tsmSaleRate` is the TSM sale rate × 100
-and `roi` the crafting ROI percent); `number` decimal (at most 1e15 in magnitude and 6 decimals); `enum` an option id (`itemSubclass` uses the subclass
+`saleRate` ours × 100, and `roi` the crafting ROI percent); `number` decimal (at most 1e15 in magnitude and 6 decimals); `enum` an option id (`itemSubclass` uses the subclass
 `internal_id` with its class as `parentId`; `knownRecipe` is `true` or `false`). `knownRecipe` is retail only because
 profiles are keyed by retail professions: it is true when one of the viewer's characters has a profession profile for
 the recipe's profession and expansion (the same match as the crafting search's profile fit). Text `eq`/`ne` follow the
@@ -96,6 +96,12 @@ the cheapest listing price when there is no p25 (`COALESCE(p25, buyout)`). TSM's
 `tsmMarketValue`. On retail, stackable goods are commodities and prices are per unit. On Forever and MoP Classic realm
 houses `price` and `p25` are per listing (a whole stack), so comparisons that mix stack sizes are rough there; per-unit
 realm-house prices are a follow-up (they need a snapshot change).
+`saleRate` ("Sale rate") and `soldPerDay` ("Sold per day") are the market and crafting searches' figures
+(`SaleMetricSql`, see [auction-snapshot-storage.md](auction-snapshot-storage.md)): the TSM regional metric where one
+exists (retail), else our own 14-day estimate of the variant (market) or the crafted output's variant (crafting) from
+`auction_sale_daily`, so they work on every game version. The TSM-only figures stay the optional `tsmSaleRate` and
+`tsmSoldPerDay`. Because the expressions read `tsm.`, the market search joins TSM whenever a rule or sort uses them.
+In tables, `saleRate`/`tsmSaleRate` and `soldPerDay`/`tsmSoldPerDay` share the browser's sale columns (shown once).
 
 Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
 `notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`); a field target `ne` matches when either field is
@@ -221,10 +227,12 @@ start. "Works on" follows from the fields.
 | Profitable crafts | crafting | `profit > 0`, `roi >= 10`, `outputListingAgeHours < 24` | item profit roi reagentCost outputPrice | profit desc | retail, forever |
 | Profitable crafts you know | crafting | the same and `knownRecipe = true` (sign-in) | as above | profit desc | retail |
 | Below vendor sell price | market | `price < vendorSellPrice` | item price vendorSellPrice quantity | price asc | all |
-| Potential deals | market | `price <= 70 % of marketValue`, `quantity >= 5` | item price marketValue quantity | quantity desc | all |
+| Potential deals | market | `price <= 70 % of marketValue`, `soldPerDay >= 5` | item price marketValue soldPerDay quantity | soldPerDay desc | all |
 | Cheap trade goods | market | `itemClass = 7` (Tradeskill), `price <= 80 % of marketValue` | item price marketValue quantity | price asc | all |
 
 All are published. "Cheap reagents for your professions" became "Cheap trade goods": no market field ties an item
 to the viewer's professions. "Milling and prospecting" is left out: the catalogue's mass mill and prospect recipes
 list one arbitrary output (sometimes the herb or ore itself) and no field names the recipe, so profit rules on them
-would mislead.
+would mislead. "Potential deals" filters on `soldPerDay` (ours, TSM where present) rather than the listed quantity,
+so it shows items that actually sell; on Forever and MoP Classic it fills once our sale estimate has a few days of
+snapshots.

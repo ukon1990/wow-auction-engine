@@ -3873,6 +3873,14 @@
         <source>Market value</source>
         <target>시장 가치</target>
       </trans-unit>
+      <trans-unit id="dashboard.field.saleRate" datatype="html">
+        <source>Sale rate</source>
+        <target>판매율</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.soldPerDay" datatype="html">
+        <source>Sold per day</source>
+        <target>일일 판매량</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -26,6 +26,20 @@ describe('dashboard columns', () => {
     expect(dashboardGridTemplate(columns).split(' ').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('shows our and the TSM sale figures in the browser sale columns once', () => {
+    const columns = createDashboardColumns(
+      {
+        source: 'market',
+        ruleGroups: [],
+        columns: ['saleRate', 'tsmSaleRate', 'soldPerDay', 'tsmSoldPerDay'],
+      },
+      'en',
+    );
+
+    expect(columns.map((column) => column.id)).toEqual(['saleRate', 'soldPerDay']);
+    expect(dashboardColumnId('crafting', 'soldPerDay')).toBe('soldPerDay');
+  });
+
   it('previews the item and the first two number or gold columns', () => {
     const columns = createDashboardColumns(
       {

@@ -3873,6 +3873,14 @@
         <source>Market value</source>
         <target>Рыночная стоимость</target>
       </trans-unit>
+      <trans-unit id="dashboard.field.saleRate" datatype="html">
+        <source>Sale rate</source>
+        <target>Частота продаж</target>
+      </trans-unit>
+      <trans-unit id="dashboard.field.soldPerDay" datatype="html">
+        <source>Sold per day</source>
+        <target>Продаж в день</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

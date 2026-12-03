@@ -35,7 +35,9 @@ export type DashboardRow = DashboardMarketRow | DashboardCraftingRow;
 
 type DashboardColumn = ColumnDef<DashboardRow, unknown>;
 
-/** Field ids that the market and crafting browsers already have a column for, and that column's id. */
+/**
+ * Field ids whose browser column has another id, and that id; other ids (saleRate, soldPerDay) are the column id.
+ */
 const BROWSER_COLUMN_IDS: Record<DashboardDefinition.SourceEnum, Record<string, string>> = {
   market: {
     item: 'itemName',
@@ -80,6 +82,8 @@ export function createDashboardColumns(
   const columns = fields
     .map((fieldId) => available.get(dashboardColumnId(definition.source, fieldId)))
     .filter((column): column is DashboardColumn => column !== undefined)
+    // tsmSaleRate and saleRate (and the sold per day pair) share the browser column, which shows TSM, else ours.
+    .filter((column, index, all) => all.indexOf(column) === index)
     .map((column) => ({ ...column, enableSorting: false }));
   if (previewValues === undefined) return columns;
   const [item, ...rest] = columns;

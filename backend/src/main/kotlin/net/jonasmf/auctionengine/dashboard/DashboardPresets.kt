@@ -85,11 +85,11 @@ val DASHBOARD_PRESETS =
         ),
         preset(
             "Potential deals",
-            "Items with at least 5 listed whose cheapest listing is at 70 % of their market value or less.",
+            "Items selling at least 5 a day whose cheapest listing is at 70 % of their market value or less.",
             Source.MARKET,
-            listOf(fieldRule("price", Condition.LE, "marketValue", 70), rule("quantity", Condition.GE, "5")),
-            listOf("item", "price", "marketValue", "quantity"),
-            DashboardSort("quantity", Direction.DESC),
+            listOf(fieldRule("price", Condition.LE, "marketValue", 70), rule("soldPerDay", Condition.GE, "5")),
+            listOf("item", "price", "marketValue", "soldPerDay", "quantity"),
+            DashboardSort("soldPerDay", Direction.DESC),
         ),
         preset(
             "Cheap trade goods",

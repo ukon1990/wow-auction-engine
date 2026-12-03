@@ -155,6 +155,22 @@ class DashboardControllerTest : DashboardApiTestBase() {
     }
 
     @Test
+    fun `sale rate and sold per day take TSM where present and else our own estimate, on every game version`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        // 70 sold in 14 days: 5 a day at a 100 % sale rate; Healing Potion's TSM metric (25 %, 1.5 a day) wins.
+        AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 70, unsold = 0)
+
+        preview(listOf(dashboardRule("soldPerDay", Condition.GE, value = "5")))
+            .andExpect(jsonPath("$.problems").isEmpty)
+            .andExpect(jsonPath("$.marketRows[*].item.name", contains("Peacebloom")))
+        preview(listOf(dashboardRule("saleRate", Condition.LT, value = "50")))
+            .andExpect(jsonPath("$.page.totalItems").value(2))
+        preview(listOf(dashboardRule("saleRate", Condition.EQ, value = "100")), realm = "forever-normal-alliance")
+            .andExpect(jsonPath("$.problems").isEmpty)
+            .andExpect(jsonPath("$.marketRows[*].item.name", hasItem("Forever Herb")))
+    }
+
+    @Test
     fun `known recipe needs a signed-in viewer`() {
         val known = listOf(dashboardRule("knownRecipe", Condition.EQ, value = "false"))
 
@@ -207,6 +223,19 @@ class DashboardControllerTest : DashboardApiTestBase() {
             .andExpect(jsonPath("$.source").value("crafting"))
             .andExpect(jsonPath("$.page.totalItems").value(1))
         preview(listOf(dashboardRule("profit", Condition.GT, value = "900")), source = DashboardDefinition.Source.CRAFTING)
+            .andExpect(jsonPath("$.page.totalItems").value(0))
+    }
+
+    @Test
+    fun `crafting rules filter on the output's sale rate and sold per day`() {
+        val crafting = DashboardDefinition.Source.CRAFTING
+        val bySoldPerDay = DashboardSort("soldPerDay", DashboardSort.Direction.DESC)
+
+        // Healing Potion's TSM metric: 25 % and 1.5 a day.
+        preview(listOf(dashboardRule("saleRate", Condition.EQ, value = "25")), source = crafting, sort = bySoldPerDay)
+            .andExpect(jsonPath("$.problems").isEmpty)
+            .andExpect(jsonPath("$.craftingRows[*].recipeId", hasItem(7001)))
+        preview(listOf(dashboardRule("soldPerDay", Condition.GT, value = "1.5")), source = crafting)
             .andExpect(jsonPath("$.page.totalItems").value(0))
     }
 
@@ -341,6 +370,8 @@ class DashboardControllerTest : DashboardApiTestBase() {
         jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 9)")
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = 19019")
         jdbcTemplate.update("UPDATE auction SET p25 = buyout * 2, quantity = GREATEST(quantity, 5)")
+        jdbcTemplate.update("UPDATE tsm_region_metric SET sold_per_day = 10")
+        AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 140, unsold = 0)
         val preset = DASHBOARD_PRESETS.single { it.title == title }
 
         mvcPost("/api/dashboards/preview", DashboardPreviewRequest(preset.definition, DashboardPreviewRequest.Region.EU, realm), user)
