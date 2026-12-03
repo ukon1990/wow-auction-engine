@@ -37,6 +37,10 @@ class FactionPriceRepository(
         val statsVariant =
             if (variantKeys.isEmpty()) "" else "AND s.bonus_key = ? AND s.modifier_key = ? AND s.pet_species_id = ?"
         val previousPrice = (0..23).joinToString(" ", "CASE HOUR(ah.last_modified) ", " END") { "WHEN $it THEN s.price%02d".format(it) }
+        // One equality lookup per side: `IN (cr.id, -cr.id)` makes MariaDB scan the whole table.
+        fun previousSide(side: String) =
+            "(SELECT MIN($previousPrice) FROM auction_stats_hourly s WHERE s.connected_realm_id = $side " +
+                "AND s.date = DATE(ah.last_modified) - INTERVAL 1 DAY AND s.item_id = ? $statsVariant)"
         val sql =
             """
             WITH latest AS (
@@ -57,19 +61,15 @@ class FactionPriceRepository(
                 cp.price,
                 cp.quantity,
                 ah.last_modified,
-                (
-                    SELECT MIN($previousPrice)
-                    FROM auction_stats_hourly s
-                    WHERE s.connected_realm_id IN (cr.id, -cr.id)
-                      AND s.date = DATE(ah.last_modified) - INTERVAL 1 DAY
-                      AND s.item_id = ? $statsVariant
-                ) AS previous_price
+                LEAST(COALESCE(${previousSide("cr.id")}, ${previousSide("-cr.id")}),
+                      COALESCE(${previousSide("-cr.id")}, ${previousSide("cr.id")})) AS previous_price
             FROM connected_realm cr
                 JOIN auction_house ah ON ah.id = cr.auction_house_id
                 LEFT JOIN current_prices cp ON cp.house_id = cr.id
             WHERE cr.id IN ($inHouses)
             """.trimIndent()
-        val params = sides + itemId + variantKeys + itemId + variantKeys + houseIds
+        val previousParams = listOf<Any>(itemId) + variantKeys
+        val params = sides + itemId + variantKeys + List(4) { previousParams }.flatten() + houseIds
         return jdbcTemplate.query(sql, { rs, _ ->
             FactionPriceRow(
                 connectedRealmId = rs.getInt("house_id"),
