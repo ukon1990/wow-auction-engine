@@ -56,11 +56,12 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   and caves as their own map with floor buttons and "Back to <zone>", and a place list led by worth per kill/loot
   (AH / Vendor / Coin tags), sortable by value. NPC and object pages
   (`world/npc/:id`, `world/object/:id`) show drops per way of looting with server-computed value per kill/loot on the
-  selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge. The API
-  also splits worth per kill by profession (skinning/herbalism/mining from corpse gathering, enchanting from
-  disenchanting gear drops, pickpocket) with `worthWithProfessions` for the `professions` parameter, else the
-  signed-in user's saved choice (addon settings) or profile professions; gather loot counts only gathering
-  materials, not Forever's kill-loot copies ([`docs/game-maps.md`](docs/game-maps.md#world-value)).
+  selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge. A
+  "Your professions" picker (World page and NPC/object pages; Skinning, Herbalism, Mining, Enchanting, Pickpocket)
+  adds what they bring to each kill: places and pages show worth with your professions ("Base …" plus "+ Skinning
+  …", "+ Disenchant …"), and "Best value" sorts by it. The choice is saved to the account when signed in (one for
+  all game versions; without one, the professions of the latest addon upload, else of the profile) or kept in this
+  browser when anonymous ([`docs/game-maps.md`](docs/game-maps.md#world-value)).
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.

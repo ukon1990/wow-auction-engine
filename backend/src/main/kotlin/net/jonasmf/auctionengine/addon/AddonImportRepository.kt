@@ -18,6 +18,7 @@ data class AddonCharacterRow(
     val realmKey: String,
     val faction: String,
     val houseId: Int?,
+    val skillLineIds: List<Int>,
 )
 
 private const val READABLE_PERSONAL = "personal AND status IN ('complete', 'replaced')"
@@ -75,8 +76,8 @@ class AddonImportRepository(
     ) {
         jdbcTemplate.batchUpdate(
             """
-            INSERT INTO addon_character (import_id, game_version_id, region, realm, name, faction, house_id, user_character_id)
-            VALUES (?, ?, ?, ?, ?, ?,
+            INSERT INTO addon_character (import_id, game_version_id, region, realm, name, faction, skill_line_ids, house_id, user_character_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?,
                 COALESCE(?, (SELECT crr.connected_realm_id FROM realm r JOIN connected_realm_realms crr ON crr.realms_id = r.id
                     WHERE r.region_id = ? AND r.game_version_id = ? AND REPLACE(REPLACE(r.name, ' ', ''), '''', '') = ? LIMIT 1)),
                 (SELECT uc.id FROM user_character uc WHERE ? = 1 AND uc.owner_subject = ? AND uc.region = ?
@@ -84,13 +85,29 @@ class AddonImportRepository(
             """.trimIndent(),
             characters.map {
                 arrayOf<Any?>(
-                    importId, gameVersionId, region, it.realm, it.name, it.faction,
+                    importId, gameVersionId, region, it.realm, it.name, it.faction, it.skillLineIds.joinToString(","),
                     it.houseId, regionDbId, gameVersionId, it.realmKey,
                     gameVersionId, subject, region, it.realmKey, it.name,
                 )
             },
         )
     }
+
+    /** The profession skill lines of [subject]'s characters in their current personal import of [gameVersionId]. */
+    fun skillLineIds(
+        subject: String,
+        gameVersionId: Int,
+    ): List<Int> =
+        jdbcTemplate
+            .queryForList(
+                "SELECT c.skill_line_ids FROM addon_character c JOIN addon_import i ON i.id = c.import_id " +
+                    "WHERE i.owner_subject = ? AND i.game_version_id = ? AND i.personal AND i.status = 'complete'",
+                String::class.java,
+                subject,
+                gameVersionId,
+            ).flatMap { it.orEmpty().split(',') }
+            .mapNotNull(String::toIntOrNull)
+            .distinct()
 
     fun list(subject: String): List<AddonImport> = query("i.owner_subject = ? ORDER BY i.created_at DESC, i.id DESC", subject)
 

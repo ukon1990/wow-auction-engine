@@ -79,22 +79,28 @@ fun disenchantUplift(
         } / opened.coerceAtLeast(1),
     )
 
-/** One source's loots per way of looting: kill (or object) as [main], its [pickpocket] and its [gather] loot. */
+/**
+ * One source's loots per way of looting: kill (or object) as [main], its [pickpocket] and its [gather] loot, with the
+ * [gatherKills] of the collectors and epochs that gathered from the corpse.
+ */
 data class SourceLoot(
     val opened: Int,
     val coin: Long?,
     val main: List<LootedItem>,
     val pickpocket: LootWorth? = null,
     val gather: List<LootedItem> = emptyList(),
+    val gatherKills: Int = 0,
 )
 
 /**
  * Worth per kill (per loot for objects) by profession: the main loot, gathering per kill split by the results'
- * profession (gather value ÷ kills, which is gathers per kill × value per gather), one pickpocket, and what
- * disenchanting the main loot's gear adds.
+ * profession (gather value ÷ the gatherers' kills, which is gathers per kill × value per gather for a player who
+ * gathers), one pickpocket, and what disenchanting the main loot's gear adds.
  */
 fun SourceLoot.worthByProfession(): WorthByProfession {
-    val gathering = { profession: WorldProfession -> lootWorth(opened, null, gather.filter { it.profession == profession }).total }
+    val gathering = { profession: WorldProfession ->
+        if (gatherKills > 0) lootWorth(gatherKills, null, gather.filter { it.profession == profession }).total else 0
+    }
     return WorthByProfession(
         base = lootWorth(opened, coin, main).total,
         skinning = gathering(WorldProfession.SKINNING),

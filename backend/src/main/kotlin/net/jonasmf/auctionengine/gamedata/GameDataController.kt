@@ -13,10 +13,12 @@ import net.jonasmf.auctionengine.generated.model.ItemDestroy
 import net.jonasmf.auctionengine.generated.model.ItemSaleStats
 import net.jonasmf.auctionengine.generated.model.ItemSources
 import net.jonasmf.auctionengine.generated.model.WorldAtlas
+import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.WorldSearch
 import net.jonasmf.auctionengine.generated.model.WorldSource
 import net.jonasmf.auctionengine.generated.model.WorldZone
 import net.jonasmf.auctionengine.generated.model.WorldZonePlaces
+import org.springframework.core.convert.converter.Converter
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.core.io.Resource
 import org.springframework.http.CacheControl
@@ -25,6 +27,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.stereotype.Component
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestController
 import java.time.Duration
@@ -115,7 +118,7 @@ class GameDataController(
         locale: String?,
         region: String?,
         realmSlug: String?,
-        professions: List<String>?,
+        professions: List<WorldProfession>?,
     ): ResponseEntity<WorldZonePlaces> =
         ResponseEntity.ok(world.zonePlaces(gameVersion, mapId, region, realmSlug, professions, authenticatedSubject()))
 
@@ -131,7 +134,7 @@ class GameDataController(
         locale: String?,
         region: String?,
         realmSlug: String?,
-        professions: List<String>?,
+        professions: List<WorldProfession>?,
     ): ResponseEntity<WorldSource> =
         ResponseEntity.ok(world.source(WorldSourceKind.NPC, npcId, gameVersion, locale, region, realmSlug, professions, authenticatedSubject()))
 
@@ -141,7 +144,13 @@ class GameDataController(
         locale: String?,
         region: String?,
         realmSlug: String?,
-        professions: List<String>?,
+        professions: List<WorldProfession>?,
     ): ResponseEntity<WorldSource> =
         ResponseEntity.ok(world.source(WorldSourceKind.OBJECT, objectId, gameVersion, locale, region, realmSlug, professions, authenticatedSubject()))
+}
+
+/** Binds `professions` query values by their API value (`skinning`); an unknown one is a 400. */
+@Component
+class WorldProfessionConverter : Converter<String, WorldProfession> {
+    override fun convert(source: String): WorldProfession = WorldProfession.forValue(source)
 }

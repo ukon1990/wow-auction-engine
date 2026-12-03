@@ -43,16 +43,7 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         )
         jdbcTemplate.update("INSERT INTO item_class (id) VALUES (7)")
         jdbcTemplate.update("INSERT INTO item_subclass (internal_id, class_id, subclass_id) VALUES (706, 7, 6)")
-        jdbcTemplate.update(
-            """
-            INSERT INTO item (id, game_version_id, is_equippable, is_stackable, level, rank, max_count, purchase_price,
-                              purchase_quantity, required_level, sell_price, name_id, is_override, media_url, item_class_id, item_subclass_id)
-            VALUES (?, 1, FALSE, TRUE, 1, 1, 200, 0, 1, 1, ?, ?, FALSE, 'https://render.example/hide.jpg', 7, 706)
-            """.trimIndent(),
-            HIDE,
-            HIDE_VENDOR_PRICE,
-            HIDE,
-        )
+        insertHideItem()
     }
 
     @Test
@@ -270,7 +261,6 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.worthByProfession.enchanting").value(175))
             .andExpect(jsonPath("$.professions", contains("skinning", "enchanting")))
             .andExpect(jsonPath("$.worthWithProfessions").value(690))
-            .andExpect(jsonPath("$.ownProfessions").value(nullValue()))
         mvcGet("/api/world/retail/zones/$ZONE/places?$HOUSE&professions=pickpocket", actor = null)
             .andExpect(jsonPath("$.professions", contains("pickpocket")))
             .andExpect(jsonPath("$.places[?(@.refId == $MOB)].worthByProfession.enchanting", contains(175)))
@@ -292,10 +282,9 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         val npc = "/api/world/retail/npc/$MOB?$HOUSE"
 
         mvcGet(npc)
-            .andExpect(jsonPath("$.ownProfessions", contains("skinning")))
             .andExpect(jsonPath("$.professions", contains("skinning")))
             .andExpect(jsonPath("$.worthWithProfessions").value(515))
-        mvcGet(npc, otherUser).andExpect(jsonPath("$.professions", hasSize<Any>(0))).andExpect(jsonPath("$.ownProfessions", hasSize<Any>(0)))
+        mvcGet(npc, otherUser).andExpect(jsonPath("$.professions", hasSize<Any>(0)))
         mvcGet(npc, actor = null).andExpect(jsonPath("$.professions", hasSize<Any>(0)))
         mvcGet("$npc&professions=").andExpect(jsonPath("$.professions", hasSize<Any>(0))).andExpect(jsonPath("$.worthWithProfessions").value(500))
         mvcGet("/api/world/forever/zones/$ZONE/places").andExpect(jsonPath("$.professions", hasSize<Any>(0)))
@@ -310,10 +299,89 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
+    fun `signed-in callers default to the professions of their latest addon import, also on forever`() {
+        seedWorthPrices()
+        upload(world())
+        jdbcTemplate.update("INSERT INTO user_character (id, owner_subject, region, realm_name, character_name) VALUES (1, 'test-user', 'eu', 'Argent Dawn', 'Skinner')")
+        jdbcTemplate.update("INSERT INTO profession (id, game_version_id) VALUES (393, 1)")
+        jdbcTemplate.update("INSERT INTO user_character_profession_profile (character_id, profession_id) VALUES (1, 393)")
+        importCharacters("retail", listOf(186, 164), listOf(333))
+        importCharacters("forever", listOf(393))
+
+        // The import's mining and enchanting win over the profile's skinning; blacksmithing (164) is no World profession.
+        mvcGet("/api/world/retail/npc/$MOB?$HOUSE").andExpect(jsonPath("$.professions", contains("mining", "enchanting")))
+        mvcGet("/api/world/forever/zones/$ZONE/places").andExpect(jsonPath("$.professions", contains("skinning")))
+        mvcGet("/api/world/forever/zones/$ZONE/places", otherUser).andExpect(jsonPath("$.professions", hasSize<Any>(0)))
+    }
+
+    @Test
+    fun `gathering counts per kill of the players who gathered`() {
+        seedWorthPrices()
+        upload(world())
+        upload(contribution("loot" to listOf(loot("kill", MOB, 4, emptyList()))), otherUser, "other-collector")
+
+        // 2 hides × 30 over the skinner's 4 kills, not over all 8.
+        mvcGet("/api/world/retail/npc/$MOB?$HOUSE", actor = null).andExpect(jsonPath("$.worthByProfession.skinning").value(15))
+        mvcGet("/api/world/retail/zones/$ZONE/places?$HOUSE", actor = null)
+            .andExpect(jsonPath("$.places[?(@.refId == $MOB)].worthByProfession.skinning", contains(15)))
+    }
+
+    @Test
+    fun `a copied gather record adds nothing to skinning, a mixed one what was gathered beyond the kill loot`() {
+        seedWorthPrices()
+        upload(
+            contribution(
+                "npcs" to listOf(MOB, OTHER_MOB).map { mapOf("npcId" to it, "name" to "Mob $it", "places" to emptyList<Any>()) },
+                "loot" to
+                    listOf(
+                        loot("kill", MOB, 4, listOf(hides(3, 6))),
+                        loot("gather", MOB, 4, listOf(hides(3, 6))),
+                        loot("kill", OTHER_MOB, 4, listOf(hides(3, 6))),
+                        loot("gather", OTHER_MOB, 4, listOf(hides(4, 8))),
+                    ),
+            ),
+        )
+
+        mvcGet("/api/world/retail/npc/$MOB?$HOUSE", actor = null).andExpect(jsonPath("$.worthByProfession.skinning").value(0))
+        // 8 − 6 = 2 hides × 30 / 4 kills.
+        mvcGet("/api/world/retail/npc/$OTHER_MOB?$HOUSE", actor = null).andExpect(jsonPath("$.worthByProfession.skinning").value(15))
+    }
+
+    @Test
+    fun `forever gather records drop the copied kill loot`() {
+        jdbcTemplate.update(
+            "INSERT INTO locale (id, en_gb, en_us, source_type, source_key, source_field) VALUES (?, 'Hide', 'Hide', 'ITEM', ?, 'name')",
+            HIDE + 1,
+            "forever:1:$HIDE",
+        )
+        insertHideItem(gameVersionId = 2, nameId = HIDE + 1)
+        upload(
+            contribution(
+                "npcs" to listOf(MOB, OTHER_MOB).map { mapOf("npcId" to it, "name" to "Mob $it", "places" to emptyList<Any>()) },
+                "loot" to
+                    listOf(
+                        loot("kill", MOB, 4, listOf(hides(3, 6))),
+                        loot("gather", MOB, 4, listOf(hides(3, 6))),
+                        loot("kill", OTHER_MOB, 2, listOf(hides(2, 3))),
+                        loot("gather", OTHER_MOB, 3, listOf(hides(3, 5))),
+                    ),
+            ),
+            gameVersion = "forever",
+        )
+
+        mvcGet("/api/world/forever/npc/$MOB", actor = null).andExpect(jsonPath("$.drops[*].sourceKind", contains("kill")))
+        mvcGet("/api/world/forever/npc/$OTHER_MOB", actor = null)
+            .andExpect(jsonPath("$.drops[*].sourceKind", contains("kill", "gather")))
+            .andExpect(jsonPath("$.drops[1].items[0].amount").value(2))
+            .andExpect(jsonPath("$.drops[1].items[0].held").value(1))
+    }
+
+    @Test
     fun `unknown professions are rejected`() {
         upload(world())
 
         mvcGet("/api/world/retail/npc/$MOB?professions=fishing", actor = null).andExpect(status().isBadRequest)
+        mvcGet("/api/world/retail/zones/$ZONE/places?professions=skinning,fishing", actor = null).andExpect(status().isBadRequest)
     }
 
     @Test
@@ -343,10 +411,6 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     }
 
     /**
-     * On the zone: a vendor selling hides, a trainer, a mob killed 4 times and skinned once; a vein opened 3 times
-     * in the cave and on the zone; a place on a map the game files do not know.
-     */
-    /**
      * Argent Dawn prices with the potion selling 1.5 a day, and community yields disenchanting it (a rare Vanilla
      * weapon, `d:0:3:W`) into 100 hides each.
      */
@@ -360,6 +424,53 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         )
     }
 
+    /** A personal import of one character with [professions] skill lines per character. */
+    private fun importCharacters(
+        gameVersion: String,
+        vararg professions: List<Int>,
+    ) {
+        val characters =
+            professions.mapIndexed { index, ids ->
+                mapOf("name" to "Char$index", "realm" to "ArgentDawn", "faction" to "horde", "professions" to ids) +
+                    if (gameVersion == "forever") mapOf("foreverRuleset" to "normal") else emptyMap()
+            }
+        val request =
+            mapOf(
+                "gameVersion" to gameVersion,
+                "region" to "eu",
+                "addonVersion" to "1.2.0",
+                "formats" to mapOf("professions" to 1),
+                "personal" to true,
+                "contribute" to false,
+                "characters" to characters,
+            )
+        mvcPost("/api/profile/addon-imports", request).andExpect(status().isCreated)
+        val id = jdbcTemplate.queryForObject("SELECT MAX(id) FROM addon_import", Long::class.java)!!
+        mvcPost("/api/profile/addon-imports/$id/complete").andExpect(status().isOk)
+    }
+
+    private fun hides(
+        held: Int,
+        amount: Int,
+    ) = mapOf("itemId" to HIDE, "held" to held, "amount" to amount)
+
+    private fun insertHideItem(
+        gameVersionId: Int = 1,
+        nameId: Int = HIDE,
+    ) {
+        jdbcTemplate.update(
+            """
+            INSERT INTO item (id, game_version_id, is_equippable, is_stackable, level, rank, max_count, purchase_price,
+                              purchase_quantity, required_level, sell_price, name_id, is_override, media_url, item_class_id, item_subclass_id)
+            VALUES (?, ?, FALSE, TRUE, 1, 1, 200, 0, 1, 1, ?, ?, FALSE, 'https://render.example/hide.jpg', 7, 706)
+            """.trimIndent(),
+            HIDE,
+            gameVersionId,
+            HIDE_VENDOR_PRICE,
+            nameId,
+        )
+    }
+
     private fun loot(
         kind: String,
         id: Int,
@@ -367,6 +478,10 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         items: List<Map<String, Int>>,
     ) = mapOf("epoch" to 1, "sourceKind" to kind, "sourceId" to id, "opened" to opened, "items" to items)
 
+    /**
+     * On the zone: a vendor selling hides, a trainer, a mob killed 4 times and skinned once; a vein opened 3 times
+     * in the cave and on the zone; a place on a map the game files do not know.
+     */
     private fun world(
         hideInKill: Boolean = false,
         pickpocket: Boolean = false,

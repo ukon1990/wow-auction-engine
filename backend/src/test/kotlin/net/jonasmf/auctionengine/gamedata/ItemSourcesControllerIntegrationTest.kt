@@ -123,9 +123,9 @@ class ItemSourcesControllerIntegrationTest : ContributionMvcTest() {
                 "sourceKind" to kind,
                 "sourceId" to id,
                 "opened" to count,
-                // Gathering gives other amounts than the kills, or it would be a copy of their loot.
+                // Gathering gives more than the kills, or it would only be a copy of their loot.
                 "items" to
-                    listOf(mapOf("itemId" to ITEM, "held" to held, "amount" to if (kind == "gather") held else held * 2))
+                    listOf(mapOf("itemId" to ITEM, "held" to held, "amount" to if (kind == "gather") held * 3 else held * 2))
                         .takeIf { epoch == 3 }
                         .orEmpty(),
             )

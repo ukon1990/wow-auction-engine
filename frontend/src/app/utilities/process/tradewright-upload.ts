@@ -105,12 +105,16 @@ export class TradewrightUploadError extends Error {
   }
 }
 
-/** `ruleset` is the Forever ruleset slug when the addon saved it (newer versions). */
+/**
+ * `ruleset` is the Forever ruleset slug when the addon saved it (newer versions); `professions` the skill line ids of
+ * the character's professions when it has any.
+ */
 export type TradewrightCharacter = Readonly<{
   name: string;
   realm: string;
   faction: string;
   ruleset?: string;
+  professions?: number[];
 }>;
 
 export type TradewrightCounts = Readonly<{
@@ -224,12 +228,16 @@ export function buildTradewrightUpload(
     const meta = table(table(character)['meta']);
     const faction = String(meta['faction']).toLowerCase();
     const ruleset = RULESETS[Number(table(meta['ruleset'])['id'])];
+    const professions = Object.keys(table(table(character)['professions']))
+      .map(Number)
+      .filter((id) => Number.isInteger(id) && id > 0);
     return [
       {
         name: key.slice(0, separator),
         realm: key.slice(separator + 1),
         faction: FACTIONS.has(faction) ? faction : 'neutral',
         ...(ruleset ? { ruleset } : {}),
+        ...(professions.length ? { professions } : {}),
       },
     ];
   });

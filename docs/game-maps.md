@@ -166,38 +166,52 @@ and `features/world/world-atlas.helpers.ts`:
 
 - `worth` (`LootWorth`): one kill's (or object loot's) coin and items, each item at the better of its vendor price
   and, when it sells at least once a day, its AH price after the 5% cut (Tradewright's `FarmLogic`).
-- `worthByProfession` (#150): `base` (= `worth.total`), `skinning`, `herbalism`, `mining` (the corpse's gather loot of
-  that profession's results ÷ kills, which is gathers per kill × value per gather), `pickpocket` (one pickpocket's
-  coin and items) and `enchanting` (per kill, amount × max(0, community disenchant value − item value) of the gear the
-  kills dropped, from `DestroyValueSql`, see [destroy-value.md](destroy-value.md)). `worthWithProfessions` is `base`
-  plus the applied professions' parts; the World page sorts by it client-side.
-- Professions (`professions` query parameter, comma list, empty for none): without it, a signed-in caller's saved
-  choice (`addon_setting.world_professions`, V45, `worldProfessions` on `GET/PUT /api/profile/addon-data/settings`;
-  a PUT without it keeps it), else the Skinning, Herbalism, Mining and Enchanting profiles of their characters
-  (`user_character_profession_profile`, retail only: Forever characters have no profile), else none. Responses carry
-  the applied `professions` and, for signed-in callers, `ownProfessions`. Pickpocketing is never a default (no class
-  data).
+- `worthByProfession` (#150): `base` (= `worth.total`), `skinning`, `herbalism`, `mining` (the corpse's counted gather
+  loot of that profession's results ÷ the kills of the collectors and epochs that have a counted gather record for
+  the NPC, which is gathers per kill × value per gather for a player who gathers; 0 when they recorded no kills),
+  `pickpocket` (one pickpocket's coin and items, only with pickpockets recorded) and `enchanting` (per kill, amount ×
+  max(0, community disenchant value − item value) of the gear the kills dropped, from `DestroyValueSql`, see
+  [destroy-value.md](destroy-value.md)). `worthWithProfessions` is `base` plus the applied professions' parts; the
+  World page sorts by it client-side.
+- Professions (`professions` query parameter, comma list of `WorldProfession`, empty for none, unknown gives 400):
+  without it, a signed-in caller's saved choice (`addon_setting.world_professions`, V45, `worldProfessions` on
+  `GET/PUT /api/profile/addon-data/settings`; a PUT without it keeps it), else the Skinning, Herbalism, Mining and
+  Enchanting skill lines (393, 182, 186, 333) of the characters in their current personal addon import of that game
+  version (`addon_character.skill_line_ids`, V46, sent as `characters[].professions` from the addon's profession
+  keys; retail and Forever), else of their profile characters (`user_character_profession_profile`, retail only),
+  else none. Responses carry the applied `professions`. Pickpocketing is never a default (no class data).
+- Differences from issue #150: there is no per-character choice (the defaults merge all characters of the import),
+  and the saved choice is one list for all game versions. Once saved, it replaces the defaults for good: the UI has
+  no way back to "unsaved", so later uploads or profile changes no longer change the World professions.
 
 ### Gathering filter
 
 The addon files corpse loot under gather keys (`g<npcId>`, `source_kind = 'gather'`), and on WoW Forever it files the
 kill loot there again. A gather result counts (`countedLootSql` in `gamedata/GatherLootSql.kt`) only when it is a
-gathering material and no copy of the kill loot (same collector, epoch, NPC, item and amount as the kill record); a
-gather record with no counted result is left out (`countedSourceSql`), so Forever's copies disappear. Applied to the
-item sources ("Skinning and gathering"), the NPC page drop tables, the place list's item counts and the values.
+gathering material and the gather record has more of it than the kill record of the same collector, epoch and NPC;
+what counts is the difference (`countedSql`, for `amount` and `held`), so a Forever record that mixes the kill copy
+with real skinning keeps the skinned part. The cost: on retail, a real gather of an item the kills also dropped
+counts only beyond the kill amount. A gather record with no counted result is left out (`countedSourceSql`), so
+Forever's pure copies disappear. Applied to the item sources ("Skinning and gathering"), the NPC page drop tables,
+the place list's item counts and the values. The checks are joins by primary key (`countedLootJoins`: the kill row,
+the item's base and override rows, its subclass), not a lookup in `v_item`, which MariaDB materialises over the
+whole catalogue: over all 537 Forever loot rows of the branch data the filter takes about 1 ms instead of 21 ms.
 
-Gathering materials are Trade Goods (class 7) of these subclasses, taken from the contributed gather results on the
-branch data (retail and Forever use the same ids):
+Gathering materials are Trade Goods (class 7) of these subclasses (retail and Forever use the same ids):
 
 | Subclass | Profession | Seen as gather results |
 | --- | --- | --- |
 | 6 Leather | skinning | Light, Medium, Heavy and Thick Leather, Heavy and Thick Hide |
 | 9 Herb | herbalism | none yet (herb-gathered corpses) |
 | 7 Metal & Stone | mining | only Forever kill copies (Solid Stone) so far |
+| 1 Parts | none (engineering salvage) | none yet |
+| 10 Elemental | none (mining or herbalism on elemental and plant mobs) | only Forever kill copies (Elemental Earth) |
 
-Left out because they appeared only as kill copies: cloth (5), meat (8), elemental (10: Elemental Earth), other trade
-goods (11: gems, fangs, claws), junk (15), consumables, gear and recipes. Forever's gather `opened` still counts the
-copied kills, so its value per gather loot on the NPC page is diluted; the per-kill values do not depend on it.
+Parts and Elemental show under "Skinning and gathering" and on the NPC page but add to no profession's value:
+engineering is no World profession, and Elemental results do not say which profession gathered them. Left out
+because they appeared only as kill copies: cloth (5), meat (8), other trade goods (11: gems, fangs, claws), junk (15),
+consumables, gear and recipes. Forever's gather `opened` still counts the copied kills, so its value per gather loot
+on the NPC page is diluted; the per-kill values do not depend on it.
 
 ## Decisions
 

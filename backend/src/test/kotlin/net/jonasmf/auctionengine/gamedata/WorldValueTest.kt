@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.gamedata
 
 import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerItemsInner.ValueKind
 import net.jonasmf.auctionengine.generated.model.LootWorth
+import net.jonasmf.auctionengine.generated.model.WorldProfession
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -44,5 +45,14 @@ class WorldValueTest {
 
         // 101 / 4 = 25.25; 2 / 4 × 950 = 475; 6 / 4 × 30 = 45; the unpriced item adds nothing.
         assertThat(worth).isEqualTo(LootWorth(coin = 25, vendor = 45, auction = 475, total = 545))
+    }
+
+    @Test
+    fun `gathering counts per kill of the gatherers, and nothing when they killed nothing`() {
+        val hides = listOf(LootedItem(amount = 2, price = ItemPrice(vendor = 30, usual = null, soldPerDay = null), profession = WorldProfession.SKINNING))
+        val loot = SourceLoot(opened = 8, coin = null, main = emptyList(), gather = hides, gatherKills = 4)
+
+        assertThat(loot.worthByProfession().skinning).isEqualTo(15)
+        assertThat(loot.copy(gatherKills = 0).worthByProfession().skinning).isZero()
     }
 }

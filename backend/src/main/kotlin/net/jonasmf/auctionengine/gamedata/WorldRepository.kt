@@ -100,6 +100,8 @@ data class LootTotal(
     val sourceKind: String,
     val opened: Int,
     val coin: Long?,
+    /** Kills by the collectors and epochs that gathered a counted result from the corpse. */
+    val gatherKills: Int,
 )
 
 data class SourceHeader(
@@ -118,6 +120,8 @@ data class ZonePlaceRow(
     val itemsSold: Int,
     val trains: Boolean,
     val kills: Int,
+    /** See [LootTotal.gatherKills]. */
+    val gatherKills: Int,
     val coin: Long?,
     val itemsDropped: Int,
     val players: Int,
@@ -190,13 +194,14 @@ class WorldRepository(
                        ${npcActivity("r.ref_id", "r.kind = 'npc'")},
                        (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $MAIN_LOOT) AS kills,
                        (SELECT SUM(ls.coin) FROM contrib_loot_source ls WHERE $MAIN_LOOT) AS coin,
+                       (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $MAIN_LOOT AND ${gatheredSql("ls")}) AS gather_kills,
                        (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $PICKPOCKET) AS pickpockets,
                        (SELECT SUM(ls.coin) FROM contrib_loot_source ls WHERE $PICKPOCKET) AS pickpocket_coin,
                        COALESCE(d.items_dropped, 0) AS items_dropped
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
                 LEFT JOIN $ITEMS_DROPPED d ON d.kind = r.kind AND d.ref_id = r.ref_id
             )
-            SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.coin, s.items_dropped, s.pickpockets, s.pickpocket_coin
+            SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.gather_kills, s.coin, s.items_dropped, s.pickpockets, s.pickpocket_coin
             FROM p JOIN s ON s.kind = p.kind AND s.ref_id = p.ref_id
             ORDER BY p.kind, p.ref_id, p.x, p.y
             """.trimIndent(),
@@ -211,6 +216,7 @@ class WorldRepository(
                 itemsSold = rs.getInt("items_sold"),
                 trains = rs.getBoolean("trains"),
                 kills = rs.getInt("kills"),
+                gatherKills = rs.getInt("gather_kills"),
                 coin = rs.getLong("coin").takeUnless { rs.wasNull() },
                 itemsDropped = rs.getInt("items_dropped"),
                 players = rs.getInt("players"),
@@ -247,10 +253,11 @@ class WorldRepository(
             """
             WITH $CAPPED_PLACES,
             li AS (
-                SELECT r.kind, r.ref_id, li.source_kind, li.item_id, SUM(li.amount) AS amount
+                SELECT r.kind, r.ref_id, li.source_kind, li.item_id, SUM(${countedSql("li", "amount")}) AS amount
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
                 JOIN ($LOOT_KINDS) k ON k.kind = r.kind AND k.source_kind <> 'fishing'
                 JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
+                ${countedLootJoins("li")}
                 WHERE ${countedLootSql("li")}
                 GROUP BY r.kind, r.ref_id, li.source_kind, li.item_id
             ),
@@ -373,19 +380,24 @@ class WorldRepository(
     fun lootTotals(query: WorldSourceQuery): List<LootTotal> =
         jdbc.query(
             """
-            SELECT ls.source_kind, SUM(ls.opened) AS opened, SUM(ls.coin) AS coin FROM contrib_loot_source ls
+            SELECT ls.source_kind, SUM(ls.opened) AS opened, SUM(ls.coin) AS coin,
+                   COALESCE(SUM(IF(ls.source_kind = 'kill' AND ${gatheredSql("ls")}, ls.opened, 0)), 0) AS gather_kills
+            FROM contrib_loot_source ls
             WHERE ls.game_version_id = :gameVersionId AND ls.source_kind IN (:lootKinds) AND ls.source_id = :id AND ${countedSourceSql("ls")}
             GROUP BY ls.source_kind
             """.trimIndent(),
             query.params,
-        ) { rs, _ -> LootTotal(rs.getString("source_kind"), rs.getInt("opened"), rs.getLong("coin").takeUnless { rs.wasNull() }) }
+        ) { rs, _ ->
+            LootTotal(rs.getString("source_kind"), rs.getInt("opened"), rs.getLong("coin").takeUnless { rs.wasNull() }, rs.getInt("gather_kills"))
+        }
 
     /** Counted items per loot kind, summed over collectors and epochs. */
     fun lootItems(query: WorldSourceQuery): List<LootItemRow> =
         jdbc.query(
             """
             WITH g AS (
-                SELECT li.source_kind, li.item_id, SUM(li.held) AS held, SUM(li.amount) AS amount FROM contrib_loot_item li
+                SELECT li.source_kind, li.item_id, SUM(${countedSql("li", "held")}) AS held, SUM(${countedSql("li", "amount")}) AS amount
+                FROM contrib_loot_item li ${countedLootJoins("li")}
                 WHERE li.game_version_id = :gameVersionId AND li.source_kind IN (:lootKinds) AND li.source_id = :id AND ${countedLootSql("li")}
                 GROUP BY li.source_kind, li.item_id
             ),
@@ -493,6 +505,7 @@ private val ITEMS_DROPPED =
      FROM (SELECT DISTINCT kind, ref_id FROM p) r
      JOIN ($LOOT_KINDS) k ON k.kind = r.kind
      JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
+     ${countedLootJoins("li")}
      WHERE ${countedLootSql("li")}
      GROUP BY r.kind, r.ref_id)
     """.trimIndent()

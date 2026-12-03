@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, PLATFORM_ID } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, EMPTY, Subject, switchMap } from 'rxjs';
 
@@ -33,21 +33,23 @@ export const professionParts = (
 
 /**
  * The professions World values count. Picked ones are saved to the profile when signed in (debounced), else kept in
- * this browser. `request` is null until the sign-in state is known; its `professions` is undefined for the server's
- * default (the saved choice, else the profile's professions).
+ * this browser; a sign-in or sign-out starts again from that account's or this browser's choice. `request` is null
+ * until the sign-in state is known; its `professions` is undefined for the server's default.
  */
 @Injectable({ providedIn: 'root' })
 export class WorldProfessionsService {
   private readonly auth = inject(AuthService);
   private readonly api = inject(AddonDataApiService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly picked = signal<WorldProfession[] | undefined>(undefined);
-  private readonly stored = this.read();
+  private readonly picked = linkedSignal<string | null | undefined, WorldProfession[] | undefined>({
+    source: () => this.auth.user()?.email,
+    computation: () => undefined,
+  });
   private readonly saves = new Subject<WorldProfession[]>();
 
   readonly request = computed(() =>
     this.auth.loaded()
-      ? { professions: this.picked() ?? (this.auth.user() ? undefined : this.stored) }
+      ? { professions: this.picked() ?? (this.auth.user() ? undefined : this.read()) }
       : null,
   );
 

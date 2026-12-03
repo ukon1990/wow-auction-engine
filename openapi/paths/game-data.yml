@@ -222,7 +222,8 @@ components:
       style: form
       explode: false
       description: >-
-        Comma list of the professions (WorldProfession) to value with (worthWithProfessions); empty for none. Without it, signed-in
+        Comma list of the professions to value with (worthWithProfessions); empty for none. Without it, signed-in
         callers get their saved choice (AddonSettings.worldProfessions), else the gathering professions and
-        Enchanting of their profile characters (retail only), else none.
-      schema: { type: array, maxItems: 5, items: { type: string, enum: [skinning, herbalism, mining, enchanting, pickpocket] } }
+        Enchanting of the characters in their latest addon import of the game version, else of their profile
+        characters (retail only), else none.
+      schema: { type: array, maxItems: 5, items: { $ref: "../openapi.yml#/components/schemas/WorldProfession" } }

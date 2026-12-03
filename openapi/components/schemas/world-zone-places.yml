@@ -7,5 +7,4 @@ properties:
   nodeLoots: { type: integer, format: int32 }
   valuePerKill: { type: integer, format: int64, nullable: true, description: Average value per kill over the zone's mobs, weighted by kills. }
   professions: { type: array, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: "The professions worthWithProfessions applies (the request's, else the default)." }
-  ownProfessions: { type: array, nullable: true, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: 'Signed-in callers only: the professions of their profile characters (retail), the default when nothing is saved.' }
   places: { type: array, maxItems: 2000, items: { $ref: ./world-place.yml } }

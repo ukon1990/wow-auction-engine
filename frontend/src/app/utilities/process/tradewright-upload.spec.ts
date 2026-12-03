@@ -95,7 +95,7 @@ describe('Tradewright upload', () => {
       formats: { professions: 1, inventory: 1, sources: 1, auctionData: 4 },
       collectorId: 'abc123',
       characters: [
-        { name: 'Ane', realm: 'Draenor', faction: 'horde' },
+        { name: 'Ane', realm: 'Draenor', faction: 'horde', professions: [164] },
         { name: 'Odd', realm: 'Realm', faction: 'neutral' },
       ],
       counts: {

@@ -286,16 +286,19 @@ export class AddonDataPage {
       personal,
       contribute,
       ...(contribute && upload.collectorId ? { collectorId: upload.collectorId } : {}),
-      characters: (personal ? upload.characters : []).map(({ name, realm, faction }) => ({
-        name,
-        realm,
-        faction: faction as AddonCharacterRequest.FactionEnum,
-        ...(upload.gameVersion === 'forever'
-          ? {
-              foreverRuleset: this.rulesets()[realm] as AddonCharacterRequest.ForeverRulesetEnum,
-            }
-          : {}),
-      })),
+      characters: (personal ? upload.characters : []).map(
+        ({ name, realm, faction, professions }) => ({
+          name,
+          realm,
+          faction: faction as AddonCharacterRequest.FactionEnum,
+          professions,
+          ...(upload.gameVersion === 'forever'
+            ? {
+                foreverRuleset: this.rulesets()[realm] as AddonCharacterRequest.ForeverRulesetEnum,
+              }
+            : {}),
+        }),
+      ),
     };
   }
 

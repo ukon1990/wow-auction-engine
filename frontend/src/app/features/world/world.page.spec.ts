@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { defer, type Observable, of, throwError } from 'rxjs';
+import { defer, type Observable, of, Subject, throwError } from 'rxjs';
 
 import {
   AddonDataApiService,
@@ -19,6 +19,7 @@ import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { MapPictureComponent } from '@shared/map-picture/map-picture.component';
 import { WorldPage } from './world.page';
+import { WorldProfessionsService } from './world-professions';
 
 function map(
   overrides: Partial<WorldAtlasMap> & Pick<WorldAtlasMap, 'id' | 'name'>,
@@ -211,6 +212,7 @@ describe('WorldPage', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
   it('nests cities and dungeons under their zone and flies to the zone with most places', async () => {
@@ -459,6 +461,24 @@ describe('WorldPage', () => {
       ['skinning', 'mining'],
     );
     expect(button('Mining').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('drops places that arrive for an earlier profession choice', async () => {
+    const { harness, element } = await render('/world?zone=49');
+    const stale = new Subject<WorldZonePlaces>();
+    api.getWorldZonePlaces.mockImplementationOnce(() => stale);
+    [...element.querySelectorAll('button')]
+      .find((each) => each.textContent?.includes('Mining'))!
+      .click();
+    await harness.fixture.whenStable();
+    TestBed.inject(WorldProfessionsService).set([]);
+    await harness.fixture.whenStable();
+
+    stale.next({ ...redridge, places: [place({ refId: 9, name: 'Stale Tarantula' })] });
+    await harness.fixture.whenStable();
+
+    expect(element.querySelector('ul')?.textContent).toContain('Redridge Mystic');
+    expect(element.textContent).not.toContain('Stale Tarantula');
   });
 
   it('shows a card with a link to the NPC page for a clicked pin', async () => {

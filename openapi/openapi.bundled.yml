@@ -3843,18 +3843,12 @@ components:
       required: false
       style: form
       explode: false
-      description: Comma list of the professions (WorldProfession) to value with (worthWithProfessions); empty for none. Without it, signed-in callers get their saved choice (AddonSettings.worldProfessions), else the gathering professions and Enchanting of their profile characters (retail only), else none.
+      description: Comma list of the professions to value with (worthWithProfessions); empty for none. Without it, signed-in callers get their saved choice (AddonSettings.worldProfessions), else the gathering professions and Enchanting of the characters in their latest addon import of the game version, else of their profile characters (retail only), else none.
       schema:
         type: array
         maxItems: 5
         items:
-          type: string
-          enum:
-            - skinning
-            - herbalism
-            - mining
-            - enchanting
-            - pickpocket
+          $ref: '#/components/schemas/world-profession'
     ImportId:
       name: importId
       in: path
@@ -10206,12 +10200,6 @@ components:
           items:
             $ref: '#/components/schemas/world-profession'
           description: The professions worthWithProfessions applies (the request's, else the default).
-        ownProfessions:
-          type: array
-          nullable: true
-          items:
-            $ref: '#/components/schemas/world-profession'
-          description: 'Signed-in callers only: the professions of their profile characters (retail), the default when nothing is saved.'
         places:
           type: array
           maxItems: 2000
@@ -10388,12 +10376,6 @@ components:
           items:
             $ref: '#/components/schemas/world-profession'
           description: The professions worthWithProfessions applies (the request's, else the default).
-        ownProfessions:
-          type: array
-          nullable: true
-          items:
-            $ref: '#/components/schemas/world-profession'
-          description: 'Signed-in callers only: the professions of their profile characters (retail), the default when nothing is saved.'
         drops:
           type: array
           description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).
@@ -10693,6 +10675,15 @@ components:
             - hardcore
             - rp-pvp
           description: Required for Forever characters; the files do not say which ruleset a realm belongs to.
+        professions:
+          type: array
+          maxItems: 20
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 99999
+          description: The character's profession skill line ids (the addon's profession keys); the World professions' default.
     addon-import-request:
       type: object
       additionalProperties: false

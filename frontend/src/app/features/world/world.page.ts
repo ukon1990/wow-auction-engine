@@ -388,7 +388,11 @@ export class WorldPage {
             request.professions,
           )
           .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe((places) => this.placesByMap.update((all) => new Map(all).set(mapId, places)));
+          // A response for an earlier realm or profession choice is stale.
+          .subscribe((places) => {
+            if (basis === fetchedFor)
+              this.placesByMap.update((all) => new Map(all).set(mapId, places));
+          });
       }
     });
   }

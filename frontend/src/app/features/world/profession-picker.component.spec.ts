@@ -7,14 +7,15 @@ import { AuthService } from '@core/services/auth.service';
 import { ProfessionPickerComponent } from './profession-picker.component';
 import { WorldProfessionsService } from './world-professions';
 
-function render(user: object | null, applied: WorldProfession[] = ['skinning']) {
+function render(signedIn: object | null, applied: WorldProfession[] = ['skinning']) {
+  const user = signal(signedIn);
   const api = {
     getAddonSettings: vi.fn(() => of({ preferOwnSaleRates: true })),
     putAddonSettings: vi.fn(() => of({ preferOwnSaleRates: true })),
   };
   TestBed.configureTestingModule({
     providers: [
-      { provide: AuthService, useValue: { user: signal(user), loaded: signal(true) } },
+      { provide: AuthService, useValue: { user, loaded: signal(true) } },
       { provide: AddonDataApiService, useValue: api },
     ],
   });
@@ -28,7 +29,7 @@ function render(user: object | null, applied: WorldProfession[] = ['skinning']) 
     button(label).click();
     fixture.detectChanges();
   };
-  return { api, element, button, click, service: TestBed.inject(WorldProfessionsService) };
+  return { api, user, element, button, click, service: TestBed.inject(WorldProfessionsService) };
 }
 
 describe('ProfessionPickerComponent', () => {
@@ -84,5 +85,20 @@ describe('ProfessionPickerComponent', () => {
       worldProfessions: ['skinning', 'mining', 'enchanting'],
     });
     expect(localStorage.getItem('tw.world.professions')).toBeNull();
+  });
+
+  it('starts again from the account or this browser when the signed-in user changes', () => {
+    localStorage.setItem('tw.world.professions', '["mining"]');
+    const { click, service, user } = render(null);
+
+    click('Herbalism');
+    expect(service.request()).toEqual({ professions: ['herbalism', 'mining'] });
+
+    user.set({ email: 'a@b.c', roles: [] });
+    expect(service.request()).toEqual({ professions: undefined });
+
+    click('Pickpocket');
+    user.set(null);
+    expect(service.request()).toEqual({ professions: ['herbalism', 'mining'] });
   });
 });

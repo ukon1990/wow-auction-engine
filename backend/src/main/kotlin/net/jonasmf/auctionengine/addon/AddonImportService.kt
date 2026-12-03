@@ -53,7 +53,7 @@ class AddonImportService(
                 request.characters.map {
                     val house = it.foreverRuleset?.let { ruleset -> ForeverHouses.bySlugs(ruleset.value, it.faction.value) }
                     val houseId = house?.let { found -> ForeverHouses.connectedId(regionDbId, found.ahId) }
-                    AddonCharacterRow(it.name, it.realm, it.realm.replace(" ", "").replace("'", ""), it.faction.value, houseId)
+                    AddonCharacterRow(it.name, it.realm, it.realm.replace(" ", "").replace("'", ""), it.faction.value, houseId, it.professions.orEmpty())
                 }
             repository.insertCharacters(id, subject, gameVersion.id, request.region.value, regionDbId, rows)
         }

@@ -30,7 +30,8 @@ private val NPC_NAME = nameOf("contrib_npc", "npc_id", "g.npc_id")
 private const val TRAINER_MATCH = "FROM contrib_trainer t WHERE t.game_version_id = :gameVersionId AND t.service IN (:names)"
 
 /** The item's counted loot rows (gathering only gathering materials, see [countedLootSql]). */
-private val ITEM_LOOT = "FROM contrib_loot_item li WHERE li.game_version_id = :gameVersionId AND li.item_id = :itemId AND ${countedLootSql("li")}"
+private val ITEM_LOOT =
+    "FROM contrib_loot_item li ${countedLootJoins("li")} WHERE li.game_version_id = :gameVersionId AND li.item_id = :itemId AND ${countedLootSql("li")}"
 
 /** Loot sources that dropped the item, and salvage keys that yielded it. */
 private val ITEM_SOURCES = "SELECT DISTINCT li.source_kind, li.source_id $ITEM_LOOT"
@@ -99,7 +100,7 @@ class ItemSourceRepository(
                         WHEN g.source_kind = 'object' THEN ${nameOf("contrib_object", "object_id", "g.source_id")}
                    END AS source_name
             FROM (
-                SELECT li.source_kind, li.source_id, SUM(li.held) AS held, SUM(li.amount) AS amount
+                SELECT li.source_kind, li.source_id, SUM(${countedSql("li", "held")}) AS held, SUM(${countedSql("li", "amount")}) AS amount
                 $ITEM_LOOT
                 GROUP BY li.source_kind, li.source_id
             ) g

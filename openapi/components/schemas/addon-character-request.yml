@@ -9,3 +9,8 @@ properties:
     type: string
     enum: [pvp, normal, rp, hardcore, rp-pvp]
     description: Required for Forever characters; the files do not say which ruleset a realm belongs to.
+  professions:
+    type: array
+    maxItems: 20
+    items: { type: integer, format: int32, minimum: 1, maximum: 99999 }
+    description: The character's profession skill line ids (the addon's profession keys); the World professions' default.

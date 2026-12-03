@@ -170,12 +170,12 @@ describe('AddonDataPage', () => {
     );
   });
 
-  it('needs a ruleset for every WoW Forever realm before uploading', async () => {
+  it('needs a ruleset for every WoW Forever realm before uploading, and sends the professions', async () => {
     const { api, element, show, button, fixture } = await setup();
     await show(
       tradewrightUpload({
         gameVersion: 'forever',
-        characters: [{ name: 'Bo', realm: 'Stinson', faction: 'horde' }],
+        characters: [{ name: 'Bo', realm: 'Stinson', faction: 'horde', professions: [393] }],
       }),
     );
 
@@ -189,7 +189,15 @@ describe('AddonDataPage', () => {
 
     expect(api.createAddonImport).toHaveBeenCalledWith(
       expect.objectContaining({
-        characters: [{ name: 'Bo', realm: 'Stinson', faction: 'horde', foreverRuleset: 'pvp' }],
+        characters: [
+          {
+            name: 'Bo',
+            realm: 'Stinson',
+            faction: 'horde',
+            professions: [393],
+            foreverRuleset: 'pvp',
+          },
+        ],
       }),
     );
   });
