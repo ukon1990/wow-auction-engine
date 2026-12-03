@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 
 import { Dashboard, Realm } from '@api/generated';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 
 import { DashboardProblemsNoticeComponent } from './dashboard-problems-notice.component';
 import { DashboardRowsTableComponent } from './dashboard-rows-table.component';
@@ -61,10 +62,16 @@ export class DashboardCardBodyComponent {
   readonly empty = output<boolean>();
 
   private readonly service = inject(DashboardService);
+  private readonly realmSelection = inject(RealmSelectionService);
   protected readonly buttonClass = DASHBOARD_BUTTON;
   protected readonly returnTo = inject(Router).url;
   protected readonly rows = rxResource({
-    params: () => ({ dashboard: this.dashboard(), realm: this.realm() }),
+    params: () => ({
+      dashboard: this.dashboard(),
+      realm: this.realm(),
+      // Reloads when the house gets new auction data.
+      version: this.realmSelection.marketDataVersion(),
+    }),
     stream: ({ params }) =>
       this.service.rows(params.dashboard.id, params.realm).pipe(
         tap((rows) => {

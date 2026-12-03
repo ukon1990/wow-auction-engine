@@ -37,6 +37,7 @@ export class CraftingItemService extends BaseSearchService<
     const region = this.queryService.region();
     const slug = this.queryService.realmSlug();
     const locale = this.queryService.locale();
+    this.realmService.marketDataVersion(); // reload when the house gets new auction data
     if (!filter || !region || !slug || !locale) return;
     untracked(() => firstValueFrom(this.getPageByQuery(locale, region, slug, filter)));
   });

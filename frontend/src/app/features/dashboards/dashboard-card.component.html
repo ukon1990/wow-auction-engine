@@ -18,28 +18,6 @@
     <h2 class="min-w-0 flex-1 ee-section-heading text-on-surface" [id]="headingId()">
       <a class="no-underline hover:text-primary" [routerLink]="link()">{{ dashboard().title }}</a>
     </h2>
-    @if (isDefault()) {
-      <span [class]="chipClass" i18n="@@dashboard.card.default">Default</span>
-    }
-    @if (own() && dashboard().isPublic) {
-      <span [class]="chipClass">
-        <ee-symbol-icon name="public" />
-        <ng-container i18n="@@dashboard.card.public">Public</ng-container>
-      </span>
-    }
-    @if (dashboard().isHidden) {
-      <span [class]="chipClass">
-        <ee-symbol-icon name="visibility_off" />
-        <ng-container i18n="@@dashboard.card.hidden">Hidden</ng-container>
-      </span>
-    }
-    <span [class]="chipClass">{{ source() }}</span>
-    @if (total() !== null) {
-      <span class="ee-data text-outline" i18n="@@dashboard.card.rowCount">{total(), plural,
-        =1 {1 row}
-        other {{{ totalText() }} rows}
-      }</span>
-    }
     <ee-dropdown
       class="relative"
       [open]="menuOpen()"
@@ -127,6 +105,30 @@
         }
       </div>
     </ee-dropdown>
+    <div class="flex basis-full flex-wrap items-center gap-2">
+      @if (isDefault()) {
+        <span [class]="chipClass" i18n="@@dashboard.card.default">Default</span>
+      }
+      @if (own() && dashboard().isPublic) {
+        <span [class]="chipClass">
+          <ee-symbol-icon name="public" />
+          <ng-container i18n="@@dashboard.card.public">Public</ng-container>
+        </span>
+      }
+      @if (dashboard().isHidden) {
+        <span [class]="chipClass">
+          <ee-symbol-icon name="visibility_off" />
+          <ng-container i18n="@@dashboard.card.hidden">Hidden</ng-container>
+        </span>
+      }
+      <span [class]="chipClass">{{ source() }}</span>
+      @if (total() !== null) {
+        <span class="ee-data text-outline" i18n="@@dashboard.card.rowCount">{total(), plural,
+          =1 {1 row}
+          other {{{ totalText() }} rows}
+        }</span>
+      }
+    </div>
   </header>
   @if (dashboard().description; as description) {
     <p class="text-sm text-on-surface-variant">{{ description }}</p>

@@ -93,7 +93,7 @@ export abstract class BaseSearchService<
       pageSize: query.pageSize,
     };
   });
-  private readonly realmService = inject(RealmSelectionService);
+  protected readonly realmService = inject(RealmSelectionService);
   private readonly locale = inject(LocaleService);
   private readonly toast = inject(ToastService);
   private readonly auctionHouseDetails = this.realmService.auctionHouseDetails;

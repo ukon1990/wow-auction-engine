@@ -19,8 +19,9 @@
     }
     <div #brandBlock class="flex min-w-0 items-center gap-2 sm:flex-col sm:items-stretch sm:gap-0">
       <a
+        #brandLink
         routerLink="/"
-        class="flex min-w-0 items-center gap-2 rounded-sm font-cinzel text-lg font-bold tracking-[0.05em] text-primary-container drop-shadow-[0_0_8px_rgba(236,185,19,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:text-xl md:text-2xl"
+        class="flex min-w-0 items-center gap-2 self-start rounded-sm font-cinzel text-lg font-bold tracking-[0.05em] text-primary-container drop-shadow-[0_0_8px_rgba(236,185,19,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:text-xl md:text-2xl"
       >
         <img src="favicon.svg" alt="" width="32" height="32" class="h-8 w-8 shrink-0 rounded-sm" />
         <span class="sr-only sm:not-sr-only sm:truncate" i18n="@@brand.name">Tradewright</span>
@@ -28,7 +29,7 @@
       @if (showRealm() || subText()) {
         <div class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2">
           @if (showRealm()) {
-            <div class="flex min-w-0 items-center gap-1.5 sm:shrink-0">
+            <div #realmRow class="flex min-w-0 items-center gap-1.5 sm:shrink-0">
               <a
                 routerLink="/"
                 class="min-w-0 truncate rounded-sm text-sm font-semibold leading-5 text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:shrink-0 sm:text-xs sm:leading-4"
@@ -45,6 +46,7 @@
           }
           @if (subText()) {
             <small
+              [title]="subTextTitle() || subText()"
               class="min-w-0 truncate text-[0.7rem] font-medium leading-4 tracking-normal text-on-surface-variant sm:text-xs"
             >
               {{ subText() }}
@@ -57,7 +59,7 @@
       #desktopNav
       [class.flex]="!useMobileNavigation()"
       [class.hidden]="useMobileNavigation()"
-      class="min-w-0 items-center gap-4 lg:gap-6"
+      class="shrink-0 items-center gap-4 whitespace-nowrap lg:gap-6"
       aria-label="Primary navigation"
       i18n-aria-label="@@topNav.primaryNavigation"
     >

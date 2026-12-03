@@ -210,6 +210,37 @@ describe('RealmSelectionService', () => {
     expect(getRealm).not.toHaveBeenCalled();
   });
 
+  it('keeps the selection on a refresh without new auction data', async () => {
+    const getRealm = vitest.fn().mockReturnValue(of(detailFixture));
+    const service = createService({ getRealm });
+    await service.hydrateSelectedFromApi('eu', 'stormrage');
+    const selected = service.selected();
+    const version = service.marketDataVersion();
+
+    await service.hydrateStoredSelectionFromApi(true);
+
+    expect(getRealm).toHaveBeenCalledTimes(2);
+    expect(service.selected()).toBe(selected);
+    expect(service.marketDataVersion()).toBe(version);
+  });
+
+  it('changes the market data version when a refresh finds new auction data', async () => {
+    const getRealm = vitest.fn().mockReturnValue(of(detailFixture));
+    const service = createService({ getRealm });
+    await service.hydrateSelectedFromApi('eu', 'stormrage');
+    const version = service.marketDataVersion();
+    getRealm.mockReturnValue(
+      of({
+        ...detailFixture,
+        commodity: { connectedRealmId: -2, lastModified: '2099-01-01T00:00:00Z' },
+      }),
+    );
+
+    await service.hydrateStoredSelectionFromApi(true);
+
+    expect(service.marketDataVersion()).not.toBe(version);
+  });
+
   it('hydrateSelectedFromApi returns false when the API fails', async () => {
     const service = createService({
       getRealm: () => throwError(() => new Error('404')),

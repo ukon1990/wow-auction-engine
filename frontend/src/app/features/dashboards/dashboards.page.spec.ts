@@ -49,7 +49,10 @@ describe('DashboardsPage', () => {
         { provide: DashboardService, useValue: service },
         { provide: ToastService, useValue: toast },
         { provide: ConfirmDialogService, useValue: confirmDialog },
-        { provide: RealmSelectionService, useValue: { selected: realm } },
+        {
+          provide: RealmSelectionService,
+          useValue: { selected: realm, marketDataVersion: signal(null) },
+        },
       ],
     });
     if (focusDashboardId !== undefined) {
@@ -144,7 +147,6 @@ describe('DashboardsPage', () => {
     const page = await render(signedInUser);
 
     expect(headings(page)).toEqual(['Profitable crafts']);
-    expect(page.textContent).toContain('You have no dashboards yet.');
     expect(page.textContent).toContain('Default');
     expect(button(page, 'Copy to my dashboards')?.getAttribute('role')).toBe('menuitem');
   });

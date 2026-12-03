@@ -1,8 +1,8 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { computed, DestroyRef, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, fromEvent, interval, merge } from 'rxjs';
 
 import { Realm, RealmApiService, RealmDetail } from '@api/generated';
 import { foreverSiblingSlug, isForeverRealm } from '@core/utils/forever-realm';
@@ -18,6 +18,9 @@ const FOREVER_SLUG = /^forever-(.+)-([a-z]+)$/;
 
 /** MoP Classic slugs are the Blizzard slug prefixed with `classic-` (backend `RealmDTO.toDBO`). */
 const CLASSIC_SLUG_PREFIX = 'classic-';
+
+/** How often an open tab asks whether the selected house has new auction data. */
+const MARKET_DATA_POLL_MS = 5 * 60_000;
 
 interface PersistedSelection {
   readonly region: Realm.RegionEnum;
@@ -82,6 +85,14 @@ export class RealmSelectionService {
           const [, region, slug] = match;
           void this.hydrateSelectedFromApi(region, slug);
         });
+      // New snapshot times change marketDataVersion, which makes the open searches and dashboards reload.
+      const document = inject(DOCUMENT);
+      merge(interval(MARKET_DATA_POLL_MS), fromEvent(document, 'visibilitychange'))
+        .pipe(
+          filter(() => document.visibilityState === 'visible'),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => void this.hydrateStoredSelectionFromApi(true));
     }
   }
 
@@ -128,6 +139,14 @@ export class RealmSelectionService {
 
     const promise = firstValueFrom(this.realmApi.getRealm(normalizedRegion, slug))
       .then((detail) => {
+        const current = this.selectedSignal();
+        const unchanged =
+          current?.locale &&
+          current.region === detail.realm.region &&
+          current.slug === detail.realm.slug &&
+          this.marketDataVersionSignal() === composeMarketDataVersion(detail);
+        // A refresh without new data keeps the signals, so nothing reloads.
+        if (unchanged) return true;
         this.selectedSignal.set(detail.realm);
         if (detail.realm.faction) this.setPreferredFaction(detail.realm.faction);
         this.commodityDetails.set(detail.commodity);
@@ -148,9 +167,9 @@ export class RealmSelectionService {
     });
   }
 
-  hydrateStoredSelectionFromApi(): Promise<boolean> {
+  hydrateStoredSelectionFromApi(refresh = false): Promise<boolean> {
     const selected = this.selectedSignal();
-    if (!selected || selected.locale) {
+    if (!selected || (selected.locale && !refresh)) {
       return Promise.resolve(Boolean(selected));
     }
     return this.hydrateSelectedFromApi(selected.region, selected.slug);

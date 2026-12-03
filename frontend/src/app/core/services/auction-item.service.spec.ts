@@ -75,6 +75,7 @@ describe('AuctionItemService', () => {
               lastModified: TEST_LAST_MODIFIED,
             }),
             commodityDetails: signal({ connectedRealmId: 1, lastModified: TEST_LAST_MODIFIED }),
+            marketDataVersion: signal(null),
           },
         },
         {

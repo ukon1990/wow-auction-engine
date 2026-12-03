@@ -72,7 +72,7 @@ describe('App', () => {
       const header = renderHeader({ auctionHouse: '2026-01-01T10:00:00Z' });
 
       expect(header).not.toContain('Change realm');
-      expect(header).not.toContain('Last modified');
+      expect(header).not.toContain('Updated');
     });
 
     it('shows the selected realm as a link to the realm picker', () => {
@@ -89,7 +89,7 @@ describe('App', () => {
     it('hides the last-modified line when no times are known', () => {
       selectStoredRealm();
 
-      expect(renderHeader()).not.toContain('Last modified');
+      expect(renderHeader()).not.toContain('Updated');
     });
 
     it('shows one time when realm and commodities were updated together', () => {
@@ -99,18 +99,18 @@ describe('App', () => {
         commodity: '2026-01-01T10:00:00Z',
       });
 
-      expect(header).toContain('Last modified');
+      expect(header).toContain('Updated');
       expect(header).not.toContain('Commodities');
     });
 
-    it('labels realm and commodity times when they differ', () => {
+    it('labels realm and commodity ages when they differ', () => {
       selectStoredRealm();
       const header = renderHeader({
         auctionHouse: '2026-01-01T10:00:00Z',
-        commodity: '2026-01-01T11:00:00Z',
+        commodity: new Date(Date.now() - 5 * 60_000).toISOString(),
       });
 
-      expect(header).toMatch(/Last modified: Realm .+ · Commodities .+/);
+      expect(header).toMatch(/Auctions .+ ago · Commodities .+ ago/);
     });
 
     it('offers Sign in to anonymous visitors', () => {

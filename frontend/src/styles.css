@@ -1,6 +1,11 @@
 @import 'tailwindcss';
 @import '@angular/cdk/a11y-prebuilt.css';
 
+/* Fieldsets default to their content's min width, which pushes forms past a phone screen. */
+fieldset {
+  min-inline-size: 0;
+}
+
 @theme {
   --color-background: #17130a;
   --color-surface: #17130a;

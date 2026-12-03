@@ -225,9 +225,9 @@ export interface MobileSortOption {
                 </ng-container>
               </ng-template>
               <ng-template #compactCardContent let-row="row">
-                <div class="flex items-start justify-between gap-3">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                   @for (cell of compactCardHeadCells(row); track cell.id) {
-                    <div [class]="$first ? 'min-w-0 flex-1' : 'shrink-0 text-right'">
+                    <div [class]="$first ? compactNameClass : 'shrink-0 @xs:text-right'">
                       <ng-container *ngTemplateOutlet="cellContent; context: { cell }" />
                     </div>
                   }
@@ -477,6 +477,9 @@ export class TableComponent<TData extends RowData> {
     return index === 0 ? 'w-full' : 'w-full max-w-[5rem]';
   }
 
+  /** Compact cards: the name gets its own line on narrow cards, the first value goes below it. */
+  protected readonly compactNameClass = 'min-w-0 basis-full @xs:basis-0 @xs:flex-1';
+
   protected bodyRowClass(row: TData): string {
     return this.bodyRowClassFn()?.(row) ?? DEFAULT_BODY_ROW_CLASS;
   }
@@ -506,7 +509,7 @@ export class TableComponent<TData extends RowData> {
     const interactive = this.clickableRows()
       ? 'w-full cursor-pointer text-left transition hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary/60'
       : '';
-    const padding = this.compactCards() ? 'p-3' : 'p-4';
+    const padding = this.compactCards() ? '@container p-3' : 'p-4';
     return `block min-w-0 rounded-lg border border-white/10 bg-surface-container/70 ${padding} ${interactive} ${selected}`;
   }
 

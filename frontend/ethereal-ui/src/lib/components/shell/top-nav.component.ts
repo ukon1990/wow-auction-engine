@@ -42,6 +42,8 @@ export class TopNavComponent implements OnDestroy {
   private readonly header = viewChild<ElementRef<HTMLElement>>('header');
   private readonly leftCluster = viewChild<ElementRef<HTMLElement>>('leftCluster');
   private readonly brandBlock = viewChild<ElementRef<HTMLElement>>('brandBlock');
+  private readonly brandLink = viewChild<ElementRef<HTMLElement>>('brandLink');
+  private readonly realmRow = viewChild<ElementRef<HTMLElement>>('realmRow');
   private readonly actionCluster = viewChild<ElementRef<HTMLElement>>('actionCluster');
   private readonly measureNav = viewChild<ElementRef<HTMLElement>>('measureNav');
 
@@ -60,11 +62,15 @@ export class TopNavComponent implements OnDestroy {
   readonly localeSelected = output<string>();
   readonly toggleMobileDrawer = output<void>();
   readonly subText = input<string>('');
+  /** Tooltip of the sub text; defaults to the sub text itself (it may be truncated). */
+  readonly subTextTitle = input<string>('');
 
   protected readonly navActiveMatchOptions = NAV_ACTIVE_MATCH_OPTIONS;
   protected readonly openDropdownId = signal<string | null>(null);
   protected readonly useMobileNavigation = signal(true);
 
+  /** Width of the language and account buttons, kept while they are hidden so the fit check cannot flip-flop. */
+  private actionClusterWidth = 0;
   private resizeObserver: ResizeObserver | null = null;
   private measureFrame = 0;
 
@@ -201,6 +207,7 @@ export class TopNavComponent implements OnDestroy {
     actionCluster: HTMLElement,
     measureNav: HTMLElement,
   ): boolean {
+    if (actionCluster.offsetWidth) this.actionClusterWidth = actionCluster.offsetWidth;
     const headerStyles = getComputedStyle(header);
     const leftStyles = getComputedStyle(leftCluster);
     const headerHorizontalPadding =
@@ -211,10 +218,15 @@ export class TopNavComponent implements OnDestroy {
     const availableWidth =
       header.clientWidth -
       headerHorizontalPadding -
-      (this.useMobileNavigation() ? 0 : actionCluster.offsetWidth) -
+      this.actionClusterWidth -
       headerGap -
       TopNavComponent.FIT_BUFFER_PX;
-    const requiredWidth = brandBlock.scrollWidth + measureNav.scrollWidth + leftGap;
+    // The sub text truncates, so only the brand link and the realm link must fit beside the nav.
+    const brandWidth = Math.max(
+      this.brandLink()?.nativeElement.scrollWidth ?? brandBlock.scrollWidth,
+      this.realmRow()?.nativeElement.scrollWidth ?? 0,
+    );
+    const requiredWidth = brandWidth + measureNav.scrollWidth + leftGap;
     return (
       header.clientWidth < TopNavComponent.MIN_DESKTOP_WIDTH_PX || requiredWidth > availableWidth
     );

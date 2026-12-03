@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   signal,
 } from '@angular/core';
@@ -19,6 +20,7 @@ import { ToastRegion } from '@core/components/toast-region/toast-region';
 import { ItemDetailModalHostComponent } from '@shared/item-detail-modal/item-detail-modal.host';
 import { AdminMonitorWidgetComponent } from '@features/admin/status/admin-monitor-widget.component';
 import { FactionSwitcherComponent } from '@core/components/faction-switcher/faction-switcher.component';
+import { relativeTime } from '@features/dashboards/dashboard-labels';
 
 const FALLBACK_CHARACTER: CharacterSummary = {
   name: $localize`:@@app.fallbackCharacter.name:Adventurer`,
@@ -61,6 +63,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
         [activeLocale]="locale.activeLocale()"
         [mobileDrawerOpen]="mobileNavOpen()"
         [subText]="lastModifiedSubText()"
+        [subTextTitle]="lastModifiedTitle()"
         (toggleMobileDrawer)="toggleMobileNav()"
         (navSelected)="onPrimaryNavSelected($event)"
         (localeSelected)="onLocaleSelected($event)"
@@ -90,18 +93,35 @@ export class App {
   readonly auctionHouseDetails = this.realmSelection.auctionHouseDetails.asReadonly();
   protected readonly hasSelectedRealm = computed(() => this.realmSelection.selected() !== null);
 
+  /** Ticks every minute so the relative "updated" times stay current. */
+  private readonly now = signal(Date.now());
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** How old the auction data is: one age, or the realm and commodity ages when they differ. */
   protected readonly lastModifiedSubText = computed(() => {
     if (!this.hasSelectedRealm()) return '';
-    const auctionHouseText = this.formatLastModified(this.auctionHouseDetails()?.lastModified);
-    const commodityText = this.formatLastModified(this.commodityDetails()?.lastModified);
-    const lastModifiedTime = this.lastModifiedTime(auctionHouseText, commodityText);
-    if (!lastModifiedTime) return '';
-    return $localize`:@@common.lastModified:Last modified` + ': ' + lastModifiedTime;
+    const realm = this.age(this.auctionHouseDetails()?.lastModified);
+    const commodities = this.age(this.commodityDetails()?.lastModified);
+    if (!realm || !commodities || realm === commodities) {
+      const age = realm || commodities;
+      return age ? $localize`:@@app.lastModified.updated:Updated ${age}:age:` : '';
+    }
+    return $localize`:@@app.lastModified.realmAndCommoditiesAge:Auctions ${realm}:realmAge: · Commodities ${commodities}:commoditiesAge:`;
+  });
+
+  /** The exact times, as the sub text's tooltip. */
+  protected readonly lastModifiedTitle = computed(() => {
+    const realm = this.formatLastModified(this.auctionHouseDetails()?.lastModified);
+    const commodities = this.formatLastModified(this.commodityDetails()?.lastModified);
+    if (!realm && !commodities) return '';
+    return $localize`:@@app.lastModified.realmAndCommodities:Realm ${realm}:realmTime: · Commodities ${commodities}:commoditiesTime:`;
   });
 
   constructor() {
     afterNextRender(() => {
       void this.auth.whenReady();
+      const timer = setInterval(() => this.now.set(Date.now()), 60_000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
     });
   }
 
@@ -138,11 +158,8 @@ export class App {
     }
   }
 
-  private lastModifiedTime(auctionHouseText: string, commodityText: string): string {
-    if (!auctionHouseText || !commodityText || auctionHouseText === commodityText) {
-      return auctionHouseText || commodityText;
-    }
-    return $localize`:@@app.lastModified.realmAndCommodities:Realm ${auctionHouseText}:realmTime: · Commodities ${commodityText}:commoditiesTime:`;
+  private age(value: string | null | undefined): string {
+    return value ? relativeTime(value, this.now(), this.locale.activeLocale()) : '';
   }
 
   private formatLastModified(value: string | null | undefined): string {

@@ -1,7 +1,7 @@
 <main
   id="page-main"
   tabindex="-1"
-  class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-12 outline-none focus:outline-none sm:py-20 scroll-mt-20"
+  class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6 outline-none sm:overflow-visible focus:outline-none sm:py-20 scroll-mt-20"
 >
   <header class="text-center">
     <img
@@ -65,7 +65,10 @@
   @if (error()) {
     <p class="text-center text-error" role="alert">{{ error() }}</p>
   } @else {
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden" [eeSkeleton]="loading()">
+    <div
+      class="flex flex-col gap-3 max-sm:shrink-0 sm:min-h-0 sm:flex-1 sm:overflow-hidden"
+      [eeSkeleton]="loading()"
+    >
       <div class="flex items-baseline justify-between">
         <h2 class="ee-section-heading text-on-surface" i18n="@@realmPicker.realms">Realms</h2>
         <span class="ee-data text-outline" aria-live="polite">{{
@@ -83,7 +86,7 @@
         </p>
       } @else {
         <ul
-          class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
+          class="flex flex-col gap-2 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:pr-1"
           aria-label="Available realms"
           i18n-aria-label="@@realmPicker.availableRealms"
           [attr.aria-busy]="loading()"
