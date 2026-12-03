@@ -81,7 +81,7 @@ frontend labels them. Labels are frontend i18n strings keyed by field id. Each f
 | crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity saleRate soldPerDay profession` | retail, forever |
 | crafting | `knownRecipe` (signed in; not sortable) | retail |
 
-Value units: `gold` in copper; `percent` as the UI shows it (`25` = 25 %, so `tsmSaleRate` is the TSM sale rate × 100
+Value units: `gold` in copper; `percent` as the UI shows it (`25` = 25 %, so `tsmSaleRate` is the TSM sale rate × 100,
 `saleRate` ours × 100, and `roi` the crafting ROI percent); `number` decimal (at most 1e15 in magnitude and 6 decimals); `enum` an option id (`itemSubclass` uses the subclass
 `internal_id` with its class as `parentId`; `knownRecipe` is `true` or `false`). `knownRecipe` is retail only because
 profiles are keyed by retail professions: it is true when one of the viewer's characters has a profession profile for
@@ -101,7 +101,7 @@ realm-house prices are a follow-up (they need a snapshot change).
 exists (retail), else our own 14-day estimate of the variant (market) or the crafted output's variant (crafting) from
 `auction_sale_daily`, so they work on every game version. The TSM-only figures stay the optional `tsmSaleRate` and
 `tsmSoldPerDay`. Because the expressions read `tsm.`, the market search joins TSM whenever a rule or sort uses them.
-In tables, `saleRate`/`tsmSaleRate` and `soldPerDay`/`tsmSoldPerDay` share the browser's sale columns (shown once).
+In tables, `saleRate`/`tsmSaleRate` and `soldPerDay`/`tsmSoldPerDay` share the browser's sale columns (shown once: TSM where it has data, else our estimate, as in the market browser).
 
 Missing values (no TSM metric, no vendor price): a comparison with a missing value is false, except `ne` and
 `notContains`, which match it (`<expr> IS NULL OR <expr> <> ?`); a field target `ne` matches when either field is
