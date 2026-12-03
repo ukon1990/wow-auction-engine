@@ -9,7 +9,7 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-12-03 (dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-03 (dashboards "Show empty" toggle added from code, not yet run; dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
@@ -96,7 +96,8 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
    see it under Defaults; admin publishes it and moves it to the top: after reload both see it first. User and
    anonymous get `401`/`403` from `fetch('/api/admin/dashboards')`. User hides a default from its card menu: it stays
    visible for user2 and anonymous; user finds it under `dashboards/public` with "Add to my dashboards", which shows it
-   on user's page again. Admin deletes the test default afterwards.
+   on user's page again. A dashboard with no rows is missing for user until "Show empty (n)" is ticked; user2's
+   choice is separate (per browser). Admin deletes the test default afterwards.
 7. **Concurrent edits** (when the change has editable shared state): two roles save the same record; the result and
    messages are sensible, no silent overwrite without feedback.
 

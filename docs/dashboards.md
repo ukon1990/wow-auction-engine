@@ -190,7 +190,10 @@ crafting search row schemas. Public, hidden and published are fields on the `PUT
   (all rows), `…/dashboards/public`; `/admin/dashboards` and its editor.
 - Dashboards page: one list, the user's own dashboards first (their order, drag or Move up/down), then the
   published defaults (admin order) with a "Default" badge. Hidden own dashboards and defaults the user hid
-  (`PUT /profile/dashboards/defaults/{id}/hidden`) show only with "Show hidden". Each card has a "⋯" menu (Open,
+  (`PUT /profile/dashboards/defaults/{id}/hidden`) show only with "Show hidden". Empty dashboards (rows loaded with
+  none and no rule problems, or "Doesn't work on …" for the realm's game version) are left out unless "Show empty
+  (n)" is on (remembered per browser in `localStorage`); cards stay until their rows load, and a dashboard just saved
+  from the editor stays listed. Each card has a "⋯" menu (Open,
   Copy or "Sign in to copy", Edit, Make public/private, Hide/Unhide, Move up/down, Delete) and a compact preview
   (item first, then the first two number or gold columns, five rows); the title opens all rows. The preview is a small
   table when the card is at least 640 px wide (measured in the browser; row cards on the server and before measuring)

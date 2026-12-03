@@ -163,6 +163,7 @@
         [signedIn]="signedIn()"
         [editLink]="problemEditLink()"
         (total)="total.set($event)"
+        (empty)="empty.emit($event)"
       />
     } @placeholder {
       <div class="h-48 animate-pulse rounded-lg bg-white/5" aria-hidden="true"></div>

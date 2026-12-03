@@ -3529,6 +3529,10 @@
         <source>Show hidden (<x id="count" equiv-text="count"/>)</source>
         <target>显示已隐藏（<x id="count" equiv-text="count"/>）</target>
       </trans-unit>
+      <trans-unit id="dashboards.showEmpty" datatype="html">
+        <source>Show empty (<x id="count" equiv-text="count"/>)</source>
+        <target>显示空的 (<x id="count" equiv-text="count"/>)</target>
+      </trans-unit>
       <trans-unit id="dashboard.orderFailed" datatype="html">
         <source>The new order could not be saved.</source>
         <target>无法保存新顺序。</target>

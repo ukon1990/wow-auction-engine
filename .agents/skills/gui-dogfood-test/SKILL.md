@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-03 (dashboards flow (one list, card menus, rule row, hidden defaults, problem notices, confirm dialog) and admin default dashboards step added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-03 (dashboards "Show empty" toggle added from code, not yet run; dashboards flow (one list, card menus, rule row, hidden defaults, problem notices, confirm dialog) and admin default dashboards step added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -168,7 +168,8 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    as values (not "100 % of …"). The live result is sticky on desktop (count stays visible); on a phone a "Show result
    (n)" bar jumps to it. Save returns to the page with the card focused and a "Saved" toast. Card menu: Open, Copy,
    Edit, Make public/private, Hide/Unhide (defaults too; Show hidden lists them), Move up/down (also drag the handle),
-   Delete (app dialog, Cancel focused). Toasts confirm each action; no announcer text is visible on the page. Cards
+   Delete (app dialog, Cancel focused). Empty dashboards (no rows, or "Doesn't work on …") drop out once their rows
+   load; "Show empty (n)" lists them again and survives a reload; a just-saved empty dashboard stays listed. Toasts confirm each action; no announcer text is visible on the page. Cards
    show item + 2 values, 5 rows, no inner scrollbar; the page has one scrollbar at 1440/1024/768/375. A dashboard
    whose rules can't run shows "This dashboard has rules that can't run here" (with Edit the rules for the owner)
    instead of "No items match". `dashboards/public` lists published defaults too (Default badge; a hidden default

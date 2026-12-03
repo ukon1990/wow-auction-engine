@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -29,9 +30,12 @@ import {
 
 import { DashboardCardAction, DashboardCardComponent } from './dashboard-card.component';
 import { moveItem } from './dashboard-editor.state';
+import { unsupportedVersion } from './dashboard-labels';
 import { dashboardEditLink, dashboardsLink, focusMainAfterRender } from './dashboard-pages';
 import { DashboardService, httpStatus, orderQueue, toDashboardRequest } from './dashboard.service';
 import { DASHBOARD_BUTTON, DASHBOARD_PRIMARY_BUTTON } from './dashboard-styles';
+
+const SHOW_EMPTY_KEY = 'wae.dashboards.showEmpty';
 
 /** One list on the selected realm: the user's own dashboards in their order, then the defaults. */
 @Component({
@@ -73,6 +77,13 @@ export class DashboardsPage {
   );
   protected readonly query = signal('');
   protected readonly showHidden = signal(false);
+  /** Remembered per browser; read after the first render so SSR and hydration agree. */
+  protected readonly showEmpty = signal(false);
+  /** Cards whose rows loaded with no rows and no problems on the selected realm. */
+  private readonly emptyIds = linkedSignal<unknown, ReadonlySet<number>>({
+    source: this.realm,
+    computation: () => new Set(),
+  });
 
   protected readonly defaults = rxResource({
     params: () => ({ signedIn: this.signedIn() }),
@@ -86,12 +97,30 @@ export class DashboardsPage {
   private readonly defaultList = computed(() =>
     this.defaults.hasValue() ? this.defaults.value() : [],
   );
-  protected readonly visibleOwn = computed(() =>
+  private readonly matchingOwn = computed(() =>
     this.ownList().filter((dashboard) => this.shown(dashboard)),
   );
-  protected readonly visibleDefaults = computed(() =>
+  private readonly matchingDefaults = computed(() =>
     this.defaultList().filter((dashboard) => this.shown(dashboard)),
   );
+  protected readonly visibleOwn = computed(() =>
+    this.matchingOwn().filter((dashboard) => this.showEmpty() || !this.hidesWhenEmpty(dashboard)),
+  );
+  protected readonly visibleDefaults = computed(() =>
+    this.matchingDefaults().filter(
+      (dashboard) => this.showEmpty() || !this.hidesWhenEmpty(dashboard),
+    ),
+  );
+  protected readonly emptyCount = computed(
+    () =>
+      [...this.matchingOwn(), ...this.matchingDefaults()].filter((dashboard) =>
+        this.hidesWhenEmpty(dashboard),
+      ).length,
+  );
+  protected readonly showEmptyLabel = computed(() => {
+    const count = this.emptyCount();
+    return $localize`:@@dashboards.showEmpty:Show empty (${count}:count:)`;
+  });
   protected readonly hiddenCount = computed(
     () =>
       [...this.ownList(), ...this.defaultList()].filter((dashboard) => dashboard.isHidden).length,
@@ -106,8 +135,8 @@ export class DashboardsPage {
     () =>
       !this.loading() &&
       this.query().trim() !== '' &&
-      this.visibleDefaults().length === 0 &&
-      this.visibleOwn().length === 0,
+      this.matchingDefaults().length === 0 &&
+      this.matchingOwn().length === 0,
   );
   /** Saves reorders one after another, so a later order never lands before an earlier one. */
   private readonly saveOrder = orderQueue(
@@ -122,12 +151,39 @@ export class DashboardsPage {
   constructor() {
     void this.auth.whenReady();
     focusMainAfterRender();
+    afterNextRender(() => this.showEmpty.set(readShowEmpty()));
     if (this.focusDashboardId !== undefined) this.focusCardWhenLoaded(this.focusDashboardId);
   }
 
   protected reload(): void {
     this.defaults.reload();
     this.own.reload();
+  }
+
+  protected setShowEmpty(show: boolean): void {
+    this.showEmpty.set(show);
+    try {
+      if (show) localStorage.setItem(SHOW_EMPTY_KEY, 'on');
+      else localStorage.removeItem(SHOW_EMPTY_KEY);
+    } catch {
+      // Storage blocked: the choice lasts for this page only.
+    }
+  }
+
+  /** A card reports its loaded rows; an empty one leaves the list, focus moving to a neighbour. */
+  protected onEmpty(dashboard: Dashboard, empty: boolean): void {
+    if (empty === this.emptyIds().has(dashboard.id)) return;
+    const card = this.host.nativeElement.querySelector(`#dashboard-${dashboard.id}`);
+    const hadFocus = !!card?.contains(card.ownerDocument.activeElement);
+    const next = this.neighbour(dashboard);
+    this.emptyIds.update((ids) => {
+      const updated = new Set(ids);
+      if (empty) updated.add(dashboard.id);
+      else updated.delete(dashboard.id);
+      return updated;
+    });
+    const left = ![...this.visibleOwn(), ...this.visibleDefaults()].includes(dashboard);
+    if (hadFocus && left && next) this.focusAfterRender(`#dashboard-${next.id}`);
   }
 
   /** The editor link in a card's problem notice. */
@@ -165,6 +221,14 @@ export class DashboardsPage {
     const cards = [...this.visibleOwn(), ...this.visibleDefaults()];
     const index = cards.indexOf(dashboard);
     return cards[index + 1] ?? cards[index - 1];
+  }
+
+  /** Empty, or not for this realm's game version; the just-saved dashboard stays listed. */
+  private hidesWhenEmpty(dashboard: Dashboard): boolean {
+    return (
+      dashboard.id !== this.focusDashboardId &&
+      (this.emptyIds().has(dashboard.id) || unsupportedVersion(dashboard, this.realm()) !== null)
+    );
   }
 
   private shown(dashboard: Dashboard): boolean {
@@ -302,5 +366,13 @@ export class DashboardsPage {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
       injector: this.injector,
     });
+  }
+}
+
+function readShowEmpty(): boolean {
+  try {
+    return localStorage.getItem(SHOW_EMPTY_KEY) === 'on';
+  } catch {
+    return false;
   }
 }

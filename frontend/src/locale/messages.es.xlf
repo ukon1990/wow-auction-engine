@@ -3529,6 +3529,10 @@
         <source>Show hidden (<x id="count" equiv-text="count"/>)</source>
         <target>Mostrar ocultos (<x id="count" equiv-text="count"/>)</target>
       </trans-unit>
+      <trans-unit id="dashboards.showEmpty" datatype="html">
+        <source>Show empty (<x id="count" equiv-text="count"/>)</source>
+        <target>Mostrar vacíos (<x id="count" equiv-text="count"/>)</target>
+      </trans-unit>
       <trans-unit id="dashboard.orderFailed" datatype="html">
         <source>The new order could not be saved.</source>
         <target>No se pudo guardar el nuevo orden.</target>

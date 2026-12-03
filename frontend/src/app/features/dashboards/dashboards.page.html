@@ -16,6 +16,13 @@
         (checkedChanged)="showHidden.set($event)"
       />
     }
+    @if (emptyCount() > 0 || showEmpty()) {
+      <ee-checkbox-input
+        [label]="showEmptyLabel()"
+        [checked]="showEmpty()"
+        (checkedChanged)="setShowEmpty($event)"
+      />
+    }
     <a [class]="buttonClass" [routerLink]="publicLink()">
       <ee-symbol-icon name="public" />
       <ng-container i18n="@@dashboards.browsePublic">Browse public</ng-container>
@@ -92,6 +99,7 @@
             [last]="last"
             [problemEditLink]="editLink(dashboard, true)"
             (action)="onAction(dashboard, $index, $event)"
+            (empty)="onEmpty(dashboard, $event)"
           />
         }
       </div>
@@ -105,6 +113,7 @@
             [signedIn]="signedIn()"
             [problemEditLink]="editLink(dashboard, false)"
             (action)="onAction(dashboard, $index, $event)"
+            (empty)="onEmpty(dashboard, $event)"
           />
         }
       </div>

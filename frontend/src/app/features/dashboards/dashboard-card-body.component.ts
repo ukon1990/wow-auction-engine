@@ -57,6 +57,8 @@ export class DashboardCardBodyComponent {
   readonly editLink = input<readonly (string | number)[] | null>(null);
   /** The number of matching rows, once they loaded. */
   readonly total = output<number>();
+  /** Whether the loaded rows came back with no rows and no rule problems. */
+  readonly empty = output<boolean>();
 
   private readonly service = inject(DashboardService);
   protected readonly buttonClass = DASHBOARD_BUTTON;
@@ -64,9 +66,12 @@ export class DashboardCardBodyComponent {
   protected readonly rows = rxResource({
     params: () => ({ dashboard: this.dashboard(), realm: this.realm() }),
     stream: ({ params }) =>
-      this.service
-        .rows(params.dashboard.id, params.realm)
-        .pipe(tap((rows) => this.total.emit(rows.page.totalItems))),
+      this.service.rows(params.dashboard.id, params.realm).pipe(
+        tap((rows) => {
+          this.total.emit(rows.page.totalItems);
+          this.empty.emit(rows.page.totalItems === 0 && rows.problems.length === 0);
+        }),
+      ),
   });
   protected readonly current = computed(() => (this.rows.hasValue() ? this.rows.value() : null));
   protected readonly needsSignIn = computed(

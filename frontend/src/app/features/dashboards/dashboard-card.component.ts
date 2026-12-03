@@ -51,6 +51,8 @@ export class DashboardCardComponent {
   readonly first = input(false);
   readonly last = input(false);
   readonly action = output<DashboardCardAction>();
+  /** Whether the rows, once loaded, came back with no rows and no rule problems. */
+  readonly empty = output<boolean>();
 
   private readonly service = inject(DashboardService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
