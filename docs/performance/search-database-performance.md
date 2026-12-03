@@ -255,7 +255,8 @@ Findings:
 4. The header reads one item but materializes the full recipe ranking inside the view first.
 5. **The page requests the detail twice** (`scope=realm`, then `scope=commodity` when the item is a commodity), so
    all of the above runs twice.
-6. **Connection pool:** no Hikari settings are configured, so the pool is the default 10. One detail request holds
+6. **Connection pool:** no Hikari settings were configured, so the pool was the default 10 (now 30,
+   `AUCTION_ENGINE_DB_POOL_SIZE`). One detail request holds
    about eight connections; two simultaneous item views saturate the pool that the scheduled sync jobs also use.
 
 ### Cross-cutting

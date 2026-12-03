@@ -75,6 +75,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   the **frontend** process environment; without them `/auth/login` answers `503 auth_not_configured`. The backend
   validates JWTs only when `WAE_COGNITO_ISSUER_URI` is set; admin user management needs `WAE_COGNITO_USER_POOL_ID`.
   There are no seed users or dev auth bypass.
+- `AUCTION_ENGINE_DB_POOL_SIZE` (backend, default 30): Hikari connection pool size; pool size × backend instances
+  must stay below MariaDB's `max_connections`. `AUCTION_ENGINE_DB_LEAK_DETECTION_MS` (default 30000, 0 off) logs
+  the stack trace of code holding a connection longer than that.
 - Analytics (`docs/analytics.md`): `WAE_ANALYTICS_ENABLED`, `WAE_ANALYTICS_RETENTION`,
   `WAE_ANALYTICS_SERVER_METRICS_RETENTION`, `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
   `WAE_ANALYTICS_GEOIP_DATABASE` (backend).
