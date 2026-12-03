@@ -55,7 +55,7 @@ function mapFilterOptions(
   const showClassInLabel = filter.id === 'itemSubclassIds' && state.itemClassIds.length === 0;
   return options.map((option) => {
     const id = filterOptionId(filter.id, option);
-    const label = filterOptionLabel(filter.id, option.label, option.qualityType);
+    const label = filterOptionLabel(filter.id, option.label, option.qualityType, option.id);
     return {
       id,
       label: showClassInLabel ? subclassLabelWithClass(label, option, classLabels) : label,

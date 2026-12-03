@@ -49,6 +49,7 @@ import { toQuality } from '@core/utils/filter';
 import { getWowheadPageUrl } from '@core/utils/wowhead-tooltip-url';
 import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 import { ItemLinkComponent, type ItemLinkMode } from '@shared/item-link/item-link.component';
+import { FactionComparisonComponent } from './faction-comparison.component';
 import {
   bestAndWorstProfitCells,
   craftCostSeries,
@@ -83,6 +84,7 @@ let nextPanelId = 0;
   // Layout follows the panel's own width, so it also fits the narrow pane beside a table.
   host: { class: '@container block' },
   imports: [
+    FactionComparisonComponent,
     ChartPanelComponent,
     CopperToCurrencyPipe,
     HeatmapGridComponent,
@@ -217,6 +219,9 @@ export class MarketItemDetailPanelComponent {
     const detail = this.detail();
     const sections = [
       { id: 'overview', label: $localize`:@@itemDetail.section.overview:Overview` },
+      ...(detail?.factionComparison?.length
+        ? [{ id: 'factions', label: $localize`:@@itemDetail.section.factions:Across factions` }]
+        : []),
       { id: 'history', label: $localize`:@@itemDetail.section.history:Price history` },
     ];
     if (detail?.craftings.length) {

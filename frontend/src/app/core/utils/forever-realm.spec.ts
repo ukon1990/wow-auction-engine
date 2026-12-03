@@ -1,10 +1,12 @@
 import { Realm } from '@api/generated';
 
 import {
+  foreverSiblingSlug,
   hasCrafting,
   hasExpansions,
   realmDisplayName,
   realmFactionNote,
+  realmHeaderName,
   realmListName,
 } from './forever-realm';
 
@@ -32,6 +34,8 @@ describe('forever-realm', () => {
   it('labels retail realms by name and Forever houses by ruleset and faction', () => {
     expect(realmDisplayName(realm())).toBe('Stormrage');
     expect(realmDisplayName(foreverHorde)).toBe('Forever · Normal · Horde');
+    expect(realmHeaderName(foreverHorde)).toBe('Forever · Normal');
+    expect(realmHeaderName(realm())).toBe('Stormrage');
     expect(
       realmDisplayName(realm({ gameVersion: 'forever', ruleset: 'rp-pvp', faction: 'blackwater' })),
     ).toBe('Forever · RP-PvP · Blackwater');
@@ -49,6 +53,10 @@ describe('forever-realm', () => {
   it('drops the version prefix in picker rows', () => {
     expect(realmListName(realm({ name: 'Everlook', gameVersion: 'classic' }))).toBe('Everlook');
     expect(realmListName(foreverHorde)).toBe('Normal · Horde');
+  });
+
+  it('finds the sibling house of a faction', () => {
+    expect(foreverSiblingSlug(foreverHorde, 'blackwater')).toBe('forever-normal-blackwater');
   });
 
   it('notes Blackwater as the neutral house', () => {

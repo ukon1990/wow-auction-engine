@@ -563,6 +563,43 @@ object AuctionSearchTestFixtures {
         )
     }
 
+    /**
+     * The other houses of the Normal ruleset next to [seedForeverHouse] (Alliance: Draught 3000, Herb 100).
+     * Horde lists the Draught at 2000 (2500 a day earlier) and the Herb at 150; Blackwater lists the Draught at
+     * 4000 and the Herb at 120. Both Herb listings are on the commodity side.
+     */
+    fun seedForeverSiblingHouses(jdbcTemplate: JdbcTemplate) {
+        val lastModified = "2026-05-01 12:00:00"
+        for ((index, entry) in listOf("horde" to 2_000_114, "blackwater" to 2_000_117).withIndex()) {
+            val (faction, houseId) = entry
+            val ahId = 104 + index * 2
+            insertAuctionHouse(jdbcTemplate, id = ahId, connectedId = houseId, lastModified = lastModified)
+            insertAuctionHouse(jdbcTemplate, id = ahId + 1, connectedId = -houseId, lastModified = lastModified)
+            jdbcTemplate.update(
+                "INSERT INTO connected_realm (id, auction_house_id, game_version_id) VALUES (?, ?, 2), (?, ?, 2)",
+                houseId, ahId, -houseId, ahId + 1,
+            )
+            jdbcTemplate.update(
+                """
+                INSERT INTO realm (id, category, game_build, game_version_id, locale, name, slug, timezone, region_id)
+                VALUES (?, 'Forever', 1, 2, 5, ?, ?, 'UTC', 2)
+                """.trimIndent(),
+                202 + index, "Normal – $faction", "forever-normal-$faction",
+            )
+            jdbcTemplate.update("INSERT INTO connected_realm_realms (connected_realm_id, realms_id) VALUES (?, ?)", houseId, 202 + index)
+            insertUpdateHistory(jdbcTemplate, id = 3_002L + index, connectedRealmId = houseId, lastModified = lastModified)
+            insertUpdateHistory(jdbcTemplate, id = 4_002L + index, connectedRealmId = -houseId, lastModified = lastModified)
+        }
+        insertAuction(jdbcTemplate, "horde-19019", 2_000_114, 19019, 2_000, quantity = 4, lastSeen = lastModified, updateHistoryId = 3_002)
+        insertAuction(jdbcTemplate, "horde-19050", -2_000_114, 19050, 150, quantity = 20, lastSeen = lastModified, updateHistoryId = 4_002)
+        insertAuction(jdbcTemplate, "blackwater-19019", 2_000_117, 19019, 4_000, quantity = 2, lastSeen = lastModified, updateHistoryId = 3_003)
+        insertAuction(jdbcTemplate, "blackwater-19050", -2_000_117, 19050, 120, quantity = 10, lastSeen = lastModified, updateHistoryId = 4_003)
+        jdbcTemplate.update(
+            "INSERT INTO auction_stats_hourly (connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key, price12, quantity12) " +
+                "VALUES (2000114, 19019, '2026-04-30', -1, '', '', 2500, 3)",
+        )
+    }
+
     /** A Forever listing for item 19999, which has no Forever catalogue entry (Blizzard answers 404). */
     fun seedUncataloguedForeverListing(jdbcTemplate: JdbcTemplate) {
         insertAuction(jdbcTemplate, "forever-19999", FOREVER_HOUSE, 19999, 500, quantity = 1, lastSeen = "2026-05-01 12:00:00", updateHistoryId = 3_001)

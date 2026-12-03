@@ -6,6 +6,7 @@ import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilter
 import net.jonasmf.auctionengine.realm.repository.RealmCatalogJdbcRepository
 import net.jonasmf.auctionengine.auction.defaultAuctionHouseZone
+import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -22,6 +23,14 @@ data class AuctionSnapshot(
     val timestamp: OffsetDateTime,
 )
 
+/** One house of a WoW Forever ruleset; its commodity side is `-connectedRealmId`. */
+data class FactionHouse(
+    val faction: ForeverHouses.Faction,
+    val slug: String,
+    val connectedRealmId: Int,
+    val selected: Boolean,
+)
+
 data class AuctionContext(
     val region: Region,
     val gameVersion: GameVersion,
@@ -32,6 +41,8 @@ data class AuctionContext(
     val commoditySnapshot: AuctionSnapshot,
     val selectedAuctionHouseLastModified: Instant,
     val commodityAuctionHouseLastModified: Instant,
+    /** All houses of the selected WoW Forever ruleset, the selected one included; empty for other versions. */
+    val factionHouses: List<FactionHouse> = emptyList(),
 ) {
     /** TSM metrics are retail-only; a null region matches no `tsm_region_metric` row, leaving our own estimate. */
     val tsmRegion: String? get() = region.name.takeIf { gameVersion == GameVersion.RETAIL }
@@ -102,7 +113,18 @@ class AuctionContextService(
                 ),
             selectedAuctionHouseLastModified = selectedLastModified,
             commodityAuctionHouseLastModified = commodityLastModified,
+            factionHouses = factionHouses(detail.connectedRealmId),
         )
+    }
+
+    private fun factionHouses(selectedId: Int): List<FactionHouse> {
+        val houses = ForeverHouses.rulesetHouses(selectedId)
+        if (houses.isEmpty()) return emptyList()
+        val slugsById = realmCatalogJdbcRepository.findRealmCatalogRows().associate { it.connectedRealmId to it.slug }
+        return houses.mapNotNull { (house, id) ->
+            val slug = slugsById[id] ?: return@mapNotNull null
+            FactionHouse(house.faction, slug, id, id == selectedId)
+        }
     }
 
     private fun snapshotFrom(

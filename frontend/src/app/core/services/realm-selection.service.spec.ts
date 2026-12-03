@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 
 import { Realm, RealmApiService } from '@api/generated';
@@ -228,5 +228,36 @@ describe('RealmSelectionService', () => {
 
     expect(ok).toBe(false);
     expect(getRealm).not.toHaveBeenCalled();
+  });
+
+  it('switches a Forever house to another faction on the same page and remembers it', async () => {
+    const service = createService({});
+    const router = TestBed.inject(Router);
+    const navigate = vitest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    vitest
+      .spyOn(router, 'url', 'get')
+      .mockReturnValue('/eu/forever-normal-horde/auctions?query=ore');
+    service.select({
+      ...realmFixture,
+      slug: 'forever-normal-horde',
+      gameVersion: 'forever',
+      ruleset: 'normal',
+      faction: 'horde',
+    });
+
+    await service.switchFaction('blackwater');
+
+    expect(navigate).toHaveBeenCalledWith('/eu/forever-normal-blackwater/auctions?query=ore');
+    expect(service.preferredFaction()).toBe('blackwater');
+    expect(localStorage.getItem('wae.preferredFaction')).toBe('blackwater');
+  });
+
+  it('does not switch faction outside Forever', async () => {
+    const service = createService({});
+    const navigate = vitest.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    service.select(realmFixture);
+
+    expect(await service.switchFaction('horde')).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

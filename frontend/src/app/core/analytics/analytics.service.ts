@@ -10,6 +10,7 @@ import { RealmSelectionService } from '@core/services/realm-selection.service';
 export type FeatureEvent =
   | 'realm_selected'
   | 'game_version_switched'
+  | 'faction_switched'
   | 'auction_search'
   | 'auction_sort'
   | 'auction_filter'

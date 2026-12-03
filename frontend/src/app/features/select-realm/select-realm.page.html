@@ -39,8 +39,16 @@
       (selected)="onGameVersionSelected($event)"
     />
     @if (showingForever()) {
-      <p class="ee-data text-outline" i18n="@@realmPicker.blackwaterNote">
-        Blackwater is the neutral cross-faction auction house.
+      <ee-pill-toggle
+        i18n-label="@@faction.label"
+        label="Faction"
+        [options]="factionOptions"
+        [value]="faction()"
+        (selected)="onFactionSelected($event)"
+      />
+      <p class="max-w-md text-xs text-on-surface-variant" i18n="@@realmPicker.factionNote">
+        Blackwater is neutral: Alliance and Horde characters can both use it. You can switch faction
+        at any time from the top bar.
       </p>
     }
   </div>

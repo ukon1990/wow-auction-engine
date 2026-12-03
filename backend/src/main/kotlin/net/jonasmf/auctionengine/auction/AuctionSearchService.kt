@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.generated.model.AuctionListingKey
+import net.jonasmf.auctionengine.generated.model.AuctionMarketFactionPrice
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilter
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilterOption
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilterResponse
@@ -49,6 +50,8 @@ private data class FiltersCacheKey(
     val commodityConnectedRealmId: Int,
     val commodityDate: LocalDate,
     val commodityHour: Int,
+    /** A newly discovered house of the Forever ruleset adds the cross-faction filter. */
+    val factionHouseCount: Int,
 )
 
 private data class CachedFiltersResponse(
@@ -86,6 +89,8 @@ class AuctionSearchService(
         minSoldPerDay: Double? = null,
         maxSoldPerDay: Double? = null,
         ruleFilter: RuleFilter? = null,
+        factionDeal: String? = null,
+        minFactionGapPercent: Double? = null,
     ): AuctionMarketSearchPage {
         validateRange("price", minPrice, maxPrice)
         validateRange("quantity", minQuantity, maxQuantity)
@@ -98,7 +103,9 @@ class AuctionSearchService(
         val resolveContextMs = elapsedMs(resolveContextStartNanos)
         val normalizedPage = page.coerceAtLeast(0)
         val normalizedPageSize = pageSize.coerceIn(1, 100)
-        val normalizedSortBy = allowedSorts.firstOrNull { it == sortBy } ?: "itemName"
+        val otherHouses = context.factionHouses.filterNot { it.selected }
+        val normalizedSortBy =
+            allowedSorts.firstOrNull { it == sortBy && (it != "factionGap" || otherHouses.isNotEmpty()) } ?: "itemName"
         val normalizedSortDirection = if (sortDirection.equals("desc", ignoreCase = true)) "desc" else "asc"
         val request =
             AuctionSearchRequest(
@@ -130,6 +137,9 @@ class AuctionSearchService(
                 minSoldPerDay = minSoldPerDay,
                 maxSoldPerDay = maxSoldPerDay,
                 ruleFilter = ruleFilter,
+                factionHouseIds = otherHouses.map { it.connectedRealmId },
+                factionDeal = factionDeal?.lowercase()?.takeIf { it == "buy" || it == "sell" },
+                minFactionGapPercent = (minFactionGapPercent ?: DEFAULT_FACTION_GAP_PERCENT).coerceAtLeast(0.0),
             )
         val repositoryStartNanos = System.nanoTime()
         val result = auctionSearchRepository.search(request)
@@ -199,6 +209,16 @@ class AuctionSearchService(
                             tsmMarketValue = row.tsmMarketValue,
                             tsmHistorical = row.tsmHistorical,
                             vendorSellPrice = row.vendorSellPrice,
+                            factionPrices =
+                                otherHouses.zip(row.factionPrices) { house, price ->
+                                    AuctionMarketFactionPrice(
+                                        faction = AuctionMarketFactionPrice.Faction.forValue(house.faction.slug),
+                                        realmSlug = house.slug,
+                                        selected = false,
+                                        price = price,
+                                    )
+                                }.takeIf { otherHouses.isNotEmpty() },
+                            factionGapPercent = row.factionGapPercent,
                         )
                     },
                 page =
@@ -391,7 +411,7 @@ class AuctionSearchService(
                             label = "Has Recipe",
                             type = AuctionMarketFilter.Type.BOOLEAN,
                         ),
-                    ).withOptions(),
+                    ).withOptions() + factionDealFilters(context),
             )
         log.info(
             "Auction market filters service completed in {}ms (correlationId={} resolveContext={}ms parallelFilters={}ms region={} realmSlug={} qualityOptionsCount={} itemClassOptionsCount={} itemSubclassOptionsCount={} expansionOptionsCount={})",
@@ -409,6 +429,25 @@ class AuctionSearchService(
         filtersCache[cacheKey] = CachedFiltersResponse(response, now.plus(filtersCacheTtl))
         return response
     }
+
+    /** Cross-faction deal filter for WoW Forever houses that have another house in their ruleset. */
+    private fun factionDealFilters(context: AuctionContext): List<AuctionMarketFilter> =
+        if (context.factionHouses.size < 2) {
+            emptyList()
+        } else {
+            listOf(
+                AuctionMarketFilter(
+                    id = "factionDeal",
+                    label = "Cross-faction",
+                    type = AuctionMarketFilter.Type.SELECT,
+                    options =
+                        listOf(
+                            AuctionMarketFilterOption(id = "buy", label = "Cheaper elsewhere"),
+                            AuctionMarketFilterOption(id = "sell", label = "Dearer elsewhere"),
+                        ),
+                ),
+            )
+        }
 
     private fun validateRange(
         label: String,
@@ -484,6 +523,7 @@ class AuctionSearchService(
             commodityConnectedRealmId = context.commoditySnapshot.connectedRealmId,
             commodityDate = context.commoditySnapshot.date,
             commodityHour = context.commoditySnapshot.hour,
+            factionHouseCount = context.factionHouses.size,
         )
 
     private suspend fun <T> withAuctionMdc(
@@ -509,6 +549,7 @@ class AuctionSearchService(
         }
 
     companion object {
+        private const val DEFAULT_FACTION_GAP_PERCENT = 10.0
         private val filtersCacheTtl: Duration = Duration.ofSeconds(30)
         private val allowedSorts =
             setOf(
@@ -522,6 +563,7 @@ class AuctionSearchService(
                 "commodityQuantity",
                 "saleRate",
                 "soldPerDay",
+                "factionGap",
             )
     }
 

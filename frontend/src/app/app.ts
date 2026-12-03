@@ -12,12 +12,13 @@ import { CharacterSummary, EE_FORMAT_LOCALE, formatLocaleDate, TopNavComponent }
 import { AuthService } from '@core/services/auth.service';
 import { MenuService } from '@core/services/menu.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { realmDisplayName } from '@core/utils/forever-realm';
+import { realmHeaderName } from '@core/utils/forever-realm';
 import { LocaleService } from '@core/services/locale.service';
 import { AppLocale, isAppLocale } from '@core/services/locale-support';
 import { ToastRegion } from '@core/components/toast-region/toast-region';
 import { ItemDetailModalHostComponent } from '@shared/item-detail-modal/item-detail-modal.host';
 import { AdminMonitorWidgetComponent } from '@features/admin/status/admin-monitor-widget.component';
+import { FactionSwitcherComponent } from '@core/components/faction-switcher/faction-switcher.component';
 
 const FALLBACK_CHARACTER: CharacterSummary = {
   name: $localize`:@@app.fallbackCharacter.name:Adventurer`,
@@ -35,6 +36,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
     ToastRegion,
     ItemDetailModalHostComponent,
     AdminMonitorWidgetComponent,
+    FactionSwitcherComponent,
   ],
   template: `
     <div class="flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
@@ -62,7 +64,14 @@ const FALLBACK_CHARACTER: CharacterSummary = {
         (toggleMobileDrawer)="toggleMobileNav()"
         (navSelected)="onPrimaryNavSelected($event)"
         (localeSelected)="onLocaleSelected($event)"
-      />
+      >
+        <app-faction-switcher eeRealmAddon />
+        <app-faction-switcher
+          eeDrawerRealmAddon
+          variant="toggle"
+          (switched)="mobileNavOpen.set(false)"
+        />
+      </ee-top-nav>
       <div class="flex min-h-0 min-w-0 flex-1 flex-col">
         <router-outlet />
       </div>
@@ -101,7 +110,7 @@ export class App {
     if (!realm) return FALLBACK_CHARACTER;
     return {
       ...FALLBACK_CHARACTER,
-      realm: `${realmDisplayName(realm)}-${realm.region.toUpperCase()}`,
+      realm: `${realmHeaderName(realm)}-${realm.region.toUpperCase()}`,
     };
   });
 

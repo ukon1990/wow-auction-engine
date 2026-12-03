@@ -32,6 +32,11 @@ data class AuctionSearchRequest(
     val minSoldPerDay: Double?,
     val maxSoldPerDay: Double?,
     val ruleFilter: RuleFilter? = null,
+    /** The other houses of the selected WoW Forever ruleset; empty for other game versions. */
+    val factionHouseIds: List<Int> = emptyList(),
+    /** `buy`, `sell` or null; see the `factionDeal` search parameter. */
+    val factionDeal: String? = null,
+    val minFactionGapPercent: Double = 10.0,
 )
 
 /**
@@ -82,6 +87,10 @@ data class AuctionRow(
     val tsmMarketValue: Long?,
     val tsmHistorical: Long?,
     val vendorSellPrice: Long?,
+    /** Lowest buyout on each other house of the WoW Forever ruleset, in `factionHouseIds` order; empty otherwise. */
+    val factionPrices: List<Long?> = emptyList(),
+    /** See [AuctionFactionSql.GAP]; null when no other house lists the variant. */
+    val factionGapPercent: Double? = null,
     /** Rows matching the search across all pages. */
     val totalItems: Long,
 )

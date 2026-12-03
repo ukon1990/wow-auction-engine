@@ -30,6 +30,7 @@ import {
   marketBrowserSkeletonRowClass,
 } from './market-browser-table.columns';
 import { AuctionItemService } from '@core/services/auction-item.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { FilterLayoutComponent } from '@shared/filter-layout/filter-layout.component';
 import { FormControl } from '@angular/forms';
 
@@ -49,22 +50,28 @@ const CARD_VIEW_MAX_WIDTH = 899;
 export class MarketBrowserPage {
   readonly searchField = new FormControl();
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
-  protected readonly marketColumns = createMarketBrowserTableColumns();
+  private readonly realmSelection = inject(RealmSelectionService);
+  protected readonly marketColumns = computed(() =>
+    createMarketBrowserTableColumns(this.realmSelection.isForever()),
+  );
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
   protected readonly marketRowGridTemplate = computed(() =>
-    marketBrowserRowGridTemplateColumns(this.marketColumns),
+    marketBrowserRowGridTemplateColumns(this.marketColumns()),
   );
   protected readonly marketRowClass = marketBrowserRowClass;
   protected readonly marketTableMinWidth = 'min-w-0 w-full';
   protected readonly marketTableHeaderRow = marketBrowserHeaderRowClass();
   protected readonly marketSkeletonRowClass = marketBrowserSkeletonRowClass();
-  protected readonly marketMobileSortOptions = [
+  protected readonly marketMobileSortOptions = computed(() => [
     { id: 'itemName', label: $localize`:@@market.column.item:Item` },
     { id: 'selectedPrice', label: $localize`:@@market.column.price:Price` },
     { id: 'selectedQuantity', label: $localize`:@@market.column.quantity:Quantity` },
     { id: 'saleRate', label: $localize`:@@market.column.saleRate:Sale rate` },
     { id: 'soldPerDay', label: $localize`:@@market.column.soldPerDay:Avg sold/day` },
-  ];
+    ...(this.realmSelection.isForever()
+      ? [{ id: 'factionGap', label: $localize`:@@market.column.factionGap:Cross-faction gap` }]
+      : []),
+  ]);
   private readonly auctionService = inject(AuctionItemService);
   protected readonly marketTableSorting = computed<SortingState>(() => {
     const params = this.auctionService.queryParams();

@@ -119,6 +119,11 @@ function createMarketMetrics(
     priceChangePercent: row.priceChangePercent ?? null,
     quantityChangePercent: row.quantityChangePercent ?? null,
     selectedQuantity: values.listingQuantity ?? undefined,
+    factionPrices: row.factionPrices?.map((price) => ({
+      faction: price.faction,
+      priceCopper: toOptionalFiniteNumber(price.price) ?? null,
+    })),
+    factionGapPercent: row.factionGapPercent ?? null,
   };
 }
 

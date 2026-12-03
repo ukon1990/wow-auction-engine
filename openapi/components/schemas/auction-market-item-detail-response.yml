@@ -19,6 +19,7 @@ required:
     - craftings
     - craftedByRecipeCount
     - reagentInRecipeCount
+    - factionComparison
 properties:
     item:
         $ref: "../../openapi.yml#/components/schemas/AuctionMarketItem"
@@ -102,3 +103,8 @@ properties:
         type: integer
         minimum: 0
         description: Number of distinct recipes that list this item as a reagent (base or ranked).
+    factionComparison:
+        type: array
+        description: Every house of the selected WoW Forever ruleset, the selected one included; empty otherwise.
+        items:
+            $ref: "../../openapi.yml#/components/schemas/AuctionMarketFactionPrice"

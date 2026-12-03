@@ -29,4 +29,15 @@ class ForeverHousesTest {
         assertEquals("rp-pvp", ForeverHouses.byAhId(125)?.ruleset?.slug)
         assertEquals(Faction.BLACKWATER, ForeverHouses.byAhId(125)?.faction)
     }
+
+    @Test
+    fun `ruleset houses share region and ruleset and keep a fixed faction order`() {
+        val houses = ForeverHouses.rulesetHouses(2_000_114)
+
+        assertEquals(listOf(2_000_111, 2_000_114, 2_000_117), houses.map { it.second })
+        assertEquals(listOf(Faction.ALLIANCE, Faction.HORDE, Faction.BLACKWATER), houses.map { it.first.faction })
+        assertEquals(listOf(1_000_123, 1_000_124, 1_000_125), ForeverHouses.rulesetHouses(1_000_125).map { it.second })
+        assertEquals(emptyList<Any>(), ForeverHouses.rulesetHouses(1305))
+    }
+
 }

@@ -14,8 +14,10 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 
 - **Realm select** (`/`): pick region and realm; a Retail/MoP Classic/Forever toggle switches game version.
   MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no Crafting); WoW
-  Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset · Faction", no
-  Wowhead tooltips); picker rows omit the version prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
+  Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset" plus a faction badge
+  whose menu, and the mobile drawer, switch to the same page on the ruleset's Alliance, Horde or Blackwater house; no
+  Wowhead tooltips); the picker asks for a faction first and lists one row per ruleset; picker rows omit the version
+  prefix; guarded routes below need a selected realm (`realmSelectedGuard`).
 - **Dashboards** (`/:region/:realm/dashboards`, first nav item): saved rule-based searches over market or crafting
   rows, run on the selected realm ([`docs/dashboards.md`](docs/dashboards.md)). Defaults (admin-curated) for
   everyone, which signed-in users can hide (and unhide under "Show hidden"); signed-in users build their own (`new`,
@@ -26,12 +28,14 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   24h price and quantity changes, filter dropdowns beside the search with active-filter chips, compact cards below
   900 px. Sale rate and sold per day come from TSM where it has the item, else from an estimate over the house's
   own snapshots ([`docs/auction-snapshot-storage.md`](docs/auction-snapshot-storage.md)); crafting and item detail
-  too.
+  too. On Forever houses an "Other factions" column shows the ruleset's other houses and the cross-faction gap, with
+  a "Cross-faction" filter (`factionDeal=buy|sell`) and sort (`factionGap`).
 - **Item detail** (`/:region/:realm/item/:itemId`, also a modal, or a pane beside the auctions and crafting tables
   from 1680 px): one page with section links. The server picks the
   market (commodity or realm house, `resolvedScope`); price history (hourly, 14, 30 or 90 days), listings, crafting
   (recipe cost, profit chart, best time to sell) when a recipe makes the item, and "Used in" (crafting search with
-  `reagentItemId`) when it is a reagent. Wowhead links and tooltips follow the realm's game version.
+  `reagentItemId`) when it is a reagent. On Forever houses "Across factions" compares the item's price on all three
+  houses of the ruleset (`factionComparison`). Wowhead links and tooltips follow the realm's game version.
 - **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices, most profitable first;
   same filter layout and cards as the auctions. Hidden for MoP Classic
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.

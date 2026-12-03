@@ -57,6 +57,7 @@ search:
             - commodityQuantity
             - saleRate
             - soldPerDay
+            - factionGap
       - name: sortDirection
         in: query
         required: false
@@ -166,6 +167,24 @@ search:
         schema:
           type: number
           format: double
+      - name: factionDeal
+        in: query
+        required: false
+        description: >-
+          WoW Forever only. `buy`: another house of the ruleset lists the variant at least `minFactionGapPercent`
+          cheaper. `sell`: the cheapest other house is at least that much dearer. Ignored for other game versions.
+        schema:
+          type: string
+          enum: [buy, sell]
+      - name: minFactionGapPercent
+        in: query
+        required: false
+        description: Minimum price gap for `factionDeal`, in percent.
+        schema:
+          type: number
+          format: double
+          minimum: 0
+          default: 10
     responses:
       "200":
         description: Paginated market search results.

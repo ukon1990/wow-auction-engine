@@ -70,4 +70,14 @@ object ForeverHouses {
 
     /** House behind a synthetic house or commodity id; null for retail ids. */
     fun byConnectedId(id: Int): House? = housesByAhId[abs(id) % REGION_FACTOR]?.takeIf { abs(id) >= REGION_FACTOR }
+
+    /** Every house of [connectedId]'s ruleset and region (itself included) with its synthetic id; empty for retail. */
+    fun rulesetHouses(connectedId: Int): List<Pair<House, Int>> {
+        val house = byConnectedId(connectedId) ?: return emptyList()
+        val regionDbId = abs(connectedId) / REGION_FACTOR
+        return housesByAhId.values
+            .filter { it.ruleset == house.ruleset }
+            .sortedBy { it.faction }
+            .map { it to connectedId(regionDbId, it.ahId) }
+    }
 }

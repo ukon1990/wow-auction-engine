@@ -173,6 +173,9 @@ class AuctionSearchRepository(
                 tsm.market_value AS tsm_market_value,
                 tsm.historical AS tsm_historical,
                 d.vendor_sell_price,
+                page.faction_price_0,
+                page.faction_price_1,
+                page.faction_gap,
                 page.total_items
             FROM (
                 SELECT k.*, COUNT(*) OVER () AS total_items
@@ -222,6 +225,7 @@ class AuctionSearchRepository(
 
         params.add(request.selectedConnectedRealmId)
         params.add(request.commodityConnectedRealmId)
+        val factionCtes = AuctionFactionSql.ctes(request, params)
         val predicates = mutableListOf("a.buyout IS NOT NULL")
         val rangeParams = ArrayList<Any?>()
         addRangePredicates(request, predicates, rangeParams)
@@ -229,6 +233,7 @@ class AuctionSearchRepository(
             filter.where?.let(predicates::add)
             rangeParams.addAll(filter.params)
         }
+        AuctionFactionSql.addPredicate(request, predicates, rangeParams)
         val usesTsm = (predicates + listOfNotNull(sortColumn)).any { "tsm." in it }
         if (usesTsm) params.add(request.tsmRegion)
         if (hasQuery) {
@@ -259,13 +264,14 @@ class AuctionSearchRepository(
                 FROM connected_realm_update_history
                 WHERE connected_realm_id = ?
                 GROUP BY connected_realm_id
-            ),
+            )$factionCtes,
             search_keys AS (
                 SELECT
                     a.id,
                     lh.commodity,
                     a.item_id,
                     ${sortColumn?.let { "$it AS sort_value," } ?: ""}
+                    ${AuctionFactionSql.columns(request)}
                     CAST($itemName AS CHAR($SORT_NAME_LENGTH)) AS item_name,
                     CAST($dimensionSort AS CHAR($SORT_NAME_LENGTH)) AS dimension_sort
                 FROM auction a
@@ -275,6 +281,7 @@ class AuctionSearchRepository(
                     LEFT JOIN v_item i ON i.id = a.item_id AND i.game_version_id = $gameVersionId
                     $nameJoins
                     $tsmJoin
+                    ${AuctionFactionSql.join(request)}
                 WHERE ${predicates.joinToString(" AND ")}
                 ${buildItemDimensionFilterSql(request)}
             )
@@ -449,6 +456,8 @@ private val MARKET_SORT_COLUMNS =
         "commodityQuantity" to "a.quantity",
         "saleRate" to SALE_RATE,
         "soldPerDay" to SOLD_PER_DAY,
+        // Only requested for WoW Forever houses, where the search joins `faction_prices` (see AuctionFactionSql).
+        "factionGap" to AuctionFactionSql.GAP,
     )
 
 /** Sort keys that are a localized name column prefix of `v_auction_market_item_details`. */

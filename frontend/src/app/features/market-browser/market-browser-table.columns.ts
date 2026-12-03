@@ -4,6 +4,7 @@ import { flexRenderComponent } from '@tanstack/angular-table';
 import { MarketItemRow } from '@ui';
 
 import { MarketItemCellComponent } from './market-item-cell.component';
+import { MarketFactionCellComponent } from './market-faction-cell.component';
 import { MarketMetricCellComponent } from './market-metric-cell.component';
 
 /** Per-column CSS grid tracks (inline `grid-template-columns`; commas are valid here). */
@@ -49,8 +50,11 @@ export function marketBrowserRowGridTemplateColumns(
   return columns.map((column) => (column.meta as MarketColumnMeta).gridTrack).join(' ');
 }
 
-export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unknown>[] {
-  return [
+/** [withFactions]: the WoW Forever "Other factions" column, sorted by the cross-faction gap. */
+export function createMarketBrowserTableColumns(
+  withFactions = false,
+): ColumnDef<MarketItemRow, unknown>[] {
+  const columns: ColumnDef<MarketItemRow, unknown>[] = [
     {
       id: 'itemName',
       accessorKey: 'name',
@@ -128,6 +132,23 @@ export function createMarketBrowserTableColumns(): ColumnDef<MarketItemRow, unkn
         cardPriority: 26,
       } satisfies MarketColumnMeta,
       cell: () => flexRenderComponent(MarketMetricCellComponent),
+    },
+  ];
+  if (!withFactions) return columns;
+  return [
+    ...columns,
+    {
+      id: 'factionGap',
+      accessorKey: 'factionGapPercent',
+      header: $localize`:@@market.column.otherFactions:Other factions`,
+      meta: {
+        align: 'right',
+        gridTrack: 'minmax(14rem, 20rem)',
+        cardRole: 'metric',
+        cardLabel: $localize`:@@market.column.otherFactions:Other factions`,
+        cardPriority: 30,
+      } satisfies MarketColumnMeta,
+      cell: () => flexRenderComponent(MarketFactionCellComponent),
     },
   ];
 }

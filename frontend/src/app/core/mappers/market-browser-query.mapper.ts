@@ -13,6 +13,7 @@ const SORT_BY_VALUES = [
   'commodityQuantity',
   'saleRate',
   'soldPerDay',
+  'factionGap',
 ] as const satisfies readonly MarketBrowserQueryState['sortBy'][];
 
 const MAX_PAGE_SIZE = 200;
@@ -32,6 +33,7 @@ export const defaultMarketBrowserQueryState: MarketBrowserQueryState = {
   maxSaleRatePercent: null,
   minSoldPerDay: null,
   maxSoldPerDay: null,
+  factionDeal: null,
   page: 0,
   pageSize: 25,
   sortBy: 'itemName',
@@ -56,6 +58,7 @@ export function readMarketBrowserQueryState(queryParamMap: ParamMap): MarketBrow
     maxSaleRatePercent: nullableNumber(queryParamMap.get('maxSaleRatePercent')),
     minSoldPerDay: nullableNumber(queryParamMap.get('minSoldPerDay')),
     maxSoldPerDay: nullableNumber(queryParamMap.get('maxSoldPerDay')),
+    factionDeal: readFactionDeal(queryParamMap.get('factionDeal')),
     page: clampPage(nullableNumber(queryParamMap.get('page'))),
     pageSize: clampPageSize(nullableNumber(queryParamMap.get('pageSize'))),
     sortBy: readSortBy(queryParamMap.get('sortBy')),
@@ -79,6 +82,7 @@ export function toMarketBrowserQueryParams(state: MarketBrowserQueryState): Para
     maxSaleRatePercent: state.maxSaleRatePercent,
     minSoldPerDay: state.minSoldPerDay,
     maxSoldPerDay: state.maxSoldPerDay,
+    factionDeal: state.factionDeal,
     page: state.page === defaultMarketBrowserQueryState.page ? null : state.page,
     pageSize: state.pageSize === defaultMarketBrowserQueryState.pageSize ? null : state.pageSize,
     sortBy: state.sortBy === defaultMarketBrowserQueryState.sortBy ? null : state.sortBy,
@@ -91,6 +95,10 @@ export function toMarketBrowserQueryParams(state: MarketBrowserQueryState): Para
 
 function readSortBy(value: string | null): MarketBrowserQueryState['sortBy'] {
   return SORT_BY_VALUES.find((column) => column === value) ?? defaultMarketBrowserQueryState.sortBy;
+}
+
+function readFactionDeal(value: string | null): MarketBrowserQueryState['factionDeal'] {
+  return value === 'buy' || value === 'sell' ? value : null;
 }
 
 function clampPage(value: number | null): number {

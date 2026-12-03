@@ -52,6 +52,8 @@ class AuctionController(
         maxSaleRatePercent: Double?,
         minSoldPerDay: Double?,
         maxSoldPerDay: Double?,
+        factionDeal: String?,
+        minFactionGapPercent: Double,
     ): ResponseEntity<AuctionMarketSearchPage> =
         ResponseEntity.ok(
             auctionSearchService.search(
@@ -76,6 +78,8 @@ class AuctionController(
                 maxSaleRatePercent = maxSaleRatePercent,
                 minSoldPerDay = minSoldPerDay,
                 maxSoldPerDay = maxSoldPerDay,
+                factionDeal = factionDeal,
+                minFactionGapPercent = minFactionGapPercent,
             ),
         )
 

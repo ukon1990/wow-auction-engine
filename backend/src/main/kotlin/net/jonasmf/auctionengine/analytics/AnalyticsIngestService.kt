@@ -42,6 +42,7 @@ val FEATURE_EVENTS =
     setOf(
         "realm_selected",
         "game_version_switched",
+        "faction_switched",
         "auction_search",
         "auction_sort",
         "auction_filter",

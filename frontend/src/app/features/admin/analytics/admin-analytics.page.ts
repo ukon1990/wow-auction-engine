@@ -88,6 +88,7 @@ const VITALS: Record<
 const FEATURE_LABELS: Record<string, string> = {
   realm_selected: 'Realm selected',
   game_version_switched: 'Game version switched',
+  faction_switched: 'Forever faction switched',
   auction_search: 'Market search',
   auction_sort: 'Market sorted',
   auction_filter: 'Market filter changed',

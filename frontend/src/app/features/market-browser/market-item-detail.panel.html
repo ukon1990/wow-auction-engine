@@ -164,6 +164,15 @@
       }
     </section>
 
+    @if (detail()?.factionComparison?.length) {
+      <section
+        [id]="sectionIdPrefix + '-factions'"
+        class="ee-glass min-w-0 scroll-mt-20 rounded-lg p-inner-padding"
+      >
+        <app-faction-comparison [detail]="detail()!" />
+      </section>
+    }
+
     <!-- Price history and listings -->
     <div class="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
       <div [id]="sectionIdPrefix + '-history'" class="flex min-w-0 scroll-mt-20 flex-col gap-3">

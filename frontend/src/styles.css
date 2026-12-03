@@ -23,6 +23,13 @@
   --color-tertiary: #b3e2ff;
   --color-tertiary-container: #63cbff;
   --color-error: #ffb4ab;
+  /* WoW Forever faction badges: fill and text (AA on each other). */
+  --color-faction-alliance: #004c68;
+  --color-on-faction-alliance: #c3e8ff;
+  --color-faction-horde: #93000a;
+  --color-on-faction-horde: #ffdad6;
+  --color-faction-blackwater: #594400;
+  --color-on-faction-blackwater: #ffdf94;
 
   --font-cinzel: Cinzel, Georgia, serif;
   --font-inter: Inter, ui-sans-serif, system-ui, sans-serif;

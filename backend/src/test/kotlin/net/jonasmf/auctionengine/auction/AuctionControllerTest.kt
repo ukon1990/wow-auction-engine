@@ -2,9 +2,12 @@ package net.jonasmf.auctionengine.auction
 
 import net.jonasmf.auctionengine.config.MVCIntegrationTest
 import net.jonasmf.auctionengine.testsupport.AuctionSearchTestFixtures
+import org.hamcrest.Matchers.closeTo
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.cache.CacheManager
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -14,6 +17,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 class AuctionControllerTest : MVCIntegrationTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var cacheManager: CacheManager
 
     private val realm = "region=eu&realmSlug=argent-dawn"
 
@@ -102,6 +108,58 @@ class AuctionControllerTest : MVCIntegrationTest() {
                 .andExpect(jsonPath("$.filters[?(@.id == 'saleRatePercent')]").exists())
                 .andExpect(jsonPath("$.filters[?(@.id == 'expansionIds')]").isEmpty)
         }
+    }
+
+    @Test
+    fun `compares a forever item across the houses of its ruleset`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        AuctionSearchTestFixtures.seedForeverSiblingHouses(jdbcTemplate)
+        // The realm catalogue is cached across tests; the realm sync evicts it in production.
+        cacheManager.getCache("realmCatalog")?.clear()
+        val forever = "region=eu&realmSlug=forever-normal-alliance"
+
+        mvcGet("/api/auctions/items/detail?$forever&itemId=19019", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.factionComparison.length()").value(3))
+            .andExpect(jsonPath("$.factionComparison[0].faction").value("alliance"))
+            .andExpect(jsonPath("$.factionComparison[0].selected").value(true))
+            .andExpect(jsonPath("$.factionComparison[0].price").value(3_000))
+            .andExpect(jsonPath("$.factionComparison[1].realmSlug").value("forever-normal-horde"))
+            .andExpect(jsonPath("$.factionComparison[1].price").value(2_000))
+            .andExpect(jsonPath("$.factionComparison[1].quantity").value(4))
+            .andExpect(jsonPath("$.factionComparison[1].priceChangePercent").value(-20.0))
+            .andExpect(jsonPath("$.factionComparison[2].faction").value("blackwater"))
+        // The commodity side counts for its house.
+        mvcGet("/api/auctions/items/detail?$forever&itemId=19050", actor = null)
+            .andExpect(jsonPath("$.factionComparison[*].price", contains(100, 150, 120)))
+
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.items[0].factionPrices[*].faction", contains("horde", "blackwater")))
+            .andExpect(jsonPath("$.items[0].factionPrices[*].price", contains(2_000, 4_000)))
+            .andExpect(jsonPath("$.items[0].factionGapPercent", closeTo(33.33, 0.01)))
+            .andExpect(jsonPath("$.items[1].factionGapPercent").value(-20.0))
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&factionDeal=buy&minFactionGapPercent=30", actor = null)
+            .andExpect(jsonPath("$.items[*].item.name", contains("Forever Draught")))
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&factionDeal=sell", actor = null)
+            .andExpect(jsonPath("$.items[*].item.name", contains("Forever Herb")))
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=factionGap&sortDirection=desc", actor = null)
+            .andExpect(jsonPath("$.items[*].item.name", contains("Forever Draught", "Forever Herb")))
+            .andExpect(jsonPath("$.sort.sortBy").value("factionGap"))
+        mvcGet("/api/auctions/search/filters?$forever", actor = null)
+            .andExpect(jsonPath("$.filters[?(@.id == 'factionDeal')]").exists())
+    }
+
+    @Test
+    fun `ignores cross-faction parameters outside wow forever`() {
+        val retail = "region=eu&realmSlug=argent-dawn&page=0&pageSize=10"
+
+        mvcGet("/api/auctions/search?$retail&sortBy=factionGap&factionDeal=buy", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.sort.sortBy").value("itemName"))
+            .andExpect(jsonPath("$.items[0].factionPrices").doesNotExist())
+        mvcGet("/api/auctions/search/filters?region=eu&realmSlug=argent-dawn", actor = null)
+            .andExpect(jsonPath("$.filters[?(@.id == 'factionDeal')]").isEmpty)
     }
 
     @Test

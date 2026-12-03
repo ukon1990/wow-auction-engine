@@ -115,29 +115,41 @@ describe('SelectRealmPage', () => {
     expect(links[0].textContent).toContain('Illidan');
   });
 
-  it('switches the list to Forever houses with their label and faction note', () => {
-    const foreverButton = Array.from<HTMLButtonElement>(
-      fixture.nativeElement.querySelectorAll('button'),
-    ).find((button) => button.textContent?.trim() === 'Forever')!;
-    foreverButton.click();
-    fixture.detectChanges();
+  it('lists one Forever house per ruleset for the chosen faction', () => {
+    clickButton('Forever');
+    expect(realmLinkLabels()).toEqual([]);
 
-    const links: HTMLAnchorElement[] = Array.from(fixture.nativeElement.querySelectorAll('li a'));
-    expect(foreverButton.getAttribute('aria-pressed')).toBe('true');
-    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Normal · Blackwater, EU',
-      'Normal · Horde, EU',
-    ]);
-    expect(links[0].textContent).toContain('Neutral, cross-faction');
-    expect(fixture.nativeElement.textContent).toContain('Blackwater is the neutral');
+    clickButton('Horde');
+    expect(realmLinkLabels()).toEqual(['Normal · Horde, EU']);
+
+    clickButton('Blackwater');
+    expect(realmLinkLabels()).toEqual(['Normal · Blackwater, EU']);
+    expect(fixture.nativeElement.querySelector('li a').textContent).toContain(
+      'Neutral, cross-faction',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Blackwater is neutral');
+    expect(localStorage.getItem('wae.preferredFaction')).toBe('blackwater');
   });
 
-  it('defaults the game version to the selected realm', () => {
+  it('defaults the game version and faction to the selected realm', () => {
     TestBed.inject(RealmSelectionService).select(realmsFixture[4]);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelectorAll('li a').length).toBe(2);
+    expect(realmLinkLabels()).toEqual(['Normal · Horde, EU']);
   });
+
+  function clickButton(text: string): void {
+    Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === text)!
+      .click();
+    fixture.detectChanges();
+  }
+
+  function realmLinkLabels(): (string | null)[] {
+    return Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('li a')).map(
+      (link) => link.getAttribute('aria-label'),
+    );
+  }
 
   it('persists the selection when a realm link is activated', () => {
     component['rememberSelection'](realmsFixture[0]);

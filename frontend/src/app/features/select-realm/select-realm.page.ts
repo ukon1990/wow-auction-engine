@@ -16,6 +16,7 @@ import { AnalyticsService } from '@core/analytics/analytics.service';
 import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import {
+  factionOptions,
   gameVersionOptions,
   realmDisplayName,
   realmFactionNote,
@@ -56,10 +57,14 @@ export class SelectRealmPage {
   protected readonly showingForever = computed(
     () => this.gameVersion() === Realm.GameVersionEnum.Forever,
   );
+  protected readonly factionOptions = factionOptions();
+  protected readonly faction = this.selection.preferredFaction;
+  /** Forever: only the chosen faction's house of each ruleset, one row per ruleset. */
   protected readonly realms = computed(() => {
     const list = this.selection
       .realms()
-      .filter((realm) => realm.gameVersion === this.gameVersion());
+      .filter((realm) => realm.gameVersion === this.gameVersion())
+      .filter((realm) => !this.showingForever() || realm.faction === this.faction());
     return this.showingForever()
       ? list.sort((left, right) =>
           (left.region + left.slug).localeCompare(right.region + right.slug),
@@ -116,6 +121,10 @@ export class SelectRealmPage {
   protected onGameVersionSelected(gameVersion: string): void {
     this.chosenGameVersion.set(gameVersion);
     this.analytics.track('game_version_switched');
+  }
+
+  protected onFactionSelected(faction: string): void {
+    this.selection.setPreferredFaction(faction as Realm.FactionEnum);
   }
 
   protected rememberSelection(realm: Realm): void {

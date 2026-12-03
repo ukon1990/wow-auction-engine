@@ -1,0 +1,36 @@
+type: object
+description: >-
+  Lowest buyout of an item variant on one WoW Forever house of the selected ruleset (realm and commodity side
+  together).
+required:
+  - faction
+  - realmSlug
+  - selected
+properties:
+  faction:
+    type: string
+    enum: [alliance, horde, blackwater]
+  realmSlug:
+    type: string
+    description: Slug of this house, for example `forever-normal-horde`.
+  price:
+    type: integer
+    format: int64
+    nullable: true
+    description: Lowest buyout in copper; null when the house has no listing.
+  quantity:
+    type: integer
+    format: int64
+    nullable: true
+  priceChangePercent:
+    type: number
+    format: double
+    nullable: true
+    description: Change against the same hour one day earlier, in percent. Only on item detail.
+  selected:
+    type: boolean
+    description: True for the house the request was made for.
+  auctionHouseLastModified:
+    type: string
+    format: date-time
+    nullable: true

@@ -1278,6 +1278,7 @@ paths:
               - commodityQuantity
               - saleRate
               - soldPerDay
+              - factionGap
         - name: sortDirection
           in: query
           required: false
@@ -1389,6 +1390,24 @@ paths:
           schema:
             type: number
             format: double
+        - name: factionDeal
+          in: query
+          required: false
+          description: 'WoW Forever only. `buy`: another house of the ruleset lists the variant at least `minFactionGapPercent` cheaper. `sell`: the cheapest other house is at least that much dearer. Ignored for other game versions.'
+          schema:
+            type: string
+            enum:
+              - buy
+              - sell
+        - name: minFactionGapPercent
+          in: query
+          required: false
+          description: Minimum price gap for `factionDeal`, in percent.
+          schema:
+            type: number
+            format: double
+            minimum: 0
+            default: 10
       responses:
         '200':
           description: Paginated market search results.
@@ -2854,6 +2873,8 @@ components:
       $ref: '#/components/schemas/auction-market-item-crafting-reagent'
     AuctionMarketItemCurrentListing:
       $ref: '#/components/schemas/auction-market-item-current-listing'
+    AuctionMarketFactionPrice:
+      $ref: '#/components/schemas/auction-market-faction-price'
     AuctionMarketItemDetailPoint:
       $ref: '#/components/schemas/auction-market-item-detail-point'
     AuctionMarketItemDetailResponse:
@@ -5899,6 +5920,44 @@ components:
           type: integer
           format: int64
           nullable: true
+    auction-market-faction-price:
+      type: object
+      description: Lowest buyout of an item variant on one WoW Forever house of the selected ruleset (realm and commodity side together).
+      required:
+        - faction
+        - realmSlug
+        - selected
+      properties:
+        faction:
+          type: string
+          enum:
+            - alliance
+            - horde
+            - blackwater
+        realmSlug:
+          type: string
+          description: Slug of this house, for example `forever-normal-horde`.
+        price:
+          type: integer
+          format: int64
+          nullable: true
+          description: Lowest buyout in copper; null when the house has no listing.
+        quantity:
+          type: integer
+          format: int64
+          nullable: true
+        priceChangePercent:
+          type: number
+          format: double
+          nullable: true
+          description: Change against the same hour one day earlier, in percent. Only on item detail.
+        selected:
+          type: boolean
+          description: True for the house the request was made for.
+        auctionHouseLastModified:
+          type: string
+          format: date-time
+          nullable: true
     auction-market-search-row:
       type: object
       required:
@@ -5971,6 +6030,16 @@ components:
           format: int64
           nullable: true
           description: Price a vendor pays for the item, in copper. Null when the item is not in the catalogue.
+        factionPrices:
+          type: array
+          description: The other houses of the selected WoW Forever ruleset with this variant's lowest buyout; absent for other game versions.
+          items:
+            $ref: '#/components/schemas/auction-market-faction-price'
+        factionGapPercent:
+          type: number
+          format: double
+          nullable: true
+          description: How much cheaper (positive) or dearer (negative) the cheapest other house of the ruleset is than this house, in percent of this house's price. Null when no other house lists the variant.
     auction-market-search-page:
       type: object
       required:
@@ -6343,6 +6412,7 @@ components:
         - craftings
         - craftedByRecipeCount
         - reagentInRecipeCount
+        - factionComparison
       properties:
         item:
           $ref: '#/components/schemas/auction-market-item'
@@ -6428,6 +6498,11 @@ components:
           type: integer
           minimum: 0
           description: Number of distinct recipes that list this item as a reagent (base or ranked).
+        factionComparison:
+          type: array
+          description: Every house of the selected WoW Forever ruleset, the selected one included; empty otherwise.
+          items:
+            $ref: '#/components/schemas/auction-market-faction-price'
     auction-market-item-crafting-analytics-point:
       type: object
       required:

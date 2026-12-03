@@ -91,3 +91,19 @@ The map lives in `auction/snapshot/ForeverHouses.kt`.
 - The retail and Forever auction loops run at the same time, so peak snapshot heap and DB write load can roughly double
   on a regional host. Watch heap after deploy (see `production-memory-footprint.md`).
 - The admin "sync professions" action refreshes the retail catalogue only; Forever is synced by the schedule.
+
+## Comparing the houses of a ruleset
+
+The three houses of a ruleset (Alliance, Horde, Blackwater) are siblings: `ForeverHouses.rulesetHouses(id)` lists
+them and `AuctionContextService` puts the existing ones in `AuctionContext.factionHouses`. Every comparison merges a
+house's realm and commodity side, and every house is shown alike: which ones a player can use depends on their
+characters, which we don't know.
+
+- Item detail returns `factionComparison`: lowest buyout, quantity, 24h change and last update per house
+  (`FactionPriceRepository`).
+- The market search joins the other houses' latest prices per variant (`AuctionFactionSql`) and returns
+  `factionPrices` and `factionGapPercent` per row. `factionDeal=buy|sell` with `minFactionGapPercent` (default 10)
+  filters, `sortBy=factionGap` sorts; other game versions ignore them.
+- The frontend switches house in place (`RealmSelectionService.switchFaction`) and remembers the faction
+  (`wae.preferredFaction`) for the realm picker.
+- MoP Classic has one combined list per connected realm, so it has nothing to compare.

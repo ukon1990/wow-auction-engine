@@ -13,6 +13,8 @@ export interface MarketBrowserQueryState {
   readonly maxSaleRatePercent: number | null;
   readonly minSoldPerDay: number | null;
   readonly maxSoldPerDay: number | null;
+  /** WoW Forever only: `buy` = cheaper on another house of the ruleset, `sell` = dearer there. */
+  readonly factionDeal: 'buy' | 'sell' | null;
   readonly page: number;
   readonly pageSize: number;
   readonly sortBy:
@@ -25,6 +27,7 @@ export interface MarketBrowserQueryState {
     | 'selectedQuantity'
     | 'commodityQuantity'
     | 'saleRate'
-    | 'soldPerDay';
+    | 'soldPerDay'
+    | 'factionGap';
   readonly sortDirection: 'asc' | 'desc';
 }

@@ -26,6 +26,8 @@ export const filterLabel = (filter: AuctionMarketFilter): string => {
       return $localize`:@@filters.expansion:Expansion`;
     case 'recipeOnly':
       return $localize`:@@filters.hasRecipe:Has Recipe`;
+    case 'factionDeal':
+      return $localize`:@@filters.factionDeal:Cross-faction`;
     default:
       return filter.label;
   }
@@ -35,7 +37,13 @@ export const filterOptionLabel = (
   filterId: string,
   label: string,
   qualityType?: string | null,
+  optionId?: string,
 ): string => {
+  if (filterId === 'factionDeal') {
+    return optionId === 'sell'
+      ? $localize`:@@filters.factionDeal.sell:Dearer elsewhere, 10%+`
+      : $localize`:@@filters.factionDeal.buy:Cheaper elsewhere, 10%+`;
+  }
   if (filterId !== 'qualityIds') return label;
   return qualityLabel(toQuality(qualityType ?? label));
 };
@@ -99,6 +107,7 @@ export const selectedSet = (filterId: string, state: MarketBrowserQueryState): S
   if (filterId === 'itemClassIds') return new Set((state.itemClassIds || []).map(String));
   if (filterId === 'itemSubclassIds') return new Set((state.itemSubclassIds || []).map(String));
   if (filterId === 'expansionIds') return new Set((state.expansionIds || []).map(String));
+  if (filterId === 'factionDeal' && state.factionDeal) return new Set([state.factionDeal]);
   return new Set();
 };
 
@@ -210,6 +219,15 @@ export function applyMarketFilterToggle(
   }
 
   return { ...state, [key]: next };
+}
+
+/** The WoW Forever cross-faction filter: option ids `factionDeal:buy` / `factionDeal:sell`, null clears it. */
+export function applyFactionDealSelect(
+  state: MarketBrowserQueryState,
+  optionId: string | null,
+): MarketBrowserQueryState {
+  const deal = optionId?.split(':')[1];
+  return { ...state, factionDeal: deal === 'buy' || deal === 'sell' ? deal : null };
 }
 
 export function applyMarketFilterSelect(

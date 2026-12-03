@@ -51,6 +51,21 @@ export function realmDisplayName(realm: Realm): string {
   return $localize`:@@realm.foreverLabel:Forever · ${ruleset}:ruleset: · ${faction}:faction:`;
 }
 
+/** Header name: as [realmDisplayName], but Forever leaves out the faction, which the header shows as its switch. */
+export function realmHeaderName(realm: Realm): string {
+  if (!isForeverRealm(realm)) return realmDisplayName(realm);
+  const ruleset = rulesetLabel(realm.ruleset);
+  return $localize`:@@realm.foreverRulesetLabel:Forever · ${ruleset}:ruleset:`;
+}
+
+export const factionOptions = (): { readonly id: Realm.FactionEnum; readonly label: string }[] =>
+  Object.values(Realm.FactionEnum).map((id) => ({ id, label: factionLabel(id) }));
+
+/** Slug of the same Forever ruleset's house for [faction], mirroring backend `ForeverHouses.House.slug`. */
+export function foreverSiblingSlug(realm: Realm, faction: Realm.FactionEnum): string {
+  return `forever-${realm.ruleset}-${faction}`;
+}
+
 /** Realm picker row name: the picker already filters by version, so no version prefix ("Normal · Horde" on Forever). */
 export function realmListName(realm: Realm): string {
   return isForeverRealm(realm)
@@ -80,7 +95,7 @@ function rulesetLabel(ruleset: Realm.RulesetEnum | undefined): string {
   }
 }
 
-function factionLabel(faction: Realm.FactionEnum | undefined): string {
+export function factionLabel(faction: Realm.FactionEnum | undefined): string {
   switch (faction) {
     case 'alliance':
       return $localize`:@@faction.alliance:Alliance`;

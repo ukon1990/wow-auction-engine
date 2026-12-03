@@ -69,3 +69,17 @@ properties:
     format: int64
     nullable: true
     description: Price a vendor pays for the item, in copper. Null when the item is not in the catalogue.
+  factionPrices:
+    type: array
+    description: >-
+      The other houses of the selected WoW Forever ruleset with this variant's lowest buyout; absent for other
+      game versions.
+    items:
+      $ref: "../../openapi.yml#/components/schemas/AuctionMarketFactionPrice"
+  factionGapPercent:
+    type: number
+    format: double
+    nullable: true
+    description: >-
+      How much cheaper (positive) or dearer (negative) the cheapest other house of the ruleset is than this house,
+      in percent of this house's price. Null when no other house lists the variant.

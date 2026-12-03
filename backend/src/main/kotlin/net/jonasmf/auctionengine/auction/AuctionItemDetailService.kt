@@ -6,6 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.jonasmf.auctionengine.generated.model.AuctionListingKey
+import net.jonasmf.auctionengine.generated.model.AuctionMarketFactionPrice
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItem
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemCrafting
 import net.jonasmf.auctionengine.generated.model.AuctionMarketItemCraftingAnalyticsPoint
@@ -33,6 +34,7 @@ import net.jonasmf.auctionengine.auction.repository.AuctionItemCraftingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemCurrentListingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemHeaderRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemSnapshotRow
+import net.jonasmf.auctionengine.auction.repository.FactionPriceRepository
 import net.jonasmf.auctionengine.auction.repository.itemTradedInHouse
 import net.jonasmf.auctionengine.auction.repository.loadItemHeader
 import net.jonasmf.auctionengine.auction.repository.loadSnapshotMetrics
@@ -89,6 +91,7 @@ private data class DetailLoadParameters(
 class AuctionItemDetailService(
     private val auctionContextService: AuctionContextService,
     private val detailRepository: AuctionItemDetailRepository,
+    private val factionPriceRepository: FactionPriceRepository,
 ) {
     fun itemDetail(
         regionCode: String,
@@ -195,7 +198,18 @@ class AuctionItemDetailService(
             soldPerDay = header.soldPerDay,
             craftedByRecipeCount = header.craftedByRecipeCount,
             reagentInRecipeCount = header.reagentInRecipeCount,
+            factionComparison = factionComparison(context, itemId, if (variant) listOf(bonusKey, modifierKey, petSpeciesId) else emptyList()),
         )
+    }
+
+    private fun factionComparison(
+        context: AuctionContext,
+        itemId: Int,
+        variantKeys: List<Any>,
+    ): List<AuctionMarketFactionPrice> {
+        if (context.factionHouses.isEmpty()) return emptyList()
+        val rows = factionPriceRepository.loadItemPrices(context.factionHouses.map { it.connectedRealmId }, itemId, variantKeys)
+        return context.factionPrices(rows)
     }
 
     private fun resolveCommodityScope(

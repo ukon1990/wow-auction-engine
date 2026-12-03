@@ -6,6 +6,7 @@ import { MarketBrowserQueryState } from '@core/models/market-browser.models';
 import { toMarketRow } from '@core/mappers/auction-mapper';
 import { Region } from '@core/services/query.service';
 import {
+  applyFactionDealSelect,
   applyMarketFilterSelect,
   applyMarketFilterToggle,
   applyMarketRangeFilter,
@@ -51,7 +52,9 @@ export class AuctionItemService extends BaseSearchService<
 
   selectFilter(sectionId: string, optionId: string | null): void {
     this.navigateQueryState({
-      ...applyMarketFilterSelect(this.currentQueryState(), sectionId, optionId),
+      ...(sectionId === 'factionDeal'
+        ? applyFactionDealSelect(this.currentQueryState(), optionId)
+        : applyMarketFilterSelect(this.currentQueryState(), sectionId, optionId)),
       page: defaultMarketBrowserQueryState.page,
     });
   }
@@ -89,6 +92,7 @@ export class AuctionItemService extends BaseSearchService<
       maxSoldPerDay,
       recipeOnly,
     } = queryParams;
+    const factionDeal = queryParams.factionDeal ?? undefined;
 
     return super.search(queryParams, () =>
       this.api.search(
@@ -113,6 +117,8 @@ export class AuctionItemService extends BaseSearchService<
         maxSaleRatePercent ?? undefined,
         minSoldPerDay ?? undefined,
         maxSoldPerDay ?? undefined,
+        factionDeal,
+        undefined,
         'body',
         false,
         { transferCache: false },

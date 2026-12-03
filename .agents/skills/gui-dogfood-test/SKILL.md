@@ -9,7 +9,8 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-03 (dashboards "Show empty" toggle added from code, not yet run; dashboards flow (one list, card menus, rule row, hidden defaults, problem notices, confirm dialog) and admin default dashboards step added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-03 (Forever faction picker, header faction switch, drawer switch, Other factions column,
+Cross-faction filter and item detail Across factions checked in the browser on a local stack; dashboards "Show empty" toggle added from code, not yet run; dashboards flow (one list, card menus, rule row, hidden defaults, problem notices, confirm dialog) and admin default dashboards step added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 
@@ -131,8 +132,11 @@ until curl -fsS -o /dev/null http://localhost:4200/en; do sleep 5; done
 Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
 
 1. **Realm select** (`/en`): choose region and realm; deep link to a guarded route without a realm redirects sensibly.
-   Switch the **Retail | MoP Classic | Forever** toggle: the list shows only Forever houses as "Ruleset · Faction"
-   (Blackwater = neutral note), the header chip shows "Forever · Ruleset · Faction", and on a Forever house the market browser,
+   Switch the **Retail | MoP Classic | Forever** toggle: a faction toggle appears and the list shows one row per ruleset
+   for that faction as "Ruleset · Faction" (Blackwater = neutral note). The header shows "Forever · Ruleset" with a
+   faction badge; its menu (and the faction buttons in the mobile drawer) opens the same page and filters on another
+   house of the ruleset. On auctions, the "Other factions" column, the "Cross-faction" filter and the item detail
+   "Across factions" section compare the three houses. On a Forever house the market browser,
    crafting and item detail show the sale-rate/sold-per-day columns, sort options and stat card (snapshot estimate, empty
    until the house has history), and Wowhead
    links and tooltips use Wowhead's `/forever` section. Reload `/en` with a Forever house selected: the toggle starts on Forever.

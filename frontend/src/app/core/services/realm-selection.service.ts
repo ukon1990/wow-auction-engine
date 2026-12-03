@@ -5,9 +5,10 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 
 import { Realm, RealmApiService, RealmDetail } from '@api/generated';
-import { isForeverRealm } from '@core/utils/forever-realm';
+import { foreverSiblingSlug, isForeverRealm } from '@core/utils/forever-realm';
 
 const STORAGE_KEY = 'wae.selectedRealm';
+const FACTION_STORAGE_KEY = 'wae.preferredFaction';
 
 /** Matches `/:region/:slug` at the start of the URL (region = Blizzard API code). */
 const REALM_PATH = /^\/(us|eu|kr|tw)\/([^/]+)/i;
@@ -48,6 +49,9 @@ export class RealmSelectionService {
   private readonly selectedSignal = signal<Realm | null>(null);
   readonly selected = this.selectedSignal.asReadonly();
   readonly isForever = computed(() => isForeverRealm(this.selectedSignal()));
+  /** WoW Forever faction the realm picker opens; follows the last Forever house selected. */
+  private readonly preferredFactionSignal = signal<Realm.FactionEnum>(Realm.FactionEnum.Alliance);
+  readonly preferredFaction = this.preferredFactionSignal.asReadonly();
   /** Composed from selected-realm and commodity `lastModified`; null until `getRealm` succeeds in the browser. */
   private readonly marketDataVersionSignal = signal<string | null>(null);
   /** When set, market browser may serve cached search/filter responses for this snapshot. */
@@ -60,6 +64,10 @@ export class RealmSelectionService {
     const stored = this.readStoredSelection();
     if (stored) {
       this.selectedSignal.set(this.placeholderRealm(stored.region, stored.slug));
+    }
+    const storedFaction = this.readStorage(FACTION_STORAGE_KEY);
+    if (Object.values(Realm.FactionEnum).some((faction) => faction === storedFaction)) {
+      this.preferredFactionSignal.set(storedFaction as Realm.FactionEnum);
     }
 
     if (isPlatformBrowser(this.platformId)) {
@@ -121,6 +129,7 @@ export class RealmSelectionService {
     const promise = firstValueFrom(this.realmApi.getRealm(normalizedRegion, slug))
       .then((detail) => {
         this.selectedSignal.set(detail.realm);
+        if (detail.realm.faction) this.setPreferredFaction(detail.realm.faction);
         this.commodityDetails.set(detail.commodity);
         this.auctionHouseDetails.set(detail.auctionHouse);
         this.persistSelection({ region: detail.realm.region, slug: detail.realm.slug });
@@ -163,8 +172,28 @@ export class RealmSelectionService {
 
   select(realm: Realm): void {
     this.selectedSignal.set(realm);
+    if (realm.faction) this.setPreferredFaction(realm.faction);
     this.persistSelection({ region: realm.region, slug: realm.slug });
     this.marketDataVersionSignal.set(null);
+  }
+
+  setPreferredFaction(faction: Realm.FactionEnum): void {
+    this.preferredFactionSignal.set(faction);
+    this.writeStorage(FACTION_STORAGE_KEY, faction);
+  }
+
+  /** Opens the current page on [faction]'s house of the selected Forever ruleset, keeping path and query. */
+  switchFaction(faction: Realm.FactionEnum): Promise<boolean> {
+    const realm = this.selectedSignal();
+    if (!realm || !isForeverRealm(realm) || realm.faction === faction)
+      return Promise.resolve(false);
+    this.setPreferredFaction(faction);
+    const current = `/${realm.region}/${realm.slug}`;
+    const url = this.router.url;
+    const target = url.toLowerCase().startsWith(current)
+      ? `/${realm.region}/${foreverSiblingSlug(realm, faction)}${url.slice(current.length)}`
+      : `/${realm.region}/${foreverSiblingSlug(realm, faction)}`;
+    return this.router.navigateByUrl(target);
   }
 
   clear(): void {
@@ -220,11 +249,24 @@ export class RealmSelectionService {
   }
 
   private persistSelection(selection: PersistedSelection): void {
+    this.writeStorage(STORAGE_KEY, JSON.stringify(selection));
+  }
+
+  private readStorage(key: string): string | null {
+    if (!isPlatformBrowser(this.platformId)) return null;
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  private writeStorage(key: string, value: string): void {
     if (!isPlatformBrowser(this.platformId)) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+      window.localStorage.setItem(key, value);
     } catch {
-      // Storage may be disabled in private browsing; selection still lives in the signal.
+      // Storage may be disabled in private browsing; the value still lives in its signal.
     }
   }
 

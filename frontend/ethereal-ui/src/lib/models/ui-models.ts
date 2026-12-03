@@ -65,6 +65,12 @@ export interface MarketListingKey {
   readonly petSpeciesId: number;
 }
 
+/** Lowest price of a row's variant on another WoW Forever house of the same ruleset. */
+export interface MarketFactionPrice {
+  readonly faction: 'alliance' | 'horde' | 'blackwater';
+  readonly priceCopper: number | null;
+}
+
 export interface MarketItemRow {
   readonly id: string;
   readonly name: string;
@@ -93,6 +99,10 @@ export interface MarketItemRow {
   /** Change against the same hour one day earlier, in percent; null when unknown. */
   readonly priceChangePercent?: number | null;
   readonly quantityChangePercent?: number | null;
+  /** WoW Forever only: the other houses of the ruleset. */
+  readonly factionPrices?: readonly MarketFactionPrice[];
+  /** How much cheaper (positive) or dearer (negative) the cheapest other house is, in percent. */
+  readonly factionGapPercent?: number | null;
   readonly commodityQuantity?: number;
   readonly iconUrl?: string;
   readonly selected?: boolean;
