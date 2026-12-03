@@ -102,7 +102,9 @@ export class DashboardRowsTableComponent {
   protected readonly gridTemplate = computed(() => dashboardGridTemplate(this.columns()));
   protected readonly sorting = computed(() => dashboardSorting(this.definition()));
   protected readonly data = computed(() => {
-    const rows = toDashboardRows(this.rows());
+    const current = this.rows();
+    // Rows of the previous source (editor switched source, preview still loading) don't fit these columns.
+    const rows = current?.source === this.definition().source ? toDashboardRows(current) : [];
     const limit = this.limit();
     return limit === undefined ? rows : rows.slice(0, limit);
   });

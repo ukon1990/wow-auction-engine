@@ -78,10 +78,6 @@ async function requestTokens(config: AuthConfig, body: URLSearchParams): Promise
 }
 
 export function getUserRoleFromAccessToken(accessToken: string): UserRole[] {
-  const decodedToken: { ['cognito:groups']: UserRole[] } & JwtPayload = jwtDecode(accessToken);
-  let roles: UserRole[] = [];
-  if (decodedToken) {
-    roles = decodedToken['cognito:groups'];
-  }
-  return roles;
+  const decodedToken: { ['cognito:groups']?: UserRole[] } & JwtPayload = jwtDecode(accessToken);
+  return decodedToken?.['cognito:groups'] ?? [];
 }
