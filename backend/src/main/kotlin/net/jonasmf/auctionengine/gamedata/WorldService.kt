@@ -13,6 +13,7 @@ import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInner
 import net.jonasmf.auctionengine.generated.model.WorldSourceDropsInnerItemsInner
 import net.jonasmf.auctionengine.generated.model.WorldZone
 import net.jonasmf.auctionengine.generated.model.WorldZonePlaces
+import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
 import net.jonasmf.auctionengine.realm.repository.RealmCatalogJdbcRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
@@ -30,6 +31,7 @@ private const val MIN_SEARCH_LENGTH = 2
 class WorldService(
     private val repository: WorldRepository,
     private val npcFacts: NpcFactsRepository,
+    private val portraits: NpcPortraitRepository,
     private val maps: GameMapService,
     private val realms: RealmCatalogJdbcRepository,
     private val clock: Clock,
@@ -89,7 +91,9 @@ class WorldService(
             worth?.takeIf { mobs.isNotEmpty() }?.let { values ->
                 round(mobs.sumOf { values.getValue(it.kind to it.refId).total.toDouble() * it.kills } / mobs.sumOf { it.kills })
             }
-        val facts = npcFacts.facts(version.id, rows.filter { it.kind == WorldSourceKind.NPC }.map { it.refId })
+        val npcIds = rows.filter { it.kind == WorldSourceKind.NPC }.map { it.refId }
+        val facts = npcFacts.facts(version.id, npcIds)
+        val portraitUrls = portraits.urls(version.id, npcIds)
         val places =
             rows.map {
                 WorldPlace(
@@ -99,6 +103,7 @@ class WorldService(
                     x = it.x,
                     y = it.y,
                     name = it.name,
+                    portraitUrl = if (it.kind == WorldSourceKind.NPC) portraitUrls[it.refId] else null,
                     itemsSold = it.itemsSold,
                     kills = it.kills,
                     itemsDropped = it.itemsDropped,
@@ -121,12 +126,20 @@ class WorldService(
         val gameVersionId = contributedGameVersion(gameVersion).id
         val npcs = repository.search(gameVersionId, WorldSourceKind.NPC, term)
         val objects = repository.search(gameVersionId, WorldSourceKind.OBJECT, term)
+        val portraitUrls = portraits.urls(gameVersionId, npcs.map { it.id })
         val zones = zones(gameVersion, locale)
         val mapNames = zones.associate { it.mapId to it.name }
         return WorldSearch(
             npcs =
                 npcs.map {
-                    WorldSearchNpcsInner(it.id, it.name, WorldSearchNpcsInner.Role.forValue(role(it.itemsSold, it.trains)), it.mapId, mapNames[it.mapId])
+                    WorldSearchNpcsInner(
+                        npcId = it.id,
+                        name = it.name,
+                        role = WorldSearchNpcsInner.Role.forValue(role(it.itemsSold, it.trains)),
+                        portraitUrl = portraitUrls[it.id],
+                        mapId = it.mapId,
+                        mapName = mapNames[it.mapId],
+                    )
                 },
             objects = objects.map { WorldSearchObjectsInner(it.id, it.name, it.mapId, mapNames[it.mapId]) },
             zones = zones.filter { it.places > 0 && it.name.contains(term, ignoreCase = true) }.take(SEARCH_LIMIT),
@@ -169,6 +182,7 @@ class WorldService(
             trains = if (npc) repository.trains(query) else emptyList(),
             places = repository.places(query),
             name = header.name,
+            portraitUrl = if (npc) portraits.urls(version.id, listOf(id))[id] else null,
             faction = header.faction,
             facts = if (npc) npcFacts.facts(version.id, listOf(id))[id] else null,
             lastSeen = header.lastSeen,

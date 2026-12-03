@@ -14,6 +14,7 @@ properties:
       properties:
         npcId: { type: integer, format: int32 }
         npcName: { type: string, nullable: true }
+        npcPortraitUrl: { type: string, nullable: true, description: NPC portrait URL. }
         price: { type: integer, format: int64, description: 'Copper, newest sighting.' }
         limited: { type: integer, format: int32, nullable: true }
         players: { type: integer, format: int32 }
@@ -27,6 +28,7 @@ properties:
         sourceKind: { type: string, enum: [kill, gather, pickpocket, object, fishing] }
         sourceId: { type: integer, format: int32 }
         sourceName: { type: string, nullable: true }
+        sourcePortraitUrl: { type: string, nullable: true, description: 'NPC portrait URL; null for objects.' }
         opened: { type: integer, format: int32, description: 'Loots of the source seen.' }
         held: { type: integer, format: int32, description: 'Loots that held the item.' }
         amount: { type: integer, format: int32 }
@@ -56,6 +58,7 @@ properties:
       properties:
         npcId: { type: integer, format: int32 }
         npcName: { type: string, nullable: true }
+        npcPortraitUrl: { type: string, nullable: true, description: NPC portrait URL. }
         kind: { type: string, enum: [taught, rank, recipeItem] }
         skillRequired: { type: integer, format: int32, nullable: true }
         cost: { type: integer, format: int64, nullable: true }

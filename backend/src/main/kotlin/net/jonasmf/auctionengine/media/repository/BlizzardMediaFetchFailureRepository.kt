@@ -15,6 +15,7 @@ enum class BlizzardMediaFetchEntityKind(
     ITEM_APPEARANCE("item_appearance"),
     RECIPE("recipe"),
     PROFESSION("profession"),
+    NPC_PORTRAIT("npc_portrait"),
     ;
 
     companion object {

@@ -17,11 +17,22 @@
     </p>
   } @else if (source(); as data) {
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p class="text-on-surface-variant">
-          {{ roleLabels[role()] }}{{ zonesSeen() ? ' · ' + zonesSeen() : '' }}
-        </p>
-        <app-npc-facts [facts]="data.facts" />
+      <div class="flex items-center gap-3">
+        @if (data.portraitUrl) {
+          <span class="shrink-0 rounded-full p-0.5" [class]="kindColors[role()]">
+            <img
+              class="block size-16 rounded-full bg-surface-container object-cover"
+              [src]="data.portraitUrl"
+              alt=""
+            />
+          </span>
+        }
+        <div>
+          <p class="text-on-surface-variant">
+            {{ roleLabels[role()] }}{{ zonesSeen() ? ' · ' + zonesSeen() : '' }}
+          </p>
+          <app-npc-facts [facts]="data.facts" />
+        </div>
       </div>
       <p class="flex flex-wrap gap-2 text-xs text-on-surface-variant">
         @if (data.players) {

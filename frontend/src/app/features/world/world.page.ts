@@ -503,6 +503,7 @@ export class WorldPage {
       kind: place.role,
       ...position(place),
       size: pinSize(place.kills ?? 0, most),
+      portraitUrl: place.portraitUrl,
       label: [
         placeName(place),
         WORLD_ROLE_LABELS[place.role],

@@ -1,0 +1,12 @@
+{
+  "_links": { "self": { "href": "https://eu.api.blizzard.com/data/wow/creature/3100?namespace=static-11.0.5_57171-eu" } },
+  "id": 3100,
+  "name": "Elder Mottled Boar",
+  "type": { "name": "Beast", "id": 1 },
+  "family": { "name": "Boar", "id": 5 },
+  "creature_displays": [
+    { "key": { "href": "https://eu.api.blizzard.com/data/wow/media/creature-display/381?namespace=static-11.0.5_57171-eu" }, "id": 381 },
+    { "key": { "href": "https://eu.api.blizzard.com/data/wow/media/creature-display/382?namespace=static-11.0.5_57171-eu" }, "id": 382 }
+  ],
+  "is_tameable": true
+}

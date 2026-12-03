@@ -191,6 +191,25 @@ describe('MapPictureComponent', () => {
     );
   });
 
+  it('draws a pin with a portrait as a round picture ringed by kind, one without as a circle', async () => {
+    const { lib } = await render(zone, [
+      pin({}),
+      pin({ key: 'b', kind: 'mob', size: 20, portraitUrl: 'https://s3/npc/8.jpg' }),
+    ]);
+
+    expect(lib.circleMarker).toHaveBeenCalledTimes(1);
+    expect(lib.marker).toHaveBeenCalledWith(
+      [-64, 64],
+      expect.objectContaining({ icon: undefined, keyboard: false }),
+    );
+    const [[icon]] = lib.divIcon.mock.calls as unknown as [
+      [{ html: HTMLImageElement; iconSize: number[] }],
+    ];
+    expect(icon.html.src).toBe('https://s3/npc/8.jpg');
+    expect(icon.html.className).toBe('tw-map-portrait tw-map-portrait--mob');
+    expect(icon.iconSize).toEqual([28, 28]);
+  });
+
   it('hides the pins of a kind when its chip is turned off', async () => {
     const { fixture, element, lib } = await render(zone, [
       pin({}),

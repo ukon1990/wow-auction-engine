@@ -9652,13 +9652,6 @@
           <context context-type="linenumber">481</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="world.worth" datatype="html">
-        <source>worth <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/world/world.page.html</context>
-          <context context-type="linenumber">483,484</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="world.seenBy" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {seen by 1 player} other {seen by <x id="INTERPOLATION"/> players}}</source>
         <context-group purpose="location">
@@ -10526,6 +10519,21 @@
       </trans-unit>
       <trans-unit id="npcFacts.reaction" datatype="html">
         <source>{VAR_SELECT, select, hostile {hostile} neutral {neutral} friendly {friendly} other {}}</source>
+      </trans-unit>
+      <trans-unit id="world.worthAuction" datatype="html">
+        <source>AH</source>
+      </trans-unit>
+      <trans-unit id="world.worthVendor" datatype="html">
+        <source>Vendor</source>
+      </trans-unit>
+      <trans-unit id="world.worthCoin" datatype="html">
+        <source>Coin</source>
+      </trans-unit>
+      <trans-unit id="world.sellsItems" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {Sells 1 item} other {Sells <x id="INTERPOLATION"/> items}}</source>
+      </trans-unit>
+      <trans-unit id="world.items" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 item} other {<x id="INTERPOLATION"/> items}}</source>
       </trans-unit>
     </body>
   </file>

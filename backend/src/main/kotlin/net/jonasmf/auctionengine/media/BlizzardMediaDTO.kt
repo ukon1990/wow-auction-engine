@@ -16,3 +16,14 @@ data class BlizzardMediaAssetDTO(
     val key: String,
     val value: String,
 )
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class BlizzardCreatureDTO(
+    @JsonProperty("creature_displays")
+    val creatureDisplays: List<BlizzardCreatureDisplayDTO> = emptyList(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class BlizzardCreatureDisplayDTO(
+    val id: Int,
+)

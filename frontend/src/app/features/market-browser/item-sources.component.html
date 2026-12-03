@@ -57,7 +57,17 @@
         <tbody>
           @for (sale of soldByTable.rows(); track sale.npcId) {
             <tr class="border-b border-white/5">
-              <td class="px-4 py-3 font-semibold">{{ npcName(sale.npcId, sale.npcName) }}</td>
+              <td class="px-4 py-3 font-semibold">
+                @if (sale.npcPortraitUrl) {
+                  <img
+                    class="mr-2 inline-block size-6 rounded-full bg-surface-container object-cover align-middle"
+                    [src]="sale.npcPortraitUrl"
+                    alt=""
+                    loading="lazy"
+                  />
+                }
+                {{ npcName(sale.npcId, sale.npcName) }}
+              </td>
               <td class="px-4 py-3 text-on-surface-variant">
                 {{ vendorZones().get(sale.npcId) ?? '—' }}
               </td>
@@ -148,7 +158,17 @@
         <tbody>
           @for (drop of droppedByTable.rows(); track drop.sourceKind + drop.sourceId) {
             <tr class="border-b border-white/5">
-              <td class="px-4 py-3 font-semibold">{{ dropSourceName(drop) }}</td>
+              <td class="px-4 py-3 font-semibold">
+                @if (drop.sourcePortraitUrl) {
+                  <img
+                    class="mr-2 inline-block size-6 rounded-full bg-surface-container object-cover align-middle"
+                    [src]="drop.sourcePortraitUrl"
+                    alt=""
+                    loading="lazy"
+                  />
+                }
+                {{ dropSourceName(drop) }}
+              </td>
               <td class="px-4 py-3 text-on-surface-variant">{{ dropKinds[drop.sourceKind] }}</td>
               <td class="px-4 py-3 text-right tabular-nums">
                 {{ ratio(drop.held, drop.opened) | percent: '1.0-1' }}
@@ -298,6 +318,14 @@
           @for (teacher of taughtByTable.rows(); track teacher.npcId + teacher.kind) {
             <tr class="border-b border-white/5">
               <td class="px-4 py-3 font-semibold">
+                @if (teacher.npcPortraitUrl) {
+                  <img
+                    class="mr-2 inline-block size-6 rounded-full bg-surface-container object-cover align-middle"
+                    [src]="teacher.npcPortraitUrl"
+                    alt=""
+                    loading="lazy"
+                  />
+                }
                 {{ npcName(teacher.npcId, teacher.npcName) }}
               </td>
               <td class="px-4 py-3 text-on-surface-variant">{{ teachKinds[teacher.kind] }}</td>

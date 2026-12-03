@@ -25,7 +25,12 @@ export interface MapPin {
   readonly y: number;
   readonly size: number;
   readonly label: string;
+  /** An NPC's portrait: drawn as a round picture ringed in the kind's colour instead of the plain circle. */
+  readonly portraitUrl?: string | null;
 }
+
+/** A pin's drawn width in px: portraits get room for their ring. */
+export const pinDiameter = (pin: MapPin): number => (pin.portraitUrl ? pin.size + 8 : pin.size);
 
 /**
  * A map inside the shown one (cave, city, floor, dungeon entrance) with places, marked at its spot; with a `size`

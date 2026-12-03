@@ -16,11 +16,13 @@ import java.net.URI
 enum class BlizzardMediaType(
     val apiType: String,
     val s3Type: String,
+    val assetKey: String = "icon",
 ) {
     ITEM("item", "item"),
     ITEM_APPEARANCE("item", "item-appearance"),
     RECIPE("recipe", "recipe"),
     PROFESSION("profession", "profession"),
+    NPC_PORTRAIT("creature-display", "npc", "zoom"),
 }
 
 data class ResolvedBlizzardMedia(
@@ -45,7 +47,7 @@ class BlizzardMediaService(
     ): ResolvedBlizzardMedia? =
         runCatching {
             val media = mediaApiClient.getMedia(type.apiType, id, region, sourceHref, gameVersion)
-            val asset = media.assets.firstOrNull { it.key == "icon" } ?: media.assets.firstOrNull()
+            val asset = media.assets.firstOrNull { it.key == type.assetKey } ?: media.assets.firstOrNull()
             if (asset == null) {
                 log.warn("No media assets found for type={} id={} region={}", type, id, region)
                 return null
@@ -122,6 +124,17 @@ class BlizzardMediaService(
             ?.let { recipe.copy(mediaUrl = it.mediaUrl, mediaSourceUrl = it.mediaSourceUrl) }
             ?: recipe
     }
+
+    /** The portrait of the NPC's first creature display, stored as `media/[version/]npc/<npcId>`; null when it has none. */
+    fun resolveNpcPortrait(
+        region: Region,
+        npcId: Int,
+        gameVersion: GameVersion,
+    ): String? =
+        runCatching { mediaApiClient.getCreatureDisplayIds(npcId, region, gameVersion).firstOrNull() }
+            .getOrNull()
+            ?.let { displayId -> resolve(region, BlizzardMediaType.NPC_PORTRAIT, displayId, gameVersion, storageId = npcId) }
+            ?.mediaUrl
 
     private fun extensionFor(asset: BlizzardMediaAssetDTO): String {
         val path = runCatching { URI(asset.value).path }.getOrNull() ?: asset.value

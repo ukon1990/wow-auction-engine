@@ -8,6 +8,7 @@ import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.item.repository.ItemJdbcRepository
 import net.jonasmf.auctionengine.media.repository.BlizzardMediaFetchFailureRepository
+import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -30,6 +31,9 @@ class BlizzardMediaBackfillServiceIntegrationTest : IntegrationTestBase() {
 
     @Autowired
     lateinit var failureRepository: BlizzardMediaFetchFailureRepository
+
+    @Autowired
+    lateinit var portraitRepository: NpcPortraitRepository
 
     @Test
     fun `repairs forever icons and records forever failures under the forever game version`() {
@@ -89,6 +93,7 @@ class BlizzardMediaBackfillServiceIntegrationTest : IntegrationTestBase() {
             blizzardMediaService = mediaService,
             itemJdbcRepository = itemJdbcRepository,
             blizzardMediaFetchFailureRepository = failureRepository,
+            npcPortraitRepository = portraitRepository,
             clock = Clock.systemUTC(),
             mediaBackfillConcurrency = 1,
             mediaBackfillStartDelayMs = 0,

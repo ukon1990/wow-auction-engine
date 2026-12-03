@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.integration.blizzard
 
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.media.BlizzardCreatureDTO
 import net.jonasmf.auctionengine.media.BlizzardMediaDTO
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
@@ -30,23 +31,44 @@ class BlizzardMediaApiClient(
         region: Region,
         sourceHref: String? = null,
         gameVersion: GameVersion = GameVersion.RETAIL,
-    ): BlizzardMediaDTO {
-        val uri =
-            sourceHref ?: blizzardApiSupport.buildRegionalUri(
-                region = region,
-                path = "$MEDIA_BASE_PATH/$type/$id",
-                namespace = blizzardApiSupport.staticNamespace(region, gameVersion),
-            )
-        return blizzardApiSupport
+    ): BlizzardMediaDTO =
+        get(
+            sourceHref ?: staticUri(region, "$MEDIA_BASE_PATH/$type/$id", gameVersion),
+            "fetch media",
+            BlizzardMediaDTO::class.java,
+        )
+
+    /** The creature's display ids (`GET /data/wow/creature/{id}`), for its portrait (media type `creature-display`). */
+    fun getCreatureDisplayIds(
+        npcId: Int,
+        region: Region,
+        gameVersion: GameVersion,
+    ): List<Int> =
+        get(staticUri(region, "/data/wow/creature/$npcId", gameVersion), "fetch creature", BlizzardCreatureDTO::class.java)
+            .creatureDisplays
+            .map { it.id }
+
+    private fun staticUri(
+        region: Region,
+        path: String,
+        gameVersion: GameVersion,
+    ): String = blizzardApiSupport.buildRegionalUri(region, path, blizzardApiSupport.staticNamespace(region, gameVersion))
+
+    private fun <T : Any> get(
+        uri: String,
+        operation: String,
+        type: Class<T>,
+    ): T =
+        blizzardApiSupport
             .webClient()
             .get()
             .uri(uri)
             .retrieve()
-            .bodyToMono(BlizzardMediaDTO::class.java)
+            .bodyToMono(type)
             .onErrorMap { error ->
                 BlizzardApiClientException.from(
                     error = error,
-                    operation = "fetch media",
+                    operation = operation,
                     url = uri,
                     timeout = MEDIA_API_RETRY_BACKOFF,
                 )
@@ -56,7 +78,6 @@ class BlizzardMediaApiClient(
             ).doOnError { error ->
                 logger.logBlizzardHttpFailure(error)
             }.block()!!
-    }
 
     fun downloadAsset(assetUrl: String): DownloadedMediaAsset {
         val response =

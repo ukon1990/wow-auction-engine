@@ -39,6 +39,7 @@ class ItemSourcesControllerIntegrationTest : ContributionMvcTest() {
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = $ORE")
         upload(section(price = 12.4, seenAt = 100, opened = 10, held = 4, casts = 5, npcName = "Old name"))
         upload(section(price = 15.6, seenAt = 200, opened = 30, held = 6, casts = 7, npcName = "Vendor"), otherUser, "other-collector")
+        jdbcTemplate.update("INSERT INTO npc_portrait (npc_id, game_version_id, media_url) VALUES ($VENDOR, 1, 's3/npc/$VENDOR.jpg'), ($MOB, 1, 's3/npc/$MOB.jpg')")
 
         mvcGet("$sources?gameVersion=retail&locale=en_US", actor = null)
             .andExpect(status().isOk)
@@ -47,6 +48,10 @@ class ItemSourcesControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.soldBy", hasSize<Any>(1)))
             .andExpect(jsonPath("$.soldBy[0].npcId").value(VENDOR))
             .andExpect(jsonPath("$.soldBy[0].npcName").value("Vendor"))
+            .andExpect(jsonPath("$.soldBy[0].npcPortraitUrl").value("s3/npc/$VENDOR.jpg"))
+            .andExpect(jsonPath("$.taughtBy[0].npcPortraitUrl").value("s3/npc/$VENDOR.jpg"))
+            .andExpect(jsonPath("$.droppedBy[?(@.sourceKind == 'kill')].sourcePortraitUrl", contains("s3/npc/$MOB.jpg")))
+            .andExpect(jsonPath("$.droppedBy[?(@.sourceKind == 'object')].sourcePortraitUrl", contains(nullValue())))
             .andExpect(jsonPath("$.soldBy[0].price").value(16))
             .andExpect(jsonPath("$.soldBy[0].players").value(2))
             .andExpect(jsonPath("$.droppedBy", hasSize<Any>(3)))

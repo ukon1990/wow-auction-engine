@@ -59,6 +59,32 @@ app-map-picture .tw-map-pin--trainer {
   fill: var(--color-secondary);
 }
 
+app-map-picture .tw-map-portrait {
+  width: 100%;
+  height: 100%;
+  border: 3px solid;
+  border-radius: 9999px;
+  background: var(--color-surface-container);
+  box-shadow: 0 0 0 1px var(--color-surface);
+  object-fit: cover;
+}
+
+app-map-picture .tw-map-portrait--node {
+  border-color: var(--color-tertiary);
+}
+
+app-map-picture .tw-map-portrait--mob {
+  border-color: var(--color-error);
+}
+
+app-map-picture .tw-map-portrait--vendor {
+  border-color: var(--color-primary);
+}
+
+app-map-picture .tw-map-portrait--trainer {
+  border-color: var(--color-secondary);
+}
+
 app-map-picture .tw-map-marker {
   background: none;
   border: none;

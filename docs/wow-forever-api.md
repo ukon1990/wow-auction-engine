@@ -67,6 +67,12 @@ The map lives in `auction/snapshot/ForeverHouses.kt`.
 - Forever skips item appearance links and modified crafting slots; its media live under `media/forever/…` in S3.
   The hourly media backfill repairs item, recipe and profession icons of every game version that the sync could
   not resolve (failures are tracked per version in `blizzard_media_fetch_failure`, V30).
+- NPC portraits (`GET /data/wow/creature/{id}` → first `creature_displays[].id` →
+  `GET /data/wow/media/creature-display/{displayId}`, asset `zoom`) are requested in the version's static namespace
+  (`static-forever-{region}` for Forever) and stored under `media/[forever/]npc/<npcId>` in S3 (`npc_portrait`).
+  Whether the Forever namespace serves creature endpoints was not probed live when this was added; if it answers
+  404, every Forever NPC is recorded in `blizzard_media_fetch_failure` (`NPC_PORTRAIT`), backs off, is disabled after
+  10 failures and `portraitUrl` stays null, so the pages fall back to the plain pins.
 - Icons are per version, not shared with retail. In a December 2026 sample of 150 ids per version, 53 Forever items
   had no retail media at all (404), and some shared ids show a different icon (for example item 19228: retail file
   351042, Forever 134493; 1 of 150 Classic ids differed too). `modified_crafting_slot.recipe_id` has no foreign key any more (V28).

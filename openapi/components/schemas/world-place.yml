@@ -4,6 +4,7 @@ properties:
   kind: { type: string, enum: [npc, object] }
   refId: { type: integer, format: int32 }
   name: { type: string, nullable: true }
+  portraitUrl: { type: string, nullable: true, description: 'NPC portrait (Blizzard creature display, stored in S3); null for objects and until the background media fetch has one.' }
   role: { type: string, enum: [vendor, trainer, mob, node], description: 'Vendor if it sells items, trainer if it trains, node for objects, else mob.' }
   x: { type: number, format: double }
   y: { type: number, format: double }

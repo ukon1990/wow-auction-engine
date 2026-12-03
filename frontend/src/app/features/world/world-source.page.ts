@@ -28,6 +28,7 @@ import {
   formatCoordinates,
   npcName,
   objectName,
+  PLACE_KIND_COLORS,
   type PlaceKind,
 } from '@shared/map-picture/map.helpers';
 import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
@@ -163,6 +164,7 @@ export class WorldSourcePage {
 
   protected readonly coordinates = formatCoordinates;
   protected readonly roleLabels = WORLD_ROLE_LABELS;
+  protected readonly kindColors = PLACE_KIND_COLORS;
   protected readonly npcEyebrow = $localize`:@@world.npc.eyebrow:NPC · players' Tradewright data`;
   protected readonly objectEyebrow = $localize`:@@world.object.eyebrow:Object · players' Tradewright data`;
   protected readonly quality = toQuality;

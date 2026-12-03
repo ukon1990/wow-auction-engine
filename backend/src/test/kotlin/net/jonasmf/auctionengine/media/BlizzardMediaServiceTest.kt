@@ -154,4 +154,28 @@ class BlizzardMediaServiceTest {
             resolved?.mediaUrl,
         )
     }
+
+    @Test
+    fun `resolveNpcPortrait stores the first display's zoom asset under the NPC id`() {
+        val zoom = "https://render.worldofwarcraft.com/eu/npcs/zoom/creature-display-381.jpg"
+        every { mediaApiClient.getCreatureDisplayIds(3100, Region.Europe, GameVersion.FOREVER) } returns listOf(381, 382)
+        every { mediaApiClient.getMedia("creature-display", 381, Region.Europe, null, GameVersion.FOREVER) } returns
+            BlizzardMediaDTO(assets = listOf(BlizzardMediaAssetDTO("zoom", zoom)))
+        every { amazonS3Service.objectExists(Region.Europe, "media/forever/npc/3100.jpg") } returns false
+        every { mediaApiClient.downloadAsset(zoom) } returns DownloadedMediaAsset(byteArrayOf(7), "image/jpeg")
+        every { amazonS3Service.uploadBytes(Region.Europe, "media/forever/npc/3100.jpg", byteArrayOf(7), "image/jpeg") } returns
+            "s3/media/forever/npc/3100.jpg"
+
+        assertEquals("s3/media/forever/npc/3100.jpg", service.resolveNpcPortrait(Region.Europe, 3100, GameVersion.FOREVER))
+    }
+
+    @Test
+    fun `resolveNpcPortrait is null when the creature is unknown or has no display`() {
+        every { mediaApiClient.getCreatureDisplayIds(1, Region.Europe, GameVersion.RETAIL) } throws IllegalStateException("404")
+        every { mediaApiClient.getCreatureDisplayIds(2, Region.Europe, GameVersion.RETAIL) } returns emptyList()
+
+        assertNull(service.resolveNpcPortrait(Region.Europe, 1, GameVersion.RETAIL))
+        assertNull(service.resolveNpcPortrait(Region.Europe, 2, GameVersion.RETAIL))
+        verify(exactly = 0) { mediaApiClient.getMedia(any(), any(), any(), any(), any()) }
+    }
 }

@@ -63,13 +63,14 @@ class BlizzardMediaBackfillSchedule(
             )
             val result = blizzardMediaBackfillService.backfillConfiguredStaticDataRegion()
             log.info(
-                "Completed {} media backfill for region {} itemUpdates={} itemAppearanceUpdates={} recipeUpdates={} professionUpdates={} totalUpdates={}",
+                "Completed {} media backfill for region {} itemUpdates={} itemAppearanceUpdates={} recipeUpdates={} professionUpdates={} npcPortraitUpdates={} totalUpdates={}",
                 trigger,
                 result.region,
                 result.itemUpdates,
                 result.itemAppearanceUpdates,
                 result.recipeUpdates,
                 result.professionUpdates,
+                result.npcPortraitUpdates,
                 result.totalUpdates,
             )
         }

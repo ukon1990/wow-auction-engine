@@ -5,6 +5,7 @@ properties:
   kind: { type: string, enum: [npc, object] }
   id: { type: integer, format: int32 }
   name: { type: string, nullable: true }
+  portraitUrl: { type: string, nullable: true, description: 'NPC portrait (Blizzard creature display, stored in S3); null for objects and until the background media fetch has one.' }
   faction: { type: string, nullable: true, description: 'Faction of the players who saw it (Alliance, Horde or both), not the NPC''s own.' }
   facts:
     allOf:

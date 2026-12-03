@@ -7513,7 +7513,6 @@
       <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {verkauft 1 Gegenstand} other {verkauft <x id="INTERPOLATION"/> Gegenstände}}</target></trans-unit>
       <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>bildet Spieler aus</target></trans-unit>
       <trans-unit id="world.drops" datatype="html"><source>{VAR_PLURAL, plural, =1 {drops 1 item} other {drops <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {lässt 1 Gegenstand fallen} other {lässt <x id="INTERPOLATION"/> Gegenstände fallen}}</target></trans-unit>
-      <trans-unit id="world.worth" datatype="html"><source>worth <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></source><target>Wert <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></target></trans-unit>
       <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones and items</source><target>NPCs, Objekte, Zonen und Gegenstände suchen</target></trans-unit>
       <trans-unit id="world.search.items" datatype="html"><source> Items </source><target> Gegenstände </target></trans-unit>
       <trans-unit id="world.itemFilter" datatype="html"><source>Where to get <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
@@ -7616,6 +7615,11 @@
       <trans-unit id="npcFacts.type" datatype="html"><source>{VAR_SELECT, select, 1 {Beast} 2 {Dragonkin} 3 {Demon} 4 {Elemental} 5 {Giant} 6 {Undead} 7 {Humanoid} 8 {Critter} 9 {Mechanical} 11 {Totem} 12 {Non-combat pet} 13 {Gas cloud} 14 {Wild pet} 15 {Aberration} other {}}</source><target>{VAR_SELECT, select, 1 {Wildtier} 2 {Drachkin} 3 {Dämon} 4 {Elementar} 5 {Riese} 6 {Untoter} 7 {Humanoid} 8 {Kleintier} 9 {Mechanisch} 11 {Totem} 12 {Haustier} 13 {Gaswolke} 14 {Wildes Haustier} 15 {Entartung} other {}}</target></trans-unit>
       <trans-unit id="npcFacts.skin" datatype="html"><source>{VAR_SELECT, select, leather {Skinnable} herb {Herbalism} ore {Mining} engineering {Engineering} other {}}</source><target>{VAR_SELECT, select, leather {Häutbar} herb {Kräuterkunde} ore {Bergbau} engineering {Ingenieurskunst} other {}}</target></trans-unit>
       <trans-unit id="npcFacts.reaction" datatype="html"><source>{VAR_SELECT, select, hostile {hostile} neutral {neutral} friendly {friendly} other {}}</source><target>{VAR_SELECT, select, hostile {feindlich} neutral {neutral} friendly {freundlich} other {}}</target></trans-unit>
+      <trans-unit id="world.worthAuction" datatype="html"><source>AH</source><target>AH</target></trans-unit>
+      <trans-unit id="world.worthVendor" datatype="html"><source>Vendor</source><target>Händler</target></trans-unit>
+      <trans-unit id="world.worthCoin" datatype="html"><source>Coin</source><target>Münzen</target></trans-unit>
+      <trans-unit id="world.sellsItems" datatype="html"><source>{VAR_PLURAL, plural, =1 {Sells 1 item} other {Sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {Verkauft 1 Gegenstand} other {Verkauft <x id="INTERPOLATION"/> Gegenstände}}</target></trans-unit>
+      <trans-unit id="world.items" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 item} other {<x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {1 Gegenstand} other {<x id="INTERPOLATION"/> Gegenstände}}</target></trans-unit>
     </body>
   </file>
 </xliff>

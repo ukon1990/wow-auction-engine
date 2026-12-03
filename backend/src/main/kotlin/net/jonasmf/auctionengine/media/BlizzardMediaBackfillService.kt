@@ -8,6 +8,7 @@ import net.jonasmf.auctionengine.media.repository.BlizzardMediaFetchFailureRepos
 import net.jonasmf.auctionengine.item.repository.ItemFetchFailureState
 import net.jonasmf.auctionengine.item.repository.ItemJdbcRepository
 import net.jonasmf.auctionengine.media.repository.MediaFetchFailureState
+import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.JdbcTemplate
@@ -18,6 +19,7 @@ import reactor.core.scheduler.Schedulers
 import java.time.Clock
 import java.time.Duration
 import java.time.OffsetDateTime
+import java.util.concurrent.ConcurrentHashMap
 
 private const val MEDIA_BACKFILL_CHUNK_SIZE = 500
 private const val MEDIA_BACKFILL_DISABLE_FAILURE_COUNT = 10
@@ -40,8 +42,9 @@ data class BlizzardMediaBackfillResult(
     val itemAppearanceUpdates: Int,
     val recipeUpdates: Int,
     val professionUpdates: Int,
+    val npcPortraitUpdates: Int = 0,
 ) {
-    val totalUpdates: Int = itemUpdates + itemAppearanceUpdates + recipeUpdates + professionUpdates
+    val totalUpdates: Int = itemUpdates + itemAppearanceUpdates + recipeUpdates + professionUpdates + npcPortraitUpdates
 }
 
 @Service
@@ -51,6 +54,7 @@ class BlizzardMediaBackfillService(
     private val blizzardMediaService: BlizzardMediaService,
     private val itemJdbcRepository: ItemJdbcRepository,
     private val blizzardMediaFetchFailureRepository: BlizzardMediaFetchFailureRepository,
+    private val npcPortraitRepository: NpcPortraitRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
     @Value("\${app.media-backfill.concurrency:3}")
     private val mediaBackfillConcurrency: Int,
@@ -69,14 +73,16 @@ class BlizzardMediaBackfillService(
             itemAppearanceUpdates = backfillTable(region, "item_appearance", BlizzardMediaType.ITEM_APPEARANCE),
             recipeUpdates = backfillTable(region, "recipe", BlizzardMediaType.RECIPE),
             professionUpdates = backfillTable(region, "profession", BlizzardMediaType.PROFESSION),
+            npcPortraitUpdates = GameVersion.entries.sumOf { backfillNpcPortraits(region, it) },
         ).also { result ->
             log.info(
-                "Finished Blizzard media backfill region={} itemUpdates={} itemAppearanceUpdates={} recipeUpdates={} professionUpdates={} totalUpdates={}",
+                "Finished Blizzard media backfill region={} itemUpdates={} itemAppearanceUpdates={} recipeUpdates={} professionUpdates={} npcPortraitUpdates={} totalUpdates={}",
                 result.region,
                 result.itemUpdates,
                 result.itemAppearanceUpdates,
                 result.recipeUpdates,
                 result.professionUpdates,
+                result.npcPortraitUpdates,
                 result.totalUpdates,
             )
         }
@@ -168,16 +174,18 @@ class BlizzardMediaBackfillService(
                 }
 
             updates +=
-                runChunk(
-                    region = region,
-                    tableName = tableName,
-                    type = type,
-                    gameVersion = gameVersion,
-                    retryableRows = retryableRows,
-                    mediaFetchKind = mediaFetchKind,
-                    existingItemFailureStates = existingItemFailureStates,
-                    existingMediaFetchFailures = existingMediaFetchFailures,
-                )
+                runChunk(retryableRows) { row ->
+                    resolveAndUpdate(
+                        region = region,
+                        tableName = tableName,
+                        type = type,
+                        gameVersion = gameVersion,
+                        row = row,
+                        mediaFetchKind = mediaFetchKind,
+                        existingItemFailureStates = existingItemFailureStates,
+                        existingMediaFetchFailures = existingMediaFetchFailures,
+                    )
+                }
 
             afterId = rows.maxOf { it.id }
         }
@@ -190,15 +198,45 @@ class BlizzardMediaBackfillService(
         val manualDisabled: Int,
     )
 
-    private fun runChunk(
+    /**
+     * Portraits of the NPCs in contributed data that have none yet, a chunk at a time; failures back off like icons.
+     * Classic has no contributed NPCs, so it costs one query.
+     */
+    private fun backfillNpcPortraits(
         region: Region,
-        tableName: String,
-        type: BlizzardMediaType,
         gameVersion: GameVersion,
-        retryableRows: List<MediaBackfillRow>,
-        mediaFetchKind: BlizzardMediaFetchEntityKind?,
-        existingItemFailureStates: MutableMap<Int, ItemFetchFailureState>,
-        existingMediaFetchFailures: MutableMap<Int, MediaFetchFailureState>,
+    ): Int {
+        val kind = BlizzardMediaFetchEntityKind.NPC_PORTRAIT
+        var afterId = 0
+        var updates = 0
+        while (true) {
+            val ids = npcPortraitRepository.missing(gameVersion.id, afterId, MEDIA_BACKFILL_CHUNK_SIZE)
+            if (ids.isEmpty()) break
+            val retryable =
+                blizzardMediaFetchFailureRepository
+                    .classifyRetryEligibility(kind, ids, OffsetDateTime.now(clock), gameVersion)
+                    .retryableIds
+            val failures = ConcurrentHashMap(blizzardMediaFetchFailureRepository.findFailureStates(kind, retryable, gameVersion))
+            updates +=
+                runChunk(retryable) { npcId ->
+                    val url = blizzardMediaService.resolveNpcPortrait(region, npcId, gameVersion)
+                    if (url != null) {
+                        npcPortraitRepository.save(npcId, gameVersion.id, url)
+                        blizzardMediaFetchFailureRepository.clearFailureStates(kind, listOf(npcId), gameVersion)
+                    } else {
+                        recordMediaFetchFailure(npcId, kind, gameVersion, failures)
+                    }
+                    url != null
+                }
+            afterId = ids.last()
+        }
+        return updates
+    }
+
+    /** Runs [resolve] for each row, paced and [effectiveConcurrency] at a time; the number of rows it updated. */
+    private fun <T : Any> runChunk(
+        retryableRows: List<T>,
+        resolve: (T) -> Boolean,
     ): Int {
         if (retryableRows.isEmpty()) return 0
         val baseFlux = Flux.fromIterable(retryableRows)
@@ -212,18 +250,8 @@ class BlizzardMediaBackfillService(
             .flatMap(
                 { row ->
                     Mono
-                        .fromCallable {
-                            resolveAndUpdate(
-                                region = region,
-                                tableName = tableName,
-                                type = type,
-                                gameVersion = gameVersion,
-                                row = row,
-                                mediaFetchKind = mediaFetchKind,
-                                existingItemFailureStates = existingItemFailureStates,
-                                existingMediaFetchFailures = existingMediaFetchFailures,
-                            )
-                        }.subscribeOn(Schedulers.boundedElastic())
+                        .fromCallable { resolve(row) }
+                        .subscribeOn(Schedulers.boundedElastic())
                 },
                 effectiveConcurrency,
             ).collectList()

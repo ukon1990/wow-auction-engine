@@ -101,6 +101,7 @@ const redridge: WorldZonePlaces = {
       itemsDropped: 9,
       valuePerLoot: 500,
       worth: { coin: 100, vendor: 50, auction: 350, total: 500 },
+      portraitUrl: 'https://s3/npc/7.jpg',
       facts: { levelMin: 20, levelMax: 21, reactionHorde: 'hostile', seenAtOnce: 4 },
     }),
     place({ refId: 7, name: 'Redridge Mystic', x: 0.2, kills: 16, itemsDropped: 9 }),
@@ -240,6 +241,7 @@ describe('WorldPage', () => {
       ['0.525', '0.425'],
       ['0.510', '0.425'],
     ]);
+    expect(mystic.map((pin) => pin.portraitUrl)).toEqual(['https://s3/npc/7.jpg', undefined]);
   });
 
   it('makes the zone under the view centre the current one without flying there', async () => {
@@ -375,16 +377,22 @@ describe('WorldPage', () => {
     expect(back?.getAttribute('href')).toBe('/world?zone=52');
   });
 
-  it('lists each NPC once with its summary and sorts by best value', async () => {
+  it('lists each NPC once, worth first with its split, and sorts by best value', async () => {
     const { harness, element } = await render('/world?zone=49');
-    const rows = () =>
-      [...element.querySelectorAll('ul button')].map((link) =>
-        link.textContent?.replace(/\s+/g, ' '),
-      );
+    const buttons = () => [...element.querySelectorAll('ul button')];
+    const rows = () => buttons().map((link) => link.textContent?.replace(/\s+/g, ' '));
 
+    expect(rows()).toHaveLength(2);
     expect(rows()[0]).toContain('Redridge Mystic');
-    expect(rows()[0]).toContain('16 kills · drops 9 items · worth 5s');
-    expect(rows()[1]).toContain('sells 14 items');
+    expect(rows()[0]).toContain('Mob · 16 kills · 9 items · 50.0, 50.0');
+    expect(buttons()[0].querySelector('ee-currency-amount')).not.toBeNull();
+    expect(rows()[0]).toContain('AH 3s 50c');
+    expect(rows()[0]).toContain('Vendor 50c');
+    expect(rows()[0]).toContain('Coin 1s');
+    expect(buttons()[0].querySelector('img')?.getAttribute('src')).toBe('https://s3/npc/7.jpg');
+    expect(rows()[1]).toContain('Vendor · 50.0, 50.0');
+    expect(rows()[1]).toContain('Sells 14 items');
+    expect(buttons()[1].querySelector('ee-currency-amount, img')).toBeNull();
 
     [...element.querySelectorAll('button')]
       .find((button) => button.textContent?.includes('Best value'))!

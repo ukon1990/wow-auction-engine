@@ -8790,6 +8790,10 @@ components:
               npcName:
                 type: string
                 nullable: true
+              npcPortraitUrl:
+                type: string
+                nullable: true
+                description: NPC portrait URL.
               price:
                 type: integer
                 format: int64
@@ -8831,6 +8835,10 @@ components:
               sourceName:
                 type: string
                 nullable: true
+              sourcePortraitUrl:
+                type: string
+                nullable: true
+                description: NPC portrait URL; null for objects.
               opened:
                 type: integer
                 format: int32
@@ -8910,6 +8918,10 @@ components:
               npcName:
                 type: string
                 nullable: true
+              npcPortraitUrl:
+                type: string
+                nullable: true
+                description: NPC portrait URL.
               kind:
                 type: string
                 enum:
@@ -9513,6 +9525,10 @@ components:
         name:
           type: string
           nullable: true
+        portraitUrl:
+          type: string
+          nullable: true
+          description: NPC portrait (Blizzard creature display, stored in S3); null for objects and until the background media fetch has one.
         role:
           type: string
           enum:
@@ -9609,6 +9625,10 @@ components:
                 format: int32
               name:
                 type: string
+              portraitUrl:
+                type: string
+                nullable: true
+                description: NPC portrait URL.
               role:
                 type: string
                 enum:
@@ -9718,6 +9738,10 @@ components:
         name:
           type: string
           nullable: true
+        portraitUrl:
+          type: string
+          nullable: true
+          description: NPC portrait (Blizzard creature display, stored in S3); null for objects and until the background media fetch has one.
         faction:
           type: string
           nullable: true

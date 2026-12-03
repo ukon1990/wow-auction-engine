@@ -1,0 +1,5 @@
+{
+  "_links": { "self": { "href": "https://eu.api.blizzard.com/data/wow/media/creature-display/381?namespace=static-11.0.5_57171-eu" } },
+  "assets": [{ "key": "zoom", "value": "https://render.worldofwarcraft.com/eu/npcs/zoom/creature-display-381.jpg" }],
+  "id": 381
+}

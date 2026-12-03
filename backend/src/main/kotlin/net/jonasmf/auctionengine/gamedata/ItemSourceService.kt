@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.admin.expansion.AdminExpansionRepository
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.ItemSources
 import net.jonasmf.auctionengine.generated.model.ItemSourcesDroppedByInner.SourceKind
+import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
 import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -16,6 +17,7 @@ private val NPC_SOURCES = setOf(SourceKind.KILL, SourceKind.PICKPOCKET, SourceKi
 @Service
 class ItemSourceService(
     private val repository: ItemSourceRepository,
+    private val portraits: NpcPortraitRepository,
 ) {
     fun sources(
         itemId: Int,
@@ -32,12 +34,16 @@ class ItemSourceService(
                 droppedBy.filter { it.sourceKind in NPC_SOURCES }.map { it.sourceId }
         val objectIds = droppedBy.filter { it.sourceKind == SourceKind.OBJECT }.map { it.sourceId }
         val (name, quality, mediaUrl) = repository.item(query)
+        val portraitUrls = portraits.urls(query.gameVersionId, npcIds)
         return ItemSources(
             contributors = repository.contributors(query, names),
-            soldBy = soldBy,
-            droppedBy = droppedBy,
+            soldBy = soldBy.map { it.copy(npcPortraitUrl = portraitUrls[it.npcId]) },
+            droppedBy =
+                droppedBy.map {
+                    if (it.sourceKind in NPC_SOURCES) it.copy(sourcePortraitUrl = portraitUrls[it.sourceId]) else it
+                },
             salvage = repository.salvage(query),
-            taughtBy = taughtBy,
+            taughtBy = taughtBy.map { it.copy(npcPortraitUrl = portraitUrls[it.npcId]) },
             places = repository.places(query.gameVersionId, npcIds.toSet(), objectIds.toSet()),
             name = name,
             quality = quality,

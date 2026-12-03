@@ -28,6 +28,7 @@ import {
   type MapMarker,
   type MapPin,
   type PictureSize,
+  pinDiameter,
   PLACE_KIND_COLORS,
   PLACE_KIND_LABELS,
   PLACE_KINDS,
@@ -361,13 +362,18 @@ export class MapPictureComponent {
     const card = this.tooltip() ? this.tooltipCard().nativeElement : null;
     const group = lib.layerGroup(
       this.visiblePins().map((pin) =>
-        lib
-          .circleMarker(toLatLng(pin.x, pin.y, size), {
-            radius: pin.size / 2,
-            className: `tw-map-pin tw-map-pin--${pin.kind}`,
-            weight: 2,
-            fillOpacity: 0.9,
-          })
+        (pin.portraitUrl
+          ? lib.marker(toLatLng(pin.x, pin.y, size), {
+              icon: this.portraitIcon(lib, pin, pin.portraitUrl),
+              keyboard: false,
+            })
+          : lib.circleMarker(toLatLng(pin.x, pin.y, size), {
+              radius: pin.size / 2,
+              className: `tw-map-pin tw-map-pin--${pin.kind}`,
+              weight: 2,
+              fillOpacity: 0.9,
+            })
+        )
           .bindTooltip(card ?? pin.label, { direction: 'right', className: 'tw-map-tooltip' })
           .on('tooltipopen', (event) => {
             this.shownTooltip = (event as Leaflet.TooltipEvent).tooltip;
@@ -380,6 +386,18 @@ export class MapPictureComponent {
     // Chrome makes interactive SVG paths tab stops; the place lists are the keyboard path instead.
     group.eachLayer((pin) => (pin as Leaflet.Path).getElement()?.setAttribute('tabindex', '-1'));
     onCleanup(() => group.remove());
+  }
+
+  /** A round portrait ringed in the kind's colour; loaded lazily, so pins far out of view cost little. */
+  private portraitIcon(lib: LeafletModule, pin: MapPin, url: string): Leaflet.DivIcon {
+    const image = this.container().nativeElement.ownerDocument.createElement('img');
+    image.src = url;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.className = `tw-map-portrait tw-map-portrait--${pin.kind}`;
+    const diameter = pinDiameter(pin);
+    return lib.divIcon({ html: image, className: 'tw-map-marker', iconSize: [diameter, diameter] });
   }
 
   /**
@@ -441,7 +459,7 @@ export class MapPictureComponent {
     // Moving on from one card to the next keeps the place the first one took the focus from.
     const active = card.ownerDocument.activeElement as HTMLElement | null;
     if (active && !card.contains(active)) open.returnFocus = active;
-    open.popup.options.offset = [0, 7 - pin.size / 2];
+    open.popup.options.offset = [0, 7 - pinDiameter(pin) / 2];
     open.popup.setLatLng(toLatLng(pin.x, pin.y, size)).openOn(leaflet.view);
     card.querySelector<HTMLElement>('a, button')?.focus();
   }

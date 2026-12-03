@@ -9,6 +9,7 @@ properties:
       properties:
         npcId: { type: integer, format: int32 }
         name: { type: string }
+        portraitUrl: { type: string, nullable: true, description: NPC portrait URL. }
         role: { type: string, enum: [vendor, trainer, mob] }
         mapId: { type: integer, format: int32, nullable: true }
         mapName: { type: string, nullable: true }

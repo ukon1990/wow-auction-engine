@@ -9,7 +9,7 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-12-03 (World NPC facts per role added from code, not yet run; destroy values per role added from code, not yet run; World item search per role added from code, not yet run; World flat map per role added from code, not yet run; World and Addon data nav entries by role added from code, not yet run; recipe proposals admin endpoint added from code, not yet run; addon contributors admin endpoint added from code, not yet run; addon import isolation added from code, not yet run; Forever faction switch and cross-faction checks added from code, not yet run; dashboards "Show empty" toggle added from code, not yet run; dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-03 (World place list worth split and NPC portraits per role added from code, not yet run; World NPC facts per role added from code, not yet run; destroy values per role added from code, not yet run; World item search per role added from code, not yet run; World flat map per role added from code, not yet run; World and Addon data nav entries by role added from code, not yet run; recipe proposals admin endpoint added from code, not yet run; addon contributors admin endpoint added from code, not yet run; addon import isolation added from code, not yet run; Forever faction switch and cross-faction checks added from code, not yet run; dashboards "Show empty" toggle added from code, not yet run; dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
@@ -78,7 +78,7 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
    change another role's tab.
    role sees the version label, the same sale-rate and sold-per-day values and (Classic) no Crafting entry.
    Nav: every role sees "World" on retail and Forever (none on MoP Classic) with the same zones, flat-map bubbles,
-   places, pin tooltip NPC facts and worth, dungeon floors and NPC page values and facts, and the same item results and "Where to get" places for an item search; "Addon data" (just before Admin) appears only for user and admin, never for anonymous, also not in SSR
+   places, NPC portraits, place list worth with AH/Vendor/Coin tags, pin tooltip NPC facts and worth, dungeon floors and NPC page values and facts, and the same item results and "Where to get" places for an item search; "Addon data" (just before Admin) appears only for user and admin, never for anonymous, also not in SSR
    HTML.
    Destroy: anonymous and user2 (no own destroys) see the same community/researched destroy values and margins on
    auctions, crafting and the item detail Destroy section; user with own destroys of the group and "Prefer my own
