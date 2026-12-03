@@ -144,7 +144,7 @@ class AuctionSnapshotPersistenceServiceTest : IntegrationTestBase() {
                     ),
                 )
             if (auctionFile?.fileName != null) {
-                result = service.saveSnapshot(auctionFile.toAbsolutePath(), realm, lastModified)
+                result = service.saveSnapshot(auctionFile.toAbsolutePath(), realm, lastModified)!!
             }
 
             val auctionsFromDb = auctionRepository.findAll().toList()
@@ -286,6 +286,26 @@ class AuctionSnapshotPersistenceServiceTest : IntegrationTestBase() {
         private val firstSnapshot = ZonedDateTime.of(2026, 5, 25, 5, 0, 0, 0, ZoneOffset.UTC)
         private val listings = listOf(listing(61, price = 100, quantity = 50), listing(62, price = 150, quantity = 5))
 
+        /** A listing of another item, so a snapshot without item 82800 is not an empty (skipped) one. */
+        private val otherItem = AuctionDTO(69, AuctionItemDTO(id = 82801), 1, unit_price = 1, buyout = null, time_left = AuctionTimeLeft.LONG)
+
+        @Test
+        fun `skips an empty snapshot, keeping the previous one latest and recording no sales`() {
+            val realm = createRealm(-9_991)
+            saveSnapshot(realm, firstSnapshot, listings)
+            saveSnapshot(realm, firstSnapshot.plusHours(1), emptyList())
+
+            assertEquals(emptyList<SaleCounts>(), sales(realm.id))
+            assertEquals(
+                1,
+                jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM connected_realm_update_history WHERE connected_realm_id = ?",
+                    Int::class.java,
+                    realm.id,
+                ),
+            )
+        }
+
         @Test
         fun `records what left a commodity house since the previous snapshot`() {
             val realm = createRealm(-9_994)
@@ -293,7 +313,7 @@ class AuctionSnapshotPersistenceServiceTest : IntegrationTestBase() {
             // 20 units of the cheapest listing were bought, the pricier listing 62 was cancelled, 63 expired.
             saveSnapshot(realm, firstSnapshot.plusHours(1), listOf(listing(61, price = 100, quantity = 30)))
             // The rest of listing 61 sells an hour later, on the same day.
-            saveSnapshot(realm, firstSnapshot.plusHours(2), emptyList())
+            saveSnapshot(realm, firstSnapshot.plusHours(2), listOf(otherItem))
 
             assertEquals(listOf(SaleCounts(sold = 50, expired = 4, cancelled = 5, soldValue = 5_000)), sales(realm.id))
         }
@@ -302,7 +322,7 @@ class AuctionSnapshotPersistenceServiceTest : IntegrationTestBase() {
         fun `records nothing when the previous snapshot is too old to compare`() {
             val realm = createRealm(-9_993)
             saveSnapshot(realm, firstSnapshot, listings)
-            saveSnapshot(realm, firstSnapshot.plusHours(3), emptyList())
+            saveSnapshot(realm, firstSnapshot.plusHours(3), listOf(otherItem))
 
             assertEquals(emptyList<SaleCounts>(), sales(realm.id))
         }

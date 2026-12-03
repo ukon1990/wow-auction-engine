@@ -199,11 +199,13 @@ class BlizzardAuctionService(
                         payloadPath = downloadedPayload.path,
                     )
 
-                auctionStatsHourlyService.updateHourlyStatsForRealm(
-                    connectedRealm = connectedRealm,
-                    lastModified = lastModified,
-                    connectedRealmUpdateHistoryId = auctionSaveSummary.updateHistory.id,
-                )
+                if (auctionSaveSummary != null) {
+                    auctionStatsHourlyService.updateHourlyStatsForRealm(
+                        connectedRealm = connectedRealm,
+                        lastModified = lastModified,
+                        connectedRealmUpdateHistoryId = auctionSaveSummary.updateHistory.id,
+                    )
+                }
 
                 runtimeHealthTracker.markUpdateBatchProgress(
                     "update-auction-house-times",

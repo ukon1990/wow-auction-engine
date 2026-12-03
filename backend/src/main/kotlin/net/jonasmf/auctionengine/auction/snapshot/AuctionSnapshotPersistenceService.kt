@@ -107,15 +107,24 @@ class AuctionSnapshotPersistenceService(
         return Pair(auctionBatches, priceBatches)
     }
 
+    /**
+     * Saves the payload as the house's latest snapshot. An empty payload (Blizzard sometimes answers non-retail
+     * houses without an `auctions` array) is skipped and returns null: as the latest snapshot it would hide every
+     * item from search and count every previous listing as gone.
+     */
     @Transactional
     fun saveSnapshot(
         payloadPath: Path,
         connectedRealm: ConnectedRealm,
         lastModified: ZonedDateTime,
-    ): AuctionSnapshotPersistenceSummary {
+    ): AuctionSnapshotPersistenceSummary? {
         val snapshotStartTime = System.currentTimeMillis()
         val groupedFlatAuctions = streamAndReturnGroupedAuction(payloadPath, connectedRealm.id)
         val auctionCount = groupedFlatAuctions.second
+        if (auctionCount == 0) {
+            logger.warn("Skipping empty auction snapshot for realm {} lastModified={}", connectedRealm.id, lastModified)
+            return null
+        }
         val updateHistory = updateHistoryService.startUpdate(connectedRealm, auctionCount, lastModified)
 
         logger.info(
