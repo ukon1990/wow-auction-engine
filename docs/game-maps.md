@@ -15,6 +15,23 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   other facts take the newest upload's value; on read (`gamedata/NpcFactsRepository.kt`) the widest level range, the
   largest counts and per fact the newest import's value win. Family ids without a name are not sent. `contrib_npc.faction`
   is the faction of the players who saw the NPC, not the NPC's own, and is not shown.
+- Players are people: every `players` count and minimum-player threshold counts distinct accounts
+  (`addon_collector.owner_subject`), not collectors (one per addon install). Counts still sum per collector and epoch,
+  as two installs record different events. No account identity leaves the server.
+- Patches (V47, #149): the upload sends the game build of each epoch (`epochBuilds` from
+  `TradewrightSourcesDB.epochBuilds[epoch]`, an index into `builds[] = { build, version }`), stored per collector and
+  epoch in `contrib_epoch_build`; epochs of older uploads have an unknown build. The current patch of a game version is
+  the version (major.minor.patch) of the newest build number contributed for it: no outside source is needed, and it
+  moves as soon as one player uploads from a new patch (a bogus build is an admin block away). Community statistics
+  follow one rule (`addon/ContribBuildScope.kt`): per group (a loot source, a salvage key or group, an item's sales)
+  only current-patch data is used when it alone meets the minimum sample (20 kills or loots of the source, 20 salvage
+  casts, `wae.addon.min-sale-players` posting accounts for sale rates), else all data. Responses carry `dataBuild`
+  `{scope: current|mixed|olderOnly, build}` (`build` the current patch, for `olderOnly` the newest older one if known;
+  absent while no build is known): drop tables, value per kill and place cards (`WorldSource`, `WorldPlace`), item
+  sources (`droppedBy`, `salvage`), destroy yields and community sale stats. Sales have no epoch, so a sale counts as
+  current from the first upload of the current patch (`contrib_epoch_build.created_at`). Stored statistics
+  (`contrib_salvage_stat`, `contrib_sale_stat`) follow a new patch at their next refresh (the owner's upload or the
+  nightly run). Vendor, trainer and place facts are newest-wins facts, not samples, and are not scoped.
 
 ## Map pictures (`gamedata/map/`)
 

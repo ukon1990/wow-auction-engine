@@ -40,7 +40,8 @@ internal class DestroyValueSql(
     val params = if (enabled) listOfNotNull(ownSubject, ownSubject) else emptyList()
 
     /**
-     * `destroy_yield` (group_key, source, result_item_id, per_input, chance, casts, inputs, players, pick: 1 best),
+     * `destroy_yield` (group_key, source, result_item_id, per_input, chance, casts, inputs, players, build_scope, build,
+     * pick: 1 best),
      * `destroy_price` (the reagent price chain on [houseId] and [commodityId]) and `destroy_item`
      * (item_key, group_key, action, source, casts, value), separated by commas.
      */
@@ -56,10 +57,11 @@ internal class DestroyValueSql(
                         WHEN y.source = 'community' AND y.casts >= $DESTROY_MIN_CASTS THEN 2
                         WHEN y.source = 'researched' THEN 3 WHEN y.source = 'community' THEN 4 ELSE 5 END AS pick
                 FROM (
-                    SELECT yield_key AS group_key, 'community' AS source, result_item_id, per_input, chance, casts, inputs, players
+                    SELECT yield_key AS group_key, 'community' AS source, result_item_id, per_input, chance, casts, inputs, players,
+                        build_scope, build
                     FROM contrib_salvage_stat WHERE game_version_id = $gv
                     UNION ALL
-                    SELECT yield_key, 'researched', result_item_id, per_input, chance, NULL, NULL, NULL
+                    SELECT yield_key, 'researched', result_item_id, per_input, chance, NULL, NULL, NULL, NULL, NULL
                     FROM salvage_researched WHERE game_version_id = $gv
                     ${if (ownSubject == null) "" else "UNION ALL ${ownYieldSql()}"}
                 ) y
@@ -164,7 +166,7 @@ internal class DestroyValueSql(
     private fun ownYieldSql(): String =
         """
         SELECT o.group_key, 'own', r.item_id, CAST(SUM(r.quantity) AS DOUBLE) / t.inputs, CAST(SUM(o.casts = 1) AS DOUBLE) / t.single,
-            t.casts, t.inputs, 1
+            t.casts, t.inputs, 1, NULL, NULL
         FROM destroy_own_event o
             JOIN addon_salvage_result r ON r.event_id = o.id
             ${plausibleResultJoin("r.item_id", "o.group_key", "$gv")}

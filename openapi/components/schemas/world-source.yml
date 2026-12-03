@@ -12,7 +12,12 @@ properties:
       - $ref: "../../openapi.yml#/components/schemas/NpcFacts"
     nullable: true
     description: NPCs only, when any collector read its facts.
-  players: { type: integer, format: int32 }
+  players: { type: integer, format: int32, description: Distinct accounts that contributed anything about it. }
+  dataBuild:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+    nullable: true
+    description: 'The main drop table''s (kills, or opening for objects).'
   lastSeen: { type: string, format: date-time, nullable: true }
   worthByProfession:
     allOf:
@@ -30,6 +35,11 @@ properties:
       properties:
         sourceKind: { type: string, enum: [kill, gather, pickpocket, object, fishing] }
         opened: { type: integer, format: int32 }
+        dataBuild:
+          allOf:
+            - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+          nullable: true
+          description: 'Patches this table comes from (sample: its loots).'
         coin: { type: integer, format: int64, description: Copper over all loots. }
         valuePerLoot:
           allOf:

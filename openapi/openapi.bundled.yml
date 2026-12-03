@@ -4241,6 +4241,8 @@ components:
       $ref: '#/components/schemas/item-sources'
     ItemDestroy:
       $ref: '#/components/schemas/item-destroy'
+    DataBuild:
+      $ref: '#/components/schemas/data-build'
     GameMap:
       $ref: '#/components/schemas/game-map'
     MapFloor:
@@ -9297,6 +9299,23 @@ components:
           maxItems: 500
           items:
             $ref: '#/components/schemas/profession-allocation'
+    data-build:
+      type: object
+      description: Which game patches a community statistic comes from. It uses only data from the current patch (the newest build contributed for the game version) when that alone meets its minimum sample, else all data. Absent while no build is known for the game version.
+      required:
+        - scope
+      properties:
+        scope:
+          type: string
+          enum:
+            - current
+            - mixed
+            - olderOnly
+          description: 'current: only current-patch data; mixed: all data, including older patches; olderOnly: no current-patch data at all (warn).'
+        build:
+          type: string
+          nullable: true
+          description: 'Patch label (major.minor.patch, e.g. "1.60.1"): the current patch, or for olderOnly the newest older one (null when unknown).'
     item-sources:
       type: object
       description: Where an item comes from, from players' contributed Tradewright data, for one game version.
@@ -9401,6 +9420,12 @@ components:
               players:
                 type: integer
                 format: int32
+                description: Distinct accounts that looted the source.
+              dataBuild:
+                allOf:
+                  - $ref: '#/components/schemas/data-build'
+                nullable: true
+                description: 'Patches opened, held and amount come from (sample: loots of the source).'
         salvage:
           type: array
           items:
@@ -9451,6 +9476,12 @@ components:
               players:
                 type: integer
                 format: int32
+                description: Distinct accounts that cast.
+              dataBuild:
+                allOf:
+                  - $ref: '#/components/schemas/data-build'
+                nullable: true
+                description: 'Patches casts and amount come from (sample: casts).'
         taughtBy:
           type: array
           items:
@@ -9576,9 +9607,15 @@ components:
             players:
               type: integer
               format: int32
+              description: Distinct accounts that posted the item.
             posts:
               type: integer
               format: int32
+            dataBuild:
+              allOf:
+                - $ref: '#/components/schemas/data-build'
+              nullable: true
+              description: 'Patches the values come from (sample: posting accounts, at least minPlayers; sales count as current from the first upload of the current patch).'
         minPlayers:
           type: integer
           format: int32
@@ -9658,6 +9695,12 @@ components:
                 type: integer
                 format: int32
                 nullable: true
+                description: Distinct accounts behind community yields.
+              dataBuild:
+                allOf:
+                  - $ref: '#/components/schemas/data-build'
+                nullable: true
+                description: 'Community yields only: patches the yields come from (sample: casts).'
               inputsPerCast:
                 type: number
                 format: double
@@ -10142,6 +10185,12 @@ components:
         players:
           type: integer
           format: int32
+          description: Distinct accounts that saw the place.
+        dataBuild:
+          allOf:
+            - $ref: '#/components/schemas/data-build'
+          nullable: true
+          description: 'Patches kills and the values come from (sample: kills, or loots for objects).'
         valuePerLoot:
           type: integer
           format: int64
@@ -10357,6 +10406,12 @@ components:
         players:
           type: integer
           format: int32
+          description: Distinct accounts that contributed anything about it.
+        dataBuild:
+          allOf:
+            - $ref: '#/components/schemas/data-build'
+          nullable: true
+          description: The main drop table's (kills, or opening for objects).
         lastSeen:
           type: string
           format: date-time
@@ -10397,6 +10452,11 @@ components:
               opened:
                 type: integer
                 format: int32
+              dataBuild:
+                allOf:
+                  - $ref: '#/components/schemas/data-build'
+                nullable: true
+                description: 'Patches this table comes from (sample: its loots).'
               coin:
                 type: integer
                 format: int64
@@ -11273,6 +11333,32 @@ components:
                       type: integer
                       format: int32
                       minimum: 0
+        epochBuilds:
+          type: array
+          maxItems: 10000
+          description: The game build each epoch's loot and salvage counts were made in. Older uploads leave it out (unknown build).
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - epoch
+              - build
+              - version
+            properties:
+              epoch:
+                type: integer
+                format: int32
+                minimum: 1
+              build:
+                type: integer
+                format: int32
+                minimum: 1
+                description: Build number, e.g. 71139.
+              version:
+                type: string
+                maxLength: 11
+                pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
+                description: Patch, e.g. "1.60.1".
         sales:
           type: array
           maxItems: 200000

@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import java.security.MessageDigest
 
-/** One reported version of a recipe and how many collectors report it. */
+/** One reported version of a recipe and how many accounts report it. */
 data class RecipeVariant(
     val recipeId: Int,
     val name: String,
@@ -54,9 +54,9 @@ class RecipeProposalRepository(
     ): List<RecipeVariant> =
         jdbcTemplate.query(
             """
-            SELECT recipe_id, payload_hash, COUNT(*) AS players, MAX(seen_at) AS last_reported, MIN(name) AS name,
+            SELECT recipe_id, payload_hash, COUNT(DISTINCT ac.owner_subject) AS players, MAX(seen_at) AS last_reported, MIN(name) AS name,
                 MIN(payload) AS payload
-            FROM contrib_recipe WHERE ${scope(gameVersion, recipeId)}
+            FROM contrib_recipe JOIN addon_collector ac ON ac.id = collector_id WHERE ${scope(gameVersion, recipeId)}
             GROUP BY recipe_id, payload_hash
             """.trimIndent(),
         ) { rs, _ ->

@@ -14,7 +14,7 @@ internal val CONTRIB_TABLES =
     listOf(
         "contrib_npc", "contrib_object", "contrib_place", "contrib_vendor_item", "contrib_trainer",
         "contrib_recipe_item", "contrib_loot_source", "contrib_loot_item", "contrib_salvage",
-        "contrib_salvage_item", "contrib_sale", "contrib_auction_price", "contrib_recipe",
+        "contrib_salvage_item", "contrib_sale", "contrib_auction_price", "contrib_recipe", "contrib_epoch_build",
     )
 
 private const val HASH_PREFIX = 12
@@ -176,6 +176,12 @@ class AddonContributionRepository(
                 larger("amount", "hits"),
             )
             upsert(
+                "contrib_epoch_build",
+                "epoch, build, version",
+                epochBuilds.orEmpty().map { listOf(it.epoch, it.build, it.version) },
+                "build = VALUES(build), version = VALUES(version)",
+            )
+            upsert(
                 "contrib_sale",
                 "ts_ms, item_id, kind, quantity, unit_copper, seq",
                 sales.withSeq { listOf(it.ts, it.itemId, it.kind, it.quantity, it.unitCopper) }.map { (sale, seq) ->
@@ -199,6 +205,7 @@ class AddonContributionRepository(
                     "recipeItems" to recipeItems.size,
                     "loot" to loot.size,
                     "yields" to yields.size,
+                    "epochBuilds" to epochBuilds.orEmpty().size,
                     "sales" to sales.size,
                     "scans" to scanRows.size,
                     "recipes" to recipes.orEmpty().size,

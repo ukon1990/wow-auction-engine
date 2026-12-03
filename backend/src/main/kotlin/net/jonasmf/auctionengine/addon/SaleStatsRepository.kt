@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.addon
 
+import net.jonasmf.auctionengine.generated.model.DataBuild
 import net.jonasmf.auctionengine.generated.model.ItemSaleStatsCommunity
 import net.jonasmf.auctionengine.generated.model.ItemSaleStatsOwn
 import net.jonasmf.auctionengine.generated.model.WorldProfession
@@ -42,6 +43,8 @@ data class PlayerSalesRow(
     val saleTotal: Long,
     val salePriced: Long,
     val auctions: Long,
+    /** The item's patch rule, the same on all its rows. */
+    val dataBuild: DataBuild?,
 )
 
 /** `contrib_sale_stat`, the contributed sales it is computed from, and `addon_setting`. */
@@ -62,34 +65,55 @@ class SaleStatsRepository(
             ).groupBy({ it.first }, { it.second })
             .mapValues { it.value.toSet() }
 
-    /** Sales since [sinceMs] per account and item, of [itemIds] or of all items. An account may own several collectors. */
+    /**
+     * Sales since [sinceMs] per account and item, of [itemIds] or of all items, under the patch rule (ContribBuildScope.kt):
+     * only sales of the current patch when at least [minPlayers] accounts posted the item since then. Sales have no
+     * epoch, so they count as current from the first upload of the current patch. An account may own several collectors.
+     */
     fun playerSales(
         gameVersionId: Int,
         sinceMs: Long,
         itemIds: List<Int>?,
+        minPlayers: Int,
     ): List<PlayerSalesRow> =
         jdbcTemplate.query(
             """
-            SELECT s.item_id,
-                   SUM(IF(s.kind = 'sell', s.quantity, 0)) AS sold,
-                   SUM(s.quantity) AS posted,
-                   SUM(IF(s.kind = 'sell' AND s.unit_copper IS NOT NULL, s.quantity * s.unit_copper, 0)) AS sale_total,
-                   SUM(IF(s.kind = 'sell' AND s.unit_copper IS NOT NULL, s.quantity, 0)) AS sale_priced,
-                   COUNT(*) AS auctions
-            FROM contrib_sale s JOIN addon_collector c ON c.id = s.collector_id
-            WHERE s.game_version_id = ? AND s.ts_ms >= ? ${itemFilter("s.item_id", itemIds)}
-            GROUP BY s.item_id, c.owner_subject
+            WITH pv AS (
+                SELECT cv.version, (SELECT UNIX_TIMESTAMP(MIN(eb.created_at)) * 1000 FROM contrib_epoch_build eb
+                    WHERE eb.game_version_id = $gameVersionId AND eb.version = cv.version) AS since_ms
+                FROM (SELECT 1) one ${currentVersionJoin("$gameVersionId")}
+            ),
+            r AS (
+                SELECT s.*, c.owner_subject, s.ts_ms >= pv.since_ms AS cur
+                FROM contrib_sale s JOIN addon_collector c ON c.id = s.collector_id CROSS JOIN pv
+                WHERE s.game_version_id = $gameVersionId AND s.ts_ms >= ? ${itemFilter("s.item_id", itemIds)}
+            ),
+            sc AS (
+                SELECT r.item_id, ${buildScopeColumns("COUNT(DISTINCT IF(r.cur, r.owner_subject, NULL))", "COUNT(DISTINCT r.owner_subject)", minPlayers)}
+                FROM r CROSS JOIN pv cv GROUP BY r.item_id
+            )
+            SELECT r.item_id,
+                   SUM(IF(r.kind = 'sell', r.quantity, 0)) AS sold,
+                   SUM(r.quantity) AS posted,
+                   SUM(IF(r.kind = 'sell' AND r.unit_copper IS NOT NULL, r.quantity * r.unit_copper, 0)) AS sale_total,
+                   SUM(IF(r.kind = 'sell' AND r.unit_copper IS NOT NULL, r.quantity, 0)) AS sale_priced,
+                   COUNT(*) AS auctions, sc.build_scope, sc.build
+            FROM r JOIN sc ON sc.item_id = r.item_id
+            WHERE NOT sc.current_only OR r.cur
+            GROUP BY r.item_id, r.owner_subject, sc.build_scope, sc.build
             HAVING posted > 0
             """.trimIndent(),
             { rs, _ ->
-                PlayerSalesRow(rs.getInt(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6))
+                PlayerSalesRow(rs.getInt(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6), rs.dataBuild())
             },
-            gameVersionId,
             sinceMs,
             *itemIds.orEmpty().toTypedArray(),
         )
 
-    /** Replaces the stats of [itemIds] (all items when null) with [rows] `item_id, sale_rate, avg_sale_price, players, posts`. */
+    /**
+     * Replaces the stats of [itemIds] (all items when null) with [rows]
+     * `item_id, sale_rate, avg_sale_price, players, posts, build_scope, build`.
+     */
     fun replace(
         gameVersionId: Int,
         itemIds: List<Int>?,
@@ -101,7 +125,7 @@ class SaleStatsRepository(
             *itemIds.orEmpty().toTypedArray(),
         )
         jdbcTemplate.insertRows(
-            "contrib_sale_stat (game_version_id, item_id, sale_rate, avg_sale_price, players, posts)",
+            "contrib_sale_stat (game_version_id, item_id, sale_rate, avg_sale_price, players, posts, build_scope, build)",
             rows.map { listOf(gameVersionId) + it },
         )
     }
@@ -112,13 +136,14 @@ class SaleStatsRepository(
     ): ItemSaleStatsCommunity? =
         jdbcTemplate
             .query(
-                "SELECT sale_rate, avg_sale_price, players, posts FROM contrib_sale_stat WHERE game_version_id = ? AND item_id = ?",
+                "SELECT sale_rate, avg_sale_price, players, posts, build_scope, build FROM contrib_sale_stat WHERE game_version_id = ? AND item_id = ?",
                 { rs, _ ->
                     ItemSaleStatsCommunity(
                         players = rs.getInt("players"),
                         posts = rs.getInt("posts"),
                         saleRate = rs.getDouble("sale_rate").takeUnless { rs.wasNull() },
                         avgSalePrice = rs.getLong("avg_sale_price").takeUnless { rs.wasNull() },
+                        dataBuild = rs.dataBuild(),
                     )
                 },
                 gameVersionId,

@@ -1,11 +1,13 @@
 package net.jonasmf.auctionengine.gamedata
 
+import net.jonasmf.auctionengine.addon.dataBuild
 import net.jonasmf.auctionengine.auction.repository.DestroyValueSql
 import net.jonasmf.auctionengine.auction.repository.SaleMetricSql
 import net.jonasmf.auctionengine.auction.repository.currentUnitPriceSql
 import net.jonasmf.auctionengine.auction.repository.escapeLike
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.AddonPlace
+import net.jonasmf.auctionengine.generated.model.DataBuild
 import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.WorldSearchItemsInner
 import net.jonasmf.auctionengine.generated.model.WorldSourceSellsInner
@@ -102,6 +104,7 @@ data class LootTotal(
     val coin: Long?,
     /** Kills by the collectors and epochs that gathered a counted result from the corpse. */
     val gatherKills: Int,
+    val dataBuild: DataBuild?,
 )
 
 data class SourceHeader(
@@ -127,6 +130,8 @@ data class ZonePlaceRow(
     val players: Int,
     val pickpockets: Int,
     val pickpocketCoin: Long?,
+    /** The patch rule of the main loot (kills or opening). */
+    val dataBuild: DataBuild?,
 )
 
 data class ZoneTotals(
@@ -188,20 +193,23 @@ class WorldRepository(
         jdbc.query(
             """
             WITH $CAPPED_PLACES,
+            ${lootScopeCte(PLACE_SOURCES)},
             s AS (
                 SELECT r.kind, r.ref_id,
                        IF(r.kind = 'npc', ${WorldSourceKind.NPC.nameSql("r.ref_id")}, ${WorldSourceKind.OBJECT.nameSql("r.ref_id")}) AS name,
                        ${npcActivity("r.ref_id", "r.kind = 'npc'")},
-                       (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $MAIN_LOOT) AS kills,
-                       (SELECT SUM(ls.coin) FROM contrib_loot_source ls WHERE $MAIN_LOOT) AS coin,
-                       (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $MAIN_LOOT AND ${gatheredSql("ls")}) AS gather_kills,
-                       (SELECT COALESCE(SUM(ls.opened), 0) FROM contrib_loot_source ls WHERE $PICKPOCKET) AS pickpockets,
-                       (SELECT SUM(ls.coin) FROM contrib_loot_source ls WHERE $PICKPOCKET) AS pickpocket_coin,
-                       COALESCE(d.items_dropped, 0) AS items_dropped
+                       (SELECT COALESCE(SUM(ls.opened), 0) FROM $SCOPED_LOOT WHERE $IN_SCOPE AND $MAIN_LOOT) AS kills,
+                       (SELECT SUM(ls.coin) FROM $SCOPED_LOOT WHERE $IN_SCOPE AND $MAIN_LOOT) AS coin,
+                       (SELECT COALESCE(SUM(ls.opened), 0) FROM $SCOPED_LOOT WHERE $IN_SCOPE AND $MAIN_LOOT AND ${gatheredSql("ls")}) AS gather_kills,
+                       (SELECT COALESCE(SUM(ls.opened), 0) FROM $SCOPED_LOOT WHERE $IN_SCOPE AND $PICKPOCKET) AS pickpockets,
+                       (SELECT SUM(ls.coin) FROM $SCOPED_LOOT WHERE $IN_SCOPE AND $PICKPOCKET) AS pickpocket_coin,
+                       COALESCE(d.items_dropped, 0) AS items_dropped, msc.build_scope, msc.build
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
                 LEFT JOIN $ITEMS_DROPPED d ON d.kind = r.kind AND d.ref_id = r.ref_id
+                LEFT JOIN loot_scope msc ON msc.source_kind = IF(r.kind = 'npc', 'kill', 'object') AND msc.source_id = r.ref_id
             )
-            SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.gather_kills, s.coin, s.items_dropped, s.pickpockets, s.pickpocket_coin
+            SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.gather_kills, s.coin, s.items_dropped, s.pickpockets, s.pickpocket_coin,
+                   s.build_scope, s.build
             FROM p JOIN s ON s.kind = p.kind AND s.ref_id = p.ref_id
             ORDER BY p.kind, p.ref_id, p.x, p.y
             """.trimIndent(),
@@ -222,10 +230,11 @@ class WorldRepository(
                 players = rs.getInt("players"),
                 pickpockets = rs.getInt("pickpockets"),
                 pickpocketCoin = rs.getLong("pickpocket_coin").takeUnless { rs.wasNull() },
+                dataBuild = rs.dataBuild(),
             )
         }
 
-    /** Collectors who saw places on the map; kills of its NPCs and loots of its objects. */
+    /** Accounts that saw places on the map; kills of its NPCs and loots of its objects. */
     fun zoneTotals(
         gameVersionId: Int,
         mapId: Int,
@@ -233,7 +242,8 @@ class WorldRepository(
         jdbc
             .query(
             """
-            SELECT (SELECT COUNT(DISTINCT collector_id) FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId) AS players,
+            SELECT (SELECT COUNT(DISTINCT ac.owner_subject) FROM contrib_place cp JOIN addon_collector ac ON ac.id = cp.collector_id
+                    WHERE cp.game_version_id = :gameVersionId AND cp.map_id = :mapId) AS players,
                    COALESCE(SUM(IF(ls.source_kind = 'kill', ls.opened, 0)), 0) AS kills,
                    COALESCE(SUM(IF(ls.source_kind = 'object', ls.opened, 0)), 0) AS node_loots
             FROM (SELECT DISTINCT kind, ref_id FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId) r
@@ -252,13 +262,14 @@ class WorldRepository(
         jdbc.query(
             """
             WITH $CAPPED_PLACES,
+            ${lootScopeCte(PLACE_SOURCES)},
             li AS (
                 SELECT r.kind, r.ref_id, li.source_kind, li.item_id, SUM(${countedSql("li", "amount")}) AS amount
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
                 JOIN ($LOOT_KINDS) k ON k.kind = r.kind AND k.source_kind <> 'fishing'
                 JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
-                ${countedLootJoins("li")}
-                WHERE ${countedLootSql("li")}
+                ${countedLootJoins("li")} ${lootScopeJoins("li")}
+                WHERE ${countedLootSql("li")} AND ${inLootScopeSql("li")}
                 GROUP BY r.kind, r.ref_id, li.source_kind, li.item_id
             ),
             ${pricesCte("SELECT DISTINCT item_id FROM li", gameVersionId, house)}
@@ -354,7 +365,7 @@ class WorldRepository(
             """
             SELECT ${query.kind.nameSql(":id")} AS name,
                    ${if (npc) NEWEST_FACTION else "NULL"} AS faction,
-                   (SELECT COUNT(DISTINCT c.collector_id) FROM (
+                   (SELECT COUNT(DISTINCT ac.owner_subject) FROM (
                         SELECT collector_id FROM ${query.kind.table} WHERE game_version_id = :gameVersionId AND ${query.kind.idColumn} = :id
                         UNION ALL
                         SELECT collector_id FROM contrib_place WHERE game_version_id = :gameVersionId AND kind = :kind AND ref_id = :id
@@ -363,7 +374,7 @@ class WorldRepository(
                         WHERE ls.game_version_id = :gameVersionId AND ls.source_kind IN (:lootKinds) AND ls.source_id = :id AND ${countedSourceSql("ls")}
                         ${npcOnly("SELECT collector_id FROM contrib_vendor_item WHERE game_version_id = :gameVersionId AND npc_id = :id")}
                         ${npcOnly("SELECT collector_id FROM contrib_trainer WHERE game_version_id = :gameVersionId AND npc_id = :id")}
-                   ) c) AS players,
+                   ) c JOIN addon_collector ac ON ac.id = c.collector_id) AS players,
                    ${if (npc) LAST_SEEN else "NULL"} AS last_seen
             """.trimIndent(),
             query.params,
@@ -380,25 +391,33 @@ class WorldRepository(
     fun lootTotals(query: WorldSourceQuery): List<LootTotal> =
         jdbc.query(
             """
+            WITH ${lootScopeCte(SOURCE_LOOT)}
             SELECT ls.source_kind, SUM(ls.opened) AS opened, SUM(ls.coin) AS coin,
-                   COALESCE(SUM(IF(ls.source_kind = 'kill' AND ${gatheredSql("ls")}, ls.opened, 0)), 0) AS gather_kills
-            FROM contrib_loot_source ls
+                   COALESCE(SUM(IF(ls.source_kind = 'kill' AND ${gatheredSql("ls")}, ls.opened, 0)), 0) AS gather_kills,
+                   MAX(ls_sc.build_scope) AS build_scope, MAX(ls_sc.build) AS build
+            FROM $SCOPED_LOOT
             WHERE ls.game_version_id = :gameVersionId AND ls.source_kind IN (:lootKinds) AND ls.source_id = :id AND ${countedSourceSql("ls")}
+              AND $IN_SCOPE
             GROUP BY ls.source_kind
             """.trimIndent(),
             query.params,
         ) { rs, _ ->
-            LootTotal(rs.getString("source_kind"), rs.getInt("opened"), rs.getLong("coin").takeUnless { rs.wasNull() }, rs.getInt("gather_kills"))
+            LootTotal(
+                rs.getString("source_kind"), rs.getInt("opened"), rs.getLong("coin").takeUnless { rs.wasNull() }, rs.getInt("gather_kills"),
+                rs.dataBuild(),
+            )
         }
 
-    /** Counted items per loot kind, summed over collectors and epochs. */
+    /** Counted items per loot kind, summed over collectors and epochs under the patch rule. */
     fun lootItems(query: WorldSourceQuery): List<LootItemRow> =
         jdbc.query(
             """
-            WITH g AS (
+            WITH ${lootScopeCte(SOURCE_LOOT)},
+            g AS (
                 SELECT li.source_kind, li.item_id, SUM(${countedSql("li", "held")}) AS held, SUM(${countedSql("li", "amount")}) AS amount
-                FROM contrib_loot_item li ${countedLootJoins("li")}
+                FROM contrib_loot_item li ${countedLootJoins("li")} ${lootScopeJoins("li")}
                 WHERE li.game_version_id = :gameVersionId AND li.source_kind IN (:lootKinds) AND li.source_id = :id AND ${countedLootSql("li")}
+                  AND ${inLootScopeSql("li")}
                 GROUP BY li.source_kind, li.item_id
             ),
             ${pricesCte("SELECT DISTINCT item_id FROM g", query.gameVersionId, query.house)}
@@ -485,11 +504,12 @@ class WorldRepository(
         ) { rs, _ -> AddonPlace(rs.getInt("map_id"), rs.getDouble("x"), rs.getDouble("y")) }
 }
 
-/** CTE `p`: the map's first [MAX_ZONE_PLACES] places, with the collectors who saw each. */
+/** CTE `p`: the map's first [MAX_ZONE_PLACES] places, with the accounts that saw each. */
 private const val CAPPED_PLACES = """p AS (
-    SELECT kind, ref_id, x, y, COUNT(DISTINCT collector_id) AS players
-    FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId
-    GROUP BY kind, ref_id, x, y ORDER BY kind, ref_id, x, y LIMIT $MAX_ZONE_PLACES
+    SELECT cp.kind, cp.ref_id, cp.x, cp.y, COUNT(DISTINCT ac.owner_subject) AS players
+    FROM contrib_place cp JOIN addon_collector ac ON ac.id = cp.collector_id
+    WHERE cp.game_version_id = :gameVersionId AND cp.map_id = :mapId
+    GROUP BY cp.kind, cp.ref_id, cp.x, cp.y ORDER BY cp.kind, cp.ref_id, cp.x, cp.y LIMIT $MAX_ZONE_PLACES
 )"""
 
 /** Loot kinds of each place kind, as rows `(kind, source_kind)`. */
@@ -505,10 +525,22 @@ private val ITEMS_DROPPED =
      FROM (SELECT DISTINCT kind, ref_id FROM p) r
      JOIN ($LOOT_KINDS) k ON k.kind = r.kind
      JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
-     ${countedLootJoins("li")}
-     WHERE ${countedLootSql("li")}
+     ${countedLootJoins("li")} ${lootScopeJoins("li")}
+     WHERE ${countedLootSql("li")} AND ${inLootScopeSql("li")}
      GROUP BY r.kind, r.ref_id)
     """.trimIndent()
+
+/** The loot sources of the places `p`, for [lootScopeCte]. */
+private val PLACE_SOURCES =
+    "SELECT k.source_kind, r.ref_id AS source_id FROM (SELECT DISTINCT kind, ref_id FROM p) r JOIN ($LOOT_KINDS) k ON k.kind = r.kind"
+
+/** The loot sources of a source page, for [lootScopeCte]. */
+private const val SOURCE_LOOT =
+    "SELECT source_kind, source_id FROM contrib_loot_source WHERE game_version_id = :gameVersionId AND source_kind IN (:lootKinds) AND source_id = :id"
+
+/** Loot source rows `ls` and whether they count under their source's patch rule (with [lootScopeCte]). */
+private val SCOPED_LOOT = "contrib_loot_source ls ${lootScopeJoins("ls")}"
+private val IN_SCOPE = inLootScopeSql("ls")
 
 /** Loot source rows `ls` of the main loot of the NPC or object `r`: kills, or opening the object. */
 private const val MAIN_LOOT =

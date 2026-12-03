@@ -21,6 +21,11 @@ properties:
     properties:
       saleRate: { type: number, format: double, nullable: true }
       avgSalePrice: { type: integer, format: int64, nullable: true }
-      players: { type: integer, format: int32 }
+      players: { type: integer, format: int32, description: Distinct accounts that posted the item. }
       posts: { type: integer, format: int32 }
+      dataBuild:
+        allOf:
+          - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+        nullable: true
+        description: 'Patches the values come from (sample: posting accounts, at least minPlayers; sales count as current from the first upload of the current patch).'
   minPlayers: { type: integer, format: int32, description: Contributors needed before community values are used. }

@@ -32,7 +32,12 @@ properties:
         opened: { type: integer, format: int32, description: 'Loots of the source seen.' }
         held: { type: integer, format: int32, description: 'Loots that held the item.' }
         amount: { type: integer, format: int32 }
-        players: { type: integer, format: int32 }
+        players: { type: integer, format: int32, description: Distinct accounts that looted the source. }
+        dataBuild:
+          allOf:
+            - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+          nullable: true
+          description: 'Patches opened, held and amount come from (sample: loots of the source).'
   salvage:
     type: array
     items:
@@ -49,7 +54,12 @@ properties:
         inputItemSubclass: { type: string, nullable: true, description: Input item subclass name in the requested locale. }
         casts: { type: integer, format: int32 }
         amount: { type: integer, format: int32 }
-        players: { type: integer, format: int32 }
+        players: { type: integer, format: int32, description: Distinct accounts that cast. }
+        dataBuild:
+          allOf:
+            - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+          nullable: true
+          description: 'Patches casts and amount come from (sample: casts).'
   taughtBy:
     type: array
     items:

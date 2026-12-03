@@ -80,6 +80,7 @@ private fun List<DestroyYieldRow>.toYield(buyPrice: Long?): ItemDestroyYieldsInn
         trusted = first.pick <= 3,
         casts = first.casts,
         players = first.players,
+        dataBuild = first.dataBuild,
         inputsPerCast = inputsPerCast,
         valuePerItem = value,
         margin = if (value != null && buyPrice != null) value - buyPrice else null,

@@ -11,7 +11,12 @@ properties:
   itemsSold: { type: integer, format: int32 }
   kills: { type: integer, format: int32, description: Kills or loots seen. }
   itemsDropped: { type: integer, format: int32 }
-  players: { type: integer, format: int32 }
+  players: { type: integer, format: int32, description: Distinct accounts that saw the place. }
+  dataBuild:
+    allOf:
+      - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+    nullable: true
+    description: 'Patches kills and the values come from (sample: kills, or loots for objects).'
   valuePerLoot: { type: integer, format: int64, nullable: true, description: 'Copper one kill or loot is worth on the requested house (see WorldSource drops). Null without prices.' }
   worth:
     allOf:

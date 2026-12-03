@@ -1,6 +1,8 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.addon.dataBuild
 import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.generated.model.DataBuild
 import net.jonasmf.auctionengine.repository.itemColumns
 import net.jonasmf.auctionengine.repository.itemJoin
 import org.springframework.jdbc.core.JdbcTemplate
@@ -28,6 +30,8 @@ data class DestroyYieldRow(
     val value: Double?,
     /** The destroyed item's own current price on the house. */
     val buyPrice: Long?,
+    /** Community yields' patch rule. */
+    val dataBuild: DataBuild?,
 )
 
 @Repository
@@ -74,6 +78,7 @@ class ItemDestroyRepository(
                     priceCapped = rs.getBoolean("capped"),
                     value = rs.getDouble("value").takeUnless { rs.wasNull() },
                     buyPrice = rs.getLong("buy_price").takeUnless { rs.wasNull() },
+                    dataBuild = rs.dataBuild(),
                 )
             },
             *destroy.params.toTypedArray(),

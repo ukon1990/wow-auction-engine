@@ -26,7 +26,12 @@ properties:
         source: { type: string, enum: [own, community, researched] }
         trusted: { type: boolean, description: "Researched, or at least minCasts casts." }
         casts: { type: integer, format: int32, nullable: true }
-        players: { type: integer, format: int32, nullable: true }
+        players: { type: integer, format: int32, nullable: true, description: Distinct accounts behind community yields. }
+        dataBuild:
+          allOf:
+            - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+          nullable: true
+          description: 'Community yields only: patches the yields come from (sample: casts).'
         inputsPerCast: { type: number, format: double, nullable: true, description: Items one cast destroys (5 for most ore and herbs). }
         valuePerItem: { type: integer, format: int64, nullable: true, description: Sum of the results' values; null when none is priced. }
         margin: { type: integer, format: int64, nullable: true, description: valuePerItem minus buyPrice. }

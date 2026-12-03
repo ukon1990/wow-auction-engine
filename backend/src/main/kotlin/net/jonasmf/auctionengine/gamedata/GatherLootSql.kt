@@ -1,5 +1,12 @@
 package net.jonasmf.auctionengine.gamedata
 
+import net.jonasmf.auctionengine.addon.MIN_CURRENT_SAMPLE
+import net.jonasmf.auctionengine.addon.buildScopeColumns
+import net.jonasmf.auctionengine.addon.currentSum
+import net.jonasmf.auctionengine.addon.currentVersionJoin
+import net.jonasmf.auctionengine.addon.epochBuildJoin
+import net.jonasmf.auctionengine.addon.inScopeSql
+import net.jonasmf.auctionengine.addon.newestVersionSql
 import net.jonasmf.auctionengine.generated.model.WorldProfession
 
 /**
@@ -56,3 +63,28 @@ internal fun gatheredSql(ls: String): String =
 
 /** Whether the `contrib_loot_source` row [ls] counts: any loot but gathering, and gather records with a counted item. */
 internal fun countedSourceSql(ls: String): String = "($ls.source_kind <> 'gather' OR ${gatheredSql(ls)})"
+
+/**
+ * CTE `loot_scope`: the patch rule ([buildScopeColumns]) per counted loot source of [sources] (a SELECT of
+ * `source_kind, source_id`), its kills or loots being the sample.
+ */
+internal fun lootScopeCte(sources: String): String =
+    """
+    loot_scope AS (
+        SELECT ls.source_kind, ls.source_id,
+            ${buildScopeColumns(currentSum("ls.opened", "ls"), "SUM(ls.opened)", MIN_CURRENT_SAMPLE, newestVersionSql("ls"))}
+        FROM (SELECT DISTINCT * FROM ($sources) s0) s
+        JOIN contrib_loot_source ls ON ls.game_version_id = :gameVersionId AND ls.source_kind = s.source_kind AND ls.source_id = s.source_id
+        ${epochBuildJoin("ls")}
+        ${currentVersionJoin(":gameVersionId")}
+        WHERE ${countedSourceSql("ls")}
+        GROUP BY ls.source_kind, ls.source_id
+    )
+    """.trimIndent()
+
+/** Joins the [lootScopeCte] row (`[row]_sc`) and the epoch build of the loot source or item row [row]. */
+internal fun lootScopeJoins(row: String): String =
+    "${epochBuildJoin(row)} LEFT JOIN loot_scope ${row}_sc ON ${row}_sc.source_kind = $row.source_kind AND ${row}_sc.source_id = $row.source_id"
+
+/** Whether the loot row [row] (with [lootScopeJoins]) counts under its source's patch rule. */
+internal fun inLootScopeSql(row: String): String = inScopeSql("${row}_sc", row)

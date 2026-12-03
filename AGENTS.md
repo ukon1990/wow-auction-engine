@@ -72,6 +72,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   Forever scans go to the auction house in their key (AuctionDB format 5) or a chosen one. Imports are kept per game version. Tabs
   `/profile/addon-data/{inventory,sales,profit}` (Retail/Forever via `gameVersion` query param) show holdings valued
   at current prices, the sales ledger and income/profit; item detail shows a private "Your stock and sales" block.
+  Contributions carry the game build of each epoch; community statistics (drop rates, value per kill, salvage yields,
+  sale rates) prefer the current patch and say which patches they use (`dataBuild`), and "players" counts accounts,
+  not addon installs ([`docs/game-maps.md`](docs/game-maps.md)).
   The salvage log (disenchants, mills, prospects) is stored privately too: it feeds the owner's destroy values and
   the item summary's `salvage` history.
 - **Privacy** (`/privacy`): public notice for the cookieless analytics and the essential cookies; linked from realm

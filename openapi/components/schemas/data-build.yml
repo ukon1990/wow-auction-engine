@@ -1,0 +1,12 @@
+type: object
+description: >-
+  Which game patches a community statistic comes from. It uses only data from the current patch (the newest build
+  contributed for the game version) when that alone meets its minimum sample, else all data. Absent while no build is
+  known for the game version.
+required: [scope]
+properties:
+  scope:
+    type: string
+    enum: [current, mixed, olderOnly]
+    description: 'current: only current-patch data; mixed: all data, including older patches; olderOnly: no current-patch data at all (warn).'
+  build: { type: string, nullable: true, description: 'Patch label (major.minor.patch, e.g. "1.60.1"): the current patch, or for olderOnly the newest older one (null when unknown).' }

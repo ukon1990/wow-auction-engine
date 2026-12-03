@@ -1,5 +1,13 @@
 package net.jonasmf.auctionengine.gamedata
 
+import net.jonasmf.auctionengine.addon.MIN_CURRENT_SAMPLE
+import net.jonasmf.auctionengine.addon.buildScopeColumns
+import net.jonasmf.auctionengine.addon.currentSum
+import net.jonasmf.auctionengine.addon.currentVersionJoin
+import net.jonasmf.auctionengine.addon.dataBuild
+import net.jonasmf.auctionengine.addon.epochBuildJoin
+import net.jonasmf.auctionengine.addon.inScopeSql
+import net.jonasmf.auctionengine.addon.newestVersionSql
 import net.jonasmf.auctionengine.generated.model.ItemSourcesDroppedByInner
 import net.jonasmf.auctionengine.generated.model.ItemSourcesPlacesInner
 import net.jonasmf.auctionengine.generated.model.ItemSourcesSalvageInner
@@ -27,19 +35,34 @@ internal fun nameOf(
 private val NPC_NAME = nameOf("contrib_npc", "npc_id", "g.npc_id")
 
 /** Trainer rows teaching a service named like the item, in English or the request's locale. */
-private const val TRAINER_MATCH = "FROM contrib_trainer t WHERE t.game_version_id = :gameVersionId AND t.service IN (:names)"
+private const val TRAINER_MATCH =
+    "FROM contrib_trainer t JOIN addon_collector ac ON ac.id = t.collector_id WHERE t.game_version_id = :gameVersionId AND t.service IN (:names)"
 
-/** The item's counted loot rows (gathering only gathering materials, see [countedLootSql]). */
-private val ITEM_LOOT =
-    "FROM contrib_loot_item li ${countedLootJoins("li")} WHERE li.game_version_id = :gameVersionId AND li.item_id = :itemId AND ${countedLootSql("li")}"
+/** The item's counted loot rows (gathering only gathering materials, see [countedLootSql]), with [joins]. */
+private fun itemLoot(joins: String = "") =
+    "FROM contrib_loot_item li ${countedLootJoins("li")} $joins " +
+        "WHERE li.game_version_id = :gameVersionId AND li.item_id = :itemId AND ${countedLootSql("li")}"
 
 /** Loot sources that dropped the item, and salvage keys that yielded it. */
-private val ITEM_SOURCES = "SELECT DISTINCT li.source_kind, li.source_id $ITEM_LOOT"
+private val ITEM_SOURCES = "SELECT DISTINCT li.source_kind, li.source_id ${itemLoot()}"
 private const val ITEM_YIELDS = "SELECT DISTINCT yield_key FROM contrib_salvage_item WHERE game_version_id = :gameVersionId AND item_id = :itemId"
+
+/** CTE `salvage_scope`: the patch rule ([buildScopeColumns]) per salvage key that yielded the item, casts being the sample. */
+private val SALVAGE_SCOPE =
+    """
+    salvage_scope AS (
+        SELECT cs.yield_key, ${buildScopeColumns(currentSum("cs.casts", "cs"), "SUM(cs.casts)", MIN_CURRENT_SAMPLE, newestVersionSql("cs"))}
+        FROM ($ITEM_YIELDS) k JOIN contrib_salvage cs ON cs.game_version_id = :gameVersionId AND cs.yield_key = k.yield_key
+        ${epochBuildJoin("cs")}
+        ${currentVersionJoin(":gameVersionId")}
+        GROUP BY cs.yield_key
+    )
+    """.trimIndent()
 
 /**
  * Contributed item sources, aggregated on read over all collectors of one game version. Counts sum the collectors'
- * epochs; `players` counts the collectors behind a row (for loot and salvage: those who opened the source or cast).
+ * epochs, loot and salvage under the patch rule (see ContribBuildScope.kt); `players` counts the accounts behind a row
+ * (for loot and salvage: those who opened the source or cast).
  */
 @Repository
 class ItemSourceRepository(
@@ -72,13 +95,14 @@ class ItemSourceRepository(
     fun soldBy(query: ItemSourceQuery): List<ItemSourcesSoldByInner> =
         jdbc.query(
             """
-            SELECT g.*, $NPC_NAME AS npc_name FROM (
-                SELECT npc_id, price, limited, seen_at,
-                       ROW_NUMBER() OVER (PARTITION BY npc_id ORDER BY seen_at DESC) AS newest,
-                       COUNT(*) OVER (PARTITION BY npc_id) AS players
+            SELECT g.*, $NPC_NAME AS npc_name,
+                   (SELECT COUNT(DISTINCT ac.owner_subject) FROM contrib_vendor_item v JOIN addon_collector ac ON ac.id = v.collector_id
+                    WHERE v.game_version_id = :gameVersionId AND v.item_id = :itemId AND v.npc_id = g.npc_id) AS players
+            FROM (
+                SELECT npc_id, price, limited, seen_at, ROW_NUMBER() OVER (PARTITION BY npc_id ORDER BY seen_at DESC) AS newest
                 FROM contrib_vendor_item WHERE game_version_id = :gameVersionId AND item_id = :itemId
             ) g
-            WHERE g.newest = 1 ORDER BY g.players DESC, g.npc_id
+            WHERE g.newest = 1 ORDER BY players DESC, g.npc_id
             """.trimIndent(),
             query.params,
         ) { rs, _ ->
@@ -95,20 +119,23 @@ class ItemSourceRepository(
     fun droppedBy(query: ItemSourceQuery): List<ItemSourcesDroppedByInner> =
         jdbc.query(
             """
-            SELECT g.*, s.opened, s.players,
+            WITH ${lootScopeCte(ITEM_SOURCES)}
+            SELECT g.*, s.opened, s.players, s.build_scope, s.build,
                    CASE WHEN g.source_kind IN ('kill', 'pickpocket', 'gather') THEN ${nameOf("contrib_npc", "npc_id", "g.source_id")}
                         WHEN g.source_kind = 'object' THEN ${nameOf("contrib_object", "object_id", "g.source_id")}
                    END AS source_name
             FROM (
                 SELECT li.source_kind, li.source_id, SUM(${countedSql("li", "held")}) AS held, SUM(${countedSql("li", "amount")}) AS amount
-                $ITEM_LOOT
+                ${itemLoot(lootScopeJoins("li"))} AND ${inLootScopeSql("li")}
                 GROUP BY li.source_kind, li.source_id
             ) g
             JOIN (
-                SELECT ls.source_kind, ls.source_id, SUM(ls.opened) AS opened, COUNT(DISTINCT ls.collector_id) AS players
-                FROM contrib_loot_source ls JOIN ($ITEM_SOURCES) i ON i.source_kind = ls.source_kind AND i.source_id = ls.source_id
-                WHERE ls.game_version_id = :gameVersionId AND ${countedSourceSql("ls")}
-                GROUP BY ls.source_kind, ls.source_id
+                SELECT ls.source_kind, ls.source_id, SUM(ls.opened) AS opened, COUNT(DISTINCT ac.owner_subject) AS players, i.build_scope, i.build
+                FROM loot_scope i
+                JOIN contrib_loot_source ls ON ls.game_version_id = :gameVersionId AND ls.source_kind = i.source_kind AND ls.source_id = i.source_id
+                ${epochBuildJoin("ls")} JOIN addon_collector ac ON ac.id = ls.collector_id
+                WHERE ${countedSourceSql("ls")} AND ${inScopeSql("i", "ls")}
+                GROUP BY ls.source_kind, ls.source_id, i.build_scope, i.build
             ) s ON s.source_kind = g.source_kind AND s.source_id = g.source_id
             ORDER BY g.held DESC, g.source_id
             """.trimIndent(),
@@ -122,6 +149,7 @@ class ItemSourceRepository(
                 amount = rs.getInt("amount"),
                 players = rs.getInt("players"),
                 sourceName = rs.getString("source_name"),
+                dataBuild = rs.dataBuild(),
             )
         }
 
@@ -129,17 +157,22 @@ class ItemSourceRepository(
     fun salvage(query: ItemSourceQuery): List<ItemSourcesSalvageInner> =
         jdbc.query(
             """
+            WITH $SALVAGE_SCOPE
             SELECT g.*, ${itemColumns(query.locale)} FROM (
-                SELECT y.yield_key, y.amount, s.casts, s.players,
+                SELECT y.yield_key, y.amount, s.casts, s.players, s.build_scope, s.build,
                        IF(y.yield_key LIKE 'd:%', NULL, CAST(SUBSTRING(y.yield_key, 3) AS UNSIGNED)) AS input_item_id
                 FROM (
-                    SELECT yield_key, SUM(amount) AS amount FROM contrib_salvage_item
-                    WHERE game_version_id = :gameVersionId AND item_id = :itemId GROUP BY yield_key
+                    SELECT i.yield_key, SUM(i.amount) AS amount
+                    FROM salvage_scope sc JOIN contrib_salvage_item i ON i.game_version_id = :gameVersionId AND i.yield_key = sc.yield_key
+                        AND i.item_id = :itemId
+                    ${epochBuildJoin("i")}
+                    WHERE ${inScopeSql("sc", "i")} GROUP BY i.yield_key
                 ) y
                 JOIN (
-                    SELECT cs.yield_key, SUM(cs.casts) AS casts, COUNT(DISTINCT cs.collector_id) AS players
-                    FROM contrib_salvage cs JOIN ($ITEM_YIELDS) k ON k.yield_key = cs.yield_key
-                    WHERE cs.game_version_id = :gameVersionId GROUP BY cs.yield_key
+                    SELECT cs.yield_key, SUM(cs.casts) AS casts, COUNT(DISTINCT ac.owner_subject) AS players, sc.build_scope, sc.build
+                    FROM salvage_scope sc JOIN contrib_salvage cs ON cs.game_version_id = :gameVersionId AND cs.yield_key = sc.yield_key
+                    ${epochBuildJoin("cs")} JOIN addon_collector ac ON ac.id = cs.collector_id
+                    WHERE ${inScopeSql("sc", "cs")} GROUP BY cs.yield_key, sc.build_scope, sc.build
                 ) s ON s.yield_key = y.yield_key
             ) g
             ${itemJoin("g.input_item_id", query.gameVersionId)}
@@ -160,6 +193,7 @@ class ItemSourceRepository(
                 inputMediaUrl = rs.getString("item_media_url"),
                 inputItemClass = rs.getString("item_class_name"),
                 inputItemSubclass = rs.getString("item_subclass_name"),
+                dataBuild = rs.dataBuild(),
             )
         }
 
@@ -179,7 +213,7 @@ class ItemSourceRepository(
                     """
                     SELECT g.*, $NPC_NAME AS npc_name FROM (
                         SELECT t.npc_id, t.kind, MAX(t.skill_required) AS skill_required, MAX(t.cost) AS cost,
-                               COUNT(DISTINCT t.collector_id) AS players
+                               COUNT(DISTINCT ac.owner_subject) AS players
                         $TRAINER_MATCH
                         GROUP BY t.npc_id, t.kind
                     ) g
@@ -199,7 +233,8 @@ class ItemSourceRepository(
             }
         val recipeItemPlayers =
             jdbc.queryForObject(
-                "SELECT COUNT(DISTINCT collector_id) FROM contrib_recipe_item WHERE game_version_id = :gameVersionId AND item_id = :itemId",
+                "SELECT COUNT(DISTINCT ac.owner_subject) FROM contrib_recipe_item r JOIN addon_collector ac ON ac.id = r.collector_id " +
+                    "WHERE r.game_version_id = :gameVersionId AND r.item_id = :itemId",
                 query.params,
                 Int::class.java,
             ) ?: 0
@@ -226,14 +261,14 @@ class ItemSourceRepository(
         ) { rs, _ -> rs.toPlace() }
     }
 
-    /** Distinct collectors behind any section: vendors, loot sources and salvage keys of the item, trainers, recipe items. */
+    /** Distinct accounts behind any section: vendors, loot sources and salvage keys of the item, trainers, recipe items. */
     fun contributors(
         query: ItemSourceQuery,
         names: List<String>,
     ): Int =
         jdbc.queryForObject(
             """
-            SELECT COUNT(DISTINCT collector_id) FROM (
+            SELECT COUNT(DISTINCT ac.owner_subject) FROM (
                 SELECT collector_id FROM contrib_vendor_item WHERE game_version_id = :gameVersionId AND item_id = :itemId
                 UNION ALL
                 SELECT ls.collector_id FROM contrib_loot_source ls JOIN ($ITEM_SOURCES) i ON i.source_kind = ls.source_kind AND i.source_id = ls.source_id
@@ -245,7 +280,7 @@ class ItemSourceRepository(
                 SELECT t.collector_id $TRAINER_MATCH
                 UNION ALL
                 SELECT collector_id FROM contrib_recipe_item WHERE game_version_id = :gameVersionId AND item_id = :itemId
-            ) c
+            ) c JOIN addon_collector ac ON ac.id = c.collector_id
             """.trimIndent(),
             // An empty name list matches no trainer.
             query.params + ("names" to names.ifEmpty { listOf("") }),

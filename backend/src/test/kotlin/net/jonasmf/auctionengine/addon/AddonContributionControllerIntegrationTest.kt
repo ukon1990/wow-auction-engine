@@ -292,6 +292,7 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
                         "items" to listOf(mapOf("itemId" to 100, "amount" to 6, "hits" to 4)),
                     ),
                 ),
+            "epochBuilds" to listOf(mapOf("epoch" to 3, "build" to 71139, "version" to "1.60.1")),
             "sales" to listOf(sale, sale),
             "scans" to scans,
             "recipes" to

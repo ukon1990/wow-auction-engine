@@ -36,7 +36,8 @@ nine herbs per cast. `chance` is the share of single casts that gave the result.
 
 `SalvageStatsRepository.refresh` builds `contrib_salvage_stat` from the contributed records (`contrib_salvage`, one per
 collector, epoch and addon key) and their results (`contrib_salvage_item`), summed per group over every collector;
-`players` counts the collectors. Contributed Forever disenchant keys get expansion 0 and their item level band. A
+`players` counts the accounts. Per group only records of current-patch epochs count when they have at least 20 casts,
+else all records; `build_scope` and `build` say which (the shared patch rule, see docs/game-maps.md). Contributed Forever disenchant keys get expansion 0 and their item level band. A
 contribution, withdrawal, import deletion or contributor block recomputes the groups that owner touched, before and
 after the change (`SaleStatsService.refreshingOwner`); it reads without locks and then replaces those rows, so it does
 not hold up other uploads, but may miss one committed at the same moment until the nightly full refresh
@@ -103,7 +104,7 @@ yield rows): name sort 350 → 375 ms, price sort 170 → 195 ms, `destroyMargin
   `destroy` select.
 - `GET /items/{itemId}/destroy?region&realmSlug&locale` (public, optional JWT for own yields): the group (`action`,
   `groupKey`, `quality`, `gearType`, Forever `itemLevelMin`/`itemLevelMax`), `buyPrice`, `minCasts` and `yields`
-  best first, each with `trusted`, `casts`, `players`, `inputsPerCast`, `valuePerItem`, `margin`, `unpricedShare` and
+  best first, each with `trusted`, `casts`, `players`, `dataBuild` (community only), `inputsPerCast`, `valuePerItem`, `margin`, `unpricedShare` and
   `results` (per input and per cast, chance, price and its source, value). 404 when the item has no yields, on MoP
   Classic or for an unknown realm.
 - `GET /profile/addon-data/items/{itemId}` (owner only): `salvage`, the caller's 100 newest destroys of the item with

@@ -27,6 +27,7 @@ describe('contributionSection', () => {
       recipeItems: [],
       loot: [],
       yields: [],
+      epochBuilds: [],
       sales: [],
       recipes: [],
     });
@@ -293,6 +294,23 @@ describe('contributionSection', () => {
     expect(section.loot.map(({ epoch, sourceKind }) => [epoch, sourceKind])).toEqual([
       [3, 'object'],
     ]);
+  });
+
+  it('sends the build of each epoch, by list index or pruned key, and drops unknown or invalid builds', () => {
+    const builds = [
+      [71139, '1.60.1'],
+      [70000, 'not a version'],
+    ];
+    const listed = contributionSection(
+      sections({ sources: { builds, epochBuilds: [1, 1, 2, 3] } }),
+    );
+    const pruned = contributionSection(sections({ sources: { builds, epochBuilds: { '4': 1 } } }));
+
+    expect(listed.epochBuilds).toEqual([
+      { epoch: 1, build: 71139, version: '1.60.1' },
+      { epoch: 2, build: 71139, version: '1.60.1' },
+    ]);
+    expect(pruned.epochBuilds).toEqual([{ epoch: 4, build: 71139, version: '1.60.1' }]);
   });
 
   it('sends mailed sale outcomes without character, buyer or money details', () => {

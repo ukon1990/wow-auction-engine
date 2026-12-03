@@ -104,7 +104,8 @@ class SaleStatsService(
     /**
      * Recomputes [itemIds] (all items when null). Per account: sale rate = sold ÷ posted quantity and average price =
      * quantity-weighted unit price of sales. Per item: the [robustMedian] of each over the accounts, the rate with at
-     * least [minPlayers] posting accounts, the price with at least [minPlayers] selling ones; posts counts auctions.
+     * least [minPlayers] posting accounts, the price with at least [minPlayers] selling ones; posts counts auctions. Only
+     * current-patch sales when enough accounts posted the item in it (see [SaleStatsRepository.playerSales]).
      */
     private fun refresh(
         gameVersionId: Int,
@@ -114,7 +115,7 @@ class SaleStatsService(
         val chunks = itemIds?.sorted()?.chunked(ITEM_CHUNK) ?: listOf(null)
         chunks.forEach { chunk ->
             val rows =
-                repository.playerSales(gameVersionId, sinceMs, chunk).groupBy { it.itemId }.map { (itemId, players) ->
+                repository.playerSales(gameVersionId, sinceMs, chunk, minPlayers).groupBy { it.itemId }.map { (itemId, players) ->
                     val priced = players.filter { it.salePriced > 0 }
                     listOf(
                         itemId,
@@ -123,6 +124,8 @@ class SaleStatsService(
                         priced.takeIf { it.size >= minPlayers }?.let { all -> robustMedian(all.map { it.saleTotal.toDouble() / it.salePriced }) }?.roundToLong(),
                         players.size,
                         players.sumOf { it.auctions },
+                        players.first().dataBuild?.scope?.value,
+                        players.first().dataBuild?.build,
                     )
                 }
             repository.replace(gameVersionId, chunk, rows)

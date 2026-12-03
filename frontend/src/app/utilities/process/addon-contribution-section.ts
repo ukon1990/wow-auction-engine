@@ -29,6 +29,7 @@ const LIMITS = {
   places: 500,
   lootItems: 500,
   yieldItems: 200,
+  epochBuilds: 10_000,
 };
 const MAX_NAME = 128;
 const LOOT_KINDS: Readonly<Record<string, AddonContributionSectionLootInner.SourceKindEnum>> = {
@@ -75,6 +76,8 @@ const SCAN_MAX_AGE_SECONDS = 14 * DAY_SECONDS;
 /** The addon's `GetCurrentRegion()` number per region, the first part of a scan key. */
 const REGION_NUMBERS: Readonly<Record<string, number>> = { us: 1, kr: 2, eu: 3, tw: 4 };
 const YIELD_KEY = /^(p|m):\d+$|^d:\d+:\d+:[WA]:\d+$/;
+/** A patch as `GetBuildInfo` gives it, "1.60.1". */
+const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 
 /**
  * The anonymous part of an upload: the sightings store, mailed sale outcomes and the latest auction scan.
@@ -140,18 +143,19 @@ export function contributionSection(
       .slice(0, LIMITS.rows),
     loot: mergeLoot(
       epochs(sources['tallies']).flatMap(([epoch, tallies]) =>
-        Object.entries(tallies).flatMap(([sourceKey, value]) =>
+        Object.entries(table(tallies)).flatMap(([sourceKey, value]) =>
           loot(epoch, sourceKey, table(value)),
         ),
       ),
     ).slice(0, LIMITS.loot),
     yields: epochs(sources['yields'])
       .flatMap(([epoch, yields]) =>
-        Object.entries(yields)
+        Object.entries(table(yields))
           .filter(([key]) => key.length <= MAX_YIELD_KEY && YIELD_KEY.test(key))
           .map(([key, value]) => yieldRow(epoch, key, table(value))),
       )
       .slice(0, LIMITS.yields),
+    epochBuilds: epochBuilds(sources),
     sales: sections.ledgerEvents
       .flatMap((event): AddonContributionSectionSalesInner[] => {
         const kind = SALE_KINDS[String(event['kind'])];
@@ -359,6 +363,19 @@ function yieldRow(epoch: number, key: string, record: LuaTable): Section['yields
   };
 }
 
+/** The game build of each epoch: `epochBuilds[epoch]` is the 1-based index of `{ build, version }` in `builds`. */
+function epochBuilds(sources: LuaTable): Section['epochBuilds'] {
+  const builds = list(sources['builds']);
+  return epochs(sources['epochBuilds'])
+    .flatMap(([epoch, index]) => {
+      const [build, version] = list(builds[whole(index) - 1]);
+      return validId(build) && typeof version === 'string' && VERSION.test(version)
+        ? [{ epoch, build: build as number, version }]
+        : [];
+    })
+    .slice(0, LIMITS.epochBuilds);
+}
+
 /**
  * What the addon read about an NPC (`Tradewright_NpcInfoLogic.lua`): its level range, its profile with texts
  * resolved, and the most seen at once and within ten minutes over its maps. Unknown or invalid values are left out.
@@ -423,10 +440,10 @@ function ids(value: LuaValue | undefined, raw = false): [number, LuaValue][] {
 }
 
 /** Epoch tables are Lua lists: the epoch is the 1-based index, or the key once epochs are pruned. */
-function epochs(value: LuaValue | undefined): [number, LuaTable][] {
-  if (Array.isArray(value)) return value.map((entry, index) => [index + 1, table(entry)]);
+function epochs(value: LuaValue | undefined): [number, LuaValue][] {
+  if (Array.isArray(value)) return value.map((entry, index) => [index + 1, entry]);
   return Object.entries(table(value)).flatMap(([key, entry]) =>
-    /^\d+$/.test(key) && Number(key) >= 1 ? [[Number(key), table(entry)]] : [],
+    /^\d+$/.test(key) && Number(key) >= 1 ? [[Number(key), entry]] : [],
   );
 }
 

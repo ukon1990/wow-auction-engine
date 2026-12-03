@@ -127,6 +127,7 @@ class WorldService(
                     worthByProfession = split?.get(it.kind to it.refId),
                     worthWithProfessions = split?.get(it.kind to it.refId)?.with(applied),
                     facts = if (it.kind == WorldSourceKind.NPC) facts[it.refId] else null,
+                    dataBuild = it.dataBuild,
                 )
             }
         return WorldZonePlaces(
@@ -219,6 +220,7 @@ class WorldService(
                     items = items[total.sourceKind].orEmpty().map { it.toDropItem(priced = query.house != null) },
                     coin = total.coin,
                     valuePerLoot = query.house?.let { lootWorth(total.opened, total.coin, looted(total.sourceKind)) },
+                    dataBuild = total.dataBuild,
                 )
             }
         val pickpocket = totals.find { it.sourceKind == "pickpocket" && it.opened > 0 }?.let { lootWorth(it.opened, it.coin, looted(it.sourceKind)) }
@@ -243,6 +245,7 @@ class WorldService(
             worthByProfession = split,
             worthWithProfessions = split?.with(applied),
             professions = applied,
+            dataBuild = drops.find { it.sourceKind.value == kind.lootKinds.first() }?.dataBuild,
         )
     }
 
