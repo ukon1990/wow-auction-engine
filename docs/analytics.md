@@ -40,7 +40,7 @@ public privacy notice is `/privacy`.
   load history.
 - **Legal basis:** legitimate interest (GDPR Art. 6(1)(f)); see the privacy page.
 
-The SSR server (`frontend/src/server.ts`) replaces `X-Forwarded-For` with `req.ip` when it proxies `/api`, so the
+The SSR server (`frontend/src/server.ts`) replaces `X-Forwarded-For` with `req.ip` (proxy hops from `TRUST_PROXY_HOPS`, default 1) when it proxies `/api`, so the
 backend sees the client address behind Traefik rather than a header the client chose.
 
 ## Events
