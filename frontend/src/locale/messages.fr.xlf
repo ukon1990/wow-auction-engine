@@ -7525,6 +7525,10 @@
       <trans-unit id="world.seenBy" datatype="html"><source>{VAR_PLURAL, plural, =1 {seen by 1 player} other {seen by <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {vu par 1 joueur} other {vu par <x id="INTERPOLATION"/> joueurs}}</target></trans-unit>
       <trans-unit id="world.openNpc" datatype="html"><source>Open NPC page</source><target>Ouvrir la page du PNJ</target></trans-unit>
       <trans-unit id="world.openObject" datatype="html"><source>Open object page</source><target>Ouvrir la page de l’objet</target></trans-unit>
+      <trans-unit id="world.professions.label" datatype="html"><source>Your professions</source><target>Vos métiers</target></trans-unit>
+      <trans-unit id="world.worthWithProfessions" datatype="html"><source>With your professions</source><target>Avec vos métiers</target></trans-unit>
+      <trans-unit id="world.worthBase" datatype="html"><source>Base <x id="INTERPOLATION" equiv-text="{{ copper(worth.total) }}"/></source><target>Base <x id="INTERPOLATION" equiv-text="{{ copper(worth.total) }}"/></target></trans-unit>
+      <trans-unit id="world.profession.disenchant" datatype="html"><source>Disenchant</source><target>Désenchanter</target></trans-unit>
       <trans-unit id="world.bestValue" datatype="html"><source> Best value here </source><target> Meilleure valeur ici </target></trans-unit>
       <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {vend 1 objet} other {vend <x id="INTERPOLATION"/> objets}}</target></trans-unit>
       <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>forme les joueurs</target></trans-unit>

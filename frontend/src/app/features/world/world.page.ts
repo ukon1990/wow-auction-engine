@@ -19,6 +19,7 @@ import {
   type MapPoint,
   type MapRect,
   type WorldPlace,
+  type WorldProfession,
   type WorldZonePlaces,
 } from '@api/generated';
 import { toQuality } from '@core/utils/quality-order';
@@ -38,6 +39,7 @@ import {
 import { formatCopperCurrency, PageFrameComponent, qualityToneClasses } from '@ui';
 import { NpcFactsComponent } from './npc-facts.component';
 import { PlaceSummaryComponent } from './place-summary.component';
+import { ProfessionPickerComponent } from './profession-picker.component';
 import {
   atlasLayout,
   buildingMaps,
@@ -47,6 +49,7 @@ import {
   withRootRect,
   zoneAtCentre,
 } from './world-atlas.helpers';
+import { WorldProfessionsService } from './world-professions';
 import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** One NPC or object on a map: its first place, how many places, and its page. */
@@ -56,6 +59,8 @@ interface WorldRow {
   readonly place: WorldPlace;
   readonly count: number;
   readonly link: readonly (string | number)[];
+  /** The professions its map's values count. */
+  readonly professions: readonly WorldProfession[];
 }
 
 /** The atlas is fetched again this often (ms), to pick up pictures built meanwhile and new places. */
@@ -68,6 +73,8 @@ const ATLAS_RETRY_MS = 10_000;
 
 const sameIds = (first: ReadonlySet<number>, second: ReadonlySet<number>) =>
   first.size === second.size && [...first].every((id) => second.has(id));
+
+const worthOf = (place: WorldPlace) => place.worthWithProfessions ?? place.valuePerLoot ?? -1;
 
 const placeName = (place: WorldPlace) =>
   (place.kind === 'npc' ? npcName : objectName)(place.refId, place.name);
@@ -88,6 +95,7 @@ const placeName = (place: WorldPlace) =>
     NpcFactsComponent,
     PageFrameComponent,
     PlaceSummaryComponent,
+    ProfessionPickerComponent,
     RouterLink,
   ],
   templateUrl: './world.page.html',
@@ -99,6 +107,7 @@ export class WorldPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly query = injectWorldQuery();
+  private readonly professions = inject(WorldProfessionsService);
   protected readonly gameVersion = this.query.gameVersion;
 
   /** Set once a fetch of the atlas failed; until one succeeds, a note says the map is being prepared. */
@@ -223,7 +232,7 @@ export class WorldPage {
     };
   });
 
-  /** Places per map, fetched once for the selected map and the expanded maps in view. */
+  /** Places per map, fetched once for the selected map and the expanded maps in view, and again for other professions. */
   private readonly placesByMap = signal<ReadonlyMap<number, WorldZonePlaces>>(new Map());
   private readonly neededMapIds = computed(() =>
     [this.selectedId() ?? 0, ...this.expanded()].filter((id) => this.mapsById().get(id)?.places),
@@ -239,9 +248,7 @@ export class WorldPage {
   protected readonly visibleRows = computed(() => {
     const rows = this.rows().filter((row) => !this.hiddenKinds().has(row.place.role));
     return this.bestValueFirst()
-      ? rows.sort(
-          (first, second) => (second.place.valuePerLoot ?? -1) - (first.place.valuePerLoot ?? -1),
-        )
+      ? rows.sort((first, second) => worthOf(second.place) - worthOf(first.place))
       : rows;
   });
   /** Pins of the expanded maps' places, on the root. */
@@ -360,9 +367,11 @@ export class WorldPage {
     });
     effect(() => {
       const params = this.query.params();
-      if (!params) return;
-      if (params !== fetchedFor) {
-        fetchedFor = params;
+      const request = this.professions.request();
+      if (!params || !request) return;
+      const basis = JSON.stringify([params, request]);
+      if (basis !== fetchedFor) {
+        fetchedFor = basis;
         requested.clear();
         this.placesByMap.set(new Map());
       }
@@ -376,6 +385,7 @@ export class WorldPage {
             params.locale,
             params.region,
             params.realmSlug,
+            request.professions,
           )
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((places) => this.placesByMap.update((all) => new Map(all).set(mapId, places)));
@@ -481,6 +491,7 @@ export class WorldPage {
         count: (row?.count ?? 0) + 1,
         name: placeName(place),
         link: [place.kind, place.refId],
+        professions: this.placesByMap().get(mapId ?? 0)?.professions ?? [],
       });
     }
     return [...rows.values()];

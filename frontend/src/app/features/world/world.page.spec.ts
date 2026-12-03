@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { defer, type Observable, of, throwError } from 'rxjs';
 
 import {
+  AddonDataApiService,
   GameDataApiService,
   type ItemSources,
   type WorldAtlas,
@@ -14,6 +15,7 @@ import {
   type WorldSearch,
   type WorldZonePlaces,
 } from '@api/generated';
+import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { MapPictureComponent } from '@shared/map-picture/map-picture.component';
 import { WorldPage } from './world.page';
@@ -93,6 +95,7 @@ const redridge: WorldZonePlaces = {
   kills: 412,
   nodeLoots: 10,
   valuePerKill: 10_400,
+  professions: ['skinning'],
   places: [
     place({
       refId: 7,
@@ -115,7 +118,14 @@ const api = {
     of(
       mapId === 49
         ? redridge
-        : { mapId, players: 1, kills: 1, nodeLoots: 0, places: [place({ refId: mapId })] },
+        : {
+            mapId,
+            players: 1,
+            kills: 1,
+            nodeLoots: 0,
+            professions: [],
+            places: [place({ refId: mapId })],
+          },
     ),
   ),
   searchWorld: vi.fn((): Observable<WorldSearch> =>
@@ -149,6 +159,8 @@ async function render(url = '/world') {
     providers: [
       provideRouter([{ path: 'world', component: WorldPage }]),
       { provide: GameDataApiService, useValue: api },
+      { provide: AuthService, useValue: { user: signal(null), loaded: signal(true) } },
+      { provide: AddonDataApiService, useValue: {} },
       {
         provide: RealmSelectionService,
         useValue: { selected: signal({ gameVersion: 'forever', region: 'eu', slug: 'forever' }) },
@@ -215,7 +227,14 @@ describe('WorldPage', () => {
       '› The Deadmines · dungeon | 1',
     ]);
     expect(api.getWorldAtlas).toHaveBeenCalledWith('forever', undefined);
-    expect(api.getWorldZonePlaces).toHaveBeenCalledWith('forever', 49, undefined, 'eu', 'forever');
+    expect(api.getWorldZonePlaces).toHaveBeenCalledWith(
+      'forever',
+      49,
+      undefined,
+      'eu',
+      'forever',
+      undefined,
+    );
     expect(element.textContent).toContain('412 kills');
     expect(element.textContent).toContain('Value per kill 1g 4s');
     expect(mapPicture(harness).focus()).toEqual(atlas.maps[2].rect);
@@ -401,6 +420,45 @@ describe('WorldPage', () => {
 
     expect(rows()[0]).toContain('Redridge Mystic');
     expect(element.textContent).toContain('after the 5% cut');
+  });
+
+  it('sorts by worth with the applied professions and refetches when a profession is toggled', async () => {
+    api.getWorldZonePlaces.mockReturnValueOnce(
+      of({
+        ...redridge,
+        places: [
+          place({
+            refId: 7,
+            name: 'Redridge Mystic',
+            valuePerLoot: 500,
+            worthWithProfessions: 500,
+          }),
+          place({ refId: 9, name: 'Tarantula', valuePerLoot: 300, worthWithProfessions: 900 }),
+        ],
+      }),
+    );
+    const { harness, element } = await render('/world?zone=49');
+    const button = (text: string) =>
+      [...element.querySelectorAll('button')].find((each) => each.textContent?.includes(text))!;
+    button('Best value').click();
+    await harness.fixture.whenStable();
+
+    expect(element.querySelector('ul button')?.textContent).toContain('Tarantula');
+    expect(button('Skinning').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Mining').getAttribute('aria-pressed')).toBe('false');
+
+    button('Mining').click();
+    await harness.fixture.whenStable();
+
+    expect(api.getWorldZonePlaces).toHaveBeenLastCalledWith(
+      'forever',
+      expect.any(Number),
+      undefined,
+      'eu',
+      'forever',
+      ['skinning', 'mining'],
+    );
+    expect(button('Mining').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('shows a card with a link to the NPC page for a clicked pin', async () => {

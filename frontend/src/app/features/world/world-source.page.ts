@@ -40,6 +40,8 @@ import {
   PageFrameComponent,
 } from '@ui';
 import { NpcFactsComponent } from './npc-facts.component';
+import { ProfessionPickerComponent } from './profession-picker.component';
+import { professionParts, WorldProfessionsService } from './world-professions';
 import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** What players saw one NPC or object do: drops per way of looting, wares, training, and where it stands. */
@@ -56,6 +58,7 @@ import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
     NpcFactsComponent,
     PageFrameComponent,
     PercentPipe,
+    ProfessionPickerComponent,
     RouterLink,
     SORT_TABLE,
   ],
@@ -66,6 +69,7 @@ export class WorldSourcePage {
   private readonly api = inject(GameDataApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly query = injectWorldQuery();
+  private readonly professions = inject(WorldProfessionsService);
   private readonly realm = inject(RealmSelectionService).selected;
   protected readonly gameVersion = this.query.gameVersion;
 
@@ -77,12 +81,13 @@ export class WorldSourcePage {
   private readonly resource = rxResource({
     params: () => {
       const params = this.query.params();
-      return params && this.id() ? { ...params, id: this.id() } : undefined;
+      const request = this.professions.request();
+      return params && request && this.id() ? { ...params, ...request, id: this.id() } : undefined;
     },
-    stream: ({ params: { gameVersion, id, locale, region, realmSlug } }) =>
+    stream: ({ params: { gameVersion, id, locale, region, realmSlug, professions } }) =>
       this.kind === 'npc'
-        ? this.api.getWorldNpc(gameVersion, id, locale, region, realmSlug)
-        : this.api.getWorldObject(gameVersion, id, locale, region, realmSlug),
+        ? this.api.getWorldNpc(gameVersion, id, locale, region, realmSlug, professions)
+        : this.api.getWorldObject(gameVersion, id, locale, region, realmSlug, professions),
   });
   /** Angular wraps a non-Error failure (an HttpErrorResponse) and keeps it as the `cause`. */
   private readonly notFound = computed(() => {
@@ -95,7 +100,7 @@ export class WorldSourcePage {
     if (this.resource.hasValue()) return this.resource.value();
     if (!this.notFound()) return null;
     const empty = { kind: this.kind, id: this.id(), players: 0 };
-    return { ...empty, drops: [], sells: [], trains: [], places: [] };
+    return { ...empty, professions: [], drops: [], sells: [], trains: [], places: [] };
   });
   protected readonly name = computed(() =>
     (this.kind === 'npc' ? npcName : objectName)(this.id(), this.source()?.name),
@@ -110,6 +115,10 @@ export class WorldSourcePage {
     const source = this.source();
     return !!source && !source.drops.length && !source.sells.length && !source.trains.length;
   });
+  /** The applied professions' parts of the value, when any adds something. */
+  protected readonly professionParts = computed(() =>
+    professionParts(this.source()?.worthByProfession, this.source()?.professions),
+  );
   protected readonly kills = computed(
     () => this.source()?.drops.find((drop) => drop.sourceKind === 'kill')?.opened ?? 0,
   );

@@ -66,6 +66,31 @@
       </p>
     </div>
 
+    @if (data.worthByProfession; as worth) {
+      <div class="flex flex-col gap-2">
+        <app-profession-picker [applied]="data.professions" />
+        @if (professionParts().length) {
+          <p class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+            <span class="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1">
+              <ng-container i18n="@@world.worthWithProfessions">With your professions</ng-container>
+              <ee-currency-amount
+                [amount]="data.worthWithProfessions ?? worth.base | copperToCurrency"
+                [emphasis]="true"
+              />
+            </span>
+            <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@world.worthBase"
+              >Base {{ copper(worth.base) }}</span
+            >
+            @for (part of professionParts(); track part.label) {
+              <span class="rounded-full border border-secondary/50 px-3 py-1 text-secondary"
+                >+ {{ part.label }} {{ copper(part.value) }}</span
+              >
+            }
+          </p>
+        }
+      </div>
+    }
+
     @for (drop of data.drops; track drop.sourceKind) {
       <section
         class="ee-glass flex flex-col gap-3 rounded-lg p-inner-padding"

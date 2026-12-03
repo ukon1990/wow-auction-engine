@@ -282,6 +282,7 @@
                   >
                 }
               </p>
+              <app-profession-picker class="basis-full" [applied]="basis.professions" />
             }
           </div>
 
@@ -418,7 +419,11 @@
                       [attr.aria-pressed]="row.key === selectedKey()"
                       (click)="selectRow(row.key)"
                     >
-                      <app-place-summary [place]="place" [name]="row.name" />
+                      <app-place-summary
+                        [place]="place"
+                        [name]="row.name"
+                        [professions]="row.professions"
+                      />
                     </button>
                   </li>
                 }
@@ -450,7 +455,7 @@
 
 <ng-template #placeTip let-pin>
   @if (rowsByKey().get(pin.key); as row) {
-    <app-place-summary [place]="row.place" [name]="row.name" />
+    <app-place-summary [place]="row.place" [name]="row.name" [professions]="row.professions" />
     <ng-container
       [ngTemplateOutlet]="placeDetails"
       [ngTemplateOutletContext]="{ $implicit: row.place }"
@@ -490,7 +495,12 @@
 
 <ng-template #placeCard>
   @if (selectedRow(); as row) {
-    <app-place-summary [place]="row.place" [name]="row.name" [link]="row.link" />
+    <app-place-summary
+      [place]="row.place"
+      [name]="row.name"
+      [link]="row.link"
+      [professions]="row.professions"
+    />
     <ng-container
       [ngTemplateOutlet]="placeDetails"
       [ngTemplateOutletContext]="{ $implicit: row.place }"

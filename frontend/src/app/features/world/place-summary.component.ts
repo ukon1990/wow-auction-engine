@@ -1,15 +1,16 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import type { WorldPlace } from '@api/generated';
+import type { WorldPlace, WorldProfession } from '@api/generated';
 import { formatCoordinates, PLACE_KIND_COLORS } from '@shared/map-picture/map.helpers';
 import { CopperToCurrencyPipe, CurrencyAmountComponent, formatCopperCurrency } from '@ui';
+import { professionParts } from './world-professions';
 import { WORLD_ROLE_LABELS } from './world.helpers';
 
 /**
  * One place at a glance, for the World place list and the map's pin tooltips: portrait (or the kind's dot), name,
- * worth with its AH/Vendor/Coin split and mix bar, and a quiet line of role, kills, items and coordinates.
+ * worth (with the applied professions' parts, base worth below) with its AH/Vendor/Coin/profession split and mix bar, and a quiet line of role, kills, items and coordinates.
  * Phrasing content only, so it fits inside a button; give `link` only outside one.
  */
 @Component({
@@ -45,8 +46,18 @@ import { WORLD_ROLE_LABELS } from './world.helpers';
     }
     <span class="row-span-2 flex max-w-40 flex-col items-end gap-1 text-right">
       @if (place.worth; as worth) {
-        <ee-currency-amount [amount]="worth.total | copperToCurrency" [emphasis]="true" />
+        <ee-currency-amount [amount]="total() | copperToCurrency" [emphasis]="true" />
+        @if (parts().length) {
+          <span class="text-[0.7rem] text-on-surface-variant" i18n="@@world.worthBase"
+            >Base {{ copper(worth.total) }}</span
+          >
+        }
         <span class="flex flex-wrap justify-end gap-1 text-[0.7rem]">
+          @for (part of parts(); track part.label) {
+            <span class="rounded-full border border-secondary/50 px-1.5 text-secondary"
+              >+ {{ part.label }} {{ copper(part.value) }}</span
+            >
+          }
           @if (worth.auction) {
             <span class="rounded-full border border-tertiary/50 px-1.5 text-tertiary"
               ><ng-container i18n="@@world.worthAuction">AH</ng-container>
@@ -91,14 +102,15 @@ import { WORLD_ROLE_LABELS } from './world.helpers';
       <span class="ee-data text-outline">{{ coordinates(place.x, place.y) }}</span>
     </span>
     @if (place.worth; as worth) {
-      @if (worth.total) {
+      @if (total(); as total) {
         <span
           class="col-span-2 col-start-2 flex h-1 overflow-hidden rounded-sm bg-surface-container-highest"
           aria-hidden="true"
         >
-          <span class="bg-tertiary" [style.width.%]="(100 * worth.auction) / worth.total"></span>
-          <span class="bg-primary" [style.width.%]="(100 * worth.vendor) / worth.total"></span>
-          <span class="bg-outline" [style.width.%]="(100 * worth.coin) / worth.total"></span>
+          <span class="bg-tertiary" [style.width.%]="(100 * worth.auction) / total"></span>
+          <span class="bg-primary" [style.width.%]="(100 * worth.vendor) / total"></span>
+          <span class="bg-outline" [style.width.%]="(100 * worth.coin) / total"></span>
+          <span class="bg-secondary" [style.width.%]="(100 * (total - worth.total)) / total"></span>
         </span>
       }
     }
@@ -110,6 +122,17 @@ export class PlaceSummaryComponent {
   readonly name = input.required<string>();
   /** The place's page; the name links there (outside a button only). */
   readonly link = input<readonly (string | number)[]>();
+  /** The professions the place's `worthWithProfessions` counts. */
+  readonly professions = input<readonly WorldProfession[]>([]);
+
+  protected readonly parts = computed(() =>
+    professionParts(this.place().worthByProfession, this.professions()),
+  );
+  protected readonly total = computed(() =>
+    this.parts().length
+      ? (this.place().worthWithProfessions ?? 0)
+      : (this.place().worth?.total ?? 0),
+  );
 
   protected readonly roleLabels = WORLD_ROLE_LABELS;
   protected readonly kindColors = PLACE_KIND_COLORS;

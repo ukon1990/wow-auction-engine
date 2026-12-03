@@ -4,7 +4,8 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { type Observable, of, throwError } from 'rxjs';
 
-import { GameDataApiService, type WorldSource } from '@api/generated';
+import { AddonDataApiService, GameDataApiService, type WorldSource } from '@api/generated';
+import { AuthService } from '@core/services/auth.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { TRADEWRIGHT_CURSEFORGE_URL } from '@shared/curseforge-link/curseforge-link.component';
 import { WorldSourcePage } from './world-source.page';
@@ -15,6 +16,7 @@ function source(overrides: Partial<WorldSource> = {}): WorldSource {
     id: 7,
     name: 'Redridge Mystic',
     players: 3,
+    professions: [],
     drops: [],
     sells: [],
     trains: [],
@@ -35,6 +37,8 @@ async function render(answer: Observable<WorldSource>) {
     providers: [
       provideRouter([{ path: 'world/npc/:id', component: WorldSourcePage, data: { kind: 'npc' } }]),
       { provide: GameDataApiService, useValue: api },
+      { provide: AuthService, useValue: { user: signal(null), loaded: signal(true) } },
+      { provide: AddonDataApiService, useValue: {} },
       {
         provide: RealmSelectionService,
         useValue: { selected: signal({ gameVersion: 'retail', region: 'eu', slug: 'silvermoon' }) },
@@ -87,7 +91,14 @@ describe('WorldSourcePage', () => {
     );
     const text = element.textContent ?? '';
 
-    expect(api.getWorldNpc).toHaveBeenCalledWith('retail', 7, undefined, 'eu', 'silvermoon');
+    expect(api.getWorldNpc).toHaveBeenCalledWith(
+      'retail',
+      7,
+      undefined,
+      'eu',
+      'silvermoon',
+      undefined,
+    );
     expect(headings).toEqual(['Drops', 'Skinning and gathering', 'Where']);
     expect(text).toContain('400 kills');
     expect(text).toContain('Value per kill 1g 4s 4c');
@@ -99,6 +110,35 @@ describe('WorldSourcePage', () => {
     expect(text).not.toContain('Sells');
     expect(text).toContain('Map 9999 (50.0, 25.0)');
     expect(element.querySelector('a[href*="wowhead.com/npc=7"]')).not.toBeNull();
+  });
+
+  it('shows the worth with the applied professions and their parts', async () => {
+    const { element } = await render(
+      of(
+        source({
+          professions: ['skinning', 'enchanting'],
+          worthByProfession: {
+            base: 10_000,
+            skinning: 210,
+            herbalism: 0,
+            mining: 0,
+            enchanting: 0,
+            pickpocket: 500,
+          },
+          worthWithProfessions: 10_210,
+        }),
+      ),
+    );
+    const text = element.textContent!.replace(/\s+/g, ' ');
+
+    expect(text).toContain('With your professions');
+    expect(text).toContain('Base 1g');
+    expect(text).toContain('+ Skinning 2s 10c');
+    expect(text).not.toContain('Disenchant');
+    expect(text).not.toContain('+ Pickpocket');
+    expect(element.querySelector('[role="group"] [aria-pressed="true"]')?.textContent).toContain(
+      'Skinning',
+    );
   });
 
   it('shows wares and training for a vendor trainer', async () => {
