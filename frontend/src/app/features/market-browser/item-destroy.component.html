@@ -81,30 +81,70 @@
         }
 
         <div class="overflow-x-auto rounded-lg border border-white/10">
-          <table class="w-full border-collapse ee-data text-left text-on-surface">
+          <table
+            class="w-full border-collapse ee-data text-left text-on-surface"
+            [appSortTable]="chosen.results"
+            [sortColumns]="resultColumns"
+            sortBy="value"
+            #resultTable="sortTable"
+          >
             <caption class="sr-only" i18n="@@destroy.results.caption">
               Results per cast with chance, price and value
             </caption>
             <thead>
               <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
-                <th scope="col" class="px-4 py-2" i18n="@@destroy.results.result">Result</th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.stat.perCast">
+                <th
+                  scope="col"
+                  class="px-4 py-2"
+                  appSortHeader="result"
+                  i18n="@@destroy.results.result"
+                >
+                  Result
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="perCast"
+                  i18n="@@destroy.stat.perCast"
+                >
                   Per cast
                 </th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.results.chance">
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="chance"
+                  i18n="@@destroy.results.chance"
+                >
                   Chance
                 </th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@market.column.price">Price</th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.results.value">
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="price"
+                  i18n="@@market.column.price"
+                >
+                  Price
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="value"
+                  i18n="@@destroy.results.value"
+                >
                   Value per cast
                 </th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.results.share">
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="share"
+                  i18n="@@destroy.results.share"
+                >
                   Share
                 </th>
               </tr>
             </thead>
             <tbody>
-              @for (result of chosen.results; track result.itemId) {
+              @for (result of resultTable.rows(); track result.itemId) {
                 <tr class="border-b border-white/5">
                   <td class="px-4 py-2">
                     <app-item-link
@@ -183,25 +223,52 @@
           >
         </div>
         <div class="overflow-x-auto rounded-lg border border-white/10">
-          <table class="w-full border-collapse ee-data text-left text-on-surface">
+          <table
+            class="w-full border-collapse ee-data text-left text-on-surface"
+            [appSortTable]="salvage()"
+            [sortColumns]="salvageColumns"
+            sortBy="when"
+            #salvageTable="sortTable"
+          >
             <caption class="sr-only" i18n="@@destroy.own.caption">
               Your own destroys of this item
             </caption>
             <thead>
               <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
-                <th scope="col" class="px-4 py-2" i18n="@@destroy.own.when">When</th>
-                <th scope="col" class="px-4 py-2 text-right">{{ inputsHeader() }}</th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.own.itemWorth">
+                <th scope="col" class="px-4 py-2" appSortHeader="when" i18n="@@destroy.own.when">
+                  When
+                </th>
+                <th scope="col" class="px-4 py-2 text-right" appSortHeader="inputs">
+                  {{ inputsHeader() }}
+                </th>
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="itemWorth"
+                  i18n="@@destroy.own.itemWorth"
+                >
                   Item worth then
                 </th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.own.resultsWorth">
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="resultsWorth"
+                  i18n="@@destroy.own.resultsWorth"
+                >
                   Results worth then
                 </th>
-                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.own.made">Made</th>
+                <th
+                  scope="col"
+                  class="px-4 py-2 text-right"
+                  appSortHeader="made"
+                  i18n="@@destroy.own.made"
+                >
+                  Made
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (entry of salvage(); track $index) {
+              @for (entry of salvageTable.rows(); track $index) {
                 <tr class="border-b border-white/5">
                   <td class="px-4 py-2">{{ entry.ts | eeDate: 'short' }}</td>
                   <td class="px-4 py-2 text-right">

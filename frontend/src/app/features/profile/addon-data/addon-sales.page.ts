@@ -10,6 +10,7 @@ import {
 
 import { AddonDataApiService, AddonLedgerPageEventsInner } from '@api/generated';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
   CopperToCurrencyPipe,
   CurrencyAmountComponent,
@@ -45,6 +46,7 @@ const INCOME_KINDS = new Set<Kind>(['sell', 'vendor']);
     LocaleDatePipe,
     PaginationComponent,
     SelectInputComponent,
+    SORT_TABLE,
   ],
   template: `
     <app-addon-data-frame [gameVersion]="gameVersion()" [error]="ledger.error()">
@@ -89,23 +91,83 @@ const INCOME_KINDS = new Set<Kind>(['sell', 'vendor']);
           }
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table
+            class="w-full text-left text-sm"
+            [appSortTable]="events()"
+            [sortColumns]="columns"
+            sortBy="when"
+            #table="sortTable"
+          >
             <thead class="bg-surface-container-highest">
               <tr>
-                <th [class]="header" scope="col" i18n="@@addonData.ledger.when">When</th>
-                <th [class]="header" scope="col" i18n="@@addonData.ledger.kind">Kind</th>
-                <th [class]="header" scope="col" i18n="@@addonData.column.item">Item</th>
-                <th [class]="numberHeader" scope="col" i18n="@@addonData.ledger.quantity">Qty</th>
-                <th [class]="numberHeader" scope="col" i18n="@@addonData.column.unit">
+                <th
+                  [class]="header"
+                  scope="col"
+                  appSortHeader="when"
+                  i18n="@@addonData.ledger.when"
+                >
+                  When
+                </th>
+                <th
+                  [class]="header"
+                  scope="col"
+                  appSortHeader="kind"
+                  i18n="@@addonData.ledger.kind"
+                >
+                  Kind
+                </th>
+                <th
+                  [class]="header"
+                  scope="col"
+                  appSortHeader="item"
+                  i18n="@@addonData.column.item"
+                >
+                  Item
+                </th>
+                <th
+                  [class]="numberHeader"
+                  scope="col"
+                  appSortHeader="quantity"
+                  i18n="@@addonData.ledger.quantity"
+                >
+                  Qty
+                </th>
+                <th
+                  [class]="numberHeader"
+                  scope="col"
+                  appSortHeader="unitPrice"
+                  i18n="@@addonData.column.unit"
+                >
                   Unit price
                 </th>
-                <th [class]="numberHeader" scope="col" i18n="@@addonData.ledger.total">Total</th>
-                <th [class]="numberHeader" scope="col" i18n="@@addonData.ledger.net">After cut</th>
-                <th [class]="header" scope="col" i18n="@@addonData.character">Character</th>
+                <th
+                  [class]="numberHeader"
+                  scope="col"
+                  appSortHeader="total"
+                  i18n="@@addonData.ledger.total"
+                >
+                  Total
+                </th>
+                <th
+                  [class]="numberHeader"
+                  scope="col"
+                  appSortHeader="net"
+                  i18n="@@addonData.ledger.net"
+                >
+                  After cut
+                </th>
+                <th
+                  [class]="header"
+                  scope="col"
+                  appSortHeader="character"
+                  i18n="@@addonData.character"
+                >
+                  Character
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (event of events(); track $index) {
+              @for (event of table.rows(); track $index) {
                 <tr class="border-t border-white/5">
                   <td class="ee-data whitespace-nowrap px-3 py-2">
                     {{ event.ts | eeDate: 'short' }}
@@ -160,6 +222,9 @@ const INCOME_KINDS = new Set<Kind>(['sell', 'vendor']);
           </table>
         </div>
         @if (pageState(); as state) {
+          <p class="text-xs text-on-surface-variant" i18n="@@addonData.ledger.sortPage">
+            Sorting a column sorts this page.
+          </p>
           <ee-pagination
             class="ee-data text-on-surface-variant"
             [pageState]="state"
@@ -223,6 +288,17 @@ export class AddonSalesPage {
         }
       : null;
   });
+  protected readonly columns: SortColumns<AddonLedgerPageEventsInner> = {
+    when: (event) => Date.parse(event.ts),
+    kind: (event) => this.kindLabel(event.kind),
+    item: addonItemName,
+    quantity: (event) => event.quantity,
+    unitPrice: (event) => event.unitCopper,
+    total: (event) => event.totalCopper,
+    net: (event) =>
+      event.kind === 'expired' && event.depositCopper ? -event.depositCopper : event.netCopper,
+    character: (event) => event.character,
+  };
   protected readonly itemName = addonItemName;
   protected readonly quality = addonQuality;
   protected readonly header = ADDON_HEADER;

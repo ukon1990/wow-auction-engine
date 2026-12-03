@@ -64,6 +64,25 @@ describe('AdminRecipeProposalsComponent', () => {
     expect(text).toContain('Missing in catalogue');
   });
 
+  it('lists the most reported first and sorts by the clicked header', async () => {
+    const recipes = () =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll(
+          'tbody tr td:first-child',
+        ) as NodeListOf<HTMLElement>,
+      ).map((cell) => cell.textContent?.replace(/\s+/g, ' ').trim());
+    const header = Array.from(
+      fixture.nativeElement.querySelectorAll('th') as NodeListOf<HTMLElement>,
+    ).find((th) => th.textContent?.replace(/[↑↓↕]/, '').trim() === 'Recipe')!;
+    expect(recipes()).toEqual(['Recipe 2 #2', 'Recipe 3 #3', 'Recipe 1 #1']);
+
+    header.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(recipes()).toEqual(['Recipe 1 #1', 'Recipe 2 #2', 'Recipe 3 #3']);
+    expect(header.getAttribute('aria-sort')).toBe('ascending');
+  });
+
   it('shows the catalogue and game client values field by field', async () => {
     await openDetail();
 

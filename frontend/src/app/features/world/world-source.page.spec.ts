@@ -43,7 +43,7 @@ async function render(answer: Observable<WorldSource>) {
   });
   const harness = await RouterTestingHarness.create('/world/npc/7');
   await harness.fixture.whenStable();
-  return { api, element: harness.routeNativeElement as HTMLElement };
+  return { api, harness, element: harness.routeNativeElement as HTMLElement };
 }
 
 describe('WorldSourcePage', () => {
@@ -128,6 +128,39 @@ describe('WorldSourcePage', () => {
       'https://render.example/dye.jpg',
     );
     expect(text).not.toContain('No one has shared');
+  });
+
+  it('sorts a drops table by the clicked header', async () => {
+    const { harness, element } = await render(
+      of(
+        source({
+          drops: [
+            {
+              sourceKind: 'kill',
+              opened: 100,
+              items: [
+                { itemId: 1, name: 'Silk Cloth', held: 50, amount: 60, value: 100 },
+                { itemId: 2, name: 'Bolt', held: 10, amount: 10, value: 900 },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    const names = () =>
+      [...element.querySelectorAll('tbody tr td:first-child')].map((cell) =>
+        cell.textContent?.trim(),
+      );
+    const chance = [...element.querySelectorAll('th')].find((th) =>
+      th.textContent?.includes('Drop chance'),
+    )!;
+
+    expect(names()).toEqual(['Bolt', 'Silk Cloth']);
+    chance.querySelector('button')!.click();
+    await harness.fixture.whenStable();
+
+    expect(names()).toEqual(['Silk Cloth', 'Bolt']);
+    expect(chance.getAttribute('aria-sort')).toBe('descending');
   });
 
   it('invites contributions when nothing is known', async () => {

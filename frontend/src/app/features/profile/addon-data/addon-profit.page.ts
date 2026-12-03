@@ -2,8 +2,13 @@ import { DecimalPipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type Highcharts from 'highcharts/esm/highcharts';
 
-import { AddonDataApiService, AddonProfitDaysInner } from '@api/generated';
+import {
+  AddonDataApiService,
+  AddonProfitDaysInner,
+  type AddonProfitItemsInner,
+} from '@api/generated';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
   ChartPanelComponent,
   CopperToCurrencyPipe,
@@ -40,6 +45,7 @@ const DAY_MS = 86_400_000;
     ItemStatCardComponent,
     PercentPipe,
     PillToggleComponent,
+    SORT_TABLE,
   ],
   template: `
     <app-addon-data-frame [gameVersion]="gameVersion()" [error]="profit.error()">
@@ -90,30 +96,75 @@ const DAY_MS = 86_400_000;
             By item
           </h2>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table
+              class="w-full text-left text-sm"
+              [appSortTable]="data.items"
+              [sortColumns]="columns"
+              sortBy="profit"
+              #table="sortTable"
+            >
               <thead class="bg-surface-container-highest">
                 <tr>
-                  <th [class]="header" scope="col" i18n="@@addonData.column.item">Item</th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.profit.sold">Sold</th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.profit.avgSale">
+                  <th
+                    [class]="header"
+                    scope="col"
+                    appSortHeader="item"
+                    i18n="@@addonData.column.item"
+                  >
+                    Item
+                  </th>
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="sold"
+                    i18n="@@addonData.profit.sold"
+                  >
+                    Sold
+                  </th>
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="avgSale"
+                    i18n="@@addonData.profit.avgSale"
+                  >
                     Avg sale
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.profit.bought">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="bought"
+                    i18n="@@addonData.profit.bought"
+                  >
                     Bought
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.profit.avgBuy">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="avgBuy"
+                    i18n="@@addonData.profit.avgBuy"
+                  >
                     Avg buy
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.profit.saleRate">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="saleRate"
+                    i18n="@@addonData.profit.saleRate"
+                  >
                     Sale rate
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.profit.profit">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="profit"
+                    i18n="@@addonData.profit.profit"
+                  >
                     Profit
                   </th>
                 </tr>
               </thead>
               <tbody>
-                @for (item of data.items; track item.itemId) {
+                @for (item of table.rows(); track item.itemId) {
                   <tr class="border-t border-white/5">
                     <td class="px-3 py-2">
                       <app-item-link
@@ -211,6 +262,15 @@ export class AddonProfitPage {
   protected readonly periodLabel = computed(
     () => this.periods.find(({ id }) => id === this.days())?.label ?? '',
   );
+  protected readonly columns: SortColumns<AddonProfitItemsInner> = {
+    item: addonItemName,
+    sold: (item) => item.sold,
+    avgSale: (item) => item.avgSale,
+    bought: (item) => item.bought,
+    avgBuy: (item) => item.avgBuy,
+    saleRate: (item) => item.saleRate,
+    profit: (item) => item.profit,
+  };
   protected readonly itemName = addonItemName;
   protected readonly quality = addonQuality;
   protected readonly header = ADDON_HEADER;

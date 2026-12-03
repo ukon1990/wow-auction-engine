@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { AddonDataApiService, RecipeProposal, RecipeProposalDetail } from '@api/generated';
 import { ToastService } from '@core/services/toast.service';
 import { gameVersionOptions } from '@core/utils/forever-realm';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import { firstValueFrom, Observable } from 'rxjs';
 
 type ProposalGameVersion = RecipeProposalDetail['gameVersion'];
@@ -18,25 +19,57 @@ const DIFFERS_IN: Record<RecipeProposal.DiffersInEnum, string> = {
 /** Contributed recipes that differ from the catalogue; the admin applies one as an override or dismisses it. */
 @Component({
   selector: 'app-admin-recipe-proposals',
-  imports: [DatePipe],
+  imports: [DatePipe, SORT_TABLE],
   template: `
     <div class="grid gap-4">
       <div class="overflow-x-auto rounded-md border border-white/10">
-        <table class="min-w-full divide-y divide-white/10 text-sm">
+        <table
+          class="min-w-full divide-y divide-white/10 text-sm"
+          [appSortTable]="proposals()"
+          [sortColumns]="columns"
+          sortBy="players"
+          #table="sortTable"
+        >
           <caption class="sr-only" i18n="@@admin.recipes.proposals.caption">
             Recipe proposals
           </caption>
           <thead class="bg-surface-container-high text-left ee-label text-outline">
             <tr>
-              <th class="px-3 py-2" i18n="@@admin.recipes.proposals.recipe">Recipe</th>
-              <th class="px-3 py-2" i18n="@@admin.recipes.proposals.differsIn">Differs in</th>
-              <th class="px-3 py-2 text-right" i18n="@@admin.recipes.proposals.players">Players</th>
-              <th class="px-3 py-2" i18n="@@admin.recipes.proposals.agreement">Agreement</th>
-              <th class="px-3 py-2" i18n="@@admin.recipes.proposals.lastReported">Last reported</th>
+              <th class="px-3 py-2" appSortHeader="recipe" i18n="@@admin.recipes.proposals.recipe">
+                Recipe
+              </th>
+              <th
+                class="px-3 py-2"
+                appSortHeader="differsIn"
+                i18n="@@admin.recipes.proposals.differsIn"
+              >
+                Differs in
+              </th>
+              <th
+                class="px-3 py-2 text-right"
+                appSortHeader="players"
+                i18n="@@admin.recipes.proposals.players"
+              >
+                Players
+              </th>
+              <th
+                class="px-3 py-2"
+                appSortHeader="agreement"
+                i18n="@@admin.recipes.proposals.agreement"
+              >
+                Agreement
+              </th>
+              <th
+                class="px-3 py-2"
+                appSortHeader="lastReported"
+                i18n="@@admin.recipes.proposals.lastReported"
+              >
+                Last reported
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-white/5">
-            @for (proposal of proposals(); track proposal.recipeId) {
+            @for (proposal of table.rows(); track proposal.recipeId) {
               <tr [class.bg-white/5]="proposal.recipeId === detail()?.recipeId">
                 <td class="px-3 py-2">
                   <button
@@ -153,6 +186,13 @@ export class AdminRecipeProposalsComponent {
 
   protected readonly detail = signal<RecipeProposalDetail | null>(null);
   protected readonly busy = signal(false);
+  protected readonly columns: SortColumns<RecipeProposal> = {
+    recipe: (proposal) => proposal.name,
+    differsIn: (proposal) => this.differsIn(proposal),
+    players: (proposal) => proposal.players,
+    agreement: (proposal) => proposal.agreeing / proposal.players,
+    lastReported: (proposal) => Date.parse(proposal.lastReported),
+  };
 
   protected versionLabel(): string {
     return gameVersionOptions().find(({ id }) => id === this.gameVersion())?.label ?? '';

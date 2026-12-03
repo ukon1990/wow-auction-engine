@@ -16,8 +16,10 @@ import { catchError, of, throwError } from 'rxjs';
 import {
   AddonDataApiService,
   GameDataApiService,
+  type AddonItemSummarySalvageInner,
   type ItemDestroy,
   type ItemDestroyYieldsInner,
+  type ItemDestroyYieldsInnerResultsInner,
 } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
 import { LocaleService } from '@core/services/locale.service';
@@ -33,6 +35,7 @@ import {
   PriceSourceComponent,
   PriceSourceLegendComponent,
 } from '@shared/price-source/price-source.component';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
   CopperToCurrencyPipe,
   CurrencyAmountComponent,
@@ -122,6 +125,7 @@ export function destroySection(destroy: ItemDestroy | null): { id: string; label
     PriceSourceLegendComponent,
     RouterLink,
     SkeletonDirective,
+    SORT_TABLE,
     SymbolIconComponent,
   ],
   templateUrl: './item-destroy.component.html',
@@ -236,6 +240,23 @@ export class ItemDestroyComponent {
   protected readonly salvage = computed(() =>
     this.summary.hasValue() ? (this.summary.value()?.salvage ?? []) : [],
   );
+
+  /** Share scales every row alike, so it sorts like value. */
+  protected readonly resultColumns: SortColumns<ItemDestroyYieldsInnerResultsInner> = {
+    result: (result) => result.name ?? `#${result.itemId}`,
+    perCast: (result) => result.perCast ?? this.perCast(result.perInput),
+    chance: (result) => result.chance,
+    price: (result) => result.price,
+    value: (result) => result.value,
+    share: (result) => result.value,
+  };
+  protected readonly salvageColumns: SortColumns<AddonItemSummarySalvageInner> = {
+    when: (entry) => Date.parse(entry.ts),
+    inputs: (entry) => entry.inputs,
+    itemWorth: (entry) => (entry.itemWorth == null ? null : entry.itemWorth * entry.inputs),
+    resultsWorth: (entry) => entry.resultsWorth,
+    made: (entry) => this.made(entry),
+  };
 
   protected quality(quality: string | null | undefined) {
     return toQuality(quality ?? undefined);

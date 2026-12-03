@@ -8,8 +8,9 @@ import {
   signal,
 } from '@angular/core';
 
-import { AddonDataApiService } from '@api/generated';
+import { AddonDataApiService, type AddonInventoryItemsInner } from '@api/generated';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
   CopperToCurrencyPipe,
   CurrencyAmountComponent,
@@ -41,6 +42,7 @@ import {
     LocaleDatePipe,
     SearchInputComponent,
     SelectInputComponent,
+    SORT_TABLE,
   ],
   template: `
     <app-addon-data-frame [gameVersion]="gameVersion()" [error]="inventory.error()">
@@ -101,28 +103,75 @@ import {
             />
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table
+              class="w-full text-left text-sm"
+              [appSortTable]="items()"
+              [sortColumns]="columns"
+              sortBy="value"
+              #table="sortTable"
+            >
               <thead class="bg-surface-container-highest">
                 <tr>
-                  <th [class]="header" scope="col" i18n="@@addonData.column.item">Item</th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.inventory.bags">Bags</th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.inventory.bank">Bank</th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.inventory.warband">
+                  <th
+                    [class]="header"
+                    scope="col"
+                    appSortHeader="item"
+                    i18n="@@addonData.column.item"
+                  >
+                    Item
+                  </th>
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="bags"
+                    i18n="@@addonData.inventory.bags"
+                  >
+                    Bags
+                  </th>
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="bank"
+                    i18n="@@addonData.inventory.bank"
+                  >
+                    Bank
+                  </th>
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="warband"
+                    i18n="@@addonData.inventory.warband"
+                  >
                     Warband
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.inventory.total">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="total"
+                    i18n="@@addonData.inventory.total"
+                  >
                     Total
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.column.unit">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="unitPrice"
+                    i18n="@@addonData.column.unit"
+                  >
                     Unit price
                   </th>
-                  <th [class]="numberHeader" scope="col" i18n="@@addonData.inventory.itemValue">
+                  <th
+                    [class]="numberHeader"
+                    scope="col"
+                    appSortHeader="value"
+                    i18n="@@addonData.inventory.itemValue"
+                  >
                     Value
                   </th>
                 </tr>
               </thead>
               <tbody>
-                @for (item of items(); track item.itemId) {
+                @for (item of table.rows(); track item.itemId) {
                   <tr class="border-t border-white/5">
                     <td class="px-3 py-2">
                       <app-item-link
@@ -206,6 +255,15 @@ export class AddonInventoryPage {
   protected readonly characterOptions = computed(() =>
     addonCharacterOptions(this.inventory.value()?.characters.map(({ key }) => key)),
   );
+  protected readonly columns: SortColumns<AddonInventoryItemsInner> = {
+    item: addonItemName,
+    bags: (item) => item.bags,
+    bank: (item) => item.bank,
+    warband: (item) => item.warband,
+    total: (item) => item.total,
+    unitPrice: (item) => item.unitPrice,
+    value: (item) => (item.unitPrice == null ? null : item.value),
+  };
   protected readonly itemName = addonItemName;
   protected readonly quality = addonQuality;
   protected readonly header = ADDON_HEADER;

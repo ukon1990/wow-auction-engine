@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -40,7 +40,40 @@ async function render(sources: ItemSources) {
   return fixture.nativeElement as HTMLElement;
 }
 
+const headerOf = (element: HTMLElement, label: string) =>
+  [...element.querySelectorAll('th')].find(
+    (th) => th.textContent?.replace(/[↑↓↕]/, '').trim() === label,
+  )!;
+
 describe('ItemSourcesComponent', () => {
+  it('sorts the vendors by the clicked header', async () => {
+    const element = await render(
+      itemSources({
+        soldBy: [
+          { npcId: 1, npcName: 'Cheap', price: 100, players: 5 },
+          { npcId: 2, npcName: 'Dear', price: 900, players: 1 },
+        ],
+      }),
+    );
+    const vendors = () =>
+      [...element.querySelectorAll('tbody tr td:first-child')].map((cell) =>
+        cell.textContent?.trim(),
+      );
+
+    expect(vendors()).toEqual(['Cheap', 'Dear']);
+    expect(headerOf(element, 'Price').getAttribute('aria-sort')).toBe('ascending');
+    headerOf(element, 'Players').querySelector('button')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(vendors()).toEqual(['Cheap', 'Dear']);
+    headerOf(element, 'Players').querySelector('button')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(vendors()).toEqual(['Dear', 'Cheap']);
+    expect(headerOf(element, 'Players').getAttribute('aria-sort')).toBe('ascending');
+    expect(headerOf(element, 'Price').getAttribute('aria-sort')).toBe('none');
+  });
+
   it('shows only the sections that have data, each with its basis', async () => {
     const element = await render(
       itemSources({

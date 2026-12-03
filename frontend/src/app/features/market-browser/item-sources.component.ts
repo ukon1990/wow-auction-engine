@@ -3,7 +3,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
-import { GameDataApiService, type ItemSources } from '@api/generated';
+import {
+  GameDataApiService,
+  type ItemSources,
+  type ItemSourcesDroppedByInner,
+  type ItemSourcesSalvageInner,
+  type ItemSourcesSoldByInner,
+  type ItemSourcesTaughtByInner,
+} from '@api/generated';
 import { LocaleService } from '@core/services/locale.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { gameVersionOf } from '@core/utils/forever-realm';
@@ -12,6 +19,7 @@ import { CopperToCurrencyPipe, CurrencyAmountComponent, LocaleDatePipe } from '@
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { formatCoordinates } from '@shared/map-picture/map.helpers';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import { ItemSourcesMapComponent } from './item-sources-map.component';
 import {
   dropSourceName,
@@ -34,6 +42,7 @@ import {
     LocaleDatePipe,
     PercentPipe,
     RouterLink,
+    SORT_TABLE,
   ],
   templateUrl: './item-sources.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,5 +120,35 @@ export class ItemSourcesComponent {
     taught: $localize`:@@itemSources.teach.taught:Trainer`,
     rank: $localize`:@@itemSources.teach.rank:Rank up`,
     recipeItem: $localize`:@@itemSources.teach.recipeItem:Recipe item`,
+  };
+
+  protected readonly soldByColumns: SortColumns<ItemSourcesSoldByInner> = {
+    vendor: (sale) => npcName(sale.npcId, sale.npcName),
+    zone: (sale) => this.vendorZones().get(sale.npcId),
+    price: (sale) => sale.price,
+    stock: (sale) => sale.limited,
+    players: (sale) => sale.players,
+  };
+  protected readonly droppedByColumns: SortColumns<ItemSourcesDroppedByInner> = {
+    source: (drop) => dropSourceName(drop),
+    kind: (drop) => this.dropKinds[drop.sourceKind],
+    chance: (drop) => ratio(drop.held, drop.opened),
+    perLoot: (drop) => ratio(drop.amount, drop.held),
+    seen: (drop) => drop.opened,
+    players: (drop) => drop.players,
+  };
+  protected readonly salvageColumns: SortColumns<ItemSourcesSalvageInner> = {
+    action: (salvage) => this.salvageActions[salvage.action],
+    from: (salvage) => salvageInputLabel(salvage.key, salvage.inputName),
+    perCast: (salvage) => ratio(salvage.amount, salvage.casts),
+    casts: (salvage) => salvage.casts,
+    players: (salvage) => salvage.players,
+  };
+  protected readonly taughtByColumns: SortColumns<ItemSourcesTaughtByInner> = {
+    teacher: (teacher) => npcName(teacher.npcId, teacher.npcName),
+    kind: (teacher) => this.teachKinds[teacher.kind],
+    skill: (teacher) => teacher.skillRequired,
+    cost: (teacher) => teacher.cost,
+    players: (teacher) => teacher.players,
   };
 }

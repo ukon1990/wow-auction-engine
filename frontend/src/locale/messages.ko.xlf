@@ -7294,6 +7294,7 @@
       <trans-unit id="addonData.inventory.where.warband" datatype="html"><source>Warband bank</source><target>전투부대 은행</target></trans-unit>
       <trans-unit id="addonData.ledger.deposit" datatype="html"><source>deposit</source><target>보증금</target></trans-unit>
       <trans-unit id="addonData.ledger.noKinds" datatype="html"><source>Choose at least one kind.</source><target>종류를 하나 이상 선택하세요.</target></trans-unit>
+      <trans-unit id="addonData.ledger.sortPage" datatype="html"><source> Sorting a column sorts this page. </source><target> 열을 정렬하면 이 페이지가 정렬됩니다. </target></trans-unit>
       <trans-unit id="route.admin.addonContributors" datatype="html"><source>Contributors</source><target>기여자</target></trans-unit>
       <trans-unit id="admin.addonContributors.title" datatype="html"><source>Contributors</source><target>기여자</target></trans-unit>
       <trans-unit id="admin.addonContributors.eyebrow" datatype="html"><source>Admin</source><target>관리자</target></trans-unit>

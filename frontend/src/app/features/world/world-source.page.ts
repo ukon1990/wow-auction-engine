@@ -10,7 +10,13 @@ import {
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { GameDataApiService, type WorldSource } from '@api/generated';
+import {
+  GameDataApiService,
+  type WorldSource,
+  type WorldSourceDropsInnerItemsInner,
+  type WorldSourceSellsInner,
+  type WorldSourceTrainsInner,
+} from '@api/generated';
 import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { toQuality } from '@core/utils/quality-order';
@@ -24,6 +30,7 @@ import {
   objectName,
   type PlaceKind,
 } from '@shared/map-picture/map.helpers';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
   CopperToCurrencyPipe,
   CurrencyAmountComponent,
@@ -47,6 +54,7 @@ import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
     PageFrameComponent,
     PercentPipe,
     RouterLink,
+    SORT_TABLE,
   ],
   templateUrl: './world-source.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -168,6 +176,25 @@ export class WorldSourcePage {
   protected readonly teachKinds: Record<string, string> = {
     taught: $localize`:@@itemSources.teach.taught:Trainer`,
     rank: $localize`:@@itemSources.teach.rank:Rank up`,
+  };
+  protected readonly dropColumns: SortColumns<WorldSourceDropsInnerItemsInner> = {
+    item: (item) => item.name ?? `#${item.itemId}`,
+    chance: (item) => item.held,
+    perLoot: (item) => this.ratio(item.amount, item.held),
+    price: (item) => item.unitPrice,
+    value: (item) => item.value,
+  };
+  protected readonly sellColumns: SortColumns<WorldSourceSellsInner> = {
+    item: (sale) => sale.name ?? `#${sale.itemId}`,
+    price: (sale) => sale.price,
+    stock: (sale) => sale.limited,
+    ah: (sale) => sale.unitPrice,
+  };
+  protected readonly trainColumns: SortColumns<WorldSourceTrainsInner> = {
+    service: (train) => train.service,
+    kind: (train) => this.teachKinds[train.kind],
+    skill: (train) => train.skillRequired,
+    cost: (train) => train.cost,
   };
 
   constructor() {

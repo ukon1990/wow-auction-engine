@@ -90,22 +90,50 @@
         </div>
         @if (drop.items.length) {
           <div class="overflow-x-auto rounded-lg border border-white/10">
-            <table class="w-full border-collapse ee-data text-left text-on-surface">
+            <table
+              class="w-full border-collapse ee-data text-left text-on-surface"
+              [appSortTable]="drop.items"
+              [sortColumns]="dropColumns"
+              sortBy="value"
+              #dropTable="sortTable"
+            >
               <thead>
                 <tr
                   class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
                 >
-                  <th class="px-4 py-2" i18n="@@world.column.item">Item</th>
-                  <th class="px-4 py-2 text-right" i18n="@@itemSources.column.dropChance">
+                  <th class="px-4 py-2" appSortHeader="item" i18n="@@world.column.item">Item</th>
+                  <th
+                    class="px-4 py-2 text-right"
+                    appSortHeader="chance"
+                    i18n="@@itemSources.column.dropChance"
+                  >
                     Drop chance
                   </th>
-                  <th class="px-4 py-2 text-right" i18n="@@itemSources.column.perLoot">Per loot</th>
-                  <th class="px-4 py-2 text-right" i18n="@@world.column.priceNow">Price now</th>
-                  <th class="px-4 py-2 text-right" i18n="@@world.column.value">Value</th>
+                  <th
+                    class="px-4 py-2 text-right"
+                    appSortHeader="perLoot"
+                    i18n="@@itemSources.column.perLoot"
+                  >
+                    Per loot
+                  </th>
+                  <th
+                    class="px-4 py-2 text-right"
+                    appSortHeader="price"
+                    i18n="@@world.column.priceNow"
+                  >
+                    Price now
+                  </th>
+                  <th
+                    class="px-4 py-2 text-right"
+                    appSortHeader="value"
+                    i18n="@@world.column.value"
+                  >
+                    Value
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                @for (item of drop.items; track item.itemId) {
+                @for (item of dropTable.rows(); track item.itemId) {
                   <tr class="border-b border-white/5">
                     <td class="px-4 py-2">
                       <app-item-link
@@ -189,19 +217,36 @@
               Sells
             </h2>
             <div class="overflow-x-auto rounded-lg border border-white/10">
-              <table class="w-full border-collapse ee-data text-left text-on-surface">
+              <table
+                class="w-full border-collapse ee-data text-left text-on-surface"
+                [appSortTable]="data.sells"
+                [sortColumns]="sellColumns"
+                sortBy="item"
+                sortDirection="asc"
+                #sellTable="sortTable"
+              >
                 <thead>
                   <tr
                     class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
                   >
-                    <th class="px-4 py-2" i18n="@@world.column.item">Item</th>
-                    <th class="px-4 py-2 text-right" i18n="@@itemSources.column.price">Price</th>
-                    <th class="px-4 py-2" i18n="@@itemSources.column.stock">Stock</th>
-                    <th class="px-4 py-2 text-right" i18n="@@world.column.ahNow">AH now</th>
+                    <th class="px-4 py-2" appSortHeader="item" i18n="@@world.column.item">Item</th>
+                    <th
+                      class="px-4 py-2 text-right"
+                      appSortHeader="price"
+                      i18n="@@itemSources.column.price"
+                    >
+                      Price
+                    </th>
+                    <th class="px-4 py-2" appSortHeader="stock" i18n="@@itemSources.column.stock">
+                      Stock
+                    </th>
+                    <th class="px-4 py-2 text-right" appSortHeader="ah" i18n="@@world.column.ahNow">
+                      AH now
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (sale of data.sells; track sale.itemId) {
+                  @for (sale of sellTable.rows(); track sale.itemId) {
                     <tr class="border-b border-white/5">
                       <td class="px-4 py-2">
                         <app-item-link
@@ -259,19 +304,42 @@
               Trains
             </h2>
             <div class="overflow-x-auto rounded-lg border border-white/10">
-              <table class="w-full border-collapse ee-data text-left text-on-surface">
+              <table
+                class="w-full border-collapse ee-data text-left text-on-surface"
+                [appSortTable]="data.trains"
+                [sortColumns]="trainColumns"
+                sortBy="skill"
+                sortDirection="asc"
+                #trainTable="sortTable"
+              >
                 <thead>
                   <tr
                     class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
                   >
-                    <th class="px-4 py-2" i18n="@@world.column.service">Recipe or rank</th>
-                    <th class="px-4 py-2" i18n="@@itemSources.column.kind">Kind</th>
-                    <th class="px-4 py-2 text-right" i18n="@@itemSources.column.skill">Skill</th>
-                    <th class="px-4 py-2 text-right" i18n="@@itemSources.column.cost">Cost</th>
+                    <th class="px-4 py-2" appSortHeader="service" i18n="@@world.column.service">
+                      Recipe or rank
+                    </th>
+                    <th class="px-4 py-2" appSortHeader="kind" i18n="@@itemSources.column.kind">
+                      Kind
+                    </th>
+                    <th
+                      class="px-4 py-2 text-right"
+                      appSortHeader="skill"
+                      i18n="@@itemSources.column.skill"
+                    >
+                      Skill
+                    </th>
+                    <th
+                      class="px-4 py-2 text-right"
+                      appSortHeader="cost"
+                      i18n="@@itemSources.column.cost"
+                    >
+                      Cost
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (train of data.trains; track train.service + train.kind) {
+                  @for (train of trainTable.rows(); track train.service + train.kind) {
                     <tr class="border-b border-white/5">
                       <td class="px-4 py-2 font-semibold">{{ train.service }}</td>
                       <td class="px-4 py-2 text-on-surface-variant">

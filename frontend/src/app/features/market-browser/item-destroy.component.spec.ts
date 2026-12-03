@@ -99,6 +99,29 @@ describe('ItemDestroyComponent', () => {
     expect(element.querySelector('[role="group"]')).toBeNull();
   });
 
+  it('sorts the results by the clicked header', async () => {
+    const pigment = yieldOf().results[0]!;
+    const results = [
+      pigment,
+      { ...pigment, itemId: 2, name: 'Rare Pigment', chance: 0.2, value: 9000 },
+    ];
+    const { fixture, element } = await render(destroy([yieldOf({ results })]));
+    const names = () =>
+      [...element.querySelectorAll('tbody')[0]!.querySelectorAll('tr td:first-child')].map((cell) =>
+        cell.textContent?.trim(),
+      );
+    const chance = [...element.querySelectorAll('th')].find(
+      (th) => th.textContent?.replace(/[↑↓↕]/, '').trim() === 'Chance',
+    )!;
+
+    expect(names()).toEqual(['Rare Pigment', 'Blossom Pigment']);
+    chance.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(names()).toEqual(['Blossom Pigment', 'Rare Pigment']);
+    expect(chance.getAttribute('aria-sort')).toBe('descending');
+  });
+
   it('switches between your own and the community yields', async () => {
     const { fixture, element } = await render(
       destroy([yieldOf({ source: 'own', casts: 61, valuePerItem: 3000 }), yieldOf()]),

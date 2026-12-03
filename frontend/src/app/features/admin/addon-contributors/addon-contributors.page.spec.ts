@@ -53,6 +53,45 @@ describe('AddonContributorsPage', () => {
     expect(element.textContent).toContain('Blocked');
   });
 
+  it('lists the latest upload first and sorts by the clicked header', async () => {
+    TestBed.configureTestingModule({
+      imports: [AddonContributorsPage],
+      providers: [
+        {
+          provide: AddonDataApiService,
+          useValue: {
+            listAddonContributors: () =>
+              of([
+                contributor({
+                  id: 1,
+                  hash: 'c-old',
+                  rows: 900,
+                  lastUpload: '2026-11-01T00:00:00Z',
+                }),
+                contributor({ id: 2, hash: 'c-new', rows: 10 }),
+              ]),
+          },
+        },
+        { provide: AdminApiService, useValue: { listUsers: () => of([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AddonContributorsPage);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const hashes = () =>
+      [...element.querySelectorAll('tbody tr td:first-child')].map((cell) => cell.textContent);
+    const rows = [...element.querySelectorAll('th')].find(
+      (th) => th.textContent?.replace(/[↑↓↕]/, '').trim() === 'Rows',
+    )!;
+    expect(hashes()).toEqual(['c-new', 'c-old']);
+
+    rows.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(hashes()).toEqual(['c-old', 'c-new']);
+    expect(rows.getAttribute('aria-sort')).toBe('descending');
+  });
+
   it('shows the account email from the user list', async () => {
     TestBed.configureTestingModule({
       imports: [AddonContributorsPage],

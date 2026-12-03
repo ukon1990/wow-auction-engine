@@ -7294,6 +7294,7 @@
       <trans-unit id="addonData.inventory.where.warband" datatype="html"><source>Warband bank</source><target>战团银行</target></trans-unit>
       <trans-unit id="addonData.ledger.deposit" datatype="html"><source>deposit</source><target>保证金</target></trans-unit>
       <trans-unit id="addonData.ledger.noKinds" datatype="html"><source>Choose at least one kind.</source><target>请至少选择一种类型。</target></trans-unit>
+      <trans-unit id="addonData.ledger.sortPage" datatype="html"><source> Sorting a column sorts this page. </source><target> 按列排序只对本页生效。 </target></trans-unit>
       <trans-unit id="route.admin.addonContributors" datatype="html"><source>Contributors</source><target>贡献者</target></trans-unit>
       <trans-unit id="admin.addonContributors.title" datatype="html"><source>Contributors</source><target>贡献者</target></trans-unit>
       <trans-unit id="admin.addonContributors.eyebrow" datatype="html"><source>Admin</source><target>管理</target></trans-unit>

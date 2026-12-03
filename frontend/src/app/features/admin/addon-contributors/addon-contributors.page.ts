@@ -4,11 +4,12 @@ import { firstValueFrom } from 'rxjs';
 
 import { AddonContributor, AddonDataApiService, AdminApiService } from '@api/generated';
 import { ToastService } from '@core/services/toast.service';
+import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import { LocaleDatePipe, PageFrameComponent } from '@ui';
 
 @Component({
   selector: 'app-addon-contributors-page',
-  imports: [DecimalPipe, LocaleDatePipe, PageFrameComponent],
+  imports: [DecimalPipe, LocaleDatePipe, PageFrameComponent, SORT_TABLE],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ee-page-frame
@@ -20,18 +21,36 @@ import { LocaleDatePipe, PageFrameComponent } from '@ui';
       titleId="addon-contributors-title"
     >
       <div class="grid gap-3">
-        <table class="w-full text-left text-sm" aria-labelledby="addon-contributors-title">
+        <table
+          class="w-full text-left text-sm"
+          aria-labelledby="addon-contributors-title"
+          [appSortTable]="contributors()"
+          [sortColumns]="columns"
+          sortBy="lastUpload"
+          #table="sortTable"
+        >
           <thead class="bg-surface-container-highest">
             <tr>
-              <th class="ee-label px-3 py-2" scope="col" i18n="@@admin.addonContributors.hash">
+              <th
+                class="ee-label px-3 py-2"
+                scope="col"
+                appSortHeader="hash"
+                i18n="@@admin.addonContributors.hash"
+              >
                 Contributor
               </th>
-              <th class="ee-label px-3 py-2" scope="col" i18n="@@admin.addonContributors.owner">
+              <th
+                class="ee-label px-3 py-2"
+                scope="col"
+                appSortHeader="owner"
+                i18n="@@admin.addonContributors.owner"
+              >
                 Account
               </th>
               <th
                 class="ee-label px-3 py-2 text-right"
                 scope="col"
+                appSortHeader="rows"
                 i18n="@@admin.addonContributors.rows"
               >
                 Rows
@@ -39,6 +58,7 @@ import { LocaleDatePipe, PageFrameComponent } from '@ui';
               <th
                 class="ee-label px-3 py-2"
                 scope="col"
+                appSortHeader="lastUpload"
                 i18n="@@admin.addonContributors.lastUpload"
               >
                 Last upload
@@ -49,7 +69,7 @@ import { LocaleDatePipe, PageFrameComponent } from '@ui';
             </tr>
           </thead>
           <tbody>
-            @for (contributor of contributors(); track contributor.id) {
+            @for (contributor of table.rows(); track contributor.id) {
               <tr class="border-t border-white/5">
                 <td class="ee-data px-3 py-2">{{ contributor.hash }}</td>
                 <td class="px-3 py-2" [title]="contributor.owner">
@@ -103,6 +123,13 @@ export class AddonContributorsPage {
   private readonly toast = inject(ToastService);
   protected readonly contributors = signal<readonly AddonContributor[]>([]);
   protected readonly loading = signal(true);
+  protected readonly columns: SortColumns<AddonContributor> = {
+    hash: (contributor) => contributor.hash,
+    owner: (contributor) => this.accountName(contributor.owner),
+    rows: (contributor) => contributor.rows,
+    lastUpload: (contributor) =>
+      contributor.lastUpload ? Date.parse(contributor.lastUpload) : null,
+  };
 
   constructor() {
     void this.load();

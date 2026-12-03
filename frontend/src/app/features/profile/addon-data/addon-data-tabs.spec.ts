@@ -155,7 +155,19 @@ async function setup<T>(page: Type<T>, imports = [completeImport()]) {
       .click();
     await fixture.whenStable();
   };
-  return { api, element, select, click };
+  const sortBy = async (label: string) => {
+    const header = [...element.querySelectorAll('th')].find(
+      (th) => th.textContent?.replace(/[↑↓↕]/, '').trim() === label,
+    )!;
+    header.querySelector('button')!.click();
+    await fixture.whenStable();
+    return header;
+  };
+  const firstColumn = (index = 0) =>
+    [...element.querySelectorAll('tbody tr')].map((row) =>
+      row.children[index]?.textContent?.trim(),
+    );
+  return { api, element, select, click, sortBy, firstColumn };
 }
 
 describe('addon data tabs', () => {
@@ -226,6 +238,28 @@ describe('addon data tabs', () => {
       0,
       50,
     );
+  });
+
+  it('sorts holdings, sales and profit by the clicked header', async () => {
+    const holdings = await setup(AddonInventoryPage);
+    expect(holdings.firstColumn()).toEqual(['Bismuth', 'Weavercloth Bolt']);
+    await holdings.sortBy('Total');
+    const total = await holdings.sortBy('Total');
+    expect(holdings.firstColumn()).toEqual(['Weavercloth Bolt', 'Bismuth']);
+    expect(total.getAttribute('aria-sort')).toBe('ascending');
+    TestBed.resetTestingModule();
+
+    const sales = await setup(AddonSalesPage);
+    expect(sales.firstColumn(1)).toEqual(['Sold', 'Expired']);
+    const kind = await sales.sortBy('Kind');
+    expect(sales.firstColumn(1)).toEqual(['Expired', 'Sold']);
+    expect(kind.getAttribute('aria-sort')).toBe('ascending');
+    TestBed.resetTestingModule();
+
+    const profitPage = await setup(AddonProfitPage);
+    const item = await profitPage.sortBy('Item');
+    expect(item.getAttribute('aria-sort')).toBe('ascending');
+    expect(profitPage.element.querySelector('th[aria-sort="descending"]')).toBeNull();
   });
 
   it('asks for nothing when no kind is chosen', async () => {

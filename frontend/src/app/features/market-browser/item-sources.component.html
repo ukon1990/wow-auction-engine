@@ -23,18 +23,39 @@
       }
     </div>
     <div class="overflow-x-auto rounded-lg border border-white/10">
-      <table class="w-full border-collapse ee-data text-left text-on-surface">
+      <table
+        class="w-full border-collapse ee-data text-left text-on-surface"
+        [appSortTable]="data.soldBy"
+        [sortColumns]="soldByColumns"
+        sortBy="price"
+        sortDirection="asc"
+        #soldByTable="sortTable"
+      >
         <thead>
           <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
-            <th class="px-4 py-2" i18n="@@itemSources.column.vendor">Vendor</th>
-            <th class="px-4 py-2" i18n="@@itemSources.column.zone">Zone</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.price">Price</th>
-            <th class="px-4 py-2" i18n="@@itemSources.column.stock">Stock</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+            <th class="px-4 py-2" appSortHeader="vendor" i18n="@@itemSources.column.vendor">
+              Vendor
+            </th>
+            <th class="px-4 py-2" appSortHeader="zone" i18n="@@itemSources.column.zone">Zone</th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="price"
+              i18n="@@itemSources.column.price"
+            >
+              Price
+            </th>
+            <th class="px-4 py-2" appSortHeader="stock" i18n="@@itemSources.column.stock">Stock</th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="players"
+              i18n="@@itemSources.column.players"
+            >
+              Players
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (sale of data.soldBy; track sale.npcId) {
+          @for (sale of soldByTable.rows(); track sale.npcId) {
             <tr class="border-b border-white/5">
               <td class="px-4 py-3 font-semibold">{{ npcName(sale.npcId, sale.npcName) }}</td>
               <td class="px-4 py-3 text-on-surface-variant">
@@ -85,19 +106,47 @@
       </p>
     </div>
     <div class="overflow-x-auto rounded-lg border border-white/10">
-      <table class="w-full border-collapse ee-data text-left text-on-surface">
+      <table
+        class="w-full border-collapse ee-data text-left text-on-surface"
+        [appSortTable]="data.droppedBy"
+        [sortColumns]="droppedByColumns"
+        sortBy="chance"
+        #droppedByTable="sortTable"
+      >
         <thead>
           <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
-            <th class="px-4 py-2" i18n="@@itemSources.column.source">Source</th>
-            <th class="px-4 py-2" i18n="@@itemSources.column.kind">Kind</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.dropChance">Drop chance</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.perLoot">Per loot</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.seen">Loots seen</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+            <th class="px-4 py-2" appSortHeader="source" i18n="@@itemSources.column.source">
+              Source
+            </th>
+            <th class="px-4 py-2" appSortHeader="kind" i18n="@@itemSources.column.kind">Kind</th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="chance"
+              i18n="@@itemSources.column.dropChance"
+            >
+              Drop chance
+            </th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="perLoot"
+              i18n="@@itemSources.column.perLoot"
+            >
+              Per loot
+            </th>
+            <th class="px-4 py-2 text-right" appSortHeader="seen" i18n="@@itemSources.column.seen">
+              Loots seen
+            </th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="players"
+              i18n="@@itemSources.column.players"
+            >
+              Players
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (drop of data.droppedBy; track drop.sourceKind + drop.sourceId) {
+          @for (drop of droppedByTable.rows(); track drop.sourceKind + drop.sourceId) {
             <tr class="border-b border-white/5">
               <td class="px-4 py-3 font-semibold">{{ dropSourceName(drop) }}</td>
               <td class="px-4 py-3 text-on-surface-variant">{{ dropKinds[drop.sourceKind] }}</td>
@@ -133,18 +182,44 @@
       <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant" i18n="@@itemSources.casts">{casts(), plural, =1 {1 cast} other {{{ casts() | number }} casts} }</span>
     </div>
     <div class="overflow-x-auto rounded-lg border border-white/10">
-      <table class="w-full border-collapse ee-data text-left text-on-surface">
+      <table
+        class="w-full border-collapse ee-data text-left text-on-surface"
+        [appSortTable]="data.salvage"
+        [sortColumns]="salvageColumns"
+        sortBy="casts"
+        #salvageTable="sortTable"
+      >
         <thead>
           <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
-            <th class="px-4 py-2" i18n="@@itemSources.column.action">Action</th>
-            <th class="px-4 py-2" i18n="@@itemSources.column.from">From</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.perCast">Per cast</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.casts">Casts</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+            <th class="px-4 py-2" appSortHeader="action" i18n="@@itemSources.column.action">
+              Action
+            </th>
+            <th class="px-4 py-2" appSortHeader="from" i18n="@@itemSources.column.from">From</th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="perCast"
+              i18n="@@itemSources.column.perCast"
+            >
+              Per cast
+            </th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="casts"
+              i18n="@@itemSources.column.casts"
+            >
+              Casts
+            </th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="players"
+              i18n="@@itemSources.column.players"
+            >
+              Players
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (salvage of data.salvage; track salvage.key) {
+          @for (salvage of salvageTable.rows(); track salvage.key) {
             <tr class="border-b border-white/5">
               <td class="px-4 py-3 text-on-surface-variant">
                 {{ salvageActions[salvage.action] }}
@@ -186,18 +261,41 @@
       <ng-container i18n="@@itemSources.section.taughtBy">Taught by</ng-container>
     </h2>
     <div class="overflow-x-auto rounded-lg border border-white/10">
-      <table class="w-full border-collapse ee-data text-left text-on-surface">
+      <table
+        class="w-full border-collapse ee-data text-left text-on-surface"
+        [appSortTable]="data.taughtBy"
+        [sortColumns]="taughtByColumns"
+        sortBy="skill"
+        sortDirection="asc"
+        #taughtByTable="sortTable"
+      >
         <thead>
           <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
-            <th class="px-4 py-2" i18n="@@itemSources.column.teacher">Teacher</th>
-            <th class="px-4 py-2" i18n="@@itemSources.column.kind">Kind</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.skill">Skill</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.cost">Cost</th>
-            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+            <th class="px-4 py-2" appSortHeader="teacher" i18n="@@itemSources.column.teacher">
+              Teacher
+            </th>
+            <th class="px-4 py-2" appSortHeader="kind" i18n="@@itemSources.column.kind">Kind</th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="skill"
+              i18n="@@itemSources.column.skill"
+            >
+              Skill
+            </th>
+            <th class="px-4 py-2 text-right" appSortHeader="cost" i18n="@@itemSources.column.cost">
+              Cost
+            </th>
+            <th
+              class="px-4 py-2 text-right"
+              appSortHeader="players"
+              i18n="@@itemSources.column.players"
+            >
+              Players
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (teacher of data.taughtBy; track teacher.npcId + teacher.kind) {
+          @for (teacher of taughtByTable.rows(); track teacher.npcId + teacher.kind) {
             <tr class="border-b border-white/5">
               <td class="px-4 py-3 font-semibold">
                 {{ npcName(teacher.npcId, teacher.npcName) }}
