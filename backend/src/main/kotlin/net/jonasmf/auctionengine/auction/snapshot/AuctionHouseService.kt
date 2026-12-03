@@ -63,7 +63,6 @@ class AuctionHouseService(
         }
 
         try {
-            auctionHouse?.autoUpdate = true
             val savedAuctionHouse = auctionHouseEntityRepository.save(auctionHouse)
             if (savedAuctionHouse !== null && connectedRealm.auctionHouse.id != savedAuctionHouse.id) {
                 connectedRealm.auctionHouse = savedAuctionHouse

@@ -64,6 +64,18 @@ class ConnectedRealmBulkSyncServiceTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `sync enables new auction houses and keeps a disabled house disabled`() {
+        seedRegion(Region.Europe)
+        connectedRealmBulkSyncService.sync(listOf(connectedRealm(id = 251, realmName = "Realm", slug = "realm")))
+        assertEquals(true, auctionHouseRepository.findById(auctionHouseIdFor(251)).orElseThrow().autoUpdate)
+
+        execute("UPDATE auction_house SET auto_update = 0 WHERE id = ?", auctionHouseIdFor(251))
+        connectedRealmBulkSyncService.sync(listOf(connectedRealm(id = 251, realmName = "Realm", slug = "realm")))
+
+        assertEquals(false, auctionHouseRepository.findById(auctionHouseIdFor(251)).orElseThrow().autoUpdate)
+    }
+
+    @Test
     fun `sync refreshes child realm metadata for existing connected realm`() {
         seedRegion(Region.Europe)
 

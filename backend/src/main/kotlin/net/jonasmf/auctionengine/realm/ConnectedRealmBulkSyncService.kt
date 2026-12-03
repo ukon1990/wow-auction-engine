@@ -46,7 +46,7 @@ class ConnectedRealmBulkSyncService(
                 if (existingAuctionHouse != null) {
                     auctionHouseRepository.save(normalizeAuctionHouse(existingAuctionHouse, connectedRealm))
                 } else {
-                    val createdAuctionHouse = normalizeAuctionHouse(connectedRealm.auctionHouse, connectedRealm)
+                    val createdAuctionHouse = normalizeAuctionHouse(connectedRealm.auctionHouse, connectedRealm).apply { autoUpdate = true }
                     auctionHouseRepository.saveAndFlush(createdAuctionHouse).also {
                         log.info("Created auction house {} for new connected realm {}", it.id, connectedRealm.id)
                     }

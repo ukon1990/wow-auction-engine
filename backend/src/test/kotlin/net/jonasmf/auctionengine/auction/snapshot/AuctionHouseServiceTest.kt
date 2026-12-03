@@ -149,6 +149,7 @@ class AuctionHouseServiceTest : IntegrationTestBase() {
                     RealmAuctionHouse(
                         connectedId = 999,
                         region = Region.Europe,
+                        autoUpdate = true,
                         lastModified = null,
                         lastRequested = null,
                         nextUpdate = java.time.Instant.EPOCH,
