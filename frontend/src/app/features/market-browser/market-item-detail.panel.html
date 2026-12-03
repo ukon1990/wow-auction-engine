@@ -116,8 +116,11 @@
         [label]="soldPerDayStatLabel"
         icon="query_stats"
         [value]="detail() ? soldPerDayLabel(detail()!.soldPerDay) : '—'"
-        [caption]="detail() ? saleRateCaption(detail()!.saleRate) : ''"
+        [caption]="detail() && isClassic() ? saleRateCaption(detail()!.saleRate) : ''"
       />
+      @defer (on idle) {
+        <app-item-sale-stats [itemId]="itemId()" [region]="region()" />
+      }
       <section
         class="ee-glass flex flex-col gap-2 rounded-lg p-inner-padding"
         [eeSkeleton]="contentLoading()"
@@ -171,6 +174,10 @@
       >
         <app-faction-comparison [detail]="detail()!" />
       </section>
+    }
+
+    @defer (on idle) {
+      <app-addon-item-summary [itemId]="itemId()" />
     }
 
     <!-- Price history and listings -->
@@ -332,7 +339,9 @@
                             [name]="reagent.name"
                             [linkMode]="reagentLinkMode()"
                             [iconUrl]="reagent.mediaUrl"
+                            [quality]="toQuality(reagent.quality ?? undefined)"
                             [showIcon]="true"
+                            size="small"
                             [buyoutCopper]="reagent.unitPrice"
                           />
                           @if (reagent.purchaseRank; as purchaseRank) {
@@ -347,6 +356,8 @@
                               >missing price</ng-container
                             ></span
                           >
+                        } @else if (reagent.priceSource; as source) {
+                          <app-price-source [source]="source" [capped]="!!reagent.priceCapped" />
                         }
                       </div>
                     </td>
@@ -370,6 +381,7 @@
                 }
               </tbody>
             </table>
+            <app-price-source-legend class="border-t border-white/10 px-4 py-2" />
           </div>
 
           <div
@@ -484,6 +496,19 @@
       </section>
     }
 
+    <!-- Destroy: only for items with destroy yields -->
+    @if (itemDestroy.data() || itemDestroy.error()) {
+      <app-item-destroy
+        [sectionId]="sectionIdPrefix + '-destroy'"
+        [destroy]="itemDestroy.data()"
+        [itemId]="itemId()"
+        [itemName]="detail()?.item?.name ?? ''"
+        [loading]="itemDestroy.loading()"
+        [error]="itemDestroy.error()"
+        [linkMode]="reagentLinkMode()"
+      />
+    }
+
     <!-- Used in: only for reagents -->
     @if (detail()?.reagentInRecipeCount) {
       <section
@@ -594,6 +619,14 @@
           </p>
         }
       </section>
+    }
+
+    @if (sources(); as sources) {
+      <app-item-sources
+        class="flex flex-col gap-4"
+        [sources]="sources"
+        [sectionIdPrefix]="sectionIdPrefix"
+      />
     }
   </div>
 }

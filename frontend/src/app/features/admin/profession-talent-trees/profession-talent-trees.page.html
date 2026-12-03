@@ -217,7 +217,11 @@
         >
           Local processing result
         </h2>
-        <dl class="grid gap-2 text-sm sm:grid-cols-3">
+        <dl class="grid gap-2 text-sm sm:grid-cols-4">
+          <div>
+            <dt class="text-outline" i18n="@@professionTalentTrees.gameVersion">Game version</dt>
+            <dd class="font-semibold">{{ gameVersionLabel() }}</dd>
+          </div>
           <div>
             <dt class="text-outline" i18n="@@professionTalentTrees.characters">Characters</dt>
             <dd class="font-semibold">{{ localPreview.charactersFound }}</dd>

@@ -17,6 +17,23 @@ internal object SaleMetricSql {
 
     fun soldPerDay(scope: String): String = estimateOr("tsm.sold_per_day", "SUM(s.sold_quantity) / $WINDOW_DAYS", scope)
 
+    /**
+     * [soldPerDay] over every variant of [itemId] on [houseIds]: per house an equality lookup on the auction rows'
+     * variant index, then the sale rows by key. A scope subquery or an IN list of houses scans the whole house.
+     * Without sales the estimate is 0, not null.
+     */
+    fun soldPerDayOfItem(
+        itemId: String,
+        houseIds: List<String>,
+    ): String {
+        val sold =
+            houseIds.distinct().joinToString(" + ") { house ->
+                "COALESCE((SELECT SUM(s.sold_quantity) FROM auction sa STRAIGHT_JOIN auction_sale_daily s ON s.auction_id = sa.id " +
+                    "AND s.`date` > CURRENT_DATE - INTERVAL $WINDOW_DAYS DAY WHERE sa.connected_realm_id = $house AND sa.item_id = $itemId), 0)"
+            }
+        return "COALESCE(tsm.sold_per_day, ($sold) / $WINDOW_DAYS)"
+    }
+
     private fun estimateOr(
         tsmColumn: String,
         estimate: String,

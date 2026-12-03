@@ -114,10 +114,13 @@ internal object AuctionItemDetailRowMappers {
                 itemId = rs.getInt("item_id"),
                 name = rs.getString("name") ?: "",
                 mediaUrl = rs.getString("media_url"),
+                quality = rs.getString("quality"),
                 quantity = rs.getInt("quantity"),
                 unitPrice = rs.getNullableLong("unit_price"),
                 lineTotal = rs.getNullableLong("line_total"),
                 purchaseRank = rs.getNullableInt("purchase_rank"),
+                priceSource = rs.getString("price_source"),
+                priceCapped = rs.getBoolean("capped"),
             )
         }
 

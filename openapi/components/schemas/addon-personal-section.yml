@@ -1,0 +1,99 @@
+type: object
+additionalProperties: false
+required: [holdings, warbandBank, ledgerEvents, income]
+properties:
+  holdings:
+    type: array
+    maxItems: 100
+    items:
+      type: object
+      additionalProperties: false
+      required: [character, items]
+      properties:
+        character: { type: string, minLength: 3, maxLength: 130, description: '"Name-Realm" as in the import''s characters.' }
+        money: { type: integer, format: int64, minimum: 0 }
+        seenAt: { type: integer, format: int64, description: Unix seconds. }
+        items:
+          type: array
+          maxItems: 20000
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, bags, bank]
+            properties:
+              itemId: { type: integer, format: int32, minimum: 1 }
+              bags: { type: integer, format: int32, minimum: 0 }
+              bank: { type: integer, format: int32, minimum: 0 }
+  warbandBank:
+    type: array
+    maxItems: 20000
+    description: The account-wide warband bank, counted once for the account.
+    items:
+      type: object
+      additionalProperties: false
+      required: [itemId, count]
+      properties:
+        itemId: { type: integer, format: int32, minimum: 1 }
+        count: { type: integer, format: int32, minimum: 0 }
+  ledgerEvents:
+    type: array
+    maxItems: 200000
+    items:
+      type: object
+      additionalProperties: false
+      required: [character, ts, kind, itemId, quantity]
+      properties:
+        character: { type: string, minLength: 3, maxLength: 130 }
+        ts: { type: integer, format: int64, description: Epoch milliseconds, keeping the addon's sub-second precision. }
+        kind: { type: string, enum: [sell, buy, expired, cancel, vendor] }
+        itemId: { type: integer, format: int32, minimum: 1 }
+        quantity: { type: integer, format: int32, minimum: 0 }
+        unitCopper: { type: integer, format: int64, minimum: 0 }
+        totalCopper: { type: integer, format: int64, minimum: 0 }
+        netCopper: { type: integer, format: int64 }
+        depositCopper: { type: integer, format: int64, minimum: 0 }
+        source: { type: string, maxLength: 16 }
+  income:
+    type: array
+    maxItems: 100000
+    items:
+      type: object
+      additionalProperties: false
+      required: [character, day, source, gain, spend]
+      properties:
+        character: { type: string, minLength: 3, maxLength: 130 }
+        day: { type: integer, format: int32, description: Days since 1970-01-01, as the addon keys them. }
+        source: { type: string, enum: [auction, vendor, mail, loot, quest, other] }
+        gain: { type: integer, format: int64, minimum: 0 }
+        spend: { type: integer, format: int64, minimum: 0 }
+  salvageLog:
+    type: array
+    maxItems: 2000
+    description: >-
+      The owner's disenchants, mills and prospects (TradewrightInventoryDB.salvageLog), private like the ledger. Older
+      clients leave it out.
+    items:
+      type: object
+      additionalProperties: false
+      required: [character, ts, action, itemId, inputs, casts, results]
+      properties:
+        character: { type: string, minLength: 3, maxLength: 130 }
+        ts: { type: integer, format: int64, description: Epoch milliseconds. }
+        action: { type: string, enum: [disenchant, mill, prospect] }
+        itemId: { type: integer, format: int32, minimum: 1, description: The destroyed item. }
+        inputs: { type: integer, format: int32, minimum: 1, description: How many items the casts destroyed. }
+        casts: { type: integer, format: int32, minimum: 1 }
+        itemWorth: { type: integer, format: int64, minimum: 0, description: The addon's copper value of one destroyed item. }
+        scanAt: { type: integer, format: int64, description: Unix seconds of the full scan the worths come from. }
+        results:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, quantity]
+            properties:
+              itemId: { type: integer, format: int32, minimum: 1 }
+              quantity: { type: integer, format: int32, minimum: 1 }
+              worth: { type: integer, format: int64, minimum: 0, description: The addon's copper value of one result item. }

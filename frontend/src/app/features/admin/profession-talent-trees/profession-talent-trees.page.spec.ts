@@ -341,7 +341,12 @@ describe('SavedVariables folder selection', () => {
       diagnostics: [],
       payload: {
         contractVersion: 1 as const,
-        source: { addon: 'AuctionHelper' as const, processorVersion: '1', files: [] },
+        source: {
+          addon: 'AuctionHelper' as const,
+          gameVersion: 'retail' as const,
+          processorVersion: '1',
+          files: [],
+        },
         characters: [
           {
             characterKey: 'eu:a',

@@ -1,0 +1,9 @@
+type: object
+description: >-
+  Every map the World page draws on one flat map in the coordinate space of the game version's root map: the root,
+  the worlds and continents above maps with contributed places, those maps, and the other floors of their multi-floor
+  maps.
+required: [rootId, maps]
+properties:
+  rootId: { type: integer, format: int32, description: 'The top-most map (retail Cosmic, WoW Forever Azeroth); rect and entrance are 0..1 of it.' }
+  maps: { type: array, items: { $ref: "../../openapi.yml#/components/schemas/WorldAtlasMap" } }

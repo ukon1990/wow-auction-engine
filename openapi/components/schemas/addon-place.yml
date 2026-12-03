@@ -1,0 +1,7 @@
+type: object
+additionalProperties: false
+required: [mapId, x, y]
+properties:
+  mapId: { type: integer, format: int32, minimum: 1, description: uiMapID the addon saved. }
+  x: { type: number, format: double, minimum: 0, maximum: 1 }
+  y: { type: number, format: double, minimum: 0, maximum: 1 }

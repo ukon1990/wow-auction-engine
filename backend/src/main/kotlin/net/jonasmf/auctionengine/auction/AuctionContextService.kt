@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Locale
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.generated.model.AuctionMarketFilter
+import net.jonasmf.auctionengine.generated.model.AuctionMarketFilterOption
 import net.jonasmf.auctionengine.realm.repository.RealmCatalogJdbcRepository
 import net.jonasmf.auctionengine.auction.defaultAuctionHouseZone
 import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
@@ -46,11 +47,32 @@ data class AuctionContext(
 ) {
     /** TSM metrics are retail-only; a null region matches no `tsm_region_metric` row, leaving our own estimate. */
     val tsmRegion: String? get() = region.name.takeIf { gameVersion == GameVersion.RETAIL }
+
+    /** Contributed sales (own and community sale rates) exist for retail and Forever; MoP Classic has none. */
+    val hasContributedSales: Boolean get() = gameVersion != GameVersion.CLASSIC
+
+    /** Destroy values (salvage yields) exist for retail and Forever; MoP Classic has no salvage data. */
+    val hasDestroyValues: Boolean get() = gameVersion != GameVersion.CLASSIC
 }
 
 /** Drops filters the realm's game version has no data for: option lists that came back empty. */
 fun List<AuctionMarketFilter>.withOptions(): List<AuctionMarketFilter> =
     filter { it.type != AuctionMarketFilter.Type.MULTI_SELECT || !it.options.isNullOrEmpty() }
+
+/** The `destroy` filter of the market and crafting searches; none for MoP Classic, which has no salvage data. */
+fun AuctionContext.destroyFilters(): List<AuctionMarketFilter> =
+    listOfNotNull(
+        AuctionMarketFilter(
+            id = "destroy",
+            label = "Destroy",
+            type = AuctionMarketFilter.Type.SELECT,
+            options =
+                listOf(
+                    AuctionMarketFilterOption(id = "destroyable", label = "Can be destroyed"),
+                    AuctionMarketFilterOption(id = "profitable", label = "Profitable to destroy"),
+                ),
+        ).takeIf { hasDestroyValues },
+    )
 
 @Service
 class AuctionContextService(

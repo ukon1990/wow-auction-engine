@@ -87,10 +87,13 @@ data class AuctionItemCraftingReagentRow(
     val itemId: Int,
     val name: String,
     val mediaUrl: String?,
+    val quality: String? = null,
     val quantity: Int,
     val unitPrice: Long?,
     val lineTotal: Long?,
     val purchaseRank: Int?,
+    val priceSource: String? = null,
+    val priceCapped: Boolean = false,
 )
 
 data class AuctionItemCraftingAnalyticsDailyRow(

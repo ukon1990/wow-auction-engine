@@ -365,6 +365,8 @@ internal object AuctionItemDetailSql {
     internal fun reagentPriceCtesSql(
         hourSuffix: String,
         commodityHourSuffix: String,
+        houseIds: String,
+        gameVersion: GameVersion,
     ): String =
         """
         reagent_sel_base AS (
@@ -402,10 +404,12 @@ internal object AuctionItemDetailSql {
             SELECT item_id, price FROM reagent_com_ranked WHERE rn = 1
         ),
         reagent_price AS (
-            SELECT items.item_id, COALESCE(rs.price, rc.price) AS price
-            FROM pricing_item_ids items
-            LEFT JOIN reagent_sel rs ON rs.item_id = items.item_id
-            LEFT JOIN reagent_com rc ON rc.item_id = items.item_id
+            ${RecipeReagentPricingSql.priceChainSql(
+            "COALESCE(rs.price, rc.price)",
+            houseIds,
+            gameVersion,
+            "LEFT JOIN reagent_sel rs ON rs.item_id = pi.item_id LEFT JOIN reagent_com rc ON rc.item_id = pi.item_id",
+        )}
         )
         """.trimIndent()
 
@@ -456,7 +460,7 @@ internal object AuctionItemDetailSql {
             pricing_item_ids AS (
                 ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(recipeIdList, gameVersion)}
             ),
-            ${reagentPriceCtesSql(hourSuffix, commodityHourSuffix)},
+            ${reagentPriceCtesSql(hourSuffix, commodityHourSuffix, "$connectedRealmId, $commodityConnectedRealmId", gameVersion)},
             recipe_outputs AS (
                 SELECT
                     ro.recipe_id,

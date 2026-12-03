@@ -1,7 +1,8 @@
 import { FilterSection, ItemQuality, formatQuality } from '@ui';
 import { AuctionMarketFilter } from '@api/generated';
 import { CraftingBrowserQueryState } from '@core/models/crafting-browser.models';
-import { MarketBrowserQueryState } from '@core/models/market-browser.models';
+import { DestroyFilter, MarketBrowserQueryState } from '@core/models/market-browser.models';
+import { readDestroyFilter } from '@core/mappers/market-browser-query.mapper';
 import { toQuality } from '@core/utils/quality-order';
 
 export { toQuality } from '@core/utils/quality-order';
@@ -28,6 +29,8 @@ export const filterLabel = (filter: AuctionMarketFilter): string => {
       return $localize`:@@filters.hasRecipe:Has Recipe`;
     case 'factionDeal':
       return $localize`:@@filters.factionDeal:Cross-faction`;
+    case 'destroy':
+      return $localize`:@@destroy.column.card:Destroy`;
     default:
       return filter.label;
   }
@@ -43,6 +46,11 @@ export const filterOptionLabel = (
     return optionId === 'sell'
       ? $localize`:@@filters.factionDeal.sell:Dearer elsewhere, 10%+`
       : $localize`:@@filters.factionDeal.buy:Cheaper elsewhere, 10%+`;
+  }
+  if (filterId === 'destroy') {
+    return optionId === 'profitable'
+      ? $localize`:@@filters.destroy.profitable:Profitable to destroy`
+      : $localize`:@@filters.destroy.destroyable:Can be destroyed`;
   }
   if (filterId !== 'qualityIds') return label;
   return qualityLabel(toQuality(qualityType ?? label));
@@ -108,6 +116,7 @@ export const selectedSet = (filterId: string, state: MarketBrowserQueryState): S
   if (filterId === 'itemSubclassIds') return new Set((state.itemSubclassIds || []).map(String));
   if (filterId === 'expansionIds') return new Set((state.expansionIds || []).map(String));
   if (filterId === 'factionDeal' && state.factionDeal) return new Set([state.factionDeal]);
+  if (filterId === 'destroy' && state.destroy) return new Set([state.destroy]);
   return new Set();
 };
 
@@ -230,6 +239,14 @@ export function applyFactionDealSelect(
   return { ...state, factionDeal: deal === 'buy' || deal === 'sell' ? deal : null };
 }
 
+/** The destroy filter of both searches: option ids `destroy:destroyable` / `destroy:profitable`, null clears it. */
+export function applyDestroySelect<State extends { readonly destroy: DestroyFilter | null }>(
+  state: State,
+  optionId: string | null,
+): State {
+  return { ...state, destroy: readDestroyFilter(optionId?.split(':')[1] ?? null) };
+}
+
 export function applyMarketFilterSelect(
   state: MarketBrowserQueryState,
   sectionId: string,
@@ -295,6 +312,7 @@ export const craftingSelectedSet = (
   if (filterId === 'professionIds') return new Set(state.professionIds.map(String));
   if (filterId === 'expansionIds') return new Set(state.expansionIds.map(String));
   if (filterId === 'qualityIds') return new Set(state.qualityIds.map(String));
+  if (filterId === 'destroy' && state.destroy) return new Set([state.destroy]);
   return new Set();
 };
 

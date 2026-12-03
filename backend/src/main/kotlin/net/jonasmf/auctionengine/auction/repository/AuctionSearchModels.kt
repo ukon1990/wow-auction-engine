@@ -37,6 +37,10 @@ data class AuctionSearchRequest(
     /** `buy`, `sell` or null; see the `factionDeal` search parameter. */
     val factionDeal: String? = null,
     val minFactionGapPercent: Double = 10.0,
+    /** Signed-in caller who prefers their own data (sale rates and destroy yields). */
+    val ownSaleSubject: String? = null,
+    /** `destroyable`, `profitable` or null; see the `destroy` search parameter. */
+    val destroy: String? = null,
 )
 
 /**
@@ -83,6 +87,7 @@ data class AuctionRow(
     val previousPrice: Long?,
     val previousQuantity: Long?,
     val saleRate: Double?,
+    val saleRateSource: String?,
     val soldPerDay: Double?,
     val tsmMarketValue: Long?,
     val tsmHistorical: Long?,
@@ -91,6 +96,8 @@ data class AuctionRow(
     val factionPrices: List<Long?> = emptyList(),
     /** See [AuctionFactionSql.GAP]; null when no other house lists the variant. */
     val factionGapPercent: Double? = null,
+    /** Null when the item has no destroy group with yields. */
+    val destroy: DestroyValue? = null,
     /** Rows matching the search across all pages. */
     val totalItems: Long,
 )

@@ -101,17 +101,20 @@ import type { RegionCode } from '@features/market-browser/market-item-detail.hel
               </div>
             </header>
             <div class="min-h-0 overflow-y-auto px-5 py-5">
+              <!-- Deferred so the panel and its charts stay out of the initial bundle. -->
               @if (realmContext(); as realm) {
-                <app-market-item-detail-panel
-                  [region]="realm.region"
-                  [realmSlug]="realm.slug"
-                  [itemId]="open.itemId"
-                  [variant]="variant()"
-                  [initialScope]="open.scope"
-                  [recipeId]="open.recipeId ?? null"
-                  linkMode="modal"
-                  (titleChange)="onTitleChange($event)"
-                />
+                @defer (on immediate) {
+                  <app-market-item-detail-panel
+                    [region]="realm.region"
+                    [realmSlug]="realm.slug"
+                    [itemId]="open.itemId"
+                    [variant]="variant()"
+                    [initialScope]="open.scope"
+                    [recipeId]="open.recipeId ?? null"
+                    linkMode="modal"
+                    (titleChange)="onTitleChange($event)"
+                  />
+                }
               }
             </div>
           </section>

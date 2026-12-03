@@ -31,8 +31,15 @@ properties:
     format: double
     nullable: true
     description: |
-      Share of ended listings of this item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
-      regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
+      Share of ended listings of this item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the caller's own
+      sale rate (signed-in players who prefer their own sale rates and posted the item 10+ times in 30 days), else the
+      community's (enough contributors), else the TSM regional metric, else the estimate from the house's own
+      snapshots. Null without any.
+  saleRateSource:
+    type: string
+    enum: [own, tsm, community]
+    nullable: true
+    description: "Where saleRate comes from: own, community or TSM. Null for the estimate from the house's own snapshots."
   soldPerDay:
     type: number
     format: double
@@ -83,3 +90,32 @@ properties:
     description: >-
       How much cheaper (positive) or dearer (negative) the cheapest other house of the ruleset is than this house,
       in percent of this house's price. Null when no other house lists the variant.
+  destroyAction:
+    type: string
+    enum: [disenchant, mill, prospect]
+    nullable: true
+    description: How the item is destroyed, when yields of its group are known (see docs/destroy-value.md). Null for MoP Classic.
+  destroyValue:
+    type: integer
+    format: int64
+    nullable: true
+    description: >-
+      What destroying one item brings in copper on this house: the sum over results of yield per item × price (vendor
+      prices as they are, others after the 5% AH cut). Null below 20 casts or without priced results.
+  destroyMargin:
+    type: integer
+    format: int64
+    nullable: true
+    description: destroyValue minus the listing price.
+  destroySource:
+    type: string
+    enum: [own, community, researched]
+    nullable: true
+    description: >-
+      Where the yields come from: the caller's own salvage log (prefer own data on), the community's or the researched
+      table. Set below 20 casts too, with destroyValue null.
+  destroyCasts:
+    type: integer
+    format: int32
+    nullable: true
+    description: Casts the own or community yields rest on; null for researched yields.

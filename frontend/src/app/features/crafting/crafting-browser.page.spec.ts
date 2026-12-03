@@ -35,13 +35,15 @@ describe('CraftingBrowserPage', () => {
         outputP25PriceCopper: 90,
         outputP75PriceCopper: 120,
         reagentCostCopper: 50,
+        reagentPriceSummary: '2 AH · 1 vendor',
         profitCopper: 50,
         roiPercent: 100,
         outputPriceChangePercent: null,
         listingQuantity: 4,
         minBuyoutCopper: 100,
         profileFit: null,
-        saleRate: null,
+        saleRate: null as number | null,
+        saleRateSource: null as 'tsm' | 'community' | 'own' | null,
         soldPerDay: null,
       },
     ]),
@@ -89,6 +91,7 @@ describe('CraftingBrowserPage', () => {
     expect(compiled.textContent).toContain('Healing Potion');
     expect(compiled.textContent).toContain('Alchemy');
     expect(compiled.querySelector('[role="columnheader"]')?.textContent).not.toContain('Recipe');
+    expect(compiled.textContent).toContain('Reagent price sources: 2 AH · 1 vendor');
     expect(compiled.querySelector('app-price-cell [title]')?.getAttribute('title')).toContain(
       'Typical price: 90c',
     );
@@ -125,6 +128,25 @@ describe('CraftingBrowserPage', () => {
     expect(compiled.textContent).toContain('Buyout');
     expect(compiled.textContent).toContain('Profit');
     expect(compiled.textContent).toContain('Mat. cost');
+    expect(compiled.textContent).toContain('2 AH · 1 vendor');
     expect(compiled.textContent).toContain('Alchemy');
+  });
+  it('marks community sale rates and keeps the sale sorts', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 480 });
+    serviceStub.currentRows.update((rows) =>
+      rows.map((row) => ({ ...row, saleRate: 0.5, saleRateSource: 'community' as const })),
+    );
+    const fixture = TestBed.createComponent(CraftingBrowserPage);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sortIds = Array.from(compiled.querySelectorAll('option'), (option) => option.value);
+    expect(sortIds).toContain('itemName');
+    expect(sortIds).toContain('saleRate');
+    expect(sortIds).toContain('soldPerDay');
+    expect(compiled.textContent).toContain('50%');
+    expect(
+      compiled.querySelector('[title="From players\' contributed sales"]')?.textContent,
+    ).toContain('Community');
   });
 });

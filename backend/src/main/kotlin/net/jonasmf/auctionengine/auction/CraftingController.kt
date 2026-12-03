@@ -54,6 +54,7 @@ class CraftingController(
         requireCompleteReagentPricing: Boolean,
         reagentItemId: Int?,
         includeUnlisted: Boolean,
+        destroy: String?,
     ): ResponseEntity<CraftingMarketSearchPage> =
         ResponseEntity.ok(
             craftingSearchService.search(
@@ -85,6 +86,7 @@ class CraftingController(
                 requireCompleteReagentPricing = requireCompleteReagentPricing,
                 reagentItemId = reagentItemId,
                 includeUnlisted = includeUnlisted,
+                destroy = destroy,
                 actorSubject = authenticatedSubject(),
             ),
         )

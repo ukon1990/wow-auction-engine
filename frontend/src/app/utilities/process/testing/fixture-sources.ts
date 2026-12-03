@@ -20,7 +20,7 @@ export const auctionHelperProfessionsSource = `AuctionHelperProfessionsDB = {
   ["addonVersion"] = "1.2.3",
   ["characters"] = {
     ["Player-Realm"] = {
-      ["meta"] = { ["name"] = "Player", ["realm"] = "Realm", ["guid"] = "Player-1" },
+      ["meta"] = { ["name"] = "Player", ["realm"] = "Realm", ["guid"] = "Player-1", ["build"] = { ["interfaceVersion"] = 120007 } },
       ["professions"] = {
         ["Blacksmithing"] = {
           ["skillLineID"] = 2872,
@@ -91,7 +91,7 @@ export const tradewrightProfessionsSource = `TradewrightProfessionsDB = {
   ["schemaVersion"] = 13,
   ["characters"] = {
     ["Player-Realm"] = {
-      ["meta"] = { ["name"] = "Player", ["realm"] = "Realm", ["guid"] = "Player-1", ["key"] = "Player-Realm" },
+      ["meta"] = { ["name"] = "Player", ["realm"] = "Realm", ["guid"] = "Player-1", ["key"] = "Player-Realm", ["build"] = { ["interfaceVersion"] = 16001 } },
       ["professions"] = {
         [165] = {
           ["skillLineID"] = 165,

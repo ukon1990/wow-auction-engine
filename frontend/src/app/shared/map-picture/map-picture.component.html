@@ -1,0 +1,111 @@
+@if (filters()) {
+  <div
+    class="mb-3 flex flex-wrap gap-2"
+    role="group"
+    aria-label="Show on map"
+    i18n-aria-label="@@itemMap.filters"
+  >
+    @for (chip of kindChips(); track chip.kind) {
+      <button
+        type="button"
+        class="inline-flex min-h-8 items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50"
+        [attr.aria-pressed]="!hiddenKinds().has(chip.kind)"
+        [disabled]="!chip.count"
+        (click)="toggleKind(chip.kind)"
+      >
+        <span
+          class="size-2.5 rounded-full"
+          [class]="kindColors[chip.kind]"
+          aria-hidden="true"
+        ></span>
+        {{ chip.label }} {{ chip.count | number }}
+      </button>
+    }
+  </div>
+}
+
+<div class="relative" [class.hidden]="!showPicture()">
+  <div
+    #container
+    role="region"
+    class="max-h-[50vh] min-h-64 w-full rounded-lg border border-white/10 md:max-h-[60vh]"
+    [style.aspect-ratio]="aspectRatio()"
+    [attr.aria-label]="mapLabel()"
+  ></div>
+  <button
+    type="button"
+    class="absolute bottom-2 right-2 z-[1000] min-h-9 rounded-md border border-white/10 bg-surface-container px-3 text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+    i18n="@@itemMap.resetView"
+    (click)="resetView()"
+  >
+    Reset view
+  </button>
+  <div class="absolute left-2 top-2 z-[1000]">
+    <ng-content />
+  </div>
+  <div hidden>
+    <div #popupCard class="relative pr-7 text-sm" (keydown.escape)="closePopup()">
+      <ng-container [ngTemplateOutlet]="popup()" />
+      <button
+        type="button"
+        class="absolute -right-1 -top-1 size-8 rounded-md text-lg leading-none text-on-surface-variant hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        aria-label="Close details"
+        i18n-aria-label="@@itemMap.closePopup"
+        (click)="closePopup()"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    @for (marker of markers(); track marker.id) {
+      <span>
+        @if (marker.size) {
+          <button
+            #markerButton
+            type="button"
+            class="-translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-error/90 px-1.5 text-xs font-bold text-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            [style.min-width.px]="marker.size"
+            [style.height.px]="marker.size"
+            [title]="marker.name"
+            (click)="markerSelected.emit(marker.id)"
+          >
+            <span aria-hidden="true">{{ marker.count | number }}</span>
+            <!-- prettier-ignore -->
+            <span class="sr-only">{{ marker.name }} · <ng-container i18n="@@itemMap.placeCount">{marker.count, plural,
+              =1 {1 place}
+              other {{{ marker.count }} places}
+            }</ng-container></span>
+          </button>
+        } @else {
+          <button
+            #markerButton
+            type="button"
+            class="-translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-primary bg-surface-container-highest px-3 py-1 text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            (click)="markerSelected.emit(marker.id)"
+          >
+            <!-- prettier-ignore -->
+            {{ marker.name }} ·
+            <ng-container i18n="@@itemMap.placeCount">{marker.count, plural,
+              =1 {1 place}
+              other {{{ marker.count }} places}
+            }</ng-container>
+            <span aria-hidden="true">›</span>
+          </button>
+        }
+      </span>
+    }
+  </div>
+</div>
+@if (showPicture()) {
+  <p class="mt-2 text-xs text-outline" i18n="@@itemMap.helpPanZoom">
+    Drag to move; click the map, then scroll or pinch to zoom. A bigger pin means more loots were
+    seen there. The list has the same places.
+  </p>
+} @else if (pictureFailed()) {
+  <p class="text-xs text-on-surface-variant" i18n="@@itemMap.picturePreparing">
+    The map picture is being prepared. Try again in a minute.
+  </p>
+} @else {
+  <p class="text-xs text-on-surface-variant" i18n="@@itemMap.noPicture">
+    There is no picture of this map yet, so its places are listed only.
+  </p>
+}

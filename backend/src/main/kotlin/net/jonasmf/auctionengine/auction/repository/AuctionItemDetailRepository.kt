@@ -171,21 +171,25 @@ class AuctionItemDetailRepository(
             WITH pricing_item_ids AS (
                 ${RecipeReagentPricingSql.pricingItemIdsForRecipesInClauseSql(placeholders, gameVersion)}
             ),
-            ${AuctionItemDetailSql.reagentPriceCtesSql(hourSuffix, commodityHourSuffix)},
+            ${AuctionItemDetailSql.reagentPriceCtesSql(hourSuffix, commodityHourSuffix, "$connectedRealmId, $commodityConnectedRealmId", gameVersion)},
             ${RecipeReagentPricingSql.recipeReagentLinesForCraftedItemCte("ro.recipe_id IN ($placeholders)", gameVersion)}
             SELECT
                 rl.recipe_id,
                 rl.pricing_item_id AS item_id,
                 COALESCE(i_l.$localeColumnSuffix, i_l.en_gb, i_l.en_us, CONCAT('Item ', rl.pricing_item_id)) AS name,
                 i.media_url AS media_url,
+                q.type AS quality,
                 rl.quantity,
                 rp.price AS unit_price,
                 CASE WHEN rp.price IS NULL THEN NULL ELSE rp.price * rl.quantity END AS line_total,
-                rl.purchase_rank
+                rl.purchase_rank,
+                rl.price_source,
+                rp.capped
             FROM recipe_reagent_lines rl
             LEFT JOIN reagent_price rp ON rp.item_id = rl.pricing_item_id
             LEFT JOIN v_item i ON i.id = rl.pricing_item_id AND i.game_version_id = ${gameVersion.id}
             LEFT JOIN locale i_l ON i_l.id = i.name_id
+            LEFT JOIN item_quality q ON q.internal_id = i.quality_id
             WHERE rl.recipe_reagent_id IS NOT NULL
             ORDER BY rl.recipe_id, name, rl.pricing_item_id
             """.trimIndent()

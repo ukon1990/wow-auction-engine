@@ -1,8 +1,28 @@
 package net.jonasmf.auctionengine.testsupport
 
+import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.constant.Region
 import org.springframework.jdbc.core.JdbcTemplate
 
 object AuctionSearchTestFixtures {
+    /**
+     * MoP Classic realm `classic-dawn` on the retail house's listings (1084) with an empty commodity house. Classic has
+     * no catalogue entry for the items, so names fall back to "Item #<id>". Use after [seedAuctionData].
+     */
+    fun seedClassicRealm(jdbcTemplate: JdbcTemplate) {
+        val classicCommodity = CommodityRealms.idFor(Region.Europe, GameVersion.CLASSIC)
+        insertAuctionHouse(jdbcTemplate, id = 104, connectedId = classicCommodity, lastModified = "2026-05-01 10:30:00")
+        jdbcTemplate.update("INSERT INTO connected_realm (id, auction_house_id) VALUES (?, 104)", classicCommodity)
+        jdbcTemplate.update(
+            """
+            INSERT INTO realm (id, category, game_build, game_version_id, locale, name, slug, timezone, region_id)
+            VALUES (202, 'normal', 1, 3, 5, 'Classic Dawn', 'classic-dawn', 'UTC', 2)
+            """.trimIndent(),
+        )
+        jdbcTemplate.update("INSERT INTO connected_realm_realms (connected_realm_id, realms_id) VALUES (1084, 202)")
+    }
+
     fun seedExpansionCatalog(jdbcTemplate: JdbcTemplate) {
         val vanillaName = insertLocale(jdbcTemplate, 200, "Vanilla", "Vanilla", "expansion", "1", "name")
         val tbcName =
@@ -776,18 +796,20 @@ object AuctionSearchTestFixtures {
         saleRate: String = "0.25000000",
         soldPerDay: String = "1.50000000",
         sourceUpdatedAt: String = "2026-07-14 06:00:00",
+        marketValue: Long? = null,
     ) {
         jdbcTemplate.update(
             """
             INSERT INTO tsm_region_metric (
                 region, subject_type, subject_id, sale_rate, sold_per_day,
                 market_value, historical, avg_sale_price, source_updated_at
-            ) VALUES (?, 'ITEM', ?, ?, ?, NULL, NULL, NULL, ?)
+            ) VALUES (?, 'ITEM', ?, ?, ?, ?, NULL, NULL, ?)
             """.trimIndent(),
             region,
             itemId,
             saleRate,
             soldPerDay,
+            marketValue,
             sourceUpdatedAt,
         )
     }

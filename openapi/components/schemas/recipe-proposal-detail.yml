@@ -1,0 +1,17 @@
+type: object
+required: [recipeId, name, gameVersion, players, fields]
+properties:
+  recipeId: { type: integer, format: int32 }
+  name: { type: string }
+  gameVersion: { type: string, enum: [retail, forever] }
+  players: { type: integer, format: int32 }
+  fields:
+    type: array
+    items:
+      type: object
+      required: [field, reported, players]
+      properties:
+        field: { type: string, description: 'For example "reagent 210796", "output", "skill", "quality thresholds".' }
+        catalogue: { type: string, nullable: true }
+        reported: { type: string }
+        players: { type: integer, format: int32 }

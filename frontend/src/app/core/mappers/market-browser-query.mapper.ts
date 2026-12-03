@@ -14,6 +14,7 @@ const SORT_BY_VALUES = [
   'saleRate',
   'soldPerDay',
   'factionGap',
+  'destroyMargin',
 ] as const satisfies readonly MarketBrowserQueryState['sortBy'][];
 
 const MAX_PAGE_SIZE = 200;
@@ -34,6 +35,7 @@ export const defaultMarketBrowserQueryState: MarketBrowserQueryState = {
   minSoldPerDay: null,
   maxSoldPerDay: null,
   factionDeal: null,
+  destroy: null,
   page: 0,
   pageSize: 25,
   sortBy: 'itemName',
@@ -59,6 +61,7 @@ export function readMarketBrowserQueryState(queryParamMap: ParamMap): MarketBrow
     minSoldPerDay: nullableNumber(queryParamMap.get('minSoldPerDay')),
     maxSoldPerDay: nullableNumber(queryParamMap.get('maxSoldPerDay')),
     factionDeal: readFactionDeal(queryParamMap.get('factionDeal')),
+    destroy: readDestroyFilter(queryParamMap.get('destroy')),
     page: clampPage(nullableNumber(queryParamMap.get('page'))),
     pageSize: clampPageSize(nullableNumber(queryParamMap.get('pageSize'))),
     sortBy: readSortBy(queryParamMap.get('sortBy')),
@@ -83,6 +86,7 @@ export function toMarketBrowserQueryParams(state: MarketBrowserQueryState): Para
     minSoldPerDay: state.minSoldPerDay,
     maxSoldPerDay: state.maxSoldPerDay,
     factionDeal: state.factionDeal,
+    destroy: state.destroy,
     page: state.page === defaultMarketBrowserQueryState.page ? null : state.page,
     pageSize: state.pageSize === defaultMarketBrowserQueryState.pageSize ? null : state.pageSize,
     sortBy: state.sortBy === defaultMarketBrowserQueryState.sortBy ? null : state.sortBy,
@@ -99,6 +103,10 @@ function readSortBy(value: string | null): MarketBrowserQueryState['sortBy'] {
 
 function readFactionDeal(value: string | null): MarketBrowserQueryState['factionDeal'] {
   return value === 'buy' || value === 'sell' ? value : null;
+}
+
+export function readDestroyFilter(value: string | null): MarketBrowserQueryState['destroy'] {
+  return value === 'destroyable' || value === 'profitable' ? value : null;
 }
 
 function clampPage(value: number | null): number {

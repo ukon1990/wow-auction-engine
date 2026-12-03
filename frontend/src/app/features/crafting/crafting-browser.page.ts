@@ -13,7 +13,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, fromEvent, map, startWith } from 'rxjs';
 
-import { FilterRangeChanged, PageFrameComponent, SortingState, TableComponent } from '@ui';
+import {
+  FilterOptionChanged,
+  FilterRangeChanged,
+  PageFrameComponent,
+  SortingState,
+  TableComponent,
+} from '@ui';
 
 import { CraftingItemService } from '@core/services/crafting-item.service';
 import { ItemDetailModalService } from '@core/services/item-detail-modal.service';
@@ -54,8 +60,9 @@ export class CraftingBrowserPage {
     const active = activeColumnIdsForViewport(width, reserved);
     return this.allColumns.filter((column) => active.has(String(column.id ?? '')));
   });
+  private readonly cardColumns = createCraftingBrowserTableColumns(true);
   protected readonly tableColumns = computed(() =>
-    this.cardView() ? this.allColumns : this.activeColumns(),
+    this.cardView() ? this.cardColumns : this.activeColumns(),
   );
   protected readonly rowGridTemplate = computed(() =>
     craftingBrowserRowGridTemplateColumns(this.tableColumns()),
@@ -70,6 +77,7 @@ export class CraftingBrowserPage {
     { id: 'profit', label: $localize`:@@crafting.column.profit:Profit` },
     { id: 'reagentCost', label: $localize`:@@crafting.column.materialCost:Mat. cost` },
     { id: 'roiPercent', label: $localize`:@@crafting.column.roi:ROI` },
+    { id: 'destroyMargin', label: $localize`:@@destroy.column.profit:Destroy profit` },
     { id: 'saleRate', label: $localize`:@@crafting.column.saleRate:Sale rate` },
     { id: 'soldPerDay', label: $localize`:@@crafting.column.soldPerDay:Avg sold/day` },
     { id: 'outputPriceChangePercent', label: $localize`:@@market.column.change24h:24h` },
@@ -125,6 +133,10 @@ export class CraftingBrowserPage {
 
   protected pageTitle(): string {
     return $localize`:@@route.crafting:Crafting`;
+  }
+
+  protected onFilterSelected(change: FilterOptionChanged): void {
+    this.craftingService.selectFilter(change.sectionId, change.optionId);
   }
 
   protected onFilterToggled(optionId: string): void {

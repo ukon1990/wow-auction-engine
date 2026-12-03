@@ -3,6 +3,11 @@ additionalProperties: false
 required: [addon, processorVersion, files]
 properties:
   addon: { type: string, enum: [AuctionHelper, Tradewright] }
+  gameVersion:
+    type: string
+    enum: [retail, forever]
+    default: retail
+    description: Detected from the characters' interface version (120000–129999 retail, 16000–16999 Forever). Imports stored before it existed are retail.
   addonVersion: { type: string, maxLength: 64 }
   processorVersion: { type: string, minLength: 1, maxLength: 64 }
   files:

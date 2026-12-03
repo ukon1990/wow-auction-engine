@@ -2,6 +2,7 @@ import type { ColumnDef } from '@tanstack/angular-table';
 import { flexRenderComponent } from '@tanstack/angular-table';
 
 import { MarketItemRow } from '@ui';
+import { destroyColumns } from '@shared/destroy-source/destroy-cell.component';
 
 import { MarketItemCellComponent } from './market-item-cell.component';
 import { MarketFactionCellComponent } from './market-faction-cell.component';
@@ -53,6 +54,7 @@ export function marketBrowserRowGridTemplateColumns(
 /** [withFactions]: the WoW Forever "Other factions" column, sorted by the cross-faction gap. */
 export function createMarketBrowserTableColumns(
   withFactions = false,
+  cardView = false,
 ): ColumnDef<MarketItemRow, unknown>[] {
   const columns: ColumnDef<MarketItemRow, unknown>[] = [
     {
@@ -133,6 +135,11 @@ export function createMarketBrowserTableColumns(
       } satisfies MarketColumnMeta,
       cell: () => flexRenderComponent(MarketMetricCellComponent),
     },
+    ...destroyColumns<MarketItemRow>(
+      cardView,
+      $localize`:@@destroy.column.margin:Destroy margin`,
+      28,
+    ),
   ];
   if (!withFactions) return columns;
   return [
@@ -151,4 +158,24 @@ export function createMarketBrowserTableColumns(
       cell: () => flexRenderComponent(MarketFactionCellComponent),
     },
   ];
+}
+
+/** Table widths the six fixed columns and "Other factions" take, and the destroy columns with their gaps; keep in step with the gridTracks. */
+const FIXED_COLUMNS_WIDTH = 864;
+const FACTIONS_COLUMN_WIDTH = 240;
+const DESTROY_MARGIN_WIDTH = 160;
+const DESTROY_VALUE_WIDTH = 184;
+
+/** Drops the destroy value column, then the destroy margin (or card line), when they do not fit [tableWidth]. */
+export function fittingMarketColumns(
+  columns: ColumnDef<MarketItemRow, unknown>[],
+  tableWidth: number,
+  withFactions: boolean,
+): ColumnDef<MarketItemRow, unknown>[] {
+  const room = tableWidth - FIXED_COLUMNS_WIDTH - (withFactions ? FACTIONS_COLUMN_WIDTH : 0);
+  const hidden = [
+    ...(room < DESTROY_MARGIN_WIDTH + DESTROY_VALUE_WIDTH ? ['destroyValue'] : []),
+    ...(room < DESTROY_MARGIN_WIDTH ? ['destroyMargin', 'destroy'] : []),
+  ];
+  return columns.filter(({ id }) => !hidden.includes(id ?? ''));
 }

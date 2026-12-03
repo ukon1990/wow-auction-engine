@@ -1,0 +1,26 @@
+type: object
+additionalProperties: false
+required: [gameVersion, region, addonVersion, formats, personal, contribute, characters]
+properties:
+  gameVersion: { type: string, enum: [retail, forever] }
+  region: { type: string, enum: [us, eu, kr, tw] }
+  addonVersion: { type: string, minLength: 1, maxLength: 32 }
+  formats:
+    type: object
+    additionalProperties: false
+    description: formatVersion of each Tradewright file that was read; the browser refuses unknown versions.
+    properties:
+      auctionData: { type: integer, format: int32, minimum: 1 }
+      inventory: { type: integer, format: int32, minimum: 1 }
+      professions: { type: integer, format: int32, minimum: 1 }
+      sources: { type: integer, format: int32, minimum: 1 }
+  personal: { type: boolean, description: Store the private part (characters, inventory, ledger). }
+  contribute: { type: boolean, description: Add the anonymous game data to the shared tables. }
+  collectorId:
+    type: string
+    pattern: '^[A-Za-z0-9_-]{1,64}$'
+    description: Tradewright's collectorID; only its hash is stored.
+  characters:
+    type: array
+    maxItems: 100
+    items: { $ref: ./addon-character-request.yml }

@@ -3,7 +3,9 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { MarketBrowserPage } from './market-browser.page';
+import { Realm } from '@api/generated';
 import { AuctionItemService } from '@core/services/auction-item.service';
+import { RealmSelectionService } from '@core/services/realm-selection.service';
 
 describe('MarketBrowserPage', () => {
   const pageData = signal({
@@ -33,6 +35,7 @@ describe('MarketBrowserPage', () => {
         marketValue: {},
         regionalAverage: { copper: 60 },
         saleRate: 0,
+        saleRateSource: null as 'tsm' | 'community' | 'own' | null,
         soldPerDay: null,
         p25PriceCopper: 95,
         p75PriceCopper: 120,
@@ -169,5 +172,48 @@ describe('MarketBrowserPage', () => {
     );
 
     expect(serviceStub.goToPage).toHaveBeenCalledWith(2);
+  });
+  it('marks community sale rates and keeps the sale sorts', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 480 });
+    serviceStub.currentRows.update((rows) =>
+      rows.map((row) => ({ ...row, saleRate: 0.5, saleRateSource: 'community' as const })),
+    );
+    const fixture = TestBed.createComponent(MarketBrowserPage);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sortIds = Array.from(compiled.querySelectorAll('option'), (option) => option.value);
+    expect(sortIds).toContain('itemName');
+    expect(sortIds).toContain('saleRate');
+    expect(sortIds).toContain('soldPerDay');
+    expect(compiled.textContent).toContain('50%');
+    expect(
+      compiled.querySelector('[title="From players\' contributed sales"]')?.textContent,
+    ).toContain('Community');
+  });
+
+  it('offers the destroy margin sort except on MoP Classic', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 480 });
+    const sortIds = () => {
+      const fixture = TestBed.createComponent(MarketBrowserPage);
+      fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
+      return Array.from(compiled.querySelectorAll('option'), (option) => option.value);
+    };
+    expect(sortIds()).toContain('destroyMargin');
+
+    TestBed.inject(RealmSelectionService).select({
+      region: 'eu',
+      slug: 'classic-gehennas',
+      gameVersion: Realm.GameVersionEnum.Classic,
+    } as Realm);
+
+    expect(sortIds()).not.toContain('destroyMargin');
+
+    serviceStub.queryParams.set({ ...serviceStub.queryParams(), sortBy: 'destroyMargin' as never });
+    const fixture = TestBed.createComponent(MarketBrowserPage);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('select')?.value).toBe('itemName');
+    serviceStub.queryParams.set({ ...serviceStub.queryParams(), sortBy: 'itemName' });
   });
 });

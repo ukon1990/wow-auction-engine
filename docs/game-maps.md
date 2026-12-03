@@ -1,0 +1,176 @@
+# Game maps, contributed item sources and prices
+
+Item detail shows where an item comes from (sold by, dropped by, salvage, taught by) from players' contributed
+Tradewright data, and a "Where to get it" map with the places the addon saw.
+
+## Data
+
+- Contributions live in the `contrib_*` tables (V32+), keyed by game version and hashed collector. Aggregates are
+  computed on read (`gamedata/ItemSourceRepository.kt`), so a withdrawal or an admin block is a delete.
+- Places keep the addon's `{ uiMapID, x, y }` (0..1 on that map).
+
+## Map pictures (`gamedata/map/`)
+
+- Read from the game's own files through wago.tools (`/api/builds`, `/db2/<Table>/csv`, `/api/casc/<fileId>`),
+  product `wow` for retail and `wowf` for Forever. Nothing comes from player uploads.
+- Outdoor maps from continents down (the main `UiMapAssignment` has `WMOGroupID` 0, the map has a WDT and the uiMap
+  type is continent, zone, dungeon, micro or orphan): the continent's minimap tiles from the WDT `MAID` chunk, cropped
+  to the assignment's world rectangle, so the addon's 0..1 coordinates fit without conversion. This ports
+  `build-minimap-tiles.mjs` and `Tradewright_MapTileLogic.lua` from the Tradewright repository.
+- Caves, buildings, dungeons and floors (WMO maps), world and cosmic maps, and maps without minimap tiles: the game's
+  map art (`UiMapXMapArt`, `UiMapArtTile`, layer 0), which already fits the uiMap's 0..1 space.
+
+### Tile pyramids
+
+- Large maps (continents cut from minimap tiles, whatever their size) are drawn at the textures' own resolution
+  (256 px per 533⅓ yards, Eastern Kingdoms about 20 000 × 13 000 px, maxZoom 7), so their zones need no tiles of their
+  own on the World page; others at most 4096 px on the longer side.
+- The whole picture is never held: the most detailed level is drawn one 256 px row of tiles at a time from the
+  textures that row needs (fetched per row, kept only while a row touches them), and each lower level is halved from
+  2 × 2 tiles of the level above as their rows complete (one row of tiles per level in memory, about 20 MB for a
+  continent). Tiles are uploaded as they are made (`MapPictureRenderer.renderPyramid`).
+- Tiles no texture covers (open sea, outside the map) are not stored; their requests answer 404 once the map is built,
+  and the frontend draws nothing there. Tiles only partly covered (coasts, the padded right and bottom edges, and
+  lower-level tiles built from such children) are PNG with alpha, transparent where the map has nothing, so a
+  continent sits on the world map art without black borders; fully covered tiles are JPEG.
+- Builds resume: before a build, the map's prefix is listed once; stored tiles are not drawn again (nor their textures
+  downloaded) and are read back only where a missing tile of the level below, or the preview, needs them. An
+  interrupted continent build (restart, crash, wago.tools failure) therefore continues where it stopped. A stored tile
+  that cannot be read back is logged, and the level below is drawn without it.
+
+### Storage and serving
+
+- S3 (Europe bucket), `maps/<gameVersion>/<build>-v<format>/<uiMapId>`, so retail and Forever, each game build and
+  each picture format are apart. The format (`PICTURE_FORMAT` in `MapPictureService`) is raised whenever pictures are
+  drawn differently, so pictures of an older format (such as continents once drawn from map art) are built again:
+    - tiles `…/<z>/<x>/<y>.jpg` (256 × 256, JPEG 0.82, or PNG for partly transparent tiles under the same key and URL;
+      the tile endpoint answers with the type its first bytes show): level `maxZoom` is the full picture, each lower
+      level halves it, level 0 fits one tile; `width`/`height` bound the picture.
+    - `….jpg`, the first level within 2048 px as one picture (for maps whose tiles predate `meta.json`).
+    - `…/meta.json` `{width, height, maxZoom, tileSize, build}` (`build` is `<build>-v<format>`), written last as the "complete" marker; `picture` in
+      the listings comes from it (cached in memory for 5 minutes per map, also when missing; a listing or atlas reads
+      the uncached ones 8 at a time).
+    - Size: a continent stores about 4/3 × its land tiles at 15–30 KB, roughly 50–130 MB per continent and build;
+      zones a few MB.
+- `GET /api/maps/{gameVersion}/{uiMapId}/tiles/{z}/{x}/{y}` and `GET …/picture` serve them with a one-day
+  `Cache-Control`; the frontend adds `?v=<build>-v<format>` to tile URLs, so a new game build or picture format is not
+  hidden by cached tiles.
+  A map without `meta.json` counts as not built: stored tiles are served while the rest is queued.
+- A request never builds a picture. If none is stored, the answer is 404 when the map has no picture or is not shown,
+  otherwise 503 with `Retry-After: 60` while it is queued.
+- Shown maps: those with contributed places, their parents up to the root (zone, continent, world, cosmic) and the
+  other floors of their multi-floor maps (`GameMapTables.shown`). Only these get pictures, so anonymous requests cannot
+  make the server fetch every map. Completing a contributing import queues the maps it added places to, and their
+  parents.
+
+### Build queues
+
+- Two single-thread workers, each deduplicated per map with a bounded queue: one for large maps (continents, 15–40
+  minutes each because wago.tools rate-limits the thousands of texture downloads) and one for everything else, so
+  zones and dungeons never wait behind a continent. Builds log progress every 1000 tiles.
+- wago.tools rate-limits (HTTP 429 with `Retry-After`); requests retry up to 5 times with backoff, two downloads at a
+  time. A failure leaves the stored tiles for the next try.
+- Client tables stay in memory for 6 hours per game version; after a failed load the older tables stay in use and the
+  next try waits 5 minutes. An optional table (floors, map links, dungeon journal) whose columns changed is logged and
+  left out, which turns off only that part. Localized names and continent tile lists are kept per build.
+- A map whose build failed is not tried again for an hour; a map without tiles or art is remembered per build.
+- Progress is kept in memory per map while it is queued or building (`MapPictureService.buildStatus`): when it
+  started, tiles stored (kept tiles of a resumed build count as done) and the pyramid's tile count, known once the
+  first texture sets the size (all levels, an upper bound since empty tiles are left out). The atlas reports it as
+  `building`; it is gone once the build finishes or fails.
+
+### World atlas (`GET /api/world/{gameVersion}/atlas?locale=`)
+
+The World page draws one flat map in the coordinate space of the game version's root map: the parentless uiMap of
+the highest kind (retail Cosmic 946, Forever Azeroth 947). `WorldAtlas` is `{rootId, maps}`; each `WorldAtlasMap` has
+`id`, `name`, `type`, `parentId`, `hasPicture`, `picture` (tile metadata, null until built), `places` (on the map),
+`totalPlaces` (with every map inside it), and:
+
+- `rect`: the map on the root (0..1), composed up the parent chain from each map's place on its parent: through the
+  parent's `UiMapAssignment` on the same map (the one holding the child's middle, else the first), else the client's
+  `UiMapLink` (Cosmic → Azeroth, Outland, Draenor, Shadowlands). Null for maps in a space of their own (dungeons,
+  instances, maps outside the root), which open as their own map.
+- `entrance`: for maps without `rect`, the root spot of their entrance from the dungeon journal
+  (`JournalInstance` → `JournalInstanceEntrance` world position on a parent's map); about 500 of retail's 900 dungeon
+  maps have one. Null otherwise.
+- `floor`: `{group, index, name}` from `UiMapGroupMember` when the map is one floor of several; floors of one group are
+  all listed, so the frontend can offer floor buttons.
+- `minimapMapId`: the game map whose minimap tiles make the picture (continents, zones and smaller open-world maps);
+  null when the picture is map art.
+- `building`: `{state: queued|building, done, total, etaSeconds}` while this server builds the picture (`total` 0 and
+  `etaSeconds` null until known; the ETA is from the rate of tiles stored since the start), else null. In memory per
+  backend instance.
+
+WoW Forever has no `UiMapLink`, `UiMapGroupMember` or dungeon journal (wago.tools answers 400, read as "no table"):
+its continents sit on Azeroth through assignments, and floors and entrances are null. Places of a map come from
+`GET /api/world/{gameVersion}/zones/{mapId}/places`.
+
+### World page (frontend)
+
+`features/world/world.page.ts` with `shared/map-picture/` (`MapPictureComponent` with an `atlas`, `atlas-layers.ts`)
+and `features/world/world-atlas.helpers.ts`:
+
+- One Leaflet map (`CRS.Simple`) in root coordinates: the root is 256 map units wide (zoom z draws it 256 · 2^z px
+  wide), 3:2 like the map art until the root has a built picture. Every map with a `rect` sits there; nothing is
+  switched while zooming or dragging.
+- Pictures, deeper maps above: maps with a built `picture` get a tile layer whose 256 px tiles are canvases drawn from
+  the map's own pyramid tiles (`tileDraws`): the level whose pixels match the map's size on screen, scaled up beyond
+  its greatest level, clipped to the map. Only cosmic and world maps show their art (tiles, else the single picture);
+  continents and zones only their minimap tiles (`minimapMapId` set), never their art, so no rectangle of art covers
+  the world map. A continent's rect may reach past the root (Forever's Kalimdor from x −0.19, Eastern Kingdoms to
+  1.16): its assignment spans sea the world art leaves out, which its transparent sea tiles do not cover. A zone draws
+  nothing of its own when a map above it has the same `minimapMapId`: that map's tiles show the zone, and until they
+  are built the zone waits too (no patchwork on the world art; only the continent's build is queued). Zones on
+  another game map than their continent keep their own. Source tiles are drawn at whole canvas pixels and the canvases
+  use `mix-blend-mode: plus-lighter`, so no seams show between tiles at fractional zooms. Built continent and zone tiles show at every zoom (zoomed out from
+  the pyramid's coarse levels, a few tiles), so the world map art shows only under the sea and where a continent's
+  tiles are not built yet. Tiles are fetched with an abort signal that is fired when Leaflet unloads the tile; a 503
+  tile is asked for again after 30 s.
+- Continents and zones without a built picture, in view and at least a quarter of it wide, get one tile request
+  (`tiles/0/0/0`) to queue their build; the page fetches the atlas again every 3 minutes, every 20 s while a map in
+  view or the selected map or one of its parents is `building`, and redraws only when the atlas without `building`
+  changed, keeping the view. A status note on the map names the first such map (selected chain first), waiting or
+  its percentage and minutes left, how many more are building, and that the map updates on its own. A failed fetch is tried again every 10 s; until the first one succeeds the page says the
+  map is being prepared.
+- Going down from the root, maps with places that are at least 40% of the view wide are expanded: their own places
+  show as pins (`getWorldZonePlaces`, fetched once per map and placed through the map's rect), smaller maps inside as
+  one count bubble (`totalPlaces`). Dungeons (no rect) of an expanded map show at their `entrance`. Pins are drawn
+  again only when the expanded maps change, not on every move.
+- The current map is, of the maps with places (`totalPlaces`, the root included) under the view's centre, the one
+  closest in width to the view, so zoomed out it is the world or a continent; the selected map stays when another
+  fits as well (floors on one spot). It sets the heading, the place list and `?zone=` (replacing the history entry).
+  Picking a zone in the list, search or a bubble always flies the map to it, also when it is already the current one;
+  a fetched atlas does not move the map. The hidden flat map (a dungeon is open) reports no view.
+- An item picked in the search (`?item=<id>`, kept by every zone change) narrows pins and place list to the places
+  of `getItemSources` (NPCs and objects that drop or sell it) and flies once to the map with most of them.
+- Maps without a rect (dungeons, caves, floors) open as their own map (`?zone=<id>`) with floor buttons for their
+  `floor.group` and "Back to <zone>", which returns to the flat map where it was. The zone list and the "Dungeons and
+  floors" chips reach them without the map, including those without an entrance.
+
+## Decisions
+
+- Pictures are built on demand in the background from wago.tools, not by an admin script reading a local game
+  install: no CASC reader or upload step is needed, and new builds are picked up on their own.
+- JPEG (tiles 0.82, single picture 0.85 at most 2048 px), not WebP: the JDK writes it without extra libraries. PNG
+  only for partly transparent tiles, which JPEG cannot hold; kept under the `.jpg` key so tile URLs stay one pattern.
+- Tiles (like web maps) so the item map can zoom in to the textures' detail without sending one huge image.
+- Continents at full resolution, streamed row by row and halved level by level, instead of capping them: the World
+  page's flat map shows the minimap down to native detail, and memory stays bounded on small instances.
+- Build progress lives in S3 (the stored tiles), not in a table: resuming needs one listing and no schema.
+- WMO maps (caves, buildings, dungeons, floors) use the game's map art instead of stitched WMO minimaps.
+- Only maps with contributed places get pictures, so anonymous requests cannot make the server fetch every map.
+
+## Contributed prices in crafting costs
+
+`RecipeReagentPricingSql.priceChainSql` prices each reagent per game version and house: the current AH listing,
+else the highest of the contributors' newest scans from the last 3 days (`contrib_auction_price`, realm or commodity
+house; Forever rows use the auction house id from the addon's scan key, else the house the uploader chose), else the
+highest contributed vendor price, rounded up to copper. A vendor price below the AH or scan price
+wins and is shown as "Vendor". Taking the highest report means one contributor cannot push prices down; admins can
+block a contributor, which removes their rows. Profit history charts still use AH prices only.
+
+When a house is nearly sold out and only absurd listings are left, the AH price is capped at 3× the item's usual price
+(`USUAL_PRICE_CAP`): TSM's region market value on retail, else the median of the house's (and commodity house's) daily
+average prices of the last 7 days (`auction_stats_daily`). Both are primary-key lookups per item. Without a usual price
+the AH price stays as it is. A capped price keeps its "AH" chip with a "capped" hint (`priceCapped` on the item detail
+reagents and the destroy results); destroy values use the same chain.

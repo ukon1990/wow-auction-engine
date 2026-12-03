@@ -1,0 +1,60 @@
+<section class="ee-glass flex flex-col gap-3 rounded-lg p-inner-padding">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <h2 class="ee-section-heading text-on-surface" i18n="@@itemMap.title">Where to get it</h2>
+    @if (pickerOptions().length > 1) {
+      <ee-select-input
+        class="min-w-56"
+        [label]="zoneLabel"
+        [options]="pickerOptions()"
+        [value]="selectedMapId()?.toString() ?? ''"
+        (valueChanged)="selectMap($event)"
+      />
+    }
+  </div>
+
+  @if (selectedMap(); as map) {
+    <div class="flex flex-wrap gap-4">
+      @defer (on viewport; prefetch on idle) {
+        <app-map-picture
+          class="block min-w-0 flex-[999_1_32rem]"
+          [gameVersion]="gameVersion()"
+          [map]="map"
+          [pins]="pins()"
+          [markers]="childMarkers()"
+          [(hiddenKinds)]="hiddenKinds"
+          (markerSelected)="selectMap($event)"
+        />
+      } @placeholder {
+        <div
+          class="min-w-0 flex-[999_1_32rem] h-64 rounded-lg border border-white/10 bg-surface-container-lowest"
+        ></div>
+      }
+
+      <div class="flex min-w-0 flex-[1_1_18rem] flex-col gap-2">
+        <h3 class="ee-label text-outline" i18n="@@itemMap.listHeading">Places on {{ map.name }}</h3>
+        <ul class="flex flex-col">
+          @for (source of visibleSources(); track source.key) {
+            <li class="flex items-center gap-3 border-b border-white/5 py-2 text-sm">
+              <span
+                class="size-2.5 shrink-0 rounded-full"
+                [class]="kindColors[source.kind]"
+                aria-hidden="true"
+              ></span>
+              <span class="flex-1">
+                {{ source.name }}
+                <span class="block text-xs text-on-surface-variant">
+                  {{ kindLabels[source.kind] }} · {{ source.detail }}
+                  <!-- prettier-ignore -->
+                  <ng-container i18n="@@itemMap.placeCount">{source.places.length, plural, =1 {1 place} other {{{ source.places.length }} places} }</ng-container>
+                </span>
+              </span>
+              <span class="ee-data text-on-surface-variant">{{
+                coordinates(source.places[0].x, source.places[0].y)
+              }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+</section>

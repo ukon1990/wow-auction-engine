@@ -48,8 +48,17 @@ import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { toQuality } from '@core/utils/filter';
 import { getWowheadPageUrl } from '@core/utils/wowhead-tooltip-url';
 import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
+import { AddonItemSummaryComponent } from '@features/profile/addon-data/addon-item-summary.component';
 import { ItemLinkComponent, type ItemLinkMode } from '@shared/item-link/item-link.component';
+import {
+  PriceSourceComponent,
+  PriceSourceLegendComponent,
+} from '@shared/price-source/price-source.component';
 import { FactionComparisonComponent } from './faction-comparison.component';
+import { ItemSaleStatsComponent } from './item-sale-stats.component';
+import { destroySection, injectItemDestroy, ItemDestroyComponent } from './item-destroy.component';
+import { ItemSourcesComponent } from './item-sources.component';
+import { injectItemSources, itemSourceSections } from './item-sources.helpers';
 import {
   bestAndWorstProfitCells,
   craftCostSeries,
@@ -73,6 +82,9 @@ import {
   marketDetailChartOptions,
   marketDetailPanelContextsEqual,
   pagedCurrentListings,
+  profitTone,
+  shareOfCost,
+  usedInProfessionOptions,
 } from './market-item-detail-panel.helpers';
 
 type PriceRange = 'hourly' | '14' | '30' | '90';
@@ -85,13 +97,19 @@ let nextPanelId = 0;
   host: { class: '@container block' },
   imports: [
     FactionComparisonComponent,
+    AddonItemSummaryComponent,
     ChartPanelComponent,
     CopperToCurrencyPipe,
     HeatmapGridComponent,
     CurrencyAmountComponent,
     ItemStatCardComponent,
     ItemLinkComponent,
+    ItemSaleStatsComponent,
+    ItemDestroyComponent,
+    ItemSourcesComponent,
     PaginationComponent,
+    PriceSourceComponent,
+    PriceSourceLegendComponent,
     PillToggleComponent,
     SkeletonDirective,
     SymbolIconComponent,
@@ -124,6 +142,9 @@ export class MarketItemDetailPanelComponent {
   private readonly percentPipe = new PercentPipe(this.locale.formatLocale());
 
   protected readonly sectionIdPrefix = `item-detail-${nextPanelId++}`;
+  protected readonly toQuality = toQuality;
+  protected readonly profitTone = profitTone;
+  protected readonly shareOfCost = shareOfCost;
   protected readonly saleRateStatLabel = $localize`:@@market.column.saleRate:Sale rate`;
   protected readonly soldPerDayStatLabel = $localize`:@@itemDetail.soldPerDay:Sold per day`;
 
@@ -132,6 +153,8 @@ export class MarketItemDetailPanelComponent {
   protected readonly detail = signal<AuctionMarketItemDetailResponse | null>(null);
   private readonly realmSelection = inject(RealmSelectionService);
   protected readonly isForever = this.realmSelection.isForever;
+  protected readonly sources = injectItemSources(this.itemId);
+  protected readonly itemDestroy = injectItemDestroy(this.itemId, this.region, this.realmSlug);
   protected readonly contentLoading = computed(() => this.loading() || !this.detail());
   protected readonly currentListingsPage = signal(0);
   protected readonly currentListingsPageSize = 10;
@@ -231,6 +254,7 @@ export class MarketItemDetailPanelComponent {
         label: $localize`:@@itemDetail.section.crafting:Crafting · ${count}:count:`,
       });
     }
+    sections.push(...destroySection(this.itemDestroy.data()));
     if (detail?.reagentInRecipeCount) {
       const count = detail.reagentInRecipeCount;
       sections.push({
@@ -243,7 +267,7 @@ export class MarketItemDetailPanelComponent {
       id: 'listings',
       label: $localize`:@@itemDetail.section.listings:Listings · ${listings}:count:`,
     });
-    return sections;
+    return [...sections, ...itemSourceSections(this.sources())];
   });
 
   private readonly dailyPoints = computed<readonly AuctionMarketItemDetailPoint[]>(() => {
@@ -380,16 +404,9 @@ export class MarketItemDetailPanelComponent {
     return pagedCurrentListings(withCumulative, this.currentListingsPagination());
   });
 
-  protected readonly usedInProfessionOptions = computed<readonly PillToggleOption[]>(() => {
-    const rows = this.usedIn() ?? [];
-    const counts = new Map<string, number>();
-    for (const row of rows)
-      counts.set(row.professionName, (counts.get(row.professionName) ?? 0) + 1);
-    return [
-      { id: 'all', label: $localize`:@@itemDetail.usedIn.all:All · ${rows.length}:count:` },
-      ...[...counts].map(([name, count]) => ({ id: name, label: `${name} · ${count}` })),
-    ];
-  });
+  protected readonly usedInProfessionOptions = computed(() =>
+    usedInProfessionOptions(this.usedIn() ?? []),
+  );
 
   protected readonly usedInRows = computed(() => {
     const profession = this.usedInProfession();
@@ -562,6 +579,11 @@ export class MarketItemDetailPanelComponent {
     return this.formatDecimal(Math.round(quantity), '1.0-0');
   }
 
+  /** MoP Classic has no contributed sale stats, so its sold-per-day card keeps the snapshot sale rate. */
+  protected readonly isClassic = computed(
+    () => this.realmSelection.selected()?.gameVersion === 'classic',
+  );
+
   protected saleRateCaption(rate: number | null | undefined): string {
     if (rate == null || !Number.isFinite(rate)) return '';
     const percent = this.percentPipe.transform(rate, '1.0-1', this.locale.formatLocale()) ?? '';
@@ -571,16 +593,6 @@ export class MarketItemDetailPanelComponent {
   protected soldPerDayLabel(value: number | null | undefined): string {
     if (value == null || !Number.isFinite(value)) return '—';
     return this.formatDecimal(value, '1.0-0');
-  }
-
-  protected profitTone(value: number | null | undefined): 'good' | 'bad' | 'default' {
-    if (value == null) return 'default';
-    return value >= 0 ? 'good' : 'bad';
-  }
-
-  protected shareOfCost(lineTotal: number | null | undefined, total: number | null | undefined) {
-    if (lineTotal == null || !total) return '—';
-    return `${Math.round((100 * lineTotal) / total)}%`;
   }
 
   protected onCurrentListingsPageChange(page: number): void {

@@ -17,6 +17,7 @@ export const UNCHANGED_SOURCE_STRINGS = new Set([
   'MoP Classic',
   'MoP Classic · <x id="name" equiv-text="name"/>',
   'Privacy',
+  '<x id="action" equiv-text="this.verb(row)"/>: <x id="value" equiv-text="formatCopperCurrency(row.destroyValue)"/>',
 ]);
 
 /**

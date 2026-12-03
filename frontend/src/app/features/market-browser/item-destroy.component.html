@@ -1,0 +1,243 @@
+<section
+  [id]="sectionId()"
+  class="ee-glass flex scroll-mt-20 flex-col gap-4 rounded-lg p-inner-padding"
+  [attr.aria-labelledby]="sectionId() + '-title'"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2
+      [id]="sectionId() + '-title'"
+      class="ee-section-heading flex items-center gap-2 text-on-surface"
+    >
+      <ee-symbol-icon class="text-outline" name="magic_button" />
+      <ng-container i18n="@@itemDetail.section.destroy">Destroy</ng-container>
+    </h2>
+    @if (sourceOptions().length > 1) {
+      <div class="flex flex-col items-end gap-1">
+        <ee-pill-toggle
+          i18n-label="@@destroy.yieldSource"
+          label="Yield source"
+          [options]="sourceOptions()"
+          [value]="selectedSource()"
+          [describedByExtra]="ownTooFew() ? sectionId() + '-own-hint' : ''"
+          (selected)="selectedSource.set($event)"
+        />
+        @if (ownTooFew(); as hint) {
+          <span [id]="sectionId() + '-own-hint'" class="text-xs text-outline">{{ hint }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="ee-data text-error" i18n="@@destroy.error">Destroy values could not be loaded.</p>
+  } @else if (destroy(); as destroy) {
+    @if (selected(); as chosen) {
+      <div class="flex flex-col gap-4" [eeSkeleton]="loading()">
+        <p class="flex flex-wrap items-center gap-2 text-on-surface">
+          <app-destroy-action [action]="destroy.action" />
+          <span class="font-semibold">{{ heading() }}</span>
+          <app-destroy-source [source]="chosen.source" />
+          @if (chosen.players) {
+            <!-- prettier-ignore -->
+            <span class="text-xs text-outline" i18n="@@destroy.players">{chosen.players, plural, =1 {from 1 player} other {from {{ chosen.players }} players}}</span>
+          }
+        </p>
+
+        @if (chosen.trusted) {
+          <div class="grid gap-4 @md:grid-cols-2 @5xl:grid-cols-4">
+            <ee-item-stat-card
+              i18n-label="@@destroy.stat.perItem"
+              label="Value per item"
+              icon="magic_button"
+              tone="primary"
+              [currency]="chosen.valuePerItem | copperToCurrency"
+            />
+            <ee-item-stat-card
+              i18n-label="@@destroy.stat.perCast"
+              label="Per cast"
+              icon="payments"
+              [currency]="perCast(chosen.valuePerItem) | copperToCurrency"
+              [caption]="inputsCaption()"
+            />
+            <ee-item-stat-card
+              i18n-label="@@destroy.stat.margin"
+              label="Margin"
+              icon="query_stats"
+              [tone]="(chosen.margin ?? 0) < 0 ? 'bad' : 'good'"
+              [currency]="chosen.margin | copperToCurrency"
+              [caption]="buyingCaption()"
+            />
+            <ee-item-stat-card
+              i18n-label="@@destroy.stat.unpriced"
+              label="Results unpriced"
+              icon="help"
+              [value]="(chosen.unpricedShare ?? 0 | percent: '1.0-0' : formatLocale) ?? '—'"
+            />
+          </div>
+        } @else {
+          <p class="ee-data text-primary" i18n="@@destroy.smallSample">
+            Not enough casts for a value yet: {{ chosen.casts ?? 0 }} of {{ destroy.minCasts }}.
+          </p>
+        }
+
+        <div class="overflow-x-auto rounded-lg border border-white/10">
+          <table class="w-full border-collapse ee-data text-left text-on-surface">
+            <caption class="sr-only" i18n="@@destroy.results.caption">
+              Results per cast with chance, price and value
+            </caption>
+            <thead>
+              <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+                <th scope="col" class="px-4 py-2" i18n="@@destroy.results.result">Result</th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.stat.perCast">
+                  Per cast
+                </th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.results.chance">
+                  Chance
+                </th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@market.column.price">Price</th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.results.value">
+                  Value per cast
+                </th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.results.share">
+                  Share
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (result of chosen.results; track result.itemId) {
+                <tr class="border-b border-white/5">
+                  <td class="px-4 py-2">
+                    <app-item-link
+                      size="small"
+                      [itemId]="result.itemId"
+                      [name]="result.name ?? '#' + result.itemId"
+                      [iconUrl]="result.mediaUrl"
+                      [quality]="quality(result.quality)"
+                      [showIcon]="true"
+                      [linkMode]="linkMode()"
+                    />
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    {{
+                      result.perCast ?? perCast(result.perInput) | number: '1.2-2' : formatLocale
+                    }}
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    {{
+                      result.chance == null
+                        ? '—'
+                        : (result.chance | percent: '1.0-0' : formatLocale)
+                    }}
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    @if (result.price != null) {
+                      <span class="inline-flex items-center justify-end gap-2">
+                        <ee-currency-amount [amount]="result.price | copperToCurrency" />
+                        @if (result.priceSource) {
+                          <app-price-source
+                            [source]="result.priceSource"
+                            [capped]="!!result.priceCapped"
+                          />
+                        }
+                      </span>
+                    } @else {
+                      <span class="text-outline">—</span>
+                    }
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    <ee-currency-amount [amount]="perCast(result.value) | copperToCurrency" />
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    {{
+                      share(result.value) == null
+                        ? '—'
+                        : (share(result.value) | percent: '1.0-0' : formatLocale)
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <app-price-source-legend class="border-t border-white/10 px-4 py-2" />
+        </div>
+      </div>
+    }
+
+    @if (!ownYield() && !salvage().length) {
+      <p class="text-xs text-outline" i18n="@@destroy.uploadNote">
+        <a class="text-primary underline" routerLink="/profile/addon-data"
+          >Upload your addon data</a
+        >
+        to see your own yields.
+      </p>
+    }
+
+    @if (salvage().length) {
+      <div class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <h3 class="ee-label text-outline" i18n="@@destroy.own.title">Your destroys</h3>
+          <span
+            class="rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant"
+            i18n="@@addonData.itemSummary.private"
+            >Only you see this</span
+          >
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-white/10">
+          <table class="w-full border-collapse ee-data text-left text-on-surface">
+            <caption class="sr-only" i18n="@@destroy.own.caption">
+              Your own destroys of this item
+            </caption>
+            <thead>
+              <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+                <th scope="col" class="px-4 py-2" i18n="@@destroy.own.when">When</th>
+                <th scope="col" class="px-4 py-2 text-right">{{ inputsHeader() }}</th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.own.itemWorth">
+                  Item worth then
+                </th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.own.resultsWorth">
+                  Results worth then
+                </th>
+                <th scope="col" class="px-4 py-2 text-right" i18n="@@destroy.own.made">Made</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of salvage(); track $index) {
+                <tr class="border-b border-white/5">
+                  <td class="px-4 py-2">{{ entry.ts | eeDate: 'short' }}</td>
+                  <td class="px-4 py-2 text-right">
+                    {{ entry.inputs | number: '1.0-0' : formatLocale }}
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    <ee-currency-amount
+                      [amount]="
+                        entry.itemWorth == null
+                          ? {}
+                          : (entry.itemWorth * entry.inputs | copperToCurrency)
+                      "
+                    />
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    <ee-currency-amount [amount]="entry.resultsWorth | copperToCurrency" />
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    @let profit = made(entry);
+                    @if (profit != null) {
+                      <span [class]="profit < 0 ? 'text-error' : 'text-green-300'"
+                        >{{ profit > 0 ? '+' : ''
+                        }}<ee-currency-amount
+                          class="[&>span]:text-inherit"
+                          [amount]="profit | copperToCurrency"
+                      /></span>
+                    } @else {
+                      <span class="text-outline">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</section>

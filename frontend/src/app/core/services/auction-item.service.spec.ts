@@ -131,6 +131,8 @@ describe('AuctionItemService', () => {
       undefined,
       undefined,
       undefined,
+      // destroy
+      undefined,
       'body',
       false,
       { transferCache: false },

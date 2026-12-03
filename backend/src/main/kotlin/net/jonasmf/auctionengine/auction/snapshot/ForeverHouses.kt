@@ -45,7 +45,8 @@ object ForeverHouses {
         val name: String get() = "${ruleset.displayName} – ${faction.displayName}"
     }
 
-    private const val REGION_FACTOR = 1_000_000
+    /** Synthetic house ids are at least this; retail connected realm ids stay below it. */
+    const val REGION_FACTOR = 1_000_000
 
     private val housesByAhId: Map<Int, House> =
         listOf(
@@ -57,6 +58,11 @@ object ForeverHouses {
         ).associateBy { it.ahId }
 
     fun byAhId(ahId: Int): House? = housesByAhId[ahId]
+
+    fun bySlugs(
+        rulesetSlug: String,
+        factionSlug: String,
+    ): House? = housesByAhId.values.firstOrNull { it.ruleset.slug == rulesetSlug && it.faction.slug == factionSlug }
 
     fun connectedId(
         regionDbId: Int,

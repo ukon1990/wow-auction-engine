@@ -1,0 +1,103 @@
+/* The Ethereal Arcana look for the Leaflet map, its controls, pins and labels (Leaflet's own CSS loads with it). */
+
+app-map-picture .leaflet-container {
+  background: var(--color-surface-container-lowest);
+  font: inherit;
+}
+
+app-map-picture .leaflet-container:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+app-map-picture .leaflet-bar {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: none;
+}
+
+app-map-picture .leaflet-bar a,
+app-map-picture .leaflet-touch .leaflet-bar a {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  background: var(--color-surface-container);
+  border-bottom-color: rgb(255 255 255 / 0.1);
+  color: var(--color-on-surface);
+}
+
+app-map-picture .leaflet-bar a:hover {
+  background: var(--color-surface-container-highest);
+}
+
+app-map-picture .leaflet-bar a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+app-map-picture .leaflet-bar a.leaflet-disabled {
+  background: var(--color-surface-container);
+  color: var(--color-outline);
+}
+
+app-map-picture .tw-map-pin {
+  stroke: var(--color-surface);
+}
+
+app-map-picture .tw-map-pin--node {
+  fill: var(--color-tertiary);
+}
+
+app-map-picture .tw-map-pin--mob {
+  fill: var(--color-error);
+}
+
+app-map-picture .tw-map-pin--vendor {
+  fill: var(--color-primary);
+}
+
+app-map-picture .tw-map-pin--trainer {
+  fill: var(--color-secondary);
+}
+
+app-map-picture .tw-map-marker {
+  background: none;
+  border: none;
+}
+
+app-map-picture .leaflet-tooltip.tw-map-tooltip {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.375rem;
+  background: var(--color-surface-container-highest);
+  box-shadow: none;
+  color: var(--color-on-surface);
+}
+
+app-map-picture .tw-map-tooltip.leaflet-tooltip-right::before {
+  border-right-color: var(--color-surface-container-highest);
+}
+
+app-map-picture .tw-map-tooltip.leaflet-tooltip-left::before {
+  border-left-color: var(--color-surface-container-highest);
+}
+
+app-map-picture .tw-map-popup .leaflet-popup-content-wrapper,
+app-map-picture .tw-map-popup .leaflet-popup-tip {
+  background: var(--color-surface-container-highest);
+  color: var(--color-on-surface);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
+}
+
+app-map-picture .tw-map-popup .leaflet-popup-content-wrapper {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.5rem;
+}
+
+app-map-picture .tw-map-popup .leaflet-popup-content {
+  margin: 0.75rem;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+app-map-picture .tw-map-popup a {
+  color: var(--color-primary);
+}

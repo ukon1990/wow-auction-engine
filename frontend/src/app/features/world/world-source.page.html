@@ -1,0 +1,370 @@
+<ee-page-frame
+  [title]="name()"
+  [eyebrow]="kind === 'npc' ? npcEyebrow : objectEyebrow"
+  [loading]="!source()"
+>
+  <a class="text-sm text-primary underline" [routerLink]="worldLink()" i18n="@@world.back"
+    >‹ World</a
+  >
+
+  @if (loadFailed()) {
+    <p
+      class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      role="alert"
+      i18n="@@world.loadError"
+    >
+      This page could not be loaded. Try again later.
+    </p>
+  } @else if (source(); as data) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-on-surface-variant">
+        {{ roleLabels[role()] }}{{ data.faction ? ' · ' + data.faction : ''
+        }}{{ zonesSeen() ? ' · ' + zonesSeen() : '' }}
+      </p>
+      <p class="flex flex-wrap gap-2 text-xs text-on-surface-variant">
+        @if (data.players) {
+          <!-- prettier-ignore -->
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.contributors">{data.players, plural, =1 {From 1 player} other {From {{ data.players | number }} players} }</span>
+        }
+        @if (kills()) {
+          <!-- prettier-ignore -->
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.kills">{kills(), plural, =1 {1 kill} other {{{ kills() | number }} kills} }</span>
+        }
+        @if (data.lastSeen) {
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@world.lastSeen"
+            >Last seen {{ data.lastSeen | eeDate: 'mediumDate' }}</span
+          >
+        }
+        @if (wowheadUrl(); as url) {
+          <a
+            class="rounded-full border border-white/10 px-3 py-1 text-primary underline"
+            [href]="url"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Wowhead<span class="sr-only" i18n="@@common.opensInNewTab"> (opens in a new tab)</span
+            ><span aria-hidden="true"> ↗</span></a
+          >
+        }
+      </p>
+    </div>
+
+    @for (drop of data.drops; track drop.sourceKind) {
+      <section
+        class="ee-glass flex flex-col gap-3 rounded-lg p-inner-padding"
+        [attr.aria-labelledby]="'drops-' + drop.sourceKind"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 [id]="'drops-' + drop.sourceKind" class="ee-section-heading text-on-surface">
+            {{ dropKinds[drop.sourceKind] }}
+          </h2>
+          <p class="flex flex-wrap gap-2 text-xs text-on-surface-variant">
+            @if (drop.sourceKind === 'kill') {
+              <!-- prettier-ignore -->
+              <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.kills">{drop.opened, plural, =1 {1 kill} other {{{ drop.opened | number }} kills} }</span>
+            } @else {
+              <!-- prettier-ignore -->
+              <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.loots">{drop.opened, plural, =1 {1 loot} other {{{ drop.opened | number }} loots} }</span>
+            }
+            @if (drop.valuePerLoot; as value) {
+              <span class="rounded-full border border-white/10 px-3 py-1">
+                @if (drop.sourceKind === 'kill') {
+                  <ng-container i18n="@@world.valuePerKill"
+                    >Value per kill {{ copper(value.total) }}</ng-container
+                  >
+                } @else {
+                  <ng-container i18n="@@world.valuePerLoot"
+                    >Value per loot {{ copper(value.total) }}</ng-container
+                  >
+                }
+                <span class="text-outline" i18n="@@world.valueSplit"
+                  >(coin {{ copper(value.coin) }} · vendor {{ copper(value.vendor) }} · auction
+                  {{ copper(value.auction) }})</span
+                >
+              </span>
+            } @else if (drop.coin) {
+              <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@world.coinPerLoot"
+                >Coin per loot {{ copper(drop.coin / drop.opened) }}</span
+              >
+            }
+          </p>
+        </div>
+        @if (drop.items.length) {
+          <div class="overflow-x-auto rounded-lg border border-white/10">
+            <table class="w-full border-collapse ee-data text-left text-on-surface">
+              <thead>
+                <tr
+                  class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
+                >
+                  <th class="px-4 py-2" i18n="@@world.column.item">Item</th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemSources.column.dropChance">
+                    Drop chance
+                  </th>
+                  <th class="px-4 py-2 text-right" i18n="@@itemSources.column.perLoot">Per loot</th>
+                  <th class="px-4 py-2 text-right" i18n="@@world.column.priceNow">Price now</th>
+                  <th class="px-4 py-2 text-right" i18n="@@world.column.value">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of drop.items; track item.itemId) {
+                  <tr class="border-b border-white/5">
+                    <td class="px-4 py-2">
+                      <app-item-link
+                        [itemId]="item.itemId"
+                        [name]="item.name ?? '#' + item.itemId"
+                        [quality]="quality(item.quality ?? undefined)"
+                        [iconUrl]="item.mediaUrl"
+                        [showIcon]="true"
+                        [itemClass]="item.itemClass"
+                        [itemSubclass]="item.itemSubclass"
+                      />
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums">
+                      {{ ratio(item.held, drop.opened) | percent: '1.0-1' }}
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums">
+                      {{ ratio(item.amount, item.held) | number: '1.0-1' }}
+                    </td>
+                    <td class="px-4 py-2 text-right">
+                      @if (item.unitPrice != null) {
+                        <ee-currency-amount
+                          class="inline-flex justify-end"
+                          [amount]="item.unitPrice | copperToCurrency"
+                        />
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="px-4 py-2 text-right">
+                      @if (item.value != null) {
+                        <span class="inline-flex items-center justify-end gap-2">
+                          <ee-currency-amount [amount]="item.value | copperToCurrency" />
+                          <span
+                            class="rounded border border-white/10 px-1 text-[0.65rem] text-on-surface-variant"
+                          >
+                            @if (item.valueKind === 'auction') {
+                              <ng-container i18n="@@world.valueKind.auction">AH</ng-container>
+                            } @else {
+                              <ng-container i18n="@@world.valueKind.vendor">Vendor</ng-container>
+                            }
+                          </span>
+                        </span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <p class="text-xs text-outline">
+          <ng-container i18n="@@itemSources.dropHelp"
+            >Drop chance is the share of loots that held the item; per loot is how many each of
+            those held.</ng-container
+          >
+          &ngsp;
+          @if (drop.valuePerLoot) {
+            <ng-container i18n="@@world.valueNote"
+              >Value counts items that sell often at the better of vendor and auction price after
+              the 5% cut, others at vendor price.</ng-container
+            >
+          }
+        </p>
+      </section>
+    }
+
+    @if (data.sells.length || data.trains.length) {
+      <div class="flex flex-wrap gap-4">
+        @if (data.sells.length) {
+          <section
+            class="ee-glass flex min-w-0 flex-[1_1_26rem] flex-col gap-3 rounded-lg p-inner-padding"
+            aria-labelledby="sells-title"
+          >
+            <h2
+              id="sells-title"
+              class="ee-section-heading text-on-surface"
+              i18n="@@world.sells.title"
+            >
+              Sells
+            </h2>
+            <div class="overflow-x-auto rounded-lg border border-white/10">
+              <table class="w-full border-collapse ee-data text-left text-on-surface">
+                <thead>
+                  <tr
+                    class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
+                  >
+                    <th class="px-4 py-2" i18n="@@world.column.item">Item</th>
+                    <th class="px-4 py-2 text-right" i18n="@@itemSources.column.price">Price</th>
+                    <th class="px-4 py-2" i18n="@@itemSources.column.stock">Stock</th>
+                    <th class="px-4 py-2 text-right" i18n="@@world.column.ahNow">AH now</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (sale of data.sells; track sale.itemId) {
+                    <tr class="border-b border-white/5">
+                      <td class="px-4 py-2">
+                        <app-item-link
+                          [itemId]="sale.itemId"
+                          [name]="sale.name ?? '#' + sale.itemId"
+                          [quality]="quality(sale.quality ?? undefined)"
+                          [iconUrl]="sale.mediaUrl"
+                          [showIcon]="true"
+                          [itemClass]="sale.itemClass"
+                          [itemSubclass]="sale.itemSubclass"
+                        />
+                      </td>
+                      <td class="px-4 py-2 text-right">
+                        <ee-currency-amount
+                          class="inline-flex justify-end"
+                          [amount]="sale.price | copperToCurrency"
+                        />
+                      </td>
+                      <td class="px-4 py-2 text-on-surface-variant">
+                        @if (sale.limited != null) {
+                          <ng-container i18n="@@itemSources.limited"
+                            >Limited · {{ sale.limited | number }}</ng-container
+                          >
+                        } @else {
+                          <ng-container i18n="@@itemSources.unlimited">Unlimited</ng-container>
+                        }
+                      </td>
+                      <td class="px-4 py-2 text-right">
+                        @if (sale.unitPrice != null) {
+                          <ee-currency-amount
+                            class="inline-flex justify-end"
+                            [amount]="sale.unitPrice | copperToCurrency"
+                          />
+                        } @else {
+                          —
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+        @if (data.trains.length) {
+          <section
+            class="ee-glass flex min-w-0 flex-[1_1_26rem] flex-col gap-3 rounded-lg p-inner-padding"
+            aria-labelledby="trains-title"
+          >
+            <h2
+              id="trains-title"
+              class="ee-section-heading text-on-surface"
+              i18n="@@world.trains.title"
+            >
+              Trains
+            </h2>
+            <div class="overflow-x-auto rounded-lg border border-white/10">
+              <table class="w-full border-collapse ee-data text-left text-on-surface">
+                <thead>
+                  <tr
+                    class="border-b border-white/10 bg-surface-container-high ee-label text-outline"
+                  >
+                    <th class="px-4 py-2" i18n="@@world.column.service">Recipe or rank</th>
+                    <th class="px-4 py-2" i18n="@@itemSources.column.kind">Kind</th>
+                    <th class="px-4 py-2 text-right" i18n="@@itemSources.column.skill">Skill</th>
+                    <th class="px-4 py-2 text-right" i18n="@@itemSources.column.cost">Cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (train of data.trains; track train.service + train.kind) {
+                    <tr class="border-b border-white/5">
+                      <td class="px-4 py-2 font-semibold">{{ train.service }}</td>
+                      <td class="px-4 py-2 text-on-surface-variant">
+                        {{ teachKinds[train.kind] }}
+                      </td>
+                      <td class="px-4 py-2 text-right tabular-nums">
+                        {{ train.skillRequired ?? '—' }}
+                      </td>
+                      <td class="px-4 py-2 text-right">
+                        @if (train.cost != null) {
+                          <ee-currency-amount
+                            class="inline-flex justify-end"
+                            [amount]="train.cost | copperToCurrency"
+                          />
+                        } @else {
+                          —
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      </div>
+    }
+
+    @if (data.places.length) {
+      <section
+        class="ee-glass flex flex-col gap-3 rounded-lg p-inner-padding"
+        aria-labelledby="where-title"
+      >
+        <h2 id="where-title" class="ee-section-heading text-on-surface" i18n="@@world.where">
+          Where
+        </h2>
+        @let where = selectedMap();
+        @if (where) {
+          @defer (on viewport; prefetch on idle) {
+            <app-map-picture
+              class="block max-w-2xl"
+              [gameVersion]="gameVersion()"
+              [map]="where.map"
+              [pins]="pins()"
+              [filters]="false"
+            />
+          } @placeholder {
+            <div
+              class="max-w-2xl h-64 rounded-lg border border-white/10 bg-surface-container-lowest"
+            ></div>
+          }
+        }
+        <ul class="flex flex-wrap gap-2 text-xs">
+          @for (entry of placeMaps(); track entry.map.id) {
+            <li>
+              <button
+                type="button"
+                class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                [class.border-primary]="entry === where"
+                [attr.aria-pressed]="entry === where"
+                (click)="selectedMap.set(entry)"
+              >
+                <!-- prettier-ignore -->
+                {{ entry.map.name }} ·
+                <ng-container i18n="@@itemMap.placeCount">{entry.places.length, plural,
+                  =1 {1 place}
+                  other {{{ entry.places.length }} places}
+                }</ng-container>
+              </button>
+            </li>
+          }
+          @for (place of unknownPlaces(); track $index) {
+            <li class="px-3 py-1 text-on-surface-variant" i18n="@@world.unknownMap">
+              Map {{ place.mapId }} ({{ coordinates(place.x, place.y) }})
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <p class="rounded-lg bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant">
+      @if (empty()) {
+        <ng-container i18n="@@world.sourceNone">No one has shared what this does yet.</ng-container>
+        &ngsp;
+      }
+      <ng-container i18n="@@itemSources.invite"
+        >Have Tradewright?
+        <a class="font-semibold text-primary underline" routerLink="/profile/addon-data"
+          >Contribute your addon data</a
+        ></ng-container
+      >
+      ·
+      <app-curseforge-link />
+    </p>
+  }
+</ee-page-frame>

@@ -169,6 +169,7 @@ export class MarketItemDetailService {
         itemId,
         // "Used in" lists every recipe, also those whose output has no listing.
         true,
+        undefined,
         'body',
         false,
         { transferCache: false },

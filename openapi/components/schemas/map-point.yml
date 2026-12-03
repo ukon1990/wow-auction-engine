@@ -1,0 +1,6 @@
+type: object
+description: A spot in 0..1 of a map's width (x) and height (y).
+required: [x, y]
+properties:
+  x: { type: number, format: double }
+  y: { type: number, format: double }

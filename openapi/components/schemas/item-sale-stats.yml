@@ -1,0 +1,26 @@
+type: object
+description: Sale rate and average sale price for one item over 30 days, from the best source available.
+required: [source]
+properties:
+  source: { type: string, enum: [own, community, tsm, none], description: Which values saleRate and avgSalePrice show. }
+  saleRate: { type: number, format: double, nullable: true, description: Sold ÷ posted (sold, expired and cancelled). }
+  avgSalePrice: { type: integer, format: int64, nullable: true }
+  own:
+    type: object
+    nullable: true
+    description: The signed-in player's own values; present when they have any sales of the item.
+    required: [posts]
+    properties:
+      saleRate: { type: number, format: double, nullable: true }
+      avgSalePrice: { type: integer, format: int64, nullable: true }
+      posts: { type: integer, format: int32 }
+  community:
+    type: object
+    nullable: true
+    required: [players, posts]
+    properties:
+      saleRate: { type: number, format: double, nullable: true }
+      avgSalePrice: { type: integer, format: int64, nullable: true }
+      players: { type: integer, format: int32 }
+      posts: { type: integer, format: int32 }
+  minPlayers: { type: integer, format: int32, description: Contributors needed before community values are used. }

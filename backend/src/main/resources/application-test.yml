@@ -29,6 +29,9 @@ blizzard:
     token-url: http://localhost/mock-blizzard/token
     base-url: http://localhost/mock-blizzard/api/
 wae:
+    world:
+        # Tests change contributions between requests.
+        zones-cache: PT0S
     s3:
         buckets:
             northamerica:

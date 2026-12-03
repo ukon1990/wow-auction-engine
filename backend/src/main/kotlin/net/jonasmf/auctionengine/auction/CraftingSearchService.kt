@@ -15,6 +15,7 @@ import net.jonasmf.auctionengine.generated.model.AuctionMarketNamedId
 import net.jonasmf.auctionengine.generated.model.AuctionMarketRecipe
 import net.jonasmf.auctionengine.generated.model.CraftingMarketSearchPage
 import net.jonasmf.auctionengine.generated.model.CraftingMarketSearchRow
+import net.jonasmf.auctionengine.addon.SaleStatsService
 import net.jonasmf.auctionengine.generated.model.CraftingProfileCandidate
 import net.jonasmf.auctionengine.generated.model.CraftingProfileFit
 import net.jonasmf.auctionengine.generated.model.PageMetadata
@@ -36,6 +37,7 @@ class CraftingSearchService(
     private val profileRepository: ProfileRepository,
     private val profileCraftabilityEvaluator: ProfileCraftabilityEvaluator,
     private val recipeCraftingRuleRepository: RecipeCraftingRuleRepository,
+    private val saleStats: SaleStatsService,
 ) {
     private val allowedSorts =
         setOf(
@@ -51,6 +53,7 @@ class CraftingSearchService(
             "listingQuantity",
             "saleRate",
             "soldPerDay",
+            "destroyMargin",
         )
 
     fun search(
@@ -82,6 +85,7 @@ class CraftingSearchService(
         requireCompleteReagentPricing: Boolean = false,
         reagentItemId: Int? = null,
         includeUnlisted: Boolean = true,
+        destroy: String? = null,
         actorSubject: String? = null,
         ruleFilter: RuleFilter? = null,
     ): CraftingMarketSearchPage {
@@ -96,7 +100,8 @@ class CraftingSearchService(
         val context = auctionContextService.resolve(regionCode, realmSlug, localeOverride)
         val normalizedPage = page.coerceAtLeast(0)
         val normalizedPageSize = pageSize.coerceIn(1, 100)
-        val normalizedSortBy = allowedSorts.firstOrNull { it == sortBy } ?: "itemName"
+        val normalizedSortBy =
+            allowedSorts.firstOrNull { it == sortBy && (it != "destroyMargin" || context.hasDestroyValues) } ?: "itemName"
         val normalizedSortDirection = if (sortDirection.equals("desc", ignoreCase = true)) "desc" else "asc"
         val previousDate = context.selectedSnapshot.date.minusDays(1)
         val commodityPreviousDate = context.commoditySnapshot.date.minusDays(1)
@@ -139,6 +144,8 @@ class CraftingSearchService(
                 includeUnlisted = includeUnlisted,
                 reagentItemId = reagentItemId,
                 ruleFilter = ruleFilter,
+                ownSaleSubject = saleStats.ownSaleSubject(actorSubject.takeIf { context.hasContributedSales }),
+                destroy = destroy.takeIf { context.hasDestroyValues },
             )
         val result = craftingSearchRepository.search(request)
         // Profiles and admin crafting rules are keyed by retail recipe/profession ids only.
@@ -235,6 +242,7 @@ class CraftingSearchService(
                         outputPriceChangePercent = row.outputPriceChangePercent,
                         profitChangePercent = row.profitChangePercent,
                         reagentsFullyPriced = row.reagentsFullyPriced,
+                        reagentPriceSources = row.reagentPriceSources,
                         outputPriced = row.outputUnitPrice != null,
                         profileFit =
                             row.profileFit(
@@ -243,7 +251,13 @@ class CraftingSearchService(
                                 profileSubject != null,
                             ),
                         saleRate = row.saleRate,
+                        saleRateSource = row.saleRateSource?.let(CraftingMarketSearchRow.SaleRateSource::forValue),
                         soldPerDay = row.soldPerDay,
+                        destroyAction = row.destroy?.action?.let(CraftingMarketSearchRow.DestroyAction::forValue),
+                        destroyValue = row.destroy?.value,
+                        destroyMargin = row.destroy?.margin,
+                        destroySource = row.destroy?.source?.let(CraftingMarketSearchRow.DestroySource::forValue),
+                        destroyCasts = row.destroy?.casts,
                     )
                 },
             page =
@@ -438,7 +452,7 @@ class CraftingSearchService(
                         label = "Include recipes without a listing",
                         type = AuctionMarketFilter.Type.BOOLEAN,
                     ),
-                ).withOptions(),
+                ).withOptions() + context.destroyFilters(),
         )
     }
 

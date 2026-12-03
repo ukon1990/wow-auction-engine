@@ -26,6 +26,7 @@ internal val craftingSearchRowMapper =
             outputPriceChangePercent = resultSet.nullableDouble("output_price_change_percent"),
             profitChangePercent = resultSet.nullableDouble("profit_change_percent"),
             reagentsFullyPriced = resultSet.getBoolean("reagents_fully_priced"),
+            reagentPriceSources = listOf("ah", "scan", "vendor").associateWith { resultSet.getInt("${it}_reagents") },
             recipeName = resultSet.getString("recipe_name"),
             recipeMediaUrl = resultSet.getString("recipe_media_url"),
             itemName = resultSet.getString("item_name") ?: "",
@@ -43,7 +44,9 @@ internal val craftingSearchRowMapper =
             skillTierName = resultSet.getString("skill_tier_name"),
             professionCategoryName = resultSet.getString("profession_category_name"),
             saleRate = resultSet.nullableDouble("sale_rate"),
+            saleRateSource = resultSet.getString("sale_rate_source"),
             soldPerDay = resultSet.nullableDouble("sold_per_day"),
+            destroy = resultSet.destroyValue(),
             totalItems = resultSet.getLong("total_items"),
         )
     }

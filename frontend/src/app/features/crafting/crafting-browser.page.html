@@ -1,6 +1,7 @@
 <div class="flex min-h-0 flex-1 overflow-hidden">
   <ee-page-frame [title]="pageTitle()" bodyLayout="fill">
     <app-filter-layout
+      (optionSelected)="onFilterSelected($event)"
       (optionToggled)="onFilterToggled($event)"
       (rangeChanged)="onRangeChanged($event)"
       (reset)="onFiltersReset()"

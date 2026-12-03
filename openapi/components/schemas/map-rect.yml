@@ -1,0 +1,8 @@
+type: object
+description: A rectangle from (x0, y0) top left to (x1, y1) bottom right, in 0..1 of a map's width and height.
+required: [x0, y0, x1, y1]
+properties:
+  x0: { type: number, format: double }
+  y0: { type: number, format: double }
+  x1: { type: number, format: double }
+  y1: { type: number, format: double }

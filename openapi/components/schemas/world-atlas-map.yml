@@ -1,0 +1,39 @@
+type: object
+description: One map of the atlas.
+required: [id, name, type, hasPicture, places, totalPlaces]
+properties:
+  id: { type: integer, format: int32 }
+  name: { type: string, description: 'In the request''s locale when the game has it, else English.' }
+  type: { type: string, enum: [cosmic, world, continent, zone, dungeon, micro, orphan] }
+  parentId: { type: integer, format: int32, nullable: true }
+  hasPicture: { type: boolean, description: 'False when no minimap tiles or map art exist for this map.' }
+  picture:
+    nullable: true
+    description: The tiled picture (GET /maps/{gameVersion}/{id}/tiles/{z}/{x}/{y}); null until built.
+    allOf: [{ $ref: "../../openapi.yml#/components/schemas/GameMapPicture" }]
+  minimapMapId:
+    type: integer
+    format: int32
+    nullable: true
+    description: >-
+      The game map whose minimap tiles make the picture; null when it is map art. A map with the same as a built map
+      above it is drawn by that map's tiles.
+  places: { type: integer, format: int32, description: Distinct contributed places on this map itself. }
+  totalPlaces: { type: integer, format: int32, description: Places on this map and every map inside it. }
+  rect:
+    nullable: true
+    description: >-
+      Where the map lies on the root map, composed from each map's place on its parent. Null for maps in a space of
+      their own (dungeons, instances, maps outside the root), which open as their own map.
+    allOf: [{ $ref: "../../openapi.yml#/components/schemas/MapRect" }]
+  entrance:
+    nullable: true
+    description: For maps without rect, the spot on the root map of their entrance (the game's dungeon journal); null when unknown.
+    allOf: [{ $ref: "../../openapi.yml#/components/schemas/MapPoint" }]
+  floor:
+    nullable: true
+    allOf: [{ $ref: "../../openapi.yml#/components/schemas/MapFloor" }]
+  building:
+    nullable: true
+    description: Progress while the picture is queued or being built; null otherwise.
+    allOf: [{ $ref: "../../openapi.yml#/components/schemas/MapBuildStatus" }]

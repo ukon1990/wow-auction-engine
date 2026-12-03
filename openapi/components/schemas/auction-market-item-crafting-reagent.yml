@@ -13,6 +13,10 @@ properties:
     mediaUrl:
         type: string
         nullable: true
+    quality:
+        type: string
+        nullable: true
+        description: Item quality type, e.g. RARE.
     quantity:
         type: integer
         format: int32
@@ -33,3 +37,11 @@ properties:
         description: Quality rank of the reagent variant to purchase for this recipe output rank.
     priced:
         type: boolean
+    priceSource:
+        type: string
+        enum: [ah, scan, vendor]
+        nullable: true
+        description: "Where unitPrice came from: the current auction house, a player's contributed scan from the last 3 days, or a contributed vendor price (used when cheaper than the AH). Null when unpriced."
+    priceCapped:
+        type: boolean
+        description: "True when unitPrice is the AH price capped at 3× the item's usual price (TSM region market value, else the house's 7-day median): the AH is nearly sold out at absurd prices."

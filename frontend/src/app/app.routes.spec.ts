@@ -32,7 +32,7 @@ describe('routes', () => {
     const navPaths = children.filter((route) => route.title && route.icon).map(({ path }) => path);
     const editRoute = children.find((route) => route.path === 'dashboards/:id/edit');
 
-    expect(navPaths.slice(-2)).toEqual(['profession-talent-trees', 'dashboards']);
+    expect(navPaths.at(-1)).toBe('dashboards');
     expect(children.find((route) => route.path === 'dashboards/new')?.icon).toBeUndefined();
     expect(editRoute?.canDeactivate).toContain(pendingDashboardChangesGuard);
     expect(adminRoute?.canActivate).toHaveLength(1);

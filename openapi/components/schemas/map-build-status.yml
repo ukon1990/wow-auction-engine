@@ -1,0 +1,8 @@
+type: object
+description: A map picture the server is building in the background; it is served once built.
+required: [state, done, total]
+properties:
+  state: { type: string, enum: [queued, building], description: 'Waiting for the builder, or being built.' }
+  done: { type: integer, format: int32, description: 'Tiles stored so far, including those an interrupted build kept.' }
+  total: { type: integer, format: int32, description: 'Upper estimate of all tiles (empty ones are left out); 0 until known.' }
+  etaSeconds: { type: integer, format: int32, nullable: true, description: 'Estimated seconds left; null until known.' }

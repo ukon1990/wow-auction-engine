@@ -42,6 +42,10 @@ data class CraftingSearchRequest(
     /** False hides recipes whose crafted item has no listing on either house. */
     val includeUnlisted: Boolean = true,
     val ruleFilter: RuleFilter? = null,
+    /** Signed-in caller who prefers their own data (sale rates and destroy yields). */
+    val ownSaleSubject: String? = null,
+    /** `destroyable`, `profitable` or null; see the `destroy` search parameter. */
+    val destroy: String? = null,
 )
 
 data class CraftingSearchResult(
@@ -70,6 +74,8 @@ data class CraftingSqlRow(
     val outputPriceChangePercent: Double?,
     val profitChangePercent: Double?,
     val reagentsFullyPriced: Boolean,
+    /** Reagents priced per source: ah, scan, vendor. */
+    val reagentPriceSources: Map<String, Int> = emptyMap(),
     val recipeName: String?,
     val recipeMediaUrl: String?,
     val itemName: String,
@@ -87,7 +93,10 @@ data class CraftingSqlRow(
     val skillTierName: String?,
     val professionCategoryName: String?,
     val saleRate: Double?,
+    val saleRateSource: String?,
     val soldPerDay: Double?,
+    /** Margin is the destroy profit: value × crafted quantity − reagent cost. */
+    val destroy: DestroyValue? = null,
     /** Rows matching the search across all pages. */
     val totalItems: Long,
 )

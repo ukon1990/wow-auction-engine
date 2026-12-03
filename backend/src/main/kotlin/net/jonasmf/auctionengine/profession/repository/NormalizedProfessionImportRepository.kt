@@ -2,9 +2,11 @@ package net.jonasmf.auctionengine.profession.repository
 
 import net.jonasmf.auctionengine.admin.RETAIL_ONLY
 import net.jonasmf.auctionengine.config.JsonMappers
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.domain.profession.ProfessionSkillTreeNodeEffectParser
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfessionData
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperRecipe
+import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperSource
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperTalentNode
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperTalentTree
 import net.jonasmf.auctionengine.admin.recipe.AddonRecipeOverrideSyncService
@@ -63,6 +65,12 @@ class NormalizedProfessionImportRepository(
                 Long::class.java,
                 contentHash,
             )!!
+        // Profiles, talent trees and crafting rules are retail-only; other versions only get recipe overrides.
+        val gameVersion = payload.gameVersion()
+        if (gameVersion != GameVersion.RETAIL) {
+            addonRecipeOverrideSyncService.syncRecipes(distinctRecipes(payload), importId, gameVersion)
+            return
+        }
         val treeImportId = saveTreeImport(payload, contentHash)
         val persistedTrees =
             payload.characters
@@ -78,7 +86,7 @@ class NormalizedProfessionImportRepository(
                 }
         val distinctRecipes = distinctRecipes(payload)
         distinctRecipes.forEach { recipe -> recipeCraftingRuleRepository.upsert(recipe, importId) }
-        addonRecipeOverrideSyncService.syncRecipes(distinctRecipes, importId)
+        addonRecipeOverrideSyncService.syncRecipes(distinctRecipes, importId, gameVersion)
         payload.characters.forEach { character ->
             jdbcTemplate.update(
                 """
@@ -435,14 +443,15 @@ class NormalizedProfessionImportRepository(
     ): Boolean =
         jdbcTemplate.queryForObject("SELECT EXISTS(SELECT 1 FROM $table WHERE id = ? AND $filter)", Boolean::class.java, id) == true
 
-    fun missingProfessionIds(professionIds: Set<Int>): Set<Int> =
-        professionIds
-            .filterNot {
-                exists("profession", it, RETAIL_ONLY)
-            }.toSet()
+    fun missingProfessionIds(
+        professionIds: Set<Int>,
+        gameVersion: GameVersion,
+    ): Set<Int> = professionIds.filterNot { exists("profession", it, "game_version_id = ${gameVersion.id}") }.toSet()
 
-    fun missingSkillLineIds(skillLineIds: Set<Int>): Set<Int> =
-        skillLineIds.filterNot { exists("skill_tier", it, RETAIL_ONLY) }.toSet()
+    fun missingSkillLineIds(
+        skillLineIds: Set<Int>,
+        gameVersion: GameVersion,
+    ): Set<Int> = skillLineIds.filterNot { exists("skill_tier", it, "game_version_id = ${gameVersion.id}") }.toSet()
 
     fun missingExpansionIds(expansionIds: Set<Int>): Set<Int> =
         expansionIds.filterNot { exists("expansion", it) }.toSet()
@@ -507,3 +516,10 @@ internal fun resolvedEntryRankLimit(
 }
 
 internal fun normalizeSpendableLimit(limit: Int): Int = if (limit > 1 && limit % 10 == 1) limit - 1 else limit
+
+/** The game version the addon files came from; imports stored before the field existed are retail. */
+fun NormalizedAuctionHelperProfessionData.gameVersion(): GameVersion =
+    when (source.gameVersion) {
+        null, NormalizedAuctionHelperSource.GameVersion.RETAIL -> GameVersion.RETAIL
+        NormalizedAuctionHelperSource.GameVersion.FOREVER -> GameVersion.FOREVER
+    }

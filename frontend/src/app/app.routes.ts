@@ -68,6 +68,43 @@ export const routes: TitledRoutes = [
       ),
   },
   {
+    path: 'profile/addon-data',
+    title: $localize`:@@addonData.title:Addon data`,
+    icon: 'inventory_2',
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/profile/addon-data/addon-data.page').then(
+        (module) => module.AddonDataPage,
+      ),
+  },
+  {
+    path: 'profile/addon-data/inventory',
+    title: $localize`:@@addonData.tabs.inventory:Inventory`,
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/profile/addon-data/addon-inventory.page').then(
+        (module) => module.AddonInventoryPage,
+      ),
+  },
+  {
+    path: 'profile/addon-data/sales',
+    title: $localize`:@@addonData.tabs.sales:Sales and purchases`,
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/profile/addon-data/addon-sales.page').then(
+        (module) => module.AddonSalesPage,
+      ),
+  },
+  {
+    path: 'profile/addon-data/profit',
+    title: $localize`:@@addonData.tabs.profit:Profit`,
+    canActivate: [authenticatedGuard],
+    loadComponent: () =>
+      import('./features/profile/addon-data/addon-profit.page').then(
+        (module) => module.AddonProfitPage,
+      ),
+  },
+  {
     path: 'profile',
     title: $localize`:@@route.profile:Profile`,
     loadComponent: () =>
@@ -163,6 +200,15 @@ export const routes: TitledRoutes = [
         loadComponent: () =>
           import('@features/admin/profession-talent-trees/profession-talent-trees.page').then(
             (module) => module.ProfessionTalentTreesPage,
+          ),
+      },
+      {
+        path: 'addon-contributors',
+        title: $localize`:@@route.admin.addonContributors:Contributors`,
+        icon: 'groups',
+        loadComponent: () =>
+          import('@features/admin/addon-contributors/addon-contributors.page').then(
+            (module) => module.AddonContributorsPage,
           ),
       },
       {
@@ -330,6 +376,30 @@ export const routes: TitledRoutes = [
               ),
           },
         ],
+      },
+      {
+        path: 'world',
+        title: $localize`:@@route.world:World`,
+        icon: 'public',
+        canActivate: [craftingAvailableGuard],
+        loadComponent: () =>
+          import('./features/world/world.page').then((module) => module.WorldPage),
+      },
+      {
+        path: 'world/npc/:id',
+        title: $localize`:@@route.worldNpc:NPC`,
+        canActivate: [craftingAvailableGuard],
+        data: { kind: 'npc' },
+        loadComponent: () =>
+          import('./features/world/world-source.page').then((module) => module.WorldSourcePage),
+      },
+      {
+        path: 'world/object/:id',
+        title: $localize`:@@route.worldObject:Object`,
+        canActivate: [craftingAvailableGuard],
+        data: { kind: 'object' },
+        loadComponent: () =>
+          import('./features/world/world-source.page').then((module) => module.WorldSourcePage),
       },
     ],
   },

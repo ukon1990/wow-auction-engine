@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.addon.OWN_MIN_POSTS
+import net.jonasmf.auctionengine.addon.ownSalesSql
 import net.jonasmf.auctionengine.auction.ItemQualityOrder
 import net.jonasmf.auctionengine.constant.GameVersion
 import org.slf4j.LoggerFactory
@@ -134,7 +136,9 @@ class AuctionSearchRepository(
         params.add(java.sql.Date.valueOf(request.commodityDate.minusDays(1)))
         params.add(java.sql.Date.valueOf(request.selectedDate.minusDays(1)))
         params.add(request.tsmRegion)
+        params.addAll(ownSaleParams(request.ownSaleSubject))
         val loc = request.localeColumnSuffix
+        val destroy = request.destroySql()
         val previous = { column: String ->
             "CASE WHEN page.commodity THEN ash.$column${hourSuffix(request.commodityHour)} " +
                 "ELSE ash.$column${hourSuffix(request.selectedHour)} END"
@@ -169,6 +173,7 @@ class AuctionSearchRepository(
                 ${previous("price")} AS previous_price,
                 ${previous("quantity")} AS previous_quantity,
                 $SALE_RATE AS sale_rate,
+                $SALE_RATE_SOURCE AS sale_rate_source,
                 $SOLD_PER_DAY AS sold_per_day,
                 tsm.market_value AS tsm_market_value,
                 tsm.historical AS tsm_historical,
@@ -176,6 +181,7 @@ class AuctionSearchRepository(
                 page.faction_price_0,
                 page.faction_price_1,
                 page.faction_gap,
+                ${destroy.columns(DESTROY_MARGIN)},
                 page.total_items
             FROM (
                 SELECT k.*, COUNT(*) OVER () AS total_items
@@ -199,6 +205,8 @@ class AuctionSearchRepository(
                     ON tsm.region = ?
                     AND tsm.subject_type = 'ITEM'
                     AND tsm.subject_id = page.item_id
+                ${saleStatJoin(request.gameVersion, "page.item_id", request.ownSaleSubject)}
+                ${destroy.join("page.item_id")}
             ${buildOrderBySql(request, "page")}
             """.trimIndent()
         return sql to params.toTypedArray()
@@ -226,6 +234,9 @@ class AuctionSearchRepository(
         params.add(request.selectedConnectedRealmId)
         params.add(request.commodityConnectedRealmId)
         val factionCtes = AuctionFactionSql.ctes(request, params)
+        val destroy = request.destroySql()
+        val destroyCtes = if (destroy.enabled) ",\n" + destroy.ctes(request.selectedConnectedRealmId, request.commodityConnectedRealmId) else ""
+        params.addAll(destroy.params)
         val predicates = mutableListOf("a.buyout IS NOT NULL")
         val rangeParams = ArrayList<Any?>()
         addRangePredicates(request, predicates, rangeParams)
@@ -234,8 +245,11 @@ class AuctionSearchRepository(
             rangeParams.addAll(filter.params)
         }
         AuctionFactionSql.addPredicate(request, predicates, rangeParams)
+        val destroyFilter = destroyPredicate(request.destroy, "dv.value", DESTROY_MARGIN)?.also(predicates::add)
         val usesTsm = (predicates + listOfNotNull(sortColumn)).any { "tsm." in it }
+        val destroyJoin = if (destroyFilter != null || sortColumn == DESTROY_MARGIN) destroy.join("a.item_id", "i") else ""
         if (usesTsm) params.add(request.tsmRegion)
+        val saleRateJoin = keysSaleRateJoin(request, sortColumn, predicates, params)
         if (hasQuery) {
             val recipeName = "COALESCE(d.recipe_name_$loc, d.recipe_name_en_gb, d.recipe_name_en_us)"
             predicates.add("($itemName LIKE ? ESCAPE '!' OR $recipeName LIKE ? ESCAPE '!')")
@@ -264,7 +278,7 @@ class AuctionSearchRepository(
                 FROM connected_realm_update_history
                 WHERE connected_realm_id = ?
                 GROUP BY connected_realm_id
-            )$factionCtes,
+            )$factionCtes$destroyCtes,
             search_keys AS (
                 SELECT
                     a.id,
@@ -282,6 +296,8 @@ class AuctionSearchRepository(
                     $nameJoins
                     $tsmJoin
                     ${AuctionFactionSql.join(request)}
+                    $saleRateJoin
+                    $destroyJoin
                 WHERE ${predicates.joinToString(" AND ")}
                 ${buildItemDimensionFilterSql(request)}
             )
@@ -306,6 +322,18 @@ class AuctionSearchRepository(
         val ruleSql = request.ruleFilter?.let { listOfNotNull(it.where, it.sort).joinToString(" ") }.orEmpty()
         val localeJoin = if ("i_l." in itemName || "i_l." in ruleSql) "LEFT JOIN locale i_l ON i_l.id = i.name_id" else ""
         return "$detailsJoin $localeJoin" to itemName
+    }
+
+    /** The sale rate joins for the key step, only when it sorts or filters on the sale rate. */
+    private fun keysSaleRateJoin(
+        request: AuctionSearchRequest,
+        sortColumn: String?,
+        predicates: List<String>,
+        params: MutableList<Any?>,
+    ): String {
+        if (sortColumn != SALE_RATE && predicates.none { "css." in it }) return ""
+        params.addAll(ownSaleParams(request.ownSaleSubject))
+        return saleStatJoin(request.gameVersion, "a.item_id", request.ownSaleSubject)
     }
 
     /** MariaDB has no NULLS LAST; `IS NULL` as the first sort key puts items without a sale figure last. */
@@ -443,8 +471,36 @@ class AuctionSearchRepository(
         )
 }
 
-/** Sale figures of the variant row `a`; they need the `tsm` join. */
-private val SALE_RATE = SaleMetricSql.saleRate("s.auction_id = a.id")
+/**
+ * The caller's own sale rate, else the community's where enough players contributed sales, else TSM's or the
+ * house's snapshot estimate ([SaleMetricSql], picked by [scope]). Needs the `tsm` join and [saleStatJoin].
+ */
+internal fun saleRateSql(scope: String) = "COALESCE(own.sale_rate, css.sale_rate, ${SaleMetricSql.saleRate(scope)})"
+
+/** Source of [saleRateSql]; null for the snapshot estimate, which has no source of its own. */
+internal const val SALE_RATE_SOURCE =
+    "CASE WHEN own.sale_rate IS NOT NULL THEN 'own' WHEN css.sale_rate IS NOT NULL THEN 'community' " +
+        "WHEN tsm.sale_rate IS NOT NULL THEN 'tsm' END"
+
+/**
+ * Joins `css` (`contrib_sale_stat`, a sale rate only from enough players) and `own`, the [ownSubject]'s own sale rate
+ * from at least [OWN_MIN_POSTS] auctions; without a subject `own` is empty. Needs [ownSaleParams] at its position.
+ */
+internal fun saleStatJoin(
+    gameVersion: GameVersion,
+    itemId: String,
+    ownSubject: String?,
+): String {
+    val own = if (ownSubject == null) "SELECT NULL AS sale_rate" else ownSalesSql(gameVersion.id)
+    val ownOn = if (ownSubject == null) "FALSE" else "own.item_id = $itemId AND own.posts >= $OWN_MIN_POSTS"
+    return "LEFT JOIN contrib_sale_stat css ON css.game_version_id = ${gameVersion.id} AND css.item_id = $itemId " +
+        "LEFT JOIN ($own) own ON $ownOn"
+}
+
+internal fun ownSaleParams(ownSubject: String?) = listOfNotNull(ownSubject, ownSubject)
+
+/** Sale figures of the variant row `a`; they need the `tsm` join and [saleStatJoin]. */
+private val SALE_RATE = saleRateSql("s.auction_id = a.id")
 private val SOLD_PER_DAY = SaleMetricSql.soldPerDay("s.auction_id = a.id")
 
 /** Sort keys answered from the auction row or its sale figures alone, mapped to their SQL expression. */
@@ -458,7 +514,12 @@ private val MARKET_SORT_COLUMNS =
         "soldPerDay" to SOLD_PER_DAY,
         // Only requested for WoW Forever houses, where the search joins `faction_prices` (see AuctionFactionSql).
         "factionGap" to AuctionFactionSql.GAP,
+        "destroyMargin" to DESTROY_MARGIN,
     )
+
+private const val DESTROY_MARGIN = "dv.value - a.buyout"
+
+private fun AuctionSearchRequest.destroySql() = DestroyValueSql(gameVersion, ownSaleSubject)
 
 /** Sort keys that are a localized name column prefix of `v_auction_market_item_details`. */
 private val DIMENSION_SORT_COLUMNS =

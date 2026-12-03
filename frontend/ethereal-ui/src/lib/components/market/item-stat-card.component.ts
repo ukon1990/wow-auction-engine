@@ -28,6 +28,7 @@ export type StatCardTone = 'default' | 'primary' | 'good' | 'bad';
       @if (caption()) {
         <p [class]="captionClass()">{{ caption() }}</p>
       }
+      <ng-content />
     </section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

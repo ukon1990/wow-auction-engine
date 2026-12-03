@@ -15,6 +15,7 @@ import org.springframework.test.context.DynamicPropertySource
 @Import(
     StubAuthWebClientConfig::class,
     BlizzardFixtureIntegrationConfig::class,
+    FakeGameFilesConfig::class,
 )
 abstract class IntegrationTestBase {
     @Autowired

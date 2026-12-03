@@ -1931,13 +1931,6 @@
           <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.items.table.class" datatype="html"><source>Class</source>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/items/admin-items-table.columns.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.items.table.expansion" datatype="html"><source>Expansion</source>
         
         <context-group purpose="location">
@@ -7145,6 +7138,472 @@
           <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="professionTalentTrees.gameVersion" datatype="html"><source>Game version</source><target>Versión del juego</target></trans-unit>
+      <trans-unit id="addonFiles.gameVersion.missing" datatype="html"><source>These files do not say which game version they come from. Log in to each character with the current Tradewright, then try again.</source><target>Estos archivos no indican de qué versión del juego proceden. Entra con cada personaje usando la versión actual de Tradewright y vuelve a intentarlo.</target></trans-unit>
+      <trans-unit id="addonFiles.gameVersion.unsupported" datatype="html"><source>Only retail and WoW Forever files are supported. Classic files are not supported yet.</source><target>Solo se admiten archivos de Retail y WoW Forever. Los archivos de Classic aún no son compatibles.</target></trans-unit>
+      <trans-unit id="addonFiles.gameVersion.mixed" datatype="html"><source>These files mix retail and WoW Forever characters. Upload one game version at a time.</source><target>Estos archivos mezclan personajes de Retail y WoW Forever. Sube una versión del juego cada vez.</target></trans-unit>
+      <trans-unit id="addonData.title" datatype="html"><source>Addon data</source><target>Datos del addon</target></trans-unit>
+      <trans-unit id="addonData.eyebrow" datatype="html"><source>Profile</source><target>Perfil</target></trans-unit>
+      <trans-unit id="addonData.intro" datatype="html"><source> Upload what the Tradewright addon saved in game. Your files are read in this browser; only the parts listed below are sent. </source><target> Sube lo que el addon Tradewright guardó en el juego. Tus archivos se leen en este navegador; solo se envían las partes indicadas abajo. </target></trans-unit>
+      <trans-unit id="addonData.tabs.label" datatype="html"><source>Addon data</source><target>Datos del addon</target></trans-unit>
+      <trans-unit id="addonData.tabs.upload" datatype="html"><source>Upload</source><target>Subir</target></trans-unit>
+      <trans-unit id="addonData.folder.title" datatype="html"><source> 1. Choose your SavedVariables folder </source><target> 1. Elige tu carpeta SavedVariables </target></trans-unit>
+      <trans-unit id="addonData.folder.label" datatype="html"><source>SavedVariables folder</source><target>Carpeta SavedVariables</target></trans-unit>
+      <trans-unit id="addonData.folder.hint" datatype="html"><source> Usually World of Warcraft/_retail_/WTF/Account/&lt;ACCOUNT&gt;/SavedVariables or _forever_. Only files that start with Tradewright are read. </source><target> Normalmente World of Warcraft/_retail_/WTF/Account/&lt;ACCOUNT&gt;/SavedVariables o _forever_. Solo se leen los archivos que empiezan por Tradewright. </target></trans-unit>
+      <trans-unit id="addonData.files.caption" datatype="html"><source> Files found </source><target> Archivos encontrados </target></trans-unit>
+      <trans-unit id="addonData.files.file" datatype="html"><source>File</source><target>Archivo</target></trans-unit>
+      <trans-unit id="addonData.files.size" datatype="html"><source>Size</source><target>Tamaño</target></trans-unit>
+      <trans-unit id="addonData.files.format" datatype="html"><source>Format</source><target>Formato</target></trans-unit>
+      <trans-unit id="addonData.files.status" datatype="html"><source>Status</source><target>Estado</target></trans-unit>
+      <trans-unit id="addonData.files.reading" datatype="html"><source>Reading…</source><target>Leyendo…</target></trans-unit>
+      <trans-unit id="addonData.files.read" datatype="html"><source>Read</source><target>Leído</target></trans-unit>
+      <trans-unit id="addonData.files.notRead" datatype="html"><source>Not read</source><target>No leído</target></trans-unit>
+      <trans-unit id="addonData.gameVersion" datatype="html"><source>Game version</source><target>Versión del juego</target></trans-unit>
+      <trans-unit id="addonData.gameVersion.hint" datatype="html"><source> Read from the characters&apos; game build. Classic files and files that mix versions are refused. </source><target> Se lee de la compilación del juego de los personajes. Se rechazan los archivos de Classic y los que mezclan versiones. </target></trans-unit>
+      <trans-unit id="addonData.characters" datatype="html"><source>Characters (<x id="INTERPOLATION" equiv-text="{{ found.characters.length }}"/>)</source><target>Personajes (<x id="INTERPOLATION" equiv-text="{{ found.characters.length }}"/>)</target></trans-unit>
+      <trans-unit id="addonData.characters.hint" datatype="html"><source> Names stay on your account only. </source><target> Los nombres solo se guardan en tu cuenta. </target></trans-unit>
+      <trans-unit id="addonData.region" datatype="html"><source>Region</source><target>Región</target></trans-unit>
+      <trans-unit id="addonData.ruleset.label" datatype="html"><source>Ruleset of <x id="INTERPOLATION" equiv-text="{{ realm }}"/></source><target>Reglas de <x id="INTERPOLATION" equiv-text="{{ realm }}"/></target></trans-unit>
+      <trans-unit id="addonData.ruleset.placeholder" datatype="html"><source>Choose a ruleset</source><target>Elige las reglas</target></trans-unit>
+      <trans-unit id="addonData.ruleset.hint" datatype="html"><source>The files do not say which ruleset a WoW Forever realm has.</source><target>Los archivos no indican qué reglas tiene un reino de WoW Forever.</target></trans-unit>
+      <trans-unit id="addonData.choice.title" datatype="html"><source> 2. What to upload </source><target> 2. Qué subir </target></trans-unit>
+      <trans-unit id="addonData.personal.label" datatype="html"><source>Save my own data (private)</source><target>Guardar mis propios datos (privado)</target></trans-unit>
+      <trans-unit id="addonData.personal.description" datatype="html"><source> Characters, bags and bank, sales and purchases, daily income and gold over time. Only you can see it, and you can delete it at any time. </source><target> Personajes, bolsas y banco, ventas y compras, ingresos diarios y oro a lo largo del tiempo. Solo tú puedes verlo y puedes borrarlo en cualquier momento. </target></trans-unit>
+      <trans-unit id="addonData.personal.counts" datatype="html"><source> Characters: <x id="INTERPOLATION" equiv-text="{{ found.counts.characters | number }}"/> · Items held: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.itemsHeld | number }}"/> · Ledger entries: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.ledgerEvents | number }}"/> </source><target> Personajes: <x id="INTERPOLATION" equiv-text="{{ found.counts.characters | number }}"/> · Objetos en posesión: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.itemsHeld | number }}"/> · Movimientos: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.ledgerEvents | number }}"/> </target></trans-unit>
+      <trans-unit id="addonData.contribute.label" datatype="html"><source>Contribute game data (anonymous)</source><target>Contribuir datos del juego (anónimo)</target></trans-unit>
+      <trans-unit id="addonData.contribute.shares" datatype="html"><source> Shares what describes the game, not you: vendors and their prices, NPCs and where they stand, what drops from what, trainers, salvage yields, auction prices you scanned, and your sale outcomes for community sale rates (item, price, quantity, sold, expired or cancelled, and when) without character, realm or buyer names. </source><target> Comparte lo que describe el juego, no a ti: vendedores y sus precios, PNJ y dónde están, qué cae de qué, instructores, rendimientos de despiece, precios de subasta que escaneaste y tus resultados de venta para las tasas de venta de la comunidad (objeto, precio, cantidad, vendido, caducado o cancelado, y cuándo) sin nombres de personaje, reino ni comprador. </target></trans-unit>
+      <trans-unit id="addonData.contribute.recipes" datatype="html"><source> It also shares your profession recipes as the game shows them, so the site&apos;s recipes can be checked for mistakes. An admin reviews every difference before anything changes; nothing is updated from an upload by itself. </source><target> También comparte tus recetas de profesión tal como las muestra el juego, para poder revisar errores en las recetas del sitio. Un administrador revisa cada diferencia antes de cambiar nada; nada se actualiza solo por una subida. </target></trans-unit>
+      <trans-unit id="addonData.contribute.anonymous" datatype="html"><source> Other players see totals, never who you are. You can withdraw everything you contributed. </source><target> Otros jugadores ven totales, nunca quién eres. Puedes retirar todo lo que hayas aportado. </target></trans-unit>
+      <trans-unit id="addonData.contribute.counts" datatype="html"><source> Vendor items: <x id="INTERPOLATION" equiv-text="{{ found.counts.vendorItems | number }}"/> · Loot counts: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.lootCounts | number }}"/> · Yields: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.yields | number }}"/> · Sale outcomes: <x id="INTERPOLATION_3" equiv-text="{{ found.counts.saleOutcomes | number }}"/> · Recipes: <x id="INTERPOLATION_4" equiv-text="{{ found.counts.recipes | number }}"/> </source><target> Objetos de vendedor: <x id="INTERPOLATION" equiv-text="{{ found.counts.vendorItems | number }}"/> · Recuentos de botín: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.lootCounts | number }}"/> · Rendimientos: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.yields | number }}"/> · Resultados de venta: <x id="INTERPOLATION_3" equiv-text="{{ found.counts.saleOutcomes | number }}"/> · Recetas: <x id="INTERPOLATION_4" equiv-text="{{ found.counts.recipes | number }}"/> </target></trans-unit>
+      <trans-unit id="addonData.upload.button" datatype="html"><source> Upload </source><target> Subir </target></trans-unit>
+      <trans-unit id="addonData.upload.hint" datatype="html"><source> Uploading the same folder again replaces your private data and never counts contributions twice. </source><target> Subir de nuevo la misma carpeta reemplaza tus datos privados y nunca cuenta las contribuciones dos veces. </target></trans-unit>
+      <trans-unit id="addonData.upload.progress" datatype="html"><source>Sending part <x id="INTERPOLATION" equiv-text="{{ uploadStep() }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ uploadSteps() }}"/></source><target>Enviando parte <x id="INTERPOLATION" equiv-text="{{ uploadStep() }}"/> de <x id="INTERPOLATION_1" equiv-text="{{ uploadSteps() }}"/></target></trans-unit>
+      <trans-unit id="addonData.history.title" datatype="html"><source> Import history </source><target> Historial de importaciones </target></trans-unit>
+      <trans-unit id="addonData.history.date" datatype="html"><source>Date</source><target>Fecha</target></trans-unit>
+      <trans-unit id="addonData.history.version" datatype="html"><source> Version </source><target> Versión </target></trans-unit>
+      <trans-unit id="addonData.history.kind" datatype="html"><source>Kind</source><target>Tipo</target></trans-unit>
+      <trans-unit id="addonData.history.status" datatype="html"><source> Status </source><target> Estado </target></trans-unit>
+      <trans-unit id="addonData.history.actions" datatype="html"><source>Actions</source><target>Acciones</target></trans-unit>
+      <trans-unit id="addonData.history.kind.both" datatype="html"><source>Private, shared</source><target>Privado, compartido</target></trans-unit>
+      <trans-unit id="addonData.history.kind.private" datatype="html"><source>Private</source><target>Privado</target></trans-unit>
+      <trans-unit id="addonData.history.kind.shared" datatype="html"><source>Shared</source><target>Compartido</target></trans-unit>
+      <trans-unit id="addonData.history.status.uploading" datatype="html"><source>Unfinished</source><target>Sin terminar</target></trans-unit>
+      <trans-unit id="addonData.history.status.replaced" datatype="html"><source>Replaced</source><target>Reemplazado</target></trans-unit>
+      <trans-unit id="addonData.history.status.complete" datatype="html"><source>Complete</source><target>Completado</target></trans-unit>
+      <trans-unit id="addonData.history.deleteHint" datatype="html"><source> Deleting an import removes its private data. Your contributions stay until you withdraw them or delete your last import. </source><target> Al eliminar una importación se borran sus datos privados. Tus contribuciones se mantienen hasta que las retires o elimines tu última importación. </target></trans-unit>
+      <trans-unit id="addonData.history.empty" datatype="html"><source> No imports yet. </source><target> Aún no hay importaciones. </target></trans-unit>
+      <trans-unit id="addonData.ruleset.normal" datatype="html"><source>Normal</source><target>Normal</target></trans-unit>
+      <trans-unit id="addonData.ruleset.pvp" datatype="html"><source>PvP</source><target>JcJ</target></trans-unit>
+      <trans-unit id="addonData.ruleset.rp" datatype="html"><source>Roleplay</source><target>Rol</target></trans-unit>
+      <trans-unit id="addonData.ruleset.rpPvp" datatype="html"><source>Roleplay PvP</source><target>Rol JcJ</target></trans-unit>
+      <trans-unit id="addonData.ruleset.hardcore" datatype="html"><source>Hardcore</source><target>Hardcore</target></trans-unit>
+      <trans-unit id="addonData.faction.alliance" datatype="html"><source>Alliance</source><target>Alianza</target></trans-unit>
+      <trans-unit id="addonData.faction.horde" datatype="html"><source>Horde</source><target>Horda</target></trans-unit>
+      <trans-unit id="addonData.faction.neutral" datatype="html"><source>Neutral</source><target>Neutral</target></trans-unit>
+      <trans-unit id="addonData.history.deleteLabel" datatype="html"><source>Delete import of <x id="date" equiv-text="date"/></source><target>Eliminar la importación del <x id="date" equiv-text="date"/></target></trans-unit>
+      <trans-unit id="addonData.upload.error" datatype="html"><source>The upload failed. Nothing was saved; try again.</source><target>La subida falló. No se guardó nada; inténtalo de nuevo.</target></trans-unit>
+      <trans-unit id="addonData.history.deleteConfirm" datatype="html"><source>Delete this import? Its private data is removed. Your contributions stay until you withdraw them or delete your last import.</source><target>¿Eliminar esta importación? Se eliminan sus datos privados. Tus contribuciones se mantienen hasta que las retires o elimines tu última importación.</target></trans-unit>
+      <trans-unit id="addonData.history.deleteError" datatype="html"><source>The import could not be deleted. Try again.</source><target>No se pudo eliminar la importación. Inténtalo de nuevo.</target></trans-unit>
+      <trans-unit id="addonData.history.loadError" datatype="html"><source>Your imports could not be loaded.</source><target>No se pudieron cargar tus importaciones.</target></trans-unit>
+      <trans-unit id="addonData.error.noFiles" datatype="html"><source>No Tradewright files in this folder. Choose the SavedVariables folder of your account.</source><target>No hay archivos de Tradewright en esta carpeta. Elige la carpeta SavedVariables de tu cuenta.</target></trans-unit>
+      <trans-unit id="addonData.error.professionsMissing" datatype="html"><source>Tradewright_Professions.lua is missing. Log in to a character with Tradewright, then try again.</source><target>Falta Tradewright_Professions.lua. Entra con un personaje que tenga Tradewright y vuelve a intentarlo.</target></trans-unit>
+      <trans-unit id="addonData.error.duplicateFile" datatype="html"><source><x id="fileName" equiv-text="fileName"/> was found twice. Choose one SavedVariables folder.</source><target><x id="fileName" equiv-text="fileName"/> se encontró dos veces. Elige una sola carpeta SavedVariables.</target></trans-unit>
+      <trans-unit id="addonData.error.unsupportedFormat" datatype="html"><source><x id="fileName" equiv-text="fileName"/> uses a Tradewright file format this site does not support. Use the current Tradewright release and log in once so it saves the file again.</source><target><x id="fileName" equiv-text="fileName"/> usa un formato de archivo de Tradewright que este sitio no admite. Usa la versión actual de Tradewright y entra una vez para que vuelva a guardar el archivo.</target></trans-unit>
+      <trans-unit id="addonData.error.unreadable" datatype="html"><source>These files could not be read. Log in once with Tradewright so it saves them again, then try again.</source><target>No se pudieron leer estos archivos. Entra una vez con Tradewright para que los vuelva a guardar y vuelve a intentarlo.</target></trans-unit>
+      <trans-unit id="profile.addonData" datatype="html"><source>Addon data</source><target>Datos del addon</target></trans-unit>
+      <trans-unit id="profile.addonDataHint" datatype="html"><source>Upload what the Tradewright addon saved: your inventory, sales and game data.</source><target>Sube lo que guardó el addon Tradewright: tu inventario, ventas y datos del juego.</target></trans-unit>
+      <trans-unit id="addonData.upload.blocked" datatype="html"><source>Contributions from this account are blocked. Turn off Contribute game data to save only your own data.</source><target>Las contribuciones de esta cuenta están bloqueadas. Desactiva Contribuir datos del juego para guardar solo tus propios datos.</target></trans-unit>
+      <trans-unit id="addonData.character" datatype="html"><source>Character</source><target>Personaje</target></trans-unit>
+      <trans-unit id="addonData.character.all" datatype="html"><source>All characters</source><target>Todos los personajes</target></trans-unit>
+      <trans-unit id="addonData.column.item" datatype="html"><source>Item</source><target>Objeto</target></trans-unit>
+      <trans-unit id="addonData.column.unit" datatype="html"><source> Unit price </source><target> Precio por unidad </target></trans-unit>
+      <trans-unit id="addonData.empty" datatype="html"><source> No addon data for this game version yet. <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+            &gt;"/>Upload your SavedVariables folder<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+          &gt;"/> to see your inventory, sales and profit here. </source><target> Aún no hay datos del addon para esta versión del juego. <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+            &gt;"/>Sube tu carpeta SavedVariables<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+          &gt;"/> para ver aquí tu inventario, ventas y beneficios. </target></trans-unit>
+      <trans-unit id="addonData.inventory.bags" datatype="html"><source>Bags</source><target>Bolsas</target></trans-unit>
+      <trans-unit id="addonData.inventory.bank" datatype="html"><source>Bank</source><target>Banco</target></trans-unit>
+      <trans-unit id="addonData.inventory.importedAt" datatype="html"><source> From the upload of <x id="INTERPOLATION" equiv-text="{{ data.importedAt | eeDate: &apos;short&apos; }}"/>, valued at current prices. </source><target> De la subida del <x id="INTERPOLATION" equiv-text="{{ data.importedAt | eeDate: &apos;short&apos; }}"/>, valorado a precios actuales. </target></trans-unit>
+      <trans-unit id="addonData.inventory.itemValue" datatype="html"><source> Value </source><target> Valor </target></trans-unit>
+      <trans-unit id="addonData.inventory.items" datatype="html"><source>Items</source><target>Objetos</target></trans-unit>
+      <trans-unit id="addonData.inventory.money" datatype="html"><source>Gold on characters</source><target>Oro en personajes</target></trans-unit>
+      <trans-unit id="addonData.inventory.moneyCaption" datatype="html"><source>Characters: <x id="count" equiv-text="count"/></source><target>Personajes: <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="addonData.inventory.noPrice" datatype="html"><source> No price </source><target> Sin precio </target></trans-unit>
+      <trans-unit id="addonData.inventory.note" datatype="html"><source> Forever characters are valued at their faction&apos;s Forever auction house. Items without a listing show &quot;No price&quot;. </source><target> Los personajes de Forever se valoran con la casa de subastas de Forever de su facción. Los objetos sin oferta muestran «Sin precio». </target></trans-unit>
+      <trans-unit id="addonData.inventory.total" datatype="html"><source> Total </source><target> Total </target></trans-unit>
+      <trans-unit id="addonData.inventory.unpriced" datatype="html"><source>Without a price: <x id="count" equiv-text="count"/></source><target>Sin precio: <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="addonData.inventory.value" datatype="html"><source>Value at market price</source><target>Valor a precio de mercado</target></trans-unit>
+      <trans-unit id="addonData.inventory.valueCaption" datatype="html"><source>Each character at its own realm&apos;s or house&apos;s prices</source><target>Cada personaje a los precios de su reino o casa de subastas</target></trans-unit>
+      <trans-unit id="addonData.inventory.warband" datatype="html"><source> Warband </source><target> Banda guerrera </target></trans-unit>
+      <trans-unit id="addonData.item.unknown" datatype="html"><source>Item <x id="itemId" equiv-text="itemId"/></source><target>Objeto <x id="itemId" equiv-text="itemId"/></target></trans-unit>
+      <trans-unit id="addonData.itemSummary.average" datatype="html"><source>Average</source><target>Media</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.bought" datatype="html"><source> Bought, 30 days </source><target> Comprado, 30 días </target></trans-unit>
+      <trans-unit id="addonData.itemSummary.characters" datatype="html"><source>{VAR_PLURAL, plural, =1 {On 1 character} other {On <x id="INTERPOLATION"/> characters}}</source><target>{VAR_PLURAL, plural, =1 {En 1 personaje} other {En <x id="INTERPOLATION"/> personajes}}</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.inStock" datatype="html"><source>In stock</source><target>En inventario</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.private" datatype="html"><source>Only you see this</source><target>Solo tú lo ves</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.sold" datatype="html"><source>Sold, 30 days</source><target>Vendido, 30 días</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.title" datatype="html"><source> Your stock and sales </source><target> Tu inventario y tus ventas </target></trans-unit>
+      <trans-unit id="addonData.kind.buy" datatype="html"><source>Bought</source><target>Comprado</target></trans-unit>
+      <trans-unit id="addonData.kind.cancel" datatype="html"><source>Cancelled</source><target>Cancelado</target></trans-unit>
+      <trans-unit id="addonData.kind.expired" datatype="html"><source>Expired</source><target>Caducado</target></trans-unit>
+      <trans-unit id="addonData.kind.sell" datatype="html"><source>Sold</source><target>Vendido</target></trans-unit>
+      <trans-unit id="addonData.kind.vendor" datatype="html"><source>Vendor</source><target>Vendedor</target></trans-unit>
+      <trans-unit id="addonData.ledger.kind" datatype="html"><source>Kind</source><target>Tipo</target></trans-unit>
+      <trans-unit id="addonData.ledger.kinds" datatype="html"><source>Kind</source><target>Tipo</target></trans-unit>
+      <trans-unit id="addonData.ledger.net" datatype="html"><source>After cut</source><target>Tras comisión</target></trans-unit>
+      <trans-unit id="addonData.ledger.note" datatype="html"><source> Buyer names are never uploaded. Entries that were uploaded before are not added twice. </source><target> Los nombres de compradores nunca se suben. Las entradas ya subidas no se añaden dos veces. </target></trans-unit>
+      <trans-unit id="addonData.ledger.quantity" datatype="html"><source>Qty</source><target>Cant.</target></trans-unit>
+      <trans-unit id="addonData.ledger.total" datatype="html"><source>Total</source><target>Total</target></trans-unit>
+      <trans-unit id="addonData.ledger.when" datatype="html"><source>When</source><target>Cuándo</target></trans-unit>
+      <trans-unit id="addonData.loadError" datatype="html"><source> Your addon data could not be loaded. Try again later. </source><target> No se pudieron cargar tus datos del addon. Inténtalo más tarde. </target></trans-unit>
+      <trans-unit id="addonData.noMatches" datatype="html"><source> Nothing matches these filters. </source><target> Nada coincide con estos filtros. </target></trans-unit>
+      <trans-unit id="addonData.period" datatype="html"><source>Period</source><target>Periodo</target></trans-unit>
+      <trans-unit id="addonData.period.30" datatype="html"><source>30 days</source><target>30 días</target></trans-unit>
+      <trans-unit id="addonData.period.7" datatype="html"><source>7 days</source><target>7 días</target></trans-unit>
+      <trans-unit id="addonData.period.90" datatype="html"><source>90 days</source><target>90 días</target></trans-unit>
+      <trans-unit id="addonData.period.all" datatype="html"><source>All</source><target>Todo</target></trans-unit>
+      <trans-unit id="addonData.profit.avgBuy" datatype="html"><source> Avg buy </source><target> Compra media </target></trans-unit>
+      <trans-unit id="addonData.profit.avgSale" datatype="html"><source> Avg sale </source><target> Venta media </target></trans-unit>
+      <trans-unit id="addonData.profit.axisDay" datatype="html"><source>Day</source><target>Día</target></trans-unit>
+      <trans-unit id="addonData.profit.axisGold" datatype="html"><source>Gold</source><target>Oro</target></trans-unit>
+      <trans-unit id="addonData.profit.bought" datatype="html"><source> Bought </source><target> Comprado </target></trans-unit>
+      <trans-unit id="addonData.profit.byItem" datatype="html"><source> By item </source><target> Por objeto </target></trans-unit>
+      <trans-unit id="addonData.profit.chartHint" datatype="html"><source>Income and spending per day from the addon&apos;s daily ledger, all characters. The totals are in the cards above.</source><target>Ingresos y gastos por día del registro diario del addon, todos los personajes. Los totales están en las tarjetas de arriba.</target></trans-unit>
+      <trans-unit id="addonData.profit.chartTitle" datatype="html"><source>Gold per day</source><target>Oro por día</target></trans-unit>
+      <trans-unit id="addonData.profit.income" datatype="html"><source>Income</source><target>Ingresos</target></trans-unit>
+      <trans-unit id="addonData.profit.perDay" datatype="html"><source><x id="perDay" equiv-text="perDay"/> per day</source><target><x id="perDay" equiv-text="perDay"/> por día</target></trans-unit>
+      <trans-unit id="addonData.profit.profit" datatype="html"><source>Profit</source><target>Beneficio</target></trans-unit>
+      <trans-unit id="addonData.profit.saleRate" datatype="html"><source> Sale rate </source><target> Tasa de venta </target></trans-unit>
+      <trans-unit id="addonData.profit.sold" datatype="html"><source>Sold</source><target>Vendido</target></trans-unit>
+      <trans-unit id="addonData.profit.spent" datatype="html"><source>Spent</source><target>Gastado</target></trans-unit>
+      <trans-unit id="addonData.search.placeholder" datatype="html"><source>Item name</source><target>Nombre del objeto</target></trans-unit>
+      <trans-unit id="addonData.source.auction" datatype="html"><source>Auction</source><target>Subasta</target></trans-unit>
+      <trans-unit id="addonData.source.loot" datatype="html"><source>Loot</source><target>Botín</target></trans-unit>
+      <trans-unit id="addonData.source.mail" datatype="html"><source>Mail</source><target>Correo</target></trans-unit>
+      <trans-unit id="addonData.source.other" datatype="html"><source>Other</source><target>Otros</target></trans-unit>
+      <trans-unit id="addonData.source.quest" datatype="html"><source>Quests</source><target>Misiones</target></trans-unit>
+      <trans-unit id="addonData.source.vendor" datatype="html"><source>Vendor</source><target>Vendedor</target></trans-unit>
+      <trans-unit id="addonData.tabs.inventory" datatype="html"><source>Inventory</source><target>Inventario</target></trans-unit>
+      <trans-unit id="addonData.tabs.profit" datatype="html"><source>Profit</source><target>Beneficio</target></trans-unit>
+      <trans-unit id="addonData.tabs.sales" datatype="html"><source>Sales and purchases</source><target>Ventas y compras</target></trans-unit>
+      <trans-unit id="addonData.inventory.where" datatype="html"><source>Where</source><target>Dónde</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.all" datatype="html"><source>Bags, bank and warband bank</source><target>Bolsas, banco y banco de banda guerrera</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.bags" datatype="html"><source>Bags</source><target>Bolsas</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.bank" datatype="html"><source>Bank</source><target>Banco</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.warband" datatype="html"><source>Warband bank</source><target>Banco de banda guerrera</target></trans-unit>
+      <trans-unit id="addonData.ledger.deposit" datatype="html"><source>deposit</source><target>depósito</target></trans-unit>
+      <trans-unit id="addonData.ledger.noKinds" datatype="html"><source>Choose at least one kind.</source><target>Elige al menos un tipo.</target></trans-unit>
+      <trans-unit id="route.admin.addonContributors" datatype="html"><source>Contributors</source><target>Contribuyentes</target></trans-unit>
+      <trans-unit id="admin.addonContributors.title" datatype="html"><source>Contributors</source><target>Contribuyentes</target></trans-unit>
+      <trans-unit id="admin.addonContributors.eyebrow" datatype="html"><source>Admin</source><target>Administración</target></trans-unit>
+      <trans-unit id="admin.addonContributors.hash" datatype="html"><source> Contributor </source><target> Contribuyente </target></trans-unit>
+      <trans-unit id="admin.addonContributors.owner" datatype="html"><source> Account </source><target> Cuenta </target></trans-unit>
+      <trans-unit id="admin.addonContributors.rows" datatype="html"><source> Rows </source><target> Filas </target></trans-unit>
+      <trans-unit id="admin.addonContributors.lastUpload" datatype="html"><source> Last upload </source><target> Última subida </target></trans-unit>
+      <trans-unit id="admin.addonContributors.actions" datatype="html"><source>Actions</source><target>Acciones</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blocked" datatype="html"><source>Blocked</source><target>Bloqueado</target></trans-unit>
+      <trans-unit id="admin.addonContributors.block" datatype="html"><source> Block and remove </source><target> Bloquear y eliminar </target></trans-unit>
+      <trans-unit id="admin.addonContributors.empty" datatype="html"><source> No contributors yet. </source><target> Aún no hay contribuyentes. </target></trans-unit>
+      <trans-unit id="admin.addonContributors.hint" datatype="html"><source> The contributor id is a hash of the addon&apos;s collector id. Blocking removes every row and refuses their later contributions. </source><target> El id de contribuyente es un hash del id de recolector del addon. Bloquear elimina todas sus filas y rechaza sus contribuciones posteriores. </target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockLabel" datatype="html"><source>Block and remove contributor <x id="hash" equiv-text="contributor.hash"/></source><target>Bloquear y eliminar al contribuyente <x id="hash" equiv-text="contributor.hash"/></target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockConfirm" datatype="html"><source>Block contributor <x id="hash" equiv-text="contributor.hash"/> and remove everything it contributed?</source><target>¿Bloquear al contribuyente <x id="hash" equiv-text="contributor.hash"/> y eliminar todo lo que aportó?</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockedToast" datatype="html"><source>Contributor blocked.</source><target>Contribuyente bloqueado.</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockError" datatype="html"><source>The contributor could not be blocked. Try again.</source><target>No se pudo bloquear al contribuyente. Inténtalo de nuevo.</target></trans-unit>
+      <trans-unit id="admin.addonContributors.loadError" datatype="html"><source>Contributors could not be loaded.</source><target>No se pudieron cargar los contribuyentes.</target></trans-unit>
+      <trans-unit id="addonData.contributions.title" datatype="html"><source>Your contributions</source><target>Tus contribuciones</target></trans-unit>
+      <trans-unit id="addonData.contributions.hint" datatype="html"><source> Withdrawing removes all game data you contributed from every upload. Your private data stays. </source><target> Retirar elimina todos los datos del juego que aportaste en cada subida. Tus datos privados se conservan. </target></trans-unit>
+      <trans-unit id="addonData.contributions.withdraw" datatype="html"><source> Withdraw all contributions </source><target> Retirar todas las contribuciones </target></trans-unit>
+      <trans-unit id="addonData.contributions.withdrawConfirm" datatype="html"><source>Withdraw everything you contributed? Your private data stays.</source><target>¿Retirar todo lo que aportaste? Tus datos privados se conservan.</target></trans-unit>
+      <trans-unit id="addonData.contributions.withdrawn" datatype="html"><source>Your contributions were withdrawn.</source><target>Tus contribuciones se retiraron.</target></trans-unit>
+      <trans-unit id="addonData.contributions.withdrawError" datatype="html"><source>Your contributions could not be withdrawn. Try again.</source><target>No se pudieron retirar tus contribuciones. Inténtalo de nuevo.</target></trans-unit>
+      <trans-unit id="addonData.contribute.faction" datatype="html"><source> NPC factions you report show which faction you play. </source><target> Las facciones de PNJ que envías revelan qué facción juegas. </target></trans-unit>
+      <trans-unit id="addonData.contribute.missing" datatype="html"><source> Tradewright has not created a contributor id in these files yet. Log in once with Tradewright, then choose the folder again. </source><target> Tradewright aún no ha creado un id de contribuyente en estos archivos. Inicia sesión una vez con Tradewright y vuelve a elegir la carpeta. </target></trans-unit>
+      <trans-unit id="addonData.upload.collectorTaken" datatype="html"><source>These files contribute under a contributor id that belongs to another account. Turn off Contribute game data to save only your own data.</source><target>Estos archivos contribuyen con un id de contribuyente que pertenece a otra cuenta. Desactiva Contribuir datos del juego para guardar solo tus propios datos.</target></trans-unit>
+      <trans-unit id="itemMap.title" datatype="html"><source>Where to get it</source><target>Dónde conseguirlo</target></trans-unit>
+      <trans-unit id="itemMap.filters" datatype="html"><source>Show on map</source><target>Mostrar en el mapa</target></trans-unit>
+      <trans-unit id="itemMap.zoomIn" datatype="html"><source>Zoom in</source><target>Acercar</target></trans-unit>
+      <trans-unit id="itemMap.zoomOut" datatype="html"><source>Zoom out</source><target>Alejar</target></trans-unit>
+      <trans-unit id="itemMap.noPicture" datatype="html"><source> There is no picture of this map yet, so its places are listed only. </source><target> Aún no hay imagen de este mapa, así que sus lugares solo se listan. </target></trans-unit>
+      <trans-unit id="itemMap.listHeading" datatype="html"><source>Places on <x id="INTERPOLATION" equiv-text="{{ map.name }}"/></source><target>Lugares en <x id="INTERPOLATION" equiv-text="{{ map.name }}"/></target></trans-unit>
+      <trans-unit id="itemMap.placeCount" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 place} other {<x id="INTERPOLATION"/> places}}</source><target>{VAR_PLURAL, plural, =1 {1 lugar} other {<x id="INTERPOLATION"/> lugares}}</target></trans-unit>
+      <trans-unit id="itemMap.kind.node" datatype="html"><source>Nodes</source><target>Nodos</target></trans-unit>
+      <trans-unit id="itemMap.kind.mob" datatype="html"><source>Mobs</source><target>Criaturas</target></trans-unit>
+      <trans-unit id="itemMap.kind.vendor" datatype="html"><source>Vendors</source><target>Vendedores</target></trans-unit>
+      <trans-unit id="itemMap.kind.trainer" datatype="html"><source>Trainers</source><target>Instructores</target></trans-unit>
+      <trans-unit id="itemMap.zone" datatype="html"><source>Map</source><target>Mapa</target></trans-unit>
+      <trans-unit id="itemSources.title" datatype="html"><source>Sources</source><target>Fuentes</target></trans-unit>
+      <trans-unit id="itemSources.contributors" datatype="html"><source>{VAR_PLURAL, plural, =1 {From 1 player} other {From <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {De 1 jugador} other {De <x id="INTERPOLATION"/> jugadores}}</target></trans-unit>
+      <trans-unit id="itemSources.section.soldBy" datatype="html"><source>Sold by</source><target>Vendido por</target></trans-unit>
+      <trans-unit id="itemSources.column.vendor" datatype="html"><source>Vendor</source><target>Vendedor</target></trans-unit>
+      <trans-unit id="itemSources.column.price" datatype="html"><source>Price</source><target>Precio</target></trans-unit>
+      <trans-unit id="itemSources.column.stock" datatype="html"><source>Stock</source><target>Existencias</target></trans-unit>
+      <trans-unit id="itemSources.column.players" datatype="html"><source>Players</source><target>Jugadores</target></trans-unit>
+      <trans-unit id="itemSources.limited" datatype="html"><source>Limited · <x id="INTERPOLATION" equiv-text="{{ sale.limited | number }}"/></source><target>Limitado · <x id="INTERPOLATION" equiv-text="{{ sale.limited | number }}"/></target></trans-unit>
+      <trans-unit id="itemSources.unlimited" datatype="html"><source>Unlimited</source><target>Ilimitado</target></trans-unit>
+      <trans-unit id="itemSources.section.droppedBy" datatype="html"><source>Dropped by</source><target>Botín de</target></trans-unit>
+      <trans-unit id="itemSources.kills" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 kill} other {<x id="INTERPOLATION"/> kills}}</source><target>{VAR_PLURAL, plural, =1 {1 muerte} other {<x id="INTERPOLATION"/> muertes}}</target></trans-unit>
+      <trans-unit id="itemSources.loots" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 loot} other {<x id="INTERPOLATION"/> loots}}</source><target>{VAR_PLURAL, plural, =1 {1 botín} other {<x id="INTERPOLATION"/> botines}}</target></trans-unit>
+      <trans-unit id="itemSources.column.source" datatype="html"><source>Source</source><target>Fuente</target></trans-unit>
+      <trans-unit id="itemSources.column.kind" datatype="html"><source>Kind</source><target>Tipo</target></trans-unit>
+      <trans-unit id="itemSources.column.dropChance" datatype="html"><source>Drop chance</source><target>Probabilidad</target></trans-unit>
+      <trans-unit id="itemSources.column.perLoot" datatype="html"><source>Per loot</source><target>Por botín</target></trans-unit>
+      <trans-unit id="itemSources.column.seen" datatype="html"><source>Loots seen</source><target>Botines vistos</target></trans-unit>
+      <trans-unit id="itemSources.dropHelp" datatype="html"><source> Drop chance is the share of loots that held the item; per loot is how many each of those held. </source><target> La probabilidad es la proporción de botines que contenían el objeto; por botín es cuántos contenía cada uno de ellos. </target></trans-unit>
+      <trans-unit id="itemSources.section.salvage" datatype="html"><source>From salvage</source><target>De recuperación</target></trans-unit>
+      <trans-unit id="itemSources.casts" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 cast} other {<x id="INTERPOLATION"/> casts}}</source><target>{VAR_PLURAL, plural, =1 {1 uso} other {<x id="INTERPOLATION"/> usos}}</target></trans-unit>
+      <trans-unit id="itemSources.column.action" datatype="html"><source>Action</source><target>Acción</target></trans-unit>
+      <trans-unit id="itemSources.column.from" datatype="html"><source>From</source><target>De</target></trans-unit>
+      <trans-unit id="itemSources.column.perCast" datatype="html"><source>Per cast</source><target>Por uso</target></trans-unit>
+      <trans-unit id="itemSources.column.casts" datatype="html"><source>Casts</source><target>Usos</target></trans-unit>
+      <trans-unit id="itemSources.section.taughtBy" datatype="html"><source>Taught by</source><target>Enseñado por</target></trans-unit>
+      <trans-unit id="itemSources.column.teacher" datatype="html"><source>Teacher</source><target>Instructor</target></trans-unit>
+      <trans-unit id="itemSources.column.skill" datatype="html"><source>Skill</source><target>Habilidad</target></trans-unit>
+      <trans-unit id="itemSources.column.cost" datatype="html"><source>Cost</source><target>Coste</target></trans-unit>
+      <trans-unit id="itemSources.none" datatype="html"><source>No one has shared where this item comes from yet.</source><target>Nadie ha compartido aún de dónde viene este objeto.</target></trans-unit>
+      <trans-unit id="itemSources.invite" datatype="html"><source>Have Tradewright? <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+      &gt;"/>Contribute your addon data<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+    &gt;"/></source><target>¿Tienes Tradewright? <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+      &gt;"/>Comparte tus datos del addon<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+    &gt;"/></target></trans-unit>
+      <trans-unit id="itemSources.dropKind.kill" datatype="html"><source>Kill</source><target>Muerte</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.gather" datatype="html"><source>Gathered from a creature</source><target>Recolectado de una criatura</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.pickpocket" datatype="html"><source>Pickpocket</source><target>Robar</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.object" datatype="html"><source>Node or container</source><target>Nodo o contenedor</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.fishing" datatype="html"><source>Fishing</source><target>Pesca</target></trans-unit>
+      <trans-unit id="itemSources.salvage.prospect" datatype="html"><source>Prospected</source><target>Prospectado</target></trans-unit>
+      <trans-unit id="itemSources.salvage.mill" datatype="html"><source>Milled</source><target>Molido</target></trans-unit>
+      <trans-unit id="itemSources.salvage.disenchant" datatype="html"><source>Disenchanted</source><target>Desencantado</target></trans-unit>
+      <trans-unit id="itemSources.teach.taught" datatype="html"><source>Trainer</source><target>Instructor</target></trans-unit>
+      <trans-unit id="itemSources.teach.rank" datatype="html"><source>Rank up</source><target>Subida de rango</target></trans-unit>
+      <trans-unit id="itemSources.teach.recipeItem" datatype="html"><source>Recipe item</source><target>Objeto de receta</target></trans-unit>
+      <trans-unit id="itemSources.npcFallback" datatype="html"><source>NPC #<x id="id" equiv-text="id"/></source><target>PNJ #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="itemSources.objectFallback" datatype="html"><source>Object #<x id="id" equiv-text="id"/></source><target>Objeto #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="itemSources.disenchant.weapon" datatype="html"><source><x id="quality" equiv-text="qualityName"/> weapon, item level <x id="itemLevel" equiv-text="itemLevel"/></source><target>Arma <x id="quality" equiv-text="qualityName"/>, nivel de objeto <x id="itemLevel" equiv-text="itemLevel"/></target></trans-unit>
+      <trans-unit id="itemSources.disenchant.armor" datatype="html"><source><x id="quality" equiv-text="qualityName"/> armor, item level <x id="itemLevel" equiv-text="itemLevel"/></source><target>Armadura <x id="quality" equiv-text="qualityName"/>, nivel de objeto <x id="itemLevel" equiv-text="itemLevel"/></target></trans-unit>
+      <trans-unit id="itemMap.picturePreparing" datatype="html"><source> The map picture is being prepared. Try again in a minute. </source><target> Se está preparando la imagen del mapa. Vuelve a intentarlo en un minuto. </target></trans-unit>
+      <trans-unit id="itemMap.type.city" datatype="html"><source>city</source><target>ciudad</target></trans-unit>
+      <trans-unit id="itemMap.type.micro" datatype="html"><source>cave or building</source><target>cueva o edificio</target></trans-unit>
+      <trans-unit id="itemMap.type.dungeon" datatype="html"><source>dungeon</source><target>mazmorra</target></trans-unit>
+      <trans-unit id="itemMap.type.orphan" datatype="html"><source>floor</source><target>planta</target></trans-unit>
+      <trans-unit id="itemSources.column.zone" datatype="html"><source>Zone</source><target>Zona</target></trans-unit>
+      <trans-unit id="itemSources.lastSeen" datatype="html"><source>Last seen <x id="INTERPOLATION" equiv-text="{{ seenAt | eeDate: &apos;mediumDate&apos; }}"/></source><target>Visto por última vez el <x id="INTERPOLATION" equiv-text="{{ seenAt | eeDate: &apos;mediumDate&apos; }}"/></target></trans-unit>
+      <trans-unit id="addonData.scanHouse.label" datatype="html"><source>Which auction house did you scan?</source><target>¿Qué casa de subastas escaneaste?</target></trans-unit>
+      <trans-unit id="addonData.scanHouse.placeholder" datatype="html"><source>Choose an auction house</source><target>Elige una casa de subastas</target></trans-unit>
+      <trans-unit id="addonData.scanHouse.hint" datatype="html"><source>The files do not say which WoW Forever auction house your scans come from.</source><target>Los archivos no indican de qué casa de subastas de WoW Forever proceden tus escaneos.</target></trans-unit>
+      <trans-unit id="priceSource.prefix" datatype="html"><source>Price source:</source><target>Origen del precio:</target></trans-unit>
+      <trans-unit id="priceSource.scan" datatype="html"><source>Scan</source><target>Escaneo</target></trans-unit>
+      <trans-unit id="priceSource.vendor" datatype="html"><source>Vendor</source><target>Vendedor</target></trans-unit>
+      <trans-unit id="priceSource.ah" datatype="html"><source>AH</source><target>Subasta</target></trans-unit>
+      <trans-unit id="priceSource.capped" datatype="html"><source>· capped</source><target>· limitado</target></trans-unit>
+      <trans-unit id="priceSource.capped.title" datatype="html"><source>Only absurd listings left: capped at 3× the usual price</source><target>Solo quedan ofertas absurdas: limitado a 3× el precio habitual</target></trans-unit>
+      <trans-unit id="priceSource.legend.ah" datatype="html"><source>current auction house</source><target>casa de subastas actual</target></trans-unit>
+      <trans-unit id="priceSource.legend.scan" datatype="html"><source>a player&apos;s scan from the last 3 days</source><target>escaneo de un jugador de los últimos 3 días</target></trans-unit>
+      <trans-unit id="priceSource.legend.vendor" datatype="html"><source>vendor price, used when cheaper than the AH</source><target>precio de vendedor, se usa si es más barato que la subasta</target></trans-unit>
+      <trans-unit id="priceSource.summary.ah" datatype="html"><source><x id="count" equiv-text="ah"/> AH</source><target><x id="count" equiv-text="ah"/> subasta</target></trans-unit>
+      <trans-unit id="priceSource.summary.vendor" datatype="html"><source><x id="count" equiv-text="vendor"/> vendor</source><target><x id="count" equiv-text="vendor"/> vendedor</target></trans-unit>
+      <trans-unit id="priceSource.summary.scan" datatype="html"><source><x id="count" equiv-text="scan"/> scan</source><target><x id="count" equiv-text="scan"/> escaneo</target></trans-unit>
+      <trans-unit id="crafting.reagentPriceSources" datatype="html"><source>Reagent price sources:</source><target>Origen de los precios de los componentes:</target></trans-unit>
+      <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>De ventas aportadas por jugadores</target></trans-unit>
+      <trans-unit id="saleStats.source.community" datatype="html"><source>Community</source><target>Comunidad</target></trans-unit>
+      <trans-unit id="saleStats.source.own" datatype="html"><source>Yours</source><target>Tuyo</target></trans-unit>
+      <trans-unit id="saleStats.own.caption" datatype="html"><source>{VAR_PLURAL, plural, =1 {Your 1 post, 30 days.} other {Your <x id="INTERPOLATION"/> posts, 30 days.}}</source><target>{VAR_PLURAL, plural, =1 {Tu 1 publicación, 30 días.} other {Tus <x id="INTERPOLATION"/> publicaciones, 30 días.}}</target></trans-unit>
+      <trans-unit id="saleStats.own.community" datatype="html"><source>{VAR_PLURAL, plural, =1 {Community: <x id="INTERPOLATION"/> (1 player)} other {Community: <x id="INTERPOLATION"/> (<x id="INTERPOLATION_1"/> players)
+                  }}</source><target>{VAR_PLURAL, plural, =1 {Comunidad: <x id="INTERPOLATION"/> (1 jugador)} other {Comunidad: <x id="INTERPOLATION"/> (<x id="INTERPOLATION_1"/> jugadores)}}</target></trans-unit>
+      <trans-unit id="saleStats.belowMinimum" datatype="html"><source>{VAR_PLURAL, plural, =1 {From <x id="INTERPOLATION"/> of 1 player needed.} other {From <x id="INTERPOLATION"/> of <x id="INTERPOLATION_1"/> players needed.
+                }}</source><target>{VAR_PLURAL, plural, =1 {<x id="INTERPOLATION"/> de 1 jugador necesario.} other {<x id="INTERPOLATION"/> de <x id="INTERPOLATION_1"/> jugadores necesarios.}}</target></trans-unit>
+      <trans-unit id="saleStats.contribute" datatype="html"><source>Contribute</source><target>Contribuir</target></trans-unit>
+      <trans-unit id="saleStats.own.communityPrice" datatype="html"><source> Community: <x id="START_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/><x id="CLOSE_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/></source><target>Comunidad: <x id="START_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/><x id="CLOSE_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/></target></trans-unit>
+      <trans-unit id="saleStats.avgSalePrice" datatype="html"><source>Avg. sale price</source><target>Precio medio de venta</target></trans-unit>
+      <trans-unit id="addonData.preferOwnSaleRates.saved" datatype="html"><source>Setting saved.</source><target>Ajuste guardado.</target></trans-unit>
+      <trans-unit id="addonData.preferOwnSaleRates.error" datatype="html"><source>The setting could not be saved. Try again.</source><target>No se pudo guardar el ajuste. Inténtalo de nuevo.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.missing" datatype="html"><source>Missing in catalogue</source><target>Falta en el catálogo</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.reagents" datatype="html"><source>Reagents</source><target>Componentes</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.outputs" datatype="html"><source>Outputs</source><target>Resultados</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.qualityThresholds" datatype="html"><source>Quality thresholds</source><target>Umbrales de calidad</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.skill" datatype="html"><source>Skill</source><target>Habilidad</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.caption" datatype="html"><source> Recipe proposals </source><target>Propuestas de recetas</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.recipe" datatype="html"><source>Recipe</source><target>Receta</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differsIn" datatype="html"><source>Differs in</source><target>Difiere en</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.players" datatype="html"><source>Players</source><target>Jugadores</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.agreement" datatype="html"><source>Agreement</source><target>Coincidencia</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.lastReported" datatype="html"><source>Last reported</source><target>Último informe</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.empty" datatype="html"><source> No open proposals for this game version. </source><target>No hay propuestas abiertas para esta versión del juego.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.reportedBy" datatype="html"><source> Players reporting from the game client: <x id="INTERPOLATION" equiv-text="{{ proposal.players }}"/> </source><target>Jugadores que informan desde el cliente del juego: <x id="INTERPOLATION" equiv-text="{{ proposal.players }}"/></target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.catalogue" datatype="html"><source>Catalogue</source><target>Catálogo</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.gameClient" datatype="html"><source>Game client</source><target>Cliente del juego</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.apply" datatype="html"><source> Apply as override </source><target>Aplicar como anulación</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.dismiss" datatype="html"><source> Dismiss </source><target>Descartar</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.note" datatype="html"><source> Apply writes an override for <x id="INTERPOLATION" equiv-text="{{ versionLabel() }}"/> only, with the existing override tools. Nothing is applied by itself. A dismissed proposal returns only if the reported values change. </source><target>Aplicar escribe una anulación solo para <x id="INTERPOLATION" equiv-text="{{ versionLabel() }}"/>, con las herramientas de anulación existentes. No se aplica nada automáticamente. Una propuesta descartada solo vuelve si cambian los valores informados.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.onePlayer" datatype="html"><source>○ 1 player</source><target>○ 1 jugador</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.allAgree" datatype="html"><source>● All agree</source><target>● Todos coinciden</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.someAgree" datatype="html"><source>◐ <x id="agreeing" equiv-text="agreeing"/> of <x id="players" equiv-text="players"/></source><target>◐ <x id="agreeing" equiv-text="agreeing"/> de <x id="players" equiv-text="players"/></target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.applyConfirm" datatype="html"><source>Write the game client values of <x id="name" equiv-text="proposal.name"/> as a recipe override for <x id="version" equiv-text="this.versionLabel()"/>?</source><target>¿Guardar los valores del cliente del juego de <x id="name" equiv-text="proposal.name"/> como anulación de receta para <x id="version" equiv-text="this.versionLabel()"/>?</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.dismissConfirm" datatype="html"><source>Dismiss the proposal for <x id="name" equiv-text="proposal.name"/>? It returns only if the reported values change.</source><target>¿Descartar la propuesta para <x id="name" equiv-text="proposal.name"/>? Solo vuelve si cambian los valores informados.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.error" datatype="html"><source>Recipe proposal request failed.</source><target>La solicitud de la propuesta de receta falló.</target></trans-unit>
+      <trans-unit id="admin.recipes.view.label" datatype="html"><source>Recipe view</source><target>Vista de recetas</target></trans-unit>
+      <trans-unit id="admin.recipes.view.all" datatype="html"><source>All recipes</source><target>Todas las recetas</target></trans-unit>
+      <trans-unit id="admin.recipes.view.overrides" datatype="html"><source>Overrides</source><target>Anulaciones</target></trans-unit>
+      <trans-unit id="admin.recipes.view.proposals" datatype="html"><source>Proposals <x id="count" equiv-text="this.proposals().length"/></source><target>Propuestas <x id="count" equiv-text="this.proposals().length"/></target></trans-unit>
+      <trans-unit id="saleStats.community.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {From 1 player} other {From <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {De 1 jugador} other {De <x id="INTERPOLATION"/> jugadores}}</target></trans-unit>
+      <trans-unit id="saleStats.community.posts" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 post, 30 days} other {<x id="INTERPOLATION"/> posts, 30 days}}</source><target>{VAR_PLURAL, plural, =1 {1 publicación, 30 días} other {<x id="INTERPOLATION"/> publicaciones, 30 días}}</target></trans-unit>
+      <trans-unit id="saleRate.ownHint" datatype="html"><source>From your own sales</source><target>De tus propias ventas</target></trans-unit>
+      <trans-unit id="addonData.folder.choose" datatype="html"><source> Choose folder </source><target> Elegir carpeta </target></trans-unit>
+      <trans-unit id="route.world" datatype="html"><source>World</source><target>Mundo</target></trans-unit>
+      <trans-unit id="world.title" datatype="html"><source>World</source><target>Mundo</target></trans-unit>
+      <trans-unit id="route.worldNpc" datatype="html"><source>NPC</source><target>PNJ</target></trans-unit>
+      <trans-unit id="route.worldObject" datatype="html"><source>Object</source><target>Objeto</target></trans-unit>
+      <trans-unit id="world.back" datatype="html"><source>‹ World</source><target>‹ Mundo</target></trans-unit>
+      <trans-unit id="world.lastSeen" datatype="html"><source>Last seen <x id="INTERPOLATION" equiv-text="{{ data.lastSeen | eeDate: &apos;mediumDate&apos; }}"/></source><target>Visto por última vez el <x id="INTERPOLATION" equiv-text="{{ data.lastSeen | eeDate: &apos;mediumDate&apos; }}"/></target></trans-unit>
+      <trans-unit id="common.opensInNewTab" datatype="html"><source> (opens in a new tab)</source><target> (se abre en una pestaña nueva)</target></trans-unit>
+      <trans-unit id="world.valuePerKill" datatype="html"><source>Value per kill <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>Valor por muerte <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
+      <trans-unit id="world.valuePerLoot" datatype="html"><source>Value per loot <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>Valor por botín <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
+      <trans-unit id="world.valueSplit" datatype="html"><source>(coin <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · vendor <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · auction <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</source><target>(monedas <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · vendedor <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · subasta <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</target></trans-unit>
+      <trans-unit id="world.coinPerLoot" datatype="html"><source>Coin per loot <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></source><target>Monedas por botín <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></target></trans-unit>
+      <trans-unit id="world.column.item" datatype="html"><source>Item</source><target>Objeto</target></trans-unit>
+      <trans-unit id="world.column.priceNow" datatype="html"><source>Price now</source><target>Precio actual</target></trans-unit>
+      <trans-unit id="world.column.value" datatype="html"><source>Value</source><target>Valor</target></trans-unit>
+      <trans-unit id="world.valueKind.auction" datatype="html"><source>AH</source><target>Subasta</target></trans-unit>
+      <trans-unit id="world.valueKind.vendor" datatype="html"><source>Vendor</source><target>Vendedor</target></trans-unit>
+      <trans-unit id="world.valueNote" datatype="html"><source>Value counts items that sell often at the better of vendor and auction price after the 5% cut, others at vendor price.</source><target>Los objetos que se venden a menudo cuentan al mejor precio entre vendedor y subasta tras el 5 % de comisión; los demás, al precio de vendedor.</target></trans-unit>
+      <trans-unit id="world.sells.title" datatype="html"><source> Sells </source><target>Vende</target></trans-unit>
+      <trans-unit id="world.column.ahNow" datatype="html"><source>AH now</source><target>Subasta ahora</target></trans-unit>
+      <trans-unit id="world.trains.title" datatype="html"><source> Trains </source><target>Enseña</target></trans-unit>
+      <trans-unit id="world.column.service" datatype="html"><source>Recipe or rank</source><target>Receta o rango</target></trans-unit>
+      <trans-unit id="world.where" datatype="html"><source> Where </source><target>Dónde</target></trans-unit>
+      <trans-unit id="world.sourceNone" datatype="html"><source>No one has shared what this does yet.</source><target>Nadie ha compartido aún qué hace.</target></trans-unit>
+      <trans-unit id="world.npc.eyebrow" datatype="html"><source>NPC · players&apos; Tradewright data</source><target>PNJ · datos de Tradewright de jugadores</target></trans-unit>
+      <trans-unit id="world.object.eyebrow" datatype="html"><source>Object · players&apos; Tradewright data</source><target>Objeto · datos de Tradewright de jugadores</target></trans-unit>
+      <trans-unit id="world.eyebrowCommunity" datatype="html"><source>Community data</source><target>Datos de la comunidad</target></trans-unit>
+      <trans-unit id="world.drops.kill" datatype="html"><source>Drops</source><target>Botín</target></trans-unit>
+      <trans-unit id="world.drops.gather" datatype="html"><source>Skinning and gathering</source><target>Desollar y recolectar</target></trans-unit>
+      <trans-unit id="world.drops.object" datatype="html"><source>Loot</source><target>Contenido</target></trans-unit>
+      <trans-unit id="world.role.mob" datatype="html"><source>Mob</source><target>Criatura</target></trans-unit>
+      <trans-unit id="world.role.node" datatype="html"><source>Node</source><target>Nodo</target></trans-unit>
+      <trans-unit id="world.role.vendor" datatype="html"><source>Vendor</source><target>Vendedor</target></trans-unit>
+      <trans-unit id="world.role.trainer" datatype="html"><source>Trainer</source><target>Instructor</target></trans-unit>
+      <trans-unit id="world.search.results" datatype="html"><source>Search results</source><target>Resultados de búsqueda</target></trans-unit>
+      <trans-unit id="world.search.npcs" datatype="html"><source> NPCs </source><target> PNJ </target></trans-unit>
+      <trans-unit id="world.search.objects" datatype="html"><source> Objects </source><target> Objetos </target></trans-unit>
+      <trans-unit id="world.search.zones" datatype="html"><source> Zones </source><target> Zonas </target></trans-unit>
+      <trans-unit id="world.search.none" datatype="html"><source> Nothing found. </source><target> No se encontró nada. </target></trans-unit>
+      <trans-unit id="world.introCommunity" datatype="html"><source> Vendors, mobs, gathering nodes and trainers on the in-game minimap, based only on data players submit with the Tradewright addon. It is not as complete as sites like Wowhead. </source><target> Vendedores, criaturas, recursos de recolección e instructores en el minimapa del juego, basados solo en los datos que los jugadores envían con el addon Tradewright. No son tan completos como sitios como Wowhead. </target></trans-unit>
+      <trans-unit id="world.atlasPreparing" datatype="html"><source> The map is being prepared. It shows here on its own once it is ready. </source><target> El mapa se está preparando. Aparecerá aquí por sí solo cuando esté listo. </target></trans-unit>
+      <trans-unit id="world.none" datatype="html"><source> No one has shared places for this game version yet. </source><target> Nadie ha compartido aún lugares para esta versión del juego. </target></trans-unit>
+      <trans-unit id="world.zones" datatype="html"><source>Zones</source><target>Zonas</target></trans-unit>
+      <trans-unit id="world.zonesWithData" datatype="html"><source> Zones with data </source><target> Zonas con datos </target></trans-unit>
+      <trans-unit id="world.atlasHelp" datatype="html"><source> Zoom in on an area to see its places; further out, circles count the places in each area. Dungeons open from their entrance or from the list. </source><target> Acerca la vista a una zona para ver sus lugares; más lejos, los círculos cuentan los lugares de cada zona. Las mazmorras se abren desde su entrada o desde la lista. </target></trans-unit>
+      <trans-unit id="world.backTo" datatype="html"><source>Back to <x id="INTERPOLATION" equiv-text="{{ back.name }}"/></source><target>Volver a <x id="INTERPOLATION" equiv-text="{{ back.name }}"/></target></trans-unit>
+      <trans-unit id="world.floors" datatype="html"><source>Floors</source><target>Plantas</target></trans-unit>
+      <trans-unit id="world.floor" datatype="html"><source>Floor <x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/></source><target>Planta <x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/></target></trans-unit>
+      <trans-unit id="world.buildQueued" datatype="html"><source>Waiting to build the minimap of <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>.</source><target>El minimapa de <x id="INTERPOLATION" equiv-text="{{ note.name }}"/> está esperando para generarse.</target></trans-unit>
+      <trans-unit id="world.buildProgress" datatype="html"><source>Building the minimap of <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>: <x id="INTERPOLATION_1" equiv-text="{{ note.percent }}"/>%</source><target>Generando el minimapa de <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>: <x id="INTERPOLATION_1" equiv-text="{{ note.percent }}"/> %</target></trans-unit>
+      <trans-unit id="world.buildStarted" datatype="html"><source>Building the minimap of <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>.</source><target>Generando el minimapa de <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>.</target></trans-unit>
+      <trans-unit id="world.buildEta" datatype="html"><source>{VAR_PLURAL, plural, =1 {(about 1 minute left)} other {(about <x id="INTERPOLATION"/> minutes left)}}</source><target>{VAR_PLURAL, plural, =1 {(queda aproximadamente 1 minuto)} other {(quedan unos <x id="INTERPOLATION"/> minutos)}}</target></trans-unit>
+      <trans-unit id="world.buildMore" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 more map is waiting or being built.} other {<x id="INTERPOLATION"/> more maps are waiting or being built.}}</source><target>{VAR_PLURAL, plural, =1 {1 mapa más está esperando o generándose.} other {<x id="INTERPOLATION"/> mapas más están esperando o generándose.}}</target></trans-unit>
+      <trans-unit id="world.buildFirstTime" datatype="html"><source>The first time takes a while; the map updates on its own.</source><target>La primera vez tarda un rato; el mapa se actualiza solo.</target></trans-unit>
+      <trans-unit id="world.innerMaps" datatype="html"><source> Dungeons and floors </source><target> Mazmorras y plantas </target></trans-unit>
+      <trans-unit id="world.zonesHelp" datatype="html"><source> Numbers are places seen. Zones without data are hidden. </source><target> Los números son lugares vistos. Las zonas sin datos están ocultas. </target></trans-unit>
+      <trans-unit id="world.nodeLoots" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 node loot} other {<x id="INTERPOLATION"/> node loots}}</source><target>{VAR_PLURAL, plural, =1 {1 botín de nodo} other {<x id="INTERPOLATION"/> botines de nodo}}</target></trans-unit>
+      <trans-unit id="world.seenBy" datatype="html"><source>{VAR_PLURAL, plural, =1 {seen by 1 player} other {seen by <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {visto por 1 jugador} other {visto por <x id="INTERPOLATION"/> jugadores}}</target></trans-unit>
+      <trans-unit id="world.openNpc" datatype="html"><source>Open NPC page</source><target>Abrir página del PNJ</target></trans-unit>
+      <trans-unit id="world.openObject" datatype="html"><source>Open object page</source><target>Abrir página del objeto</target></trans-unit>
+      <trans-unit id="world.bestValue" datatype="html"><source> Best value here </source><target> Mejor valor aquí </target></trans-unit>
+      <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {vende 1 objeto} other {vende <x id="INTERPOLATION"/> objetos}}</target></trans-unit>
+      <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>entrena a jugadores</target></trans-unit>
+      <trans-unit id="world.drops" datatype="html"><source>{VAR_PLURAL, plural, =1 {drops 1 item} other {drops <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {suelta 1 objeto} other {suelta <x id="INTERPOLATION"/> objetos}}</target></trans-unit>
+      <trans-unit id="world.worth" datatype="html"><source>worth <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></source><target>vale <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></target></trans-unit>
+      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones and items</source><target>Buscar PNJ, objetos, zonas y artículos</target></trans-unit>
+      <trans-unit id="world.search.items" datatype="html"><source> Items </source><target> Artículos </target></trans-unit>
+      <trans-unit id="world.itemFilter" datatype="html"><source>Where to get <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
+            [itemId]=&quot;itemId()!&quot;
+            [name]=&quot;item.name ?? &apos;#&apos; + itemId()&quot;
+            [quality]=&quot;quality(item.quality ?? undefined)&quot;
+            [iconUrl]=&quot;item.mediaUrl&quot;
+            [showIcon]=&quot;true&quot;
+            size=&quot;small&quot;
+          &gt;"/><x id="CLOSE_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;/app-item-link
+        &gt;"/></source><target>Dónde conseguir <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
+            [itemId]=&quot;itemId()!&quot;
+            [name]=&quot;item.name ?? &apos;#&apos; + itemId()&quot;
+            [quality]=&quot;quality(item.quality ?? undefined)&quot;
+            [iconUrl]=&quot;item.mediaUrl&quot;
+            [showIcon]=&quot;true&quot;
+            size=&quot;small&quot;
+          &gt;"/><x id="CLOSE_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;/app-item-link
+        &gt;"/></target></trans-unit>
+      <trans-unit id="world.itemNoPlaces" datatype="html"><source>No one has seen where it drops or is sold yet.</source><target>Nadie ha visto aún dónde se obtiene o se vende.</target></trans-unit>
+      <trans-unit id="world.itemFilterClear" datatype="html"><source>Show all places</source><target>Mostrar todos los lugares</target></trans-unit>
+      <trans-unit id="tradewright.curseforge" datatype="html"><source>Get Tradewright on CurseForge</source><target>Consigue Tradewright en CurseForge</target></trans-unit>
+      <trans-unit id="world.loadError" datatype="html"><source> This page could not be loaded. Try again later. </source><target> No se pudo cargar esta página. Inténtalo más tarde. </target></trans-unit>
+      <trans-unit id="world.unknownMap" datatype="html"><source> Map <x id="INTERPOLATION" equiv-text="{{ place.mapId }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ coordinates(place.x, place.y) }}"/>) </source><target> Mapa <x id="INTERPOLATION" equiv-text="{{ place.mapId }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ coordinates(place.x, place.y) }}"/>) </target></trans-unit>
+      <trans-unit id="world.zoneValueNote" datatype="html"><source> Values count kill loot, and object loot for nodes. Items that sell often count at the better of vendor and auction price after the 5% cut, others at vendor price. </source><target> Los valores cuentan el botín de muertes y, en los nodos, el botín del objeto. Los objetos que se venden a menudo cuentan al mejor precio entre vendedor y subasta tras el 5 % de comisión; los demás, al precio de vendedor. </target></trans-unit>
+      <trans-unit id="itemMap.resetView" datatype="html"><source> Reset view </source><target> Restablecer vista </target></trans-unit>
+      <trans-unit id="itemMap.closePopup" datatype="html"><source>Close details</source><target>Cerrar detalles</target></trans-unit>
+      <trans-unit id="itemMap.helpPanZoom" datatype="html"><source> Drag to move; click the map, then scroll or pinch to zoom. A bigger pin means more loots were seen there. The list has the same places. </source><target> Arrastra para moverte; haz clic en el mapa y luego desplázate o pellizca para hacer zoom. Un marcador más grande significa que se vio más botín allí. La lista muestra los mismos lugares. </target></trans-unit>
+      <trans-unit id="itemMap.mapLabel" datatype="html"><source>Map of <x id="name" equiv-text="this.map().name"/>. Drag or use the arrow keys to move, plus and minus to zoom.</source><target>Mapa de <x id="name" equiv-text="this.map().name"/>. Arrastra o usa las flechas para moverte, más y menos para hacer zoom.</target></trans-unit>
+      <trans-unit id="destroy.column.card" datatype="html"><source>Destroy</source><target>Destruir</target></trans-unit>
+      <trans-unit id="filters.destroy.profitable" datatype="html"><source>Profitable to destroy</source><target>Rentable de destruir</target></trans-unit>
+      <trans-unit id="filters.destroy.destroyable" datatype="html"><source>Can be destroyed</source><target>Se puede destruir</target></trans-unit>
+      <trans-unit id="destroy.column.profit" datatype="html"><source>Destroy profit</source><target>Beneficio al destruir</target></trans-unit>
+      <trans-unit id="itemDetail.section.destroy" datatype="html"><source>Destroy</source><target>Destruir</target></trans-unit>
+      <trans-unit id="destroy.yieldSource" datatype="html"><source>Yield source</source><target>Origen del rendimiento</target></trans-unit>
+      <trans-unit id="destroy.error" datatype="html"><source>Destroy values could not be loaded.</source><target>No se pudieron cargar los valores de destrucción.</target></trans-unit>
+      <trans-unit id="destroy.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {de 1 jugador} other {de <x id="INTERPOLATION"/> jugadores}}</target></trans-unit>
+      <trans-unit id="destroy.stat.perItem" datatype="html"><source>Value per item</source><target>Valor por objeto</target></trans-unit>
+      <trans-unit id="destroy.stat.perCast" datatype="html"><source>Per cast</source><target>Por lanzamiento</target></trans-unit>
+      <trans-unit id="destroy.stat.margin" datatype="html"><source>Margin</source><target>Margen</target></trans-unit>
+      <trans-unit id="destroy.stat.unpriced" datatype="html"><source>Results unpriced</source><target>Resultados sin precio</target></trans-unit>
+      <trans-unit id="destroy.smallSample" datatype="html"><source> Not enough casts for a value yet: <x id="INTERPOLATION" equiv-text="{{ chosen.casts ?? 0 }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ destroy.minCasts }}"/>. </source><target> Aún no hay suficientes lanzamientos para un valor: <x id="INTERPOLATION" equiv-text="{{ chosen.casts ?? 0 }}"/> de <x id="INTERPOLATION_1" equiv-text="{{ destroy.minCasts }}"/>. </target></trans-unit>
+      <trans-unit id="destroy.results.caption" datatype="html"><source> Results per cast with chance, price and value </source><target> Resultados por lanzamiento con probabilidad, precio y valor </target></trans-unit>
+      <trans-unit id="destroy.results.result" datatype="html"><source>Result</source><target>Resultado</target></trans-unit>
+      <trans-unit id="destroy.results.chance" datatype="html"><source> Chance </source><target> Probabilidad </target></trans-unit>
+      <trans-unit id="destroy.results.value" datatype="html"><source> Value per cast </source><target> Valor por lanzamiento </target></trans-unit>
+      <trans-unit id="destroy.results.share" datatype="html"><source> Share </source><target> Parte </target></trans-unit>
+      <trans-unit id="destroy.uploadNote" datatype="html"><source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+          &gt;"/>Upload your addon data<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+        &gt;"/> to see your own yields. </source><target><x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+          &gt;"/>Sube tus datos del addon<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+        &gt;"/> para ver tus propios rendimientos. </target></trans-unit>
+      <trans-unit id="destroy.own.title" datatype="html"><source>Your destroys</source><target>Tus destrucciones</target></trans-unit>
+      <trans-unit id="destroy.own.caption" datatype="html"><source> Your own destroys of this item </source><target> Tus propias destrucciones de este objeto </target></trans-unit>
+      <trans-unit id="destroy.own.when" datatype="html"><source>When</source><target>Cuándo</target></trans-unit>
+      <trans-unit id="destroy.own.itemWorth" datatype="html"><source> Item worth then </source><target> Valor del objeto entonces </target></trans-unit>
+      <trans-unit id="destroy.own.resultsWorth" datatype="html"><source> Results worth then </source><target> Valor de los resultados entonces </target></trans-unit>
+      <trans-unit id="destroy.own.made" datatype="html"><source>Made</source><target>Ganado</target></trans-unit>
+      <trans-unit id="destroy.ownTooFew" datatype="html"><source>Your own yields show from <x id="min" equiv-text="min"/> casts (<x id="casts" equiv-text="own.casts ?? 0"/> so far).</source><target>Tus propios rendimientos aparecen a partir de <x id="min" equiv-text="min"/> lanzamientos (<x id="casts" equiv-text="own.casts ?? 0"/> por ahora).</target></trans-unit>
+      <trans-unit id="destroy.heading.mill" datatype="html"><source>Milling <x id="item" equiv-text="item"/></source><target>Moler <x id="item" equiv-text="item"/></target></trans-unit>
+      <trans-unit id="destroy.heading.prospect" datatype="html"><source>Prospecting <x id="item" equiv-text="item"/></source><target>Prospectar <x id="item" equiv-text="item"/></target></trans-unit>
+      <trans-unit id="destroy.heading.disenchant" datatype="html"><source>Disenchanting <x id="item" equiv-text="item"/></source><target>Desencantar <x id="item" equiv-text="item"/></target></trans-unit>
+      <trans-unit id="destroy.gear.weapon" datatype="html"><source>weapons</source><target>armas</target></trans-unit>
+      <trans-unit id="destroy.gear.armor" datatype="html"><source>armor</source><target>armaduras</target></trans-unit>
+      <trans-unit id="destroy.heading.gearLevels" datatype="html"><source>Disenchanting <x id="quality" equiv-text="quality"/> <x id="gear" equiv-text="gear"/>, item level <x id="min" equiv-text="min"/>–<x id="max" equiv-text="max"/></source><target>Desencantar <x id="gear" equiv-text="gear"/> (<x id="quality" equiv-text="quality"/>), nivel de objeto <x id="min" equiv-text="min"/>–<x id="max" equiv-text="max"/></target></trans-unit>
+      <trans-unit id="destroy.heading.gear" datatype="html"><source>Disenchanting <x id="quality" equiv-text="quality"/> <x id="gear" equiv-text="gear"/></source><target>Desencantar <x id="gear" equiv-text="gear"/> (<x id="quality" equiv-text="quality"/>)</target></trans-unit>
+      <trans-unit id="destroy.inputs.herbs" datatype="html"><source><x id="count" equiv-text="count"/> herbs</source><target><x id="count" equiv-text="count"/> hierbas</target></trans-unit>
+      <trans-unit id="destroy.inputs.ore" datatype="html"><source><x id="count" equiv-text="count"/> ore</source><target><x id="count" equiv-text="count"/> de mineral</target></trans-unit>
+      <trans-unit id="destroy.inputs.items" datatype="html"><source><x id="count" equiv-text="count"/> items</source><target><x id="count" equiv-text="count"/> objetos</target></trans-unit>
+      <trans-unit id="destroy.inputsHeader.herbs" datatype="html"><source>Herbs</source><target>Hierbas</target></trans-unit>
+      <trans-unit id="destroy.inputsHeader.ore" datatype="html"><source>Ore</source><target>Mineral</target></trans-unit>
+      <trans-unit id="destroy.inputsHeader.items" datatype="html"><source>Items</source><target>Objetos</target></trans-unit>
+      <trans-unit id="destroy.vsBuying" datatype="html"><source>vs. buying at <x id="price" equiv-text="formatCopperCurrency(price)"/></source><target>frente a comprar a <x id="price" equiv-text="formatCopperCurrency(price)"/></target></trans-unit>
+      <trans-unit id="destroy.yield.own" datatype="html"><source>Yours · casts: <x id="casts" equiv-text="casts"/></source><target>Tuyos · lanzamientos: <x id="casts" equiv-text="casts"/></target></trans-unit>
+      <trans-unit id="destroy.yield.community" datatype="html"><source>Community · casts: <x id="casts" equiv-text="casts"/></source><target>Comunidad · lanzamientos: <x id="casts" equiv-text="casts"/></target></trans-unit>
+      <trans-unit id="destroySource.researched" datatype="html"><source>Researched</source><target>Investigado</target></trans-unit>
+      <trans-unit id="destroy.column.margin" datatype="html"><source>Destroy margin</source><target>Margen al destruir</target></trans-unit>
+      <trans-unit id="itemDetail.section.destroyCasts" datatype="html"><source>Destroy · casts: <x id="count" equiv-text="count"/></source><target>Destruir · lanzamientos: <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="addonData.preferOwnData.label" datatype="html"><source>Prefer my own data.</source><target>Preferir mis propios datos.</target></trans-unit>
+      <trans-unit id="addonData.preferOwnData.description" datatype="html"><source>Where you have enough of your own sales or destroys, prices, filters, crafting and destroy values use them instead of the community&apos;s or TSM&apos;s.</source><target>Donde tengas suficientes ventas o destrucciones propias, los precios, filtros, la artesanía y los valores de destrucción las usan en lugar de los datos de la comunidad o de TSM.</target></trans-unit>
+      <trans-unit id="destroy.casts" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 cast} other {<x id="INTERPOLATION"/> casts}}</source><target>{VAR_PLURAL, plural, =1 {1 lanzamiento} other {<x id="INTERPOLATION"/> lanzamientos}}</target></trans-unit>
+      <trans-unit id="destroy.fewCasts" datatype="html"><source>Not enough casts for a value (<x id="casts" equiv-text="casts"/> of <x id="min" equiv-text="MIN_DESTROY_CASTS"/>)</source><target>No hay suficientes lanzamientos para un valor (<x id="casts" equiv-text="casts"/> de <x id="min" equiv-text="MIN_DESTROY_CASTS"/>)</target></trans-unit>
+      <trans-unit id="destroy.valueTitle" datatype="html"><source><x id="action" equiv-text="this.verb(row)"/>: <x id="value" equiv-text="formatCopperCurrency(row.destroyValue)"/></source><target><x id="action" equiv-text="this.verb(row)"/>: <x id="value" equiv-text="formatCopperCurrency(row.destroyValue)"/></target></trans-unit>
+      <trans-unit id="destroy.column.value" datatype="html"><source>Destroy value</source><target>Valor al destruir</target></trans-unit>
+      <trans-unit id="destroy.action.mill" datatype="html"><source>Mill</source><target>Moler</target></trans-unit>
+      <trans-unit id="destroy.action.prospect" datatype="html"><source>Prospect</source><target>Prospectar</target></trans-unit>
+      <trans-unit id="destroy.action.disenchant" datatype="html"><source>Disenchant</source><target>Desencantar</target></trans-unit>
+      <trans-unit id="destroySource.prefix" datatype="html"><source>Destroy value from:</source><target>Valor de destrucción de:</target></trans-unit>
+      <trans-unit id="destroySource.ownHint" datatype="html"><source>From your own destroys</source><target>De tus propias destrucciones</target></trans-unit>
+      <trans-unit id="destroySource.communityHint" datatype="html"><source>From players&apos; counted destroys</source><target>De destrucciones contadas de jugadores</target></trans-unit>
+      <trans-unit id="destroySource.researchedHint" datatype="html"><source>From the addon&apos;s researched disenchant table</source><target>De la tabla de desencantamiento investigada del addon</target></trans-unit>
     </body>
   </file>
 </xliff>

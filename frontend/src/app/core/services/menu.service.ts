@@ -171,8 +171,8 @@ export class MenuService {
   }
 }
 
-/** The admin route must come before `:region/:realm` for matching, but Admin is the last nav item. */
+/** Profile and admin routes must come before `:region/:realm` for matching, but end the nav: Addon data, then Admin. */
 export function adminLast(links: NavItem[]): NavItem[] {
-  const isAdmin = (link: NavItem): number => (link.id === 'admin' ? 1 : 0);
-  return [...links].sort((first, second) => isAdmin(first) - isAdmin(second));
+  const rank = (link: NavItem): number => ['profile/addon-data', 'admin'].indexOf(link.id) + 1;
+  return [...links].sort((first, second) => rank(first) - rank(second));
 }

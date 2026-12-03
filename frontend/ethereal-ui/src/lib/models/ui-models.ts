@@ -71,7 +71,20 @@ export interface MarketFactionPrice {
   readonly priceCopper: number | null;
 }
 
-export interface MarketItemRow {
+/** What destroying (disenchanting, milling or prospecting) one item brings on the house; see docs/destroy-value.md. */
+export interface DestroyFields {
+  readonly destroyAction?: 'disenchant' | 'mill' | 'prospect' | null;
+  /** Copper per destroyed item; null below 20 casts or without priced results. */
+  readonly destroyValue?: number | null;
+  /** Value minus the listing price (auctions) or, per craft, minus the reagent cost (crafting). */
+  readonly destroyMargin?: number | null;
+  /** The margin in percent of that price or cost. */
+  readonly destroyMarginPercent?: number | null;
+  readonly destroySource?: 'own' | 'community' | 'researched' | null;
+  readonly destroyCasts?: number | null;
+}
+
+export interface MarketItemRow extends DestroyFields {
   readonly id: string;
   readonly name: string;
   readonly preferredScope?: 'realm' | 'commodity';
@@ -91,8 +104,10 @@ export interface MarketItemRow {
   readonly minBuyout: CurrencyAmount;
   readonly marketValue: CurrencyAmount;
   readonly regionalAverage: CurrencyAmount;
-  /** TSM regional sale rate as a fraction in [0, 1]; null when no metric. */
+  /** Sale rate as a fraction in [0, 1]; null when no metric. */
   readonly saleRate: number | null;
+  /** Where saleRate comes from: TSM, players' contributed sales, or the player's own sales. */
+  readonly saleRateSource?: 'tsm' | 'community' | 'own' | null;
   /** TSM regional average units sold per day; null when no metric. */
   readonly soldPerDay: number | null;
   readonly selectedQuantity?: number;

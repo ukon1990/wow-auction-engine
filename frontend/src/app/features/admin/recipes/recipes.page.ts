@@ -13,7 +13,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AdminJob, AdminRecipe, AdminRecipeOverrideRequest } from '@api/generated';
+import {
+  AddonDataApiService,
+  AdminJob,
+  AdminRecipe,
+  AdminRecipeOverrideRequest,
+  RecipeProposal,
+} from '@api/generated';
 import { AdminModalComponent } from '@features/admin/shared/admin-modal.component';
 import { AdminItemTypeaheadComponent } from '@features/admin/shared/admin-item-typeahead.component';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
@@ -45,6 +51,7 @@ import {
 import { firstValueFrom, fromEvent, map, startWith } from 'rxjs';
 import { AdminRecipeComparePanelComponent } from './admin-recipe-compare-panel.component';
 import { AdminRecipeOverrideFormComponent } from './admin-recipe-override-form.component';
+import { AdminRecipeProposalsComponent } from './admin-recipe-proposals.component';
 import { AdminRecipeService } from './admin-recipe.service';
 import { createAdminRecipeColumns } from './admin-recipes-table.columns';
 import {
@@ -73,6 +80,7 @@ const standaloneModel = { standalone: true };
     AdminItemTypeaheadComponent,
     AdminRecipeComparePanelComponent,
     AdminRecipeOverrideFormComponent,
+    AdminRecipeProposalsComponent,
     PageFrameComponent,
     PillToggleComponent,
     SearchInputComponent,
@@ -92,6 +100,7 @@ export class RecipesPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly realmSelection = inject(RealmSelectionService);
+  private readonly addonDataApi = inject(AddonDataApiService);
 
   protected readonly loading = this.service.loading.asReadonly();
   protected readonly mutationLoading = this.service.mutationLoading.asReadonly();
@@ -110,6 +119,30 @@ export class RecipesPage {
   protected readonly pollingError = this.jobService.pollingError.asReadonly();
 
   protected readonly filters = signal<AdminRecipeFilterState>(defaultAdminRecipeFilters());
+  protected readonly proposals = signal<readonly RecipeProposal[]>([]);
+  protected readonly showProposals = signal(false);
+  private proposalsLoaded = false;
+  /** Proposals come from contributed game-client recipes: retail and Forever only. */
+  protected readonly proposalVersion = computed(() => {
+    const gameVersion = this.filters().gameVersion;
+    return gameVersion === 'classic' ? null : gameVersion;
+  });
+  protected readonly viewOptions = computed(() => [
+    { id: 'all', label: $localize`:@@admin.recipes.view.all:All recipes` },
+    { id: 'overrides', label: $localize`:@@admin.recipes.view.overrides:Overrides` },
+    ...(this.proposalVersion()
+      ? [
+          {
+            id: 'proposals',
+            label: $localize`:@@admin.recipes.view.proposals:Proposals ${this.proposals().length}:count:`,
+          },
+        ]
+      : []),
+  ]);
+  protected readonly view = computed(() => {
+    if (this.showProposals() && this.proposalVersion()) return 'proposals';
+    return this.filters().hasOverride === 'true' ? 'overrides' : 'all';
+  });
   protected readonly panelMode = signal<PanelMode | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly syncStarting = signal(false);
@@ -259,9 +292,13 @@ export class RecipesPage {
     }
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((paramMap) => {
+      const previousVersion = this.filters().gameVersion;
       this.filters.set(
         readAdminRecipeFilters(paramMap, gameVersionOf(this.realmSelection.selected())),
       );
+      if (!this.proposalsLoaded || this.filters().gameVersion !== previousVersion) {
+        this.loadProposals();
+      }
       void this.reload();
     });
     void firstValueFrom(this.expansionService.load()).catch(() => undefined);
@@ -286,6 +323,19 @@ export class RecipesPage {
 
   protected updateClassFilter(value: string): void {
     this.filters.update((current) => ({ ...current, classId: value, subclassId: '', page: 0 }));
+  }
+
+  protected selectView(view: string): void {
+    this.showProposals.set(view === 'proposals');
+    if (view === 'proposals') {
+      this.loadProposals();
+    } else {
+      this.syncFilters({
+        ...this.filters(),
+        hasOverride: view === 'overrides' ? 'true' : '',
+        page: 0,
+      });
+    }
   }
 
   protected selectGameVersion(value: string): void {
@@ -407,6 +457,22 @@ export class RecipesPage {
       queryParamsHandling: '',
       replaceUrl: true,
     });
+  }
+
+  /** Proposals load when the game version changes, the view opens or one is applied or dismissed. */
+  protected loadProposals(): void {
+    const gameVersion = this.proposalVersion();
+    this.proposalsLoaded = true;
+    this.proposals.set([]);
+    if (!gameVersion) return;
+    firstValueFrom(this.addonDataApi.listRecipeProposals(gameVersion))
+      .then((proposals) => this.proposalVersion() === gameVersion && this.proposals.set(proposals))
+      .catch(() => undefined);
+  }
+
+  protected proposalChanged(): void {
+    this.loadProposals();
+    void this.reload();
   }
 
   private reload(): Promise<readonly AdminRecipe[] | undefined> {

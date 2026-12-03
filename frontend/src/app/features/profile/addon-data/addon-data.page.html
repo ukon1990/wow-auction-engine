@@ -1,0 +1,452 @@
+<app-addon-data-frame>
+  <p addonDataIntro class="max-w-3xl text-on-surface-variant" i18n="@@addonData.intro">
+    Upload what the Tradewright addon saved in game. Your files are read in this browser; only the
+    parts listed below are sent.
+  </p>
+  <p addonDataIntro class="text-on-surface-variant">
+    <app-curseforge-link />
+  </p>
+
+  <div class="flex flex-wrap items-start gap-4">
+    <section
+      class="grid min-w-0 flex-[999_1_560px] gap-4 rounded-lg border border-white/10 bg-surface-container-high p-4"
+      aria-labelledby="addon-folder-title"
+    >
+      <h2
+        id="addon-folder-title"
+        class="font-cinzel text-lg font-bold text-primary-container"
+        i18n="@@addonData.folder.title"
+      >
+        1. Choose your SavedVariables folder
+      </h2>
+      <div class="grid gap-2 rounded-lg border border-dashed border-outline bg-background p-6">
+        <label
+          for="addon-folder"
+          class="text-sm font-semibold text-on-surface"
+          i18n="@@addonData.folder.label"
+          >SavedVariables folder</label
+        >
+        <input
+          #folderInput
+          id="addon-folder"
+          type="file"
+          multiple
+          [attr.webkitdirectory]="''"
+          aria-describedby="addon-folder-hint"
+          class="sr-only"
+          [disabled]="reading() || uploadStep() > 0"
+          (change)="onFolderSelected($event)"
+        />
+        <button
+          type="button"
+          class="min-h-11 justify-self-start rounded-md bg-primary px-4 font-semibold text-on-primary disabled:opacity-50"
+          [disabled]="reading() || uploadStep() > 0"
+          (click)="folderInput.click()"
+          i18n="@@addonData.folder.choose"
+        >
+          Choose folder
+        </button>
+        <p
+          id="addon-folder-hint"
+          class="text-sm text-on-surface-variant"
+          i18n="@@addonData.folder.hint"
+        >
+          Usually World of Warcraft/_retail_/WTF/Account/&lt;ACCOUNT&gt;/SavedVariables or
+          _forever_. Only files that start with Tradewright are read.
+        </p>
+      </div>
+
+      @if (files().length) {
+        <table class="w-full text-left text-sm">
+          <caption class="ee-label pb-2 text-left text-outline" i18n="@@addonData.files.caption">
+            Files found
+          </caption>
+          <thead class="bg-surface-container-highest">
+            <tr>
+              <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.files.file">File</th>
+              <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.files.size">Size</th>
+              <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.files.format">Format</th>
+              <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.files.status">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (file of files(); track file.name) {
+              <tr class="border-t border-white/5">
+                <td class="ee-data px-3 py-2">{{ file.name }}</td>
+                <td class="ee-data px-3 py-2">{{ file.size / 1000000 | number: '1.1-1' }} MB</td>
+                <td class="ee-data px-3 py-2">{{ formatOf(file.name) }}</td>
+                <td class="px-3 py-2">
+                  @if (reading()) {
+                    <span i18n="@@addonData.files.reading">Reading…</span>
+                  } @else if (upload()) {
+                    <span class="text-primary" i18n="@@addonData.files.read">Read</span>
+                  } @else {
+                    <span class="text-error" i18n="@@addonData.files.notRead">Not read</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (readError(); as message) {
+        <p
+          class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+          role="alert"
+        >
+          {{ message }}
+        </p>
+      }
+
+      @if (upload(); as found) {
+        <div class="flex flex-wrap gap-4">
+          <div class="grid flex-[1_1_220px] content-start gap-1">
+            <span class="ee-label text-outline" i18n="@@addonData.gameVersion">Game version</span>
+            <span class="font-semibold">{{ gameVersionLabel(found.gameVersion) }}</span>
+            <span class="text-xs text-on-surface-variant" i18n="@@addonData.gameVersion.hint">
+              Read from the characters' game build. Classic files and files that mix versions are
+              refused.
+            </span>
+          </div>
+          <div class="grid flex-[2_1_320px] content-start gap-1">
+            <span class="ee-label text-outline" i18n="@@addonData.characters"
+              >Characters ({{ found.characters.length }})</span
+            >
+            <ul class="flex flex-wrap gap-2">
+              @for (character of found.characters; track character.name + character.realm) {
+                <li
+                  class="rounded-full border border-white/10 bg-surface-container-highest px-3 py-1 text-xs"
+                >
+                  {{ character.name }}-{{ character.realm }} · {{ factionLabel(character.faction) }}
+                </li>
+              }
+            </ul>
+            <span class="text-xs text-on-surface-variant" i18n="@@addonData.characters.hint">
+              Names stay on your account only.
+            </span>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <ee-select-input
+            label="Region"
+            i18n-label="@@addonData.region"
+            [options]="regionOptions"
+            [value]="region()"
+            (valueChanged)="region.set($event)"
+          />
+          @for (realm of askedRealms(); track realm) {
+            <ee-select-input
+              label="Ruleset of {{ realm }}"
+              i18n-label="@@addonData.ruleset.label"
+              placeholder="Choose a ruleset"
+              i18n-placeholder="@@addonData.ruleset.placeholder"
+              hint="The files do not say which ruleset a WoW Forever realm has."
+              i18n-hint="@@addonData.ruleset.hint"
+              [required]="true"
+              [options]="rulesetOptions"
+              [value]="rulesets()[realm] ?? ''"
+              (valueChanged)="setRuleset(realm, $event)"
+            />
+          }
+        </div>
+
+        <h2
+          class="mt-2 font-cinzel text-lg font-bold text-primary-container"
+          i18n="@@addonData.choice.title"
+        >
+          2. What to upload
+        </h2>
+        <div class="flex gap-4 rounded-lg border border-white/10 bg-surface-container-highest p-4">
+          <ng-container
+            [ngTemplateOutlet]="switchTemplate"
+            [ngTemplateOutletContext]="{
+              on: personal,
+              id: 'addon-personal',
+              describedBy: 'addon-personal-description',
+            }"
+          />
+          <div class="grid gap-2">
+            <span id="addon-personal-label" class="font-semibold" i18n="@@addonData.personal.label"
+              >Save my own data (private)</span
+            >
+            <span
+              id="addon-personal-description"
+              class="text-on-surface-variant"
+              i18n="@@addonData.personal.description"
+            >
+              Characters, bags and bank, sales and purchases, daily income and gold over time. Only
+              you can see it, and you can delete it at any time.
+            </span>
+            <span class="ee-data text-outline" i18n="@@addonData.personal.counts">
+              Characters: {{ found.counts.characters | number }} · Items held:
+              {{ found.counts.itemsHeld | number }} · Ledger entries:
+              {{ found.counts.ledgerEvents | number }}
+            </span>
+            @if (preferOwnSaleRates() !== null) {
+              <label class="flex min-h-11 items-center gap-3">
+                <input
+                  type="checkbox"
+                  class="h-5 w-5 shrink-0 accent-primary"
+                  [checked]="preferOwnSaleRates()"
+                  (change)="savePreferOwnSaleRates($event)"
+                />
+                <span>
+                  <b class="text-on-surface" i18n="@@addonData.preferOwnData.label"
+                    >Prefer my own data.</b
+                  >&ngsp;
+                  <span class="text-on-surface-variant" i18n="@@addonData.preferOwnData.description"
+                    >Where you have enough of your own sales or destroys, prices, filters, crafting
+                    and destroy values use them instead of the community's or TSM's.</span
+                  >
+                </span>
+              </label>
+            }
+          </div>
+        </div>
+        <div class="flex gap-4 rounded-lg border border-white/10 bg-surface-container-highest p-4">
+          <ng-container
+            [ngTemplateOutlet]="switchTemplate"
+            [ngTemplateOutletContext]="{
+              on: contribute,
+              disabled: !canContribute(),
+              id: 'addon-contribute',
+              describedBy: canContribute()
+                ? 'addon-contribute-shares addon-contribute-recipes addon-contribute-faction addon-contribute-anonymous'
+                : 'addon-contribute-missing',
+            }"
+          />
+          <div class="grid gap-2 text-on-surface-variant">
+            <span
+              id="addon-contribute-label"
+              class="font-semibold text-on-surface"
+              i18n="@@addonData.contribute.label"
+              >Contribute game data (anonymous)</span
+            >
+            <span id="addon-contribute-shares" i18n="@@addonData.contribute.shares">
+              Shares what describes the game, not you: vendors and their prices, NPCs and where they
+              stand, what drops from what, trainers, salvage yields, auction prices you scanned, and
+              your sale outcomes for community sale rates (item, price, quantity, sold, expired or
+              cancelled, and when) without character, realm or buyer names.
+            </span>
+            <span id="addon-contribute-recipes" i18n="@@addonData.contribute.recipes">
+              It also shares your profession recipes as the game shows them, so the site's recipes
+              can be checked for mistakes. An admin reviews every difference before anything
+              changes; nothing is updated from an upload by itself.
+            </span>
+            <span id="addon-contribute-faction" i18n="@@addonData.contribute.faction">
+              NPC factions you report show which faction you play.
+            </span>
+            <span id="addon-contribute-anonymous" i18n="@@addonData.contribute.anonymous">
+              Other players see totals, never who you are. You can withdraw everything you
+              contributed.
+            </span>
+            @if (!canContribute()) {
+              <span
+                id="addon-contribute-missing"
+                class="text-error"
+                i18n="@@addonData.contribute.missing"
+              >
+                Tradewright has not created a contributor id in these files yet. Log in once with
+                Tradewright, then choose the folder again.
+              </span>
+            }
+            <span class="ee-data text-outline" i18n="@@addonData.contribute.counts">
+              Vendor items: {{ found.counts.vendorItems | number }} · Loot counts:
+              {{ found.counts.lootCounts | number }} · Yields: {{ found.counts.yields | number }} ·
+              Sale outcomes: {{ found.counts.saleOutcomes | number }} · Recipes:
+              {{ found.counts.recipes | number }}
+            </span>
+          </div>
+        </div>
+
+        @if (asksHouse()) {
+          <ee-select-input
+            label="Which auction house did you scan?"
+            i18n-label="@@addonData.scanHouse.label"
+            placeholder="Choose an auction house"
+            i18n-placeholder="@@addonData.scanHouse.placeholder"
+            hint="The files do not say which WoW Forever auction house your scans come from."
+            i18n-hint="@@addonData.scanHouse.hint"
+            [required]="true"
+            [options]="houseOptions"
+            [value]="chosenHouse()"
+            (valueChanged)="chosenHouse.set($event)"
+          />
+        }
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            class="min-h-11 rounded-md bg-primary px-4 font-semibold text-on-primary focus:outline-none focus:ring-2 focus:ring-primary-container disabled:opacity-60"
+            [disabled]="!canUpload()"
+            [attr.aria-busy]="uploadStep() > 0"
+            (click)="startUpload()"
+            i18n="@@addonData.upload.button"
+          >
+            Upload
+          </button>
+          <span class="text-sm text-on-surface-variant" i18n="@@addonData.upload.hint">
+            Uploading the same folder again replaces your private data and never counts
+            contributions twice.
+          </span>
+        </div>
+      }
+      @if (uploadStep() > 0) {
+        <div class="grid gap-1" role="status">
+          <progress
+            class="h-2 w-full accent-primary"
+            [max]="uploadSteps()"
+            [value]="uploadStep()"
+          ></progress>
+          <span class="ee-data text-on-surface-variant" i18n="@@addonData.upload.progress"
+            >Sending part {{ uploadStep() }} of {{ uploadSteps() }}</span
+          >
+        </div>
+      }
+      @if (uploadError(); as message) {
+        <p
+          class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+          role="alert"
+        >
+          {{ message }}
+        </p>
+      }
+    </section>
+
+    <section
+      class="grid min-w-0 flex-[1_1_460px] content-start gap-3 rounded-lg border border-white/10 bg-surface-container-high p-4"
+      aria-labelledby="addon-history-title"
+    >
+      <h2
+        id="addon-history-title"
+        class="font-cinzel text-lg font-bold text-primary-container"
+        i18n="@@addonData.history.title"
+      >
+        Import history
+      </h2>
+      @if (historyError(); as message) {
+        <p class="text-sm text-error" role="alert">{{ message }}</p>
+      }
+      @if (imports().length) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-container-highest">
+              <tr>
+                <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.history.date">Date</th>
+                <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.history.version">
+                  Version
+                </th>
+                <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.history.kind">Kind</th>
+                <th class="ee-label px-3 py-2" scope="col" i18n="@@addonData.history.status">
+                  Status
+                </th>
+                <th class="px-3 py-2" scope="col">
+                  <span class="sr-only" i18n="@@addonData.history.actions">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of imports(); track item.id) {
+                <tr class="border-t border-white/5">
+                  <td class="ee-data px-3 py-2">{{ item.createdAt | eeDate: 'short' }}</td>
+                  <td class="px-3 py-2">{{ gameVersionLabel(item.gameVersion) }}</td>
+                  <td class="px-3 py-2">
+                    @if (item.personal && item.contribute) {
+                      <ng-container i18n="@@addonData.history.kind.both"
+                        >Private, shared</ng-container
+                      >
+                    } @else if (item.personal) {
+                      <ng-container i18n="@@addonData.history.kind.private">Private</ng-container>
+                    } @else {
+                      <ng-container i18n="@@addonData.history.kind.shared">Shared</ng-container>
+                    }
+                  </td>
+                  <td class="px-3 py-2">
+                    @switch (item.status) {
+                      @case ('uploading') {
+                        <ng-container i18n="@@addonData.history.status.uploading"
+                          >Unfinished</ng-container
+                        >
+                      }
+                      @case ('replaced') {
+                        <ng-container i18n="@@addonData.history.status.replaced"
+                          >Replaced</ng-container
+                        >
+                      }
+                      @default {
+                        <ng-container i18n="@@addonData.history.status.complete"
+                          >Complete</ng-container
+                        >
+                      }
+                    }
+                  </td>
+                  <td class="px-3 py-2">
+                    <ee-icon-button
+                      icon="delete"
+                      [label]="deleteLabel(item)"
+                      (pressed)="deleteImport(item)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-on-surface-variant" i18n="@@addonData.history.deleteHint">
+          Deleting an import removes its private data. Your contributions stay until you withdraw
+          them or delete your last import.
+        </p>
+      } @else if (!historyError()) {
+        <p class="text-sm text-on-surface-variant" i18n="@@addonData.history.empty">
+          No imports yet.
+        </p>
+      }
+      <div class="grid gap-2 border-t border-white/10 pt-3">
+        <h3 class="font-semibold" i18n="@@addonData.contributions.title">Your contributions</h3>
+        <p class="text-sm text-on-surface-variant" i18n="@@addonData.contributions.hint">
+          Withdrawing removes all game data you contributed from every upload. Your private data
+          stays.
+        </p>
+        <button
+          type="button"
+          class="min-h-11 justify-self-start rounded-md border border-white/10 px-3 font-semibold text-error focus:outline-none focus:ring-2 focus:ring-primary-container disabled:opacity-60"
+          [disabled]="withdrawing()"
+          [attr.aria-busy]="withdrawing()"
+          (click)="withdrawContributions()"
+          i18n="@@addonData.contributions.withdraw"
+        >
+          Withdraw all contributions
+        </button>
+      </div>
+    </section>
+  </div>
+</app-addon-data-frame>
+
+<ng-template
+  #switchTemplate
+  let-on="on"
+  let-id="id"
+  let-describedBy="describedBy"
+  let-disabled="disabled"
+>
+  <button
+    type="button"
+    role="switch"
+    class="flex min-h-11 shrink-0 items-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container disabled:opacity-60"
+    [disabled]="disabled"
+    [attr.aria-checked]="on() && !disabled"
+    [attr.aria-labelledby]="id + '-label'"
+    [attr.aria-describedby]="describedBy"
+    (click)="on.set(!on())"
+  >
+    <span
+      class="relative h-6 w-11 rounded-full transition"
+      [class]="on() && !disabled ? 'bg-primary' : 'bg-outline-variant'"
+    >
+      <span
+        class="absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all"
+        [class]="on() && !disabled ? 'left-[23px] bg-on-primary' : 'left-[3px] bg-on-surface'"
+      ></span>
+    </span>
+  </button>
+</ng-template>

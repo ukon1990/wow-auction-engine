@@ -24,6 +24,7 @@ export const SYMBOL_ICON_NAMES = [
   'edit',
   'expand_more',
   'filter_alt',
+  'groups',
   'handyman',
   'help',
   'import_export',
@@ -117,6 +118,12 @@ export type SymbolIconName = (typeof SYMBOL_ICON_NAMES)[number];
         @case ('edit') {
           <path d="M12 20h9" />
           <path d="m16.5 3.5 4 4L7 21l-4 1 1-4 12.5-12.5Z" />
+        }
+        @case ('groups') {
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19c.8-3.2 2.8-5 5.5-5s4.7 1.8 5.5 5" />
+          <circle cx="16.5" cy="9" r="2.5" />
+          <path d="M16 14c2.3 0 3.9 1.6 4.5 4.5" />
         }
         @case ('delete') {
           <path d="M4 7h16" />

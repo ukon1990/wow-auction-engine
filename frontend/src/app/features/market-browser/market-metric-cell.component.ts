@@ -5,11 +5,12 @@ import type { CellContext } from '@tanstack/table-core';
 
 import { LocaleService } from '@core/services/locale.service';
 import { PriceCellComponent } from '@shared/price-cell/price-cell.component';
+import { SaleRateSourceComponent } from '@shared/sale-rate-source/sale-rate-source.component';
 import { MarketItemRow, perDayDigits, TrendComponent } from '@ui';
 
 @Component({
   selector: 'app-market-metric-cell',
-  imports: [DecimalPipe, PercentPipe, PriceCellComponent, TrendComponent],
+  imports: [DecimalPipe, PercentPipe, PriceCellComponent, SaleRateSourceComponent, TrendComponent],
   template: `
     @switch (columnId()) {
       @case ('selectedPrice') {
@@ -36,6 +37,7 @@ import { MarketItemRow, perDayDigits, TrendComponent } from '@ui';
         @if (row().saleRate != null) {
           <span class="ee-data text-on-surface">
             {{ row().saleRate | percent: '1.0-1' : locale() }}
+            <app-sale-rate-source [source]="row().saleRateSource" />
           </span>
         } @else {
           <span class="text-outline">—</span>

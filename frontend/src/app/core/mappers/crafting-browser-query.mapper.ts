@@ -1,6 +1,7 @@
 import { ParamMap, Params } from '@angular/router';
 
 import { CraftingBrowserQueryState, CraftingSortBy } from '@core/models/crafting-browser.models';
+import { readDestroyFilter } from '@core/mappers/market-browser-query.mapper';
 
 export const CRAFTING_SORT_BY_VALUES = [
   'itemName',
@@ -15,6 +16,7 @@ export const CRAFTING_SORT_BY_VALUES = [
   'listingQuantity',
   'saleRate',
   'soldPerDay',
+  'destroyMargin',
 ] as const satisfies readonly CraftingSortBy[];
 
 const MAX_PAGE_SIZE = 200;
@@ -40,6 +42,7 @@ export const defaultCraftingBrowserQueryState: CraftingBrowserQueryState = {
   maxOutputPriceChangePercent: null,
   requireCompleteReagentPricing: false,
   includeUnlisted: false,
+  destroy: null,
   page: 0,
   pageSize: 25,
   sortBy: 'profit',
@@ -69,6 +72,7 @@ export function readCraftingBrowserQueryState(queryParamMap: ParamMap): Crafting
     maxOutputPriceChangePercent: nullableNumber(queryParamMap.get('maxOutputPriceChangePercent')),
     requireCompleteReagentPricing: queryParamMap.get('requireCompleteReagentPricing') === 'true',
     includeUnlisted: queryParamMap.get('includeUnlisted') === 'true',
+    destroy: readDestroyFilter(queryParamMap.get('destroy')),
     page: clampPage(nullableNumber(queryParamMap.get('page'))),
     pageSize: clampPageSize(nullableNumber(queryParamMap.get('pageSize'))),
     sortBy: readSortBy(queryParamMap.get('sortBy')),
@@ -98,6 +102,7 @@ export function toCraftingBrowserQueryParams(state: CraftingBrowserQueryState): 
     maxOutputPriceChangePercent: state.maxOutputPriceChangePercent,
     requireCompleteReagentPricing: state.requireCompleteReagentPricing ? true : null,
     includeUnlisted: state.includeUnlisted ? true : null,
+    destroy: state.destroy,
     page: state.page === defaultCraftingBrowserQueryState.page ? null : state.page,
     pageSize: state.pageSize === defaultCraftingBrowserQueryState.pageSize ? null : state.pageSize,
     sortBy: state.sortBy === defaultCraftingBrowserQueryState.sortBy ? null : state.sortBy,

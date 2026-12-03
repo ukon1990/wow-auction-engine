@@ -496,11 +496,14 @@ class AuctionItemDetailService(
             itemId = itemId,
             name = name,
             mediaUrl = mediaUrl,
+            quality = quality,
             quantity = quantity,
             unitPrice = unitPrice,
             lineTotal = lineTotal,
             priced = unitPrice != null,
             purchaseRank = purchaseRank,
+            priceSource = priceSource?.let(AuctionMarketItemCraftingReagent.PriceSource::forValue),
+            priceCapped = priceCapped,
         )
 
     private fun AuctionItemCraftingAnalyticsDailyRow.toAnalyticsPoint(): AuctionMarketItemCraftingAnalyticsPoint =

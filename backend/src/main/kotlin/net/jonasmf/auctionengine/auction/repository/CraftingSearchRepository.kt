@@ -31,6 +31,7 @@ class CraftingSearchRepository(
             "listingQuantity" to "listing_quantity",
             "saleRate" to "sale_rate",
             "soldPerDay" to "sold_per_day",
+            "destroyMargin" to "destroy_margin",
         )
 
     /** One statement returns the page and the total; a page past the last row has no row to carry it. */
@@ -87,12 +88,16 @@ class CraftingSearchRepository(
         val targetRank = { recipe: String ->
             "CASE WHEN ro.output_count > 1 THEN ro.sort_order + 1 ELSE ${RecipeReagentPricingSql.targetRankExpr(recipe)} END"
         }
+        val destroy = DestroyValueSql(request.gameVersion, request.ownSaleSubject)
+        params.addAll(destroy.params)
         params.add(previousDate)
         params.add(commodityPreviousDate)
         params.add(request.tsmRegion)
+        params.addAll(ownSaleParams(request.ownSaleSubject))
 
         return """
             WITH
+            ${if (destroy.enabled) destroy.ctes(sel, com) + "," else ""}
             pricing_item_ids AS (
                 ${RecipeReagentPricingSql.allPricingItemIdsSql(request.gameVersion)}
             ),
@@ -102,17 +107,7 @@ class CraftingSearchRepository(
                 SELECT $com, ($latestHistoryId $com)
             ),
             reagent_unit AS (
-                SELECT
-                    pi.item_id,
-                    COALESCE(
-                        (SELECT MIN(a.buyout) FROM auction a
-                         WHERE a.update_history_id = ($latestHistoryId $sel)
-                           AND a.connected_realm_id = $sel AND a.item_id = pi.item_id),
-                        (SELECT MIN(a.buyout) FROM auction a
-                         WHERE a.update_history_id = ($latestHistoryId $com)
-                           AND a.connected_realm_id = $com AND a.item_id = pi.item_id)
-                    ) AS price
-                FROM pricing_item_ids pi
+                ${RecipeReagentPricingSql.priceChainSql(currentUnitPriceSql("pi.item_id", "$sel", "$com"), "$sel, $com", request.gameVersion)}
             ),
             recipe_outputs AS (
                 SELECT
@@ -220,6 +215,9 @@ class CraftingSearchRepository(
                     CASE WHEN cc.output_listing_age_hours >= $OUTPUT_NOT_SELLING_HOURS THEN 1 ELSE 0 END AS output_not_selling,
                     rrc.reagent_cost,
                     rrc.reagents_fully_priced,
+                    rrc.ah_reagents,
+                    rrc.scan_reagents,
+                    rrc.vendor_reagents,
                     (cc.output_unit_price * cc.crafted_quantity - rrc.reagent_cost) AS profit_copper,
                     CASE
                         WHEN cc.output_unit_price IS NULL
@@ -255,8 +253,10 @@ class CraftingSearchRepository(
                     d.item_subclass_id,
                     COALESCE(d.item_subclass_name_$loc, d.item_subclass_name_en_gb, d.item_subclass_name_en_us) AS item_subclass_name,
                     d.expansion_id,
-                    ${SaleMetricSql.saleRate("s.auction_id = cc.output_auction_id")} AS sale_rate,
-                    ${SaleMetricSql.soldPerDay("s.auction_id = cc.output_auction_id")} AS sold_per_day
+                    ${saleRateSql("s.auction_id = cc.output_auction_id")} AS sale_rate,
+                    $SALE_RATE_SOURCE AS sale_rate_source,
+                    ${SaleMetricSql.soldPerDay("s.auction_id = cc.output_auction_id")} AS sold_per_day,
+                    ${destroy.columns("dv.value * cc.crafted_quantity - rrc.reagent_cost")}
                 FROM crafted_current cc
                     LEFT JOIN recipe_reagent_cost rrc
                         ON rrc.recipe_id = cc.recipe_id
@@ -268,6 +268,8 @@ class CraftingSearchRepository(
                         ON tsm.region = ?
                         AND tsm.subject_type = 'ITEM'
                         AND tsm.subject_id = cc.crafted_item_id
+                    ${saleStatJoin(request.gameVersion, "cc.crafted_item_id", request.ownSaleSubject)}
+                    ${destroy.join("cc.crafted_item_id")}
             ),
             computed AS (
                 SELECT
@@ -291,7 +293,7 @@ class CraftingSearchRepository(
                     "((wrapped.$col) IS NULL) ASC, wrapped.output_not_selling ASC, wrapped.$col $dir"
                 }
                 "reagentCost", "outputPrice", "listingQuantity",
-                "outputPriceChangePercent", "profitChangePercent", "saleRate", "soldPerDay",
+                "outputPriceChangePercent", "profitChangePercent", "saleRate", "soldPerDay", "destroyMargin",
                 -> {
                     val col = sortColumns.getValue(request.sortBy)
                     "((wrapped.$col) IS NULL) ASC, wrapped.$col $dir"
@@ -321,6 +323,7 @@ class CraftingSearchRepository(
         }
         appendCraftingRangePredicates(predicates, params, request)
         appendCraftingReagentPredicate(predicates, params, request)
+        destroyPredicate(request.destroy, "c.destroy_value", "c.destroy_margin")?.let(predicates::add)
         request.ruleFilter?.let { filter ->
             filter.where?.let(predicates::add)
             params.addAll(filter.params)

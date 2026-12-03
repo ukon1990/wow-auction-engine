@@ -1,0 +1,295 @@
+addonImports:
+  get:
+    tags: [AddonData]
+    operationId: listAddonImports
+    summary: List the caller's Tradewright uploads, newest first
+    responses:
+      "200":
+        description: The caller's own imports only.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/AddonImport" } } } }
+      "401": { description: Authentication required. }
+  post:
+    tags: [AddonData]
+    operationId: createAddonImport
+    summary: Start a Tradewright upload
+    description: >-
+      Creates an import from data the browser already parsed and stripped. Sections are sent afterwards, then the
+      import is completed. Character names are stored only when `personal` is true and are never shared.
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonImportRequest" } } }
+    responses:
+      "201":
+        description: Created import, status `uploading`.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonImport" } } }
+      "400": { description: Invalid upload (for example neither personal nor contribute, a Forever character without a ruleset, or a collector id owned by another account). }
+      "401": { description: Authentication required. }
+      "403": { description: The collector is blocked from contributing. }
+
+addonImportById:
+  delete:
+    tags: [AddonData]
+    operationId: deleteAddonImport
+    summary: Delete an import and everything derived from it
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    responses:
+      "204": { description: Deleted, including its personal rows and the rows it contributed. }
+      "401": { description: Authentication required. }
+      "404": { description: Import is missing or not owned by the caller. }
+
+addonImportComplete:
+  post:
+    tags: [AddonData]
+    operationId: completeAddonImport
+    summary: Finish an upload after all sections were sent
+    description: >-
+      Marks the import complete. A complete personal import replaces the caller's earlier personal imports of the
+      same game version (they are marked replaced).
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    responses:
+      "200":
+        description: Completed import.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonImport" } } }
+      "401": { description: Authentication required. }
+      "404": { description: Import is missing or not owned by the caller. }
+      "409": { description: Import is not uploading. }
+
+addonImportPersonal:
+  put:
+    tags: [AddonData]
+    operationId: putAddonImportPersonal
+    summary: Store the private part of an upload
+    description: Holdings and daily income replace earlier uploads of the same game version; ledger events are kept across uploads by their natural key.
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonPersonalSection" } } }
+    responses:
+      "204": { description: Stored. }
+      "400": { description: Invalid section or the import is not personal. }
+      "401": { description: Authentication required. }
+      "404": { description: Import is missing or not owned by the caller. }
+      "409": { description: Import is not uploading. }
+
+addonInventory:
+  get:
+    tags: [AddonData]
+    operationId: getAddonInventory
+    summary: The caller's latest holdings, valued at current prices
+    parameters:
+      - $ref: "#/components/parameters/AddonGameVersion"
+      - { name: character, in: query, required: false, schema: { type: string, maxLength: 130 } }
+    responses:
+      "200":
+        description: Holdings per item; each character's items are valued at its own realm's or Forever house's prices.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonInventory" } } }
+      "401": { description: Authentication required. }
+
+addonLedger:
+  get:
+    tags: [AddonData]
+    operationId: getAddonLedger
+    summary: The caller's sales, purchases and other ledger events
+    parameters:
+      - $ref: "#/components/parameters/AddonGameVersion"
+      - { name: days, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 3650, default: 30 } }
+      - { name: kind, in: query, required: false, schema: { type: array, items: { type: string, enum: [sell, buy, expired, cancel, vendor] } } }
+      - { name: character, in: query, required: false, schema: { type: string, maxLength: 130 } }
+      - { name: itemId, in: query, required: false, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: page, in: query, required: false, schema: { type: integer, format: int32, minimum: 0, default: 0 } }
+      - { name: pageSize, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 50 } }
+    responses:
+      "200":
+        description: Newest first, with counts per kind for the same filters.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonLedgerPage" } } }
+      "401": { description: Authentication required. }
+
+addonProfit:
+  get:
+    tags: [AddonData]
+    operationId: getAddonProfit
+    summary: The caller's income, spending and profit over a period
+    parameters:
+      - $ref: "#/components/parameters/AddonGameVersion"
+      - { name: days, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 3650, default: 30 } }
+    responses:
+      "200":
+        description: Totals by source, gold per day and profit per item.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonProfit" } } }
+      "401": { description: Authentication required. }
+
+addonItemSummary:
+  get:
+    tags: [AddonData]
+    operationId: getAddonItemSummary
+    summary: The caller's stock of one item and their sales of it in the last 30 days
+    parameters:
+      - $ref: "#/components/parameters/AddonGameVersion"
+      - { name: itemId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+    responses:
+      "200":
+        description: Empty values when the caller has no data for the item.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonItemSummary" } } }
+      "401": { description: Authentication required. }
+
+addonImportContribution:
+  put:
+    tags: [AddonData]
+    operationId: putAddonImportContribution
+    summary: Add the anonymous game data of an upload to the shared tables
+    description: >-
+      Loot and salvage counts replace the same collector's counts for the same epoch (never added twice); facts such
+      as vendor prices, places and trainer costs are kept per collector; sale outcomes are inserted once.
+    parameters:
+      - $ref: "#/components/parameters/ImportId"
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonContributionSection" } } }
+    responses:
+      "204": { description: Stored. }
+      "400": { description: Invalid section or the import does not contribute. }
+      "401": { description: Authentication required. }
+      "403": { description: Contributions from this account are blocked. }
+      "404": { description: Import is missing or not owned by the caller. }
+      "409": { description: Import is not uploading. }
+
+addonContributions:
+  delete:
+    tags: [AddonData]
+    operationId: withdrawAddonContributions
+    summary: Remove everything the caller ever contributed
+    responses:
+      "204": { description: Withdrawn. }
+      "401": { description: Authentication required. }
+
+adminAddonContributors:
+  get:
+    tags: [AddonData]
+    operationId: listAddonContributors
+    summary: List contributors (admin)
+    responses:
+      "200":
+        description: Every collector with its owner account, row count and block state.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/AddonContributor" } } } }
+      "401": { description: Authentication required. }
+      "403": { description: Admin role required. }
+
+adminAddonContributorBlock:
+  post:
+    tags: [AddonData]
+    operationId: blockAddonContributor
+    summary: Block a contributor and remove everything it contributed (admin)
+    parameters:
+      - { name: contributorId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+    responses:
+      "204": { description: Blocked; its rows are removed and its account can no longer contribute. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin role required. }
+      "404": { description: Unknown contributor. }
+
+addonSettings:
+  get:
+    tags: [AddonData]
+    operationId: getAddonSettings
+    summary: The caller's addon data settings
+    responses:
+      "200":
+        description: Defaults when nothing is saved.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonSettings" } } }
+      "401": { description: Authentication required. }
+  put:
+    tags: [AddonData]
+    operationId: putAddonSettings
+    summary: Save the caller's addon data settings
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonSettings" } } }
+    responses:
+      "200":
+        description: Saved settings.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonSettings" } } }
+      "401": { description: Authentication required. }
+
+adminRecipeProposals:
+  get:
+    tags: [AddonData]
+    operationId: listRecipeProposals
+    summary: Recipes whose contributed game-client data differs from the catalogue (admin)
+    parameters:
+      - { name: gameVersion, in: query, required: true, schema: { type: string, enum: [retail, forever] } }
+    responses:
+      "200":
+        description: Open proposals, most reported first. Dismissed ones return only when the reported values change.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/RecipeProposal" } } } }
+      "401": { description: Authentication required. }
+      "403": { description: Admin role required. }
+
+adminRecipeProposal:
+  get:
+    tags: [AddonData]
+    operationId: getRecipeProposal
+    summary: One proposal field by field (admin)
+    parameters:
+      - $ref: "#/components/parameters/ProposalGameVersion"
+      - $ref: "#/components/parameters/ProposalRecipeId"
+    responses:
+      "200":
+        description: The most reported version against the catalogue.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/RecipeProposalDetail" } } }
+      "401": { description: Authentication required. }
+      "403": { description: Admin role required. }
+      "404": { description: No open proposal for this recipe. }
+
+adminRecipeProposalApply:
+  post:
+    tags: [AddonData]
+    operationId: applyRecipeProposal
+    summary: Write the proposal as a recipe override for its game version (admin)
+    parameters:
+      - $ref: "#/components/parameters/ProposalGameVersion"
+      - $ref: "#/components/parameters/ProposalRecipeId"
+    responses:
+      "204": { description: Applied with the existing override tools. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin role required. }
+      "404": { description: No open proposal for this recipe. }
+
+adminRecipeProposalDismiss:
+  post:
+    tags: [AddonData]
+    operationId: dismissRecipeProposal
+    summary: Dismiss a proposal until the reported values change (admin)
+    parameters:
+      - $ref: "#/components/parameters/ProposalGameVersion"
+      - $ref: "#/components/parameters/ProposalRecipeId"
+    responses:
+      "204": { description: Dismissed. }
+      "401": { description: Authentication required. }
+      "403": { description: Admin role required. }
+      "404": { description: No open proposal for this recipe. }
+
+components:
+  parameters:
+    ImportId:
+      name: importId
+      in: path
+      required: true
+      schema: { type: integer, format: int64, minimum: 1 }
+    AddonGameVersion:
+      name: gameVersion
+      in: query
+      required: true
+      schema: { type: string, enum: [retail, forever] }
+    ProposalGameVersion:
+      name: gameVersion
+      in: path
+      required: true
+      schema: { type: string, enum: [retail, forever] }
+    ProposalRecipeId:
+      name: recipeId
+      in: path
+      required: true
+      schema: { type: integer, format: int32, minimum: 1 }

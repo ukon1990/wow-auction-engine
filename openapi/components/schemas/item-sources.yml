@@ -1,0 +1,74 @@
+type: object
+description: Where an item comes from, from players' contributed Tradewright data, for one game version.
+required: [soldBy, droppedBy, salvage, taughtBy, places, contributors]
+properties:
+  name: { type: string, nullable: true, description: The item's name in the requested locale. }
+  quality: { type: string, nullable: true }
+  mediaUrl: { type: string, nullable: true, description: Item icon URL. }
+  contributors: { type: integer, format: int32, description: 'Distinct contributors behind any of the sections.' }
+  soldBy:
+    type: array
+    items:
+      type: object
+      required: [npcId, price, players]
+      properties:
+        npcId: { type: integer, format: int32 }
+        npcName: { type: string, nullable: true }
+        price: { type: integer, format: int64, description: 'Copper, newest sighting.' }
+        limited: { type: integer, format: int32, nullable: true }
+        players: { type: integer, format: int32 }
+        seenAt: { type: string, format: date-time, nullable: true }
+  droppedBy:
+    type: array
+    items:
+      type: object
+      required: [sourceKind, sourceId, opened, held, amount, players]
+      properties:
+        sourceKind: { type: string, enum: [kill, gather, pickpocket, object, fishing] }
+        sourceId: { type: integer, format: int32 }
+        sourceName: { type: string, nullable: true }
+        opened: { type: integer, format: int32, description: 'Loots of the source seen.' }
+        held: { type: integer, format: int32, description: 'Loots that held the item.' }
+        amount: { type: integer, format: int32 }
+        players: { type: integer, format: int32 }
+  salvage:
+    type: array
+    items:
+      type: object
+      required: [action, key, casts, amount, players]
+      properties:
+        action: { type: string, enum: [prospect, mill, disenchant] }
+        key: { type: string, description: '"p:<ore>", "m:<herb>" or "d:<expansion>:<quality>:<W|A>:<item level>".' }
+        inputItemId: { type: integer, format: int32, nullable: true }
+        inputName: { type: string, nullable: true }
+        inputQuality: { type: string, nullable: true }
+        inputMediaUrl: { type: string, nullable: true }
+        inputItemClass: { type: string, nullable: true, description: Input item class name in the requested locale. }
+        inputItemSubclass: { type: string, nullable: true, description: Input item subclass name in the requested locale. }
+        casts: { type: integer, format: int32 }
+        amount: { type: integer, format: int32 }
+        players: { type: integer, format: int32 }
+  taughtBy:
+    type: array
+    items:
+      type: object
+      required: [npcId, kind, players]
+      properties:
+        npcId: { type: integer, format: int32 }
+        npcName: { type: string, nullable: true }
+        kind: { type: string, enum: [taught, rank, recipeItem] }
+        skillRequired: { type: integer, format: int32, nullable: true }
+        cost: { type: integer, format: int64, nullable: true }
+        players: { type: integer, format: int32 }
+  places:
+    type: array
+    description: Where the NPCs and objects above were seen, on the addon's map coordinates.
+    items:
+      type: object
+      required: [kind, refId, mapId, x, y]
+      properties:
+        kind: { type: string, enum: [npc, object] }
+        refId: { type: integer, format: int32 }
+        mapId: { type: integer, format: int32 }
+        x: { type: number, format: double }
+        y: { type: number, format: double }

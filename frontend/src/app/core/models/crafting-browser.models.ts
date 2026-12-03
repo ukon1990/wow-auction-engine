@@ -1,3 +1,5 @@
+import type { DestroyFilter } from './market-browser.models';
+
 export type CraftingSortBy =
   | 'itemName'
   | 'recipeName'
@@ -10,7 +12,8 @@ export type CraftingSortBy =
   | 'profitChangePercent'
   | 'listingQuantity'
   | 'saleRate'
-  | 'soldPerDay';
+  | 'soldPerDay'
+  | 'destroyMargin';
 
 export interface CraftingBrowserQueryState {
   readonly query: string;
@@ -34,6 +37,8 @@ export interface CraftingBrowserQueryState {
   readonly requireCompleteReagentPricing: boolean;
   /** Also list recipes whose crafted item has no listing; off by default. */
   readonly includeUnlisted: boolean;
+  /** Crafts that can be destroyed, or whose destroy profit is positive. */
+  readonly destroy: DestroyFilter | null;
   readonly page: number;
   readonly pageSize: number;
   readonly sortBy: CraftingSortBy;

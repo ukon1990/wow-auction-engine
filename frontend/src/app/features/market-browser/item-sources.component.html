@@ -1,0 +1,251 @@
+@let data = sources();
+@if (hasAny()) {
+  <p class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+    <span class="ee-label text-outline" i18n="@@itemSources.title">Sources</span>
+    <!-- prettier-ignore -->
+    <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.contributors">{data.contributors, plural, =1 {From 1 player} other {From {{ data.contributors | number }} players} }</span>
+  </p>
+}
+
+@if (data.soldBy.length) {
+  <section
+    [id]="sectionIdPrefix() + '-sold-by'"
+    class="ee-glass flex scroll-mt-20 flex-col gap-3 rounded-lg p-inner-padding"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="ee-section-heading text-on-surface">
+        <ng-container i18n="@@itemSources.section.soldBy">Sold by</ng-container>
+      </h2>
+      @if (vendorLastSeen(); as seenAt) {
+        <span class="ee-data text-xs text-on-surface-variant" i18n="@@itemSources.lastSeen"
+          >Last seen {{ seenAt | eeDate: 'mediumDate' }}</span
+        >
+      }
+    </div>
+    <div class="overflow-x-auto rounded-lg border border-white/10">
+      <table class="w-full border-collapse ee-data text-left text-on-surface">
+        <thead>
+          <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+            <th class="px-4 py-2" i18n="@@itemSources.column.vendor">Vendor</th>
+            <th class="px-4 py-2" i18n="@@itemSources.column.zone">Zone</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.price">Price</th>
+            <th class="px-4 py-2" i18n="@@itemSources.column.stock">Stock</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sale of data.soldBy; track sale.npcId) {
+            <tr class="border-b border-white/5">
+              <td class="px-4 py-3 font-semibold">{{ npcName(sale.npcId, sale.npcName) }}</td>
+              <td class="px-4 py-3 text-on-surface-variant">
+                {{ vendorZones().get(sale.npcId) ?? '—' }}
+              </td>
+              <td class="px-4 py-3 text-right">
+                <ee-currency-amount
+                  class="inline-flex justify-end"
+                  [amount]="sale.price | copperToCurrency"
+                />
+              </td>
+              <td class="px-4 py-3 text-on-surface-variant">
+                @if (sale.limited != null) {
+                  <ng-container i18n="@@itemSources.limited"
+                    >Limited · {{ sale.limited | number }}</ng-container
+                  >
+                } @else {
+                  <ng-container i18n="@@itemSources.unlimited">Unlimited</ng-container>
+                }
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ sale.players | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (data.droppedBy.length) {
+  <section
+    [id]="sectionIdPrefix() + '-dropped-by'"
+    class="ee-glass flex scroll-mt-20 flex-col gap-3 rounded-lg p-inner-padding"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="ee-section-heading text-on-surface">
+        <ng-container i18n="@@itemSources.section.droppedBy">Dropped by</ng-container>
+      </h2>
+      <p class="flex flex-wrap gap-2 text-xs text-on-surface-variant">
+        @if (kills()) {
+          <!-- prettier-ignore -->
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.kills">{kills(), plural, =1 {1 kill} other {{{ kills() | number }} kills} }</span>
+        }
+        @if (nonKillLoots()) {
+          <!-- prettier-ignore -->
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.loots">{nonKillLoots(), plural, =1 {1 loot} other {{{ nonKillLoots() | number }} loots} }</span>
+        }
+      </p>
+    </div>
+    <div class="overflow-x-auto rounded-lg border border-white/10">
+      <table class="w-full border-collapse ee-data text-left text-on-surface">
+        <thead>
+          <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+            <th class="px-4 py-2" i18n="@@itemSources.column.source">Source</th>
+            <th class="px-4 py-2" i18n="@@itemSources.column.kind">Kind</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.dropChance">Drop chance</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.perLoot">Per loot</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.seen">Loots seen</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (drop of data.droppedBy; track drop.sourceKind + drop.sourceId) {
+            <tr class="border-b border-white/5">
+              <td class="px-4 py-3 font-semibold">{{ dropSourceName(drop) }}</td>
+              <td class="px-4 py-3 text-on-surface-variant">{{ dropKinds[drop.sourceKind] }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">
+                {{ ratio(drop.held, drop.opened) | percent: '1.0-1' }}
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums">
+                {{ ratio(drop.amount, drop.held) | number: '1.0-1' }}
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ drop.opened | number }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ drop.players | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-outline" i18n="@@itemSources.dropHelp">
+      Drop chance is the share of loots that held the item; per loot is how many each of those held.
+    </p>
+  </section>
+}
+
+@if (data.salvage.length) {
+  <section
+    [id]="sectionIdPrefix() + '-salvage'"
+    class="ee-glass flex scroll-mt-20 flex-col gap-3 rounded-lg p-inner-padding"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="ee-section-heading text-on-surface">
+        <ng-container i18n="@@itemSources.section.salvage">From salvage</ng-container>
+      </h2>
+      <!-- prettier-ignore -->
+      <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant" i18n="@@itemSources.casts">{casts(), plural, =1 {1 cast} other {{{ casts() | number }} casts} }</span>
+    </div>
+    <div class="overflow-x-auto rounded-lg border border-white/10">
+      <table class="w-full border-collapse ee-data text-left text-on-surface">
+        <thead>
+          <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+            <th class="px-4 py-2" i18n="@@itemSources.column.action">Action</th>
+            <th class="px-4 py-2" i18n="@@itemSources.column.from">From</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.perCast">Per cast</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.casts">Casts</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (salvage of data.salvage; track salvage.key) {
+            <tr class="border-b border-white/5">
+              <td class="px-4 py-3 text-on-surface-variant">
+                {{ salvageActions[salvage.action] }}
+              </td>
+              <td class="px-4 py-3 font-semibold">
+                @if (salvage.inputItemId; as inputItemId) {
+                  <app-item-link
+                    [itemId]="inputItemId"
+                    [name]="salvageInputLabel(salvage.key, salvage.inputName)"
+                    [quality]="toQuality(salvage.inputQuality ?? undefined)"
+                    [iconUrl]="salvage.inputMediaUrl"
+                    [showIcon]="true"
+                    [itemClass]="salvage.inputItemClass"
+                    [itemSubclass]="salvage.inputItemSubclass"
+                  />
+                } @else {
+                  {{ salvageInputLabel(salvage.key, salvage.inputName) }}
+                }
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums">
+                {{ ratio(salvage.amount, salvage.casts) | number: '1.0-2' }}
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ salvage.casts | number }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ salvage.players | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (data.taughtBy.length) {
+  <section
+    [id]="sectionIdPrefix() + '-taught-by'"
+    class="ee-glass flex scroll-mt-20 flex-col gap-3 rounded-lg p-inner-padding"
+  >
+    <h2 class="ee-section-heading text-on-surface">
+      <ng-container i18n="@@itemSources.section.taughtBy">Taught by</ng-container>
+    </h2>
+    <div class="overflow-x-auto rounded-lg border border-white/10">
+      <table class="w-full border-collapse ee-data text-left text-on-surface">
+        <thead>
+          <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+            <th class="px-4 py-2" i18n="@@itemSources.column.teacher">Teacher</th>
+            <th class="px-4 py-2" i18n="@@itemSources.column.kind">Kind</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.skill">Skill</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.cost">Cost</th>
+            <th class="px-4 py-2 text-right" i18n="@@itemSources.column.players">Players</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (teacher of data.taughtBy; track teacher.npcId + teacher.kind) {
+            <tr class="border-b border-white/5">
+              <td class="px-4 py-3 font-semibold">
+                {{ npcName(teacher.npcId, teacher.npcName) }}
+              </td>
+              <td class="px-4 py-3 text-on-surface-variant">{{ teachKinds[teacher.kind] }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ teacher.skillRequired ?? '—' }}</td>
+              <td class="px-4 py-3 text-right">
+                @if (teacher.cost != null) {
+                  <ee-currency-amount
+                    class="inline-flex justify-end"
+                    [amount]="teacher.cost | copperToCurrency"
+                  />
+                } @else {
+                  —
+                }
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ teacher.players | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (data.places.length) {
+  <app-item-sources-map
+    [id]="sectionIdPrefix() + '-map'"
+    class="block scroll-mt-20"
+    [sources]="data"
+    [maps]="maps()"
+    [gameVersion]="gameVersion()"
+  />
+}
+
+<p class="rounded-lg bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant">
+  @if (!hasAny()) {
+    <ng-container i18n="@@itemSources.none"
+      >No one has shared where this item comes from yet.</ng-container
+    >
+    &ngsp;
+  }
+  <ng-container i18n="@@itemSources.invite"
+    >Have Tradewright?
+    <a class="font-semibold text-primary underline" routerLink="/profile/addon-data"
+      >Contribute your addon data</a
+    ></ng-container
+  >
+  ·
+  <app-curseforge-link />
+</p>

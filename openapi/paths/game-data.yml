@@ -1,0 +1,211 @@
+itemSources:
+  get:
+    tags: [GameData]
+    operationId: getItemSources
+    summary: Where an item comes from, from contributed Tradewright data
+    description: Public. Sold by, dropped by, salvage and taught by, with how many players and loots each rests on.
+    parameters:
+      - { name: itemId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: gameVersion, in: query, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+    responses:
+      "200":
+        description: Empty lists when nobody has contributed data for the item.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/ItemSources" } } }
+      "400": { description: Unsupported game version. }
+
+gameMaps:
+  get:
+    tags: [GameData]
+    operationId: listGameMaps
+    summary: Maps of a game version, for placing contributed places
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: ids, in: query, required: true, schema: { type: array, maxItems: 200, items: { type: integer, format: int32, minimum: 1 } }, description: The maps to describe; their parents are included. }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+    responses:
+      "200":
+        description: The requested maps and their parent chain.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/GameMap" } } } }
+      "400": { description: Unsupported game version. }
+
+gameMapPicture:
+  get:
+    tags: [GameData]
+    operationId: getGameMapPicture
+    summary: The picture of one map
+    description: >-
+      Built from the game's own files on first request and cached: outdoor maps from the in-game minimap tiles,
+      caves, buildings and dungeons from the game's map art for that floor. Cropped so the addon's 0..1 coordinates
+      fit the picture.
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: uiMapId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+    responses:
+      "200":
+        description: JPEG picture.
+        content: { image/jpeg: { schema: { type: string, format: binary } } }
+      "404": { description: No picture exists for this map. }
+      "400": { description: Unsupported game version. }
+      "503": { description: 'The picture is being prepared in the background; try again after the Retry-After header.' }
+
+itemSaleStats:
+  get:
+    tags: [GameData]
+    operationId: getItemSaleStats
+    summary: Sale rate and average sale price of an item over 30 days
+    description: >-
+      Public. Signed-in players who prefer their own sale rates get their own values when they posted the item at
+      least 10 times; otherwise community values from enough contributors; otherwise TSM (retail only).
+    parameters:
+      - { name: itemId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: gameVersion, in: query, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: region, in: query, required: true, schema: { type: string, enum: [us, eu, kr, tw] } }
+    responses:
+      "200":
+        description: Values and their source.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/ItemSaleStats" } } }
+      "400": { description: Unsupported game version. }
+
+itemDestroy:
+  get:
+    tags: [GameData]
+    operationId: getItemDestroy
+    summary: What destroying one item brings on a house
+    description: >-
+      Public. Disenchant, mill or prospect yields of the item's group priced on the selected house. Signed-in players
+      who prefer their own data also get their own yields.
+    parameters:
+      - { name: itemId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: region, in: query, required: true, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: true, schema: { type: string } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+    responses:
+      "200":
+        description: The item's destroy group and its yields.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/ItemDestroy" } } }
+      "400": { description: Unsupported region or locale. }
+      "404": { description: "Realm not found, MoP Classic, or no known yields for the item." }
+
+worldAtlas:
+  get:
+    tags: [GameData]
+    operationId: getWorldAtlas
+    summary: The maps of one flat world map, placed on the game version's root map
+    description: >-
+      Root, worlds and continents above maps with contributed places, those maps and their other floors, each with
+      its rectangle on the root map (or a dungeon's entrance), its tiled picture and place counts. Places come from
+      GET /world/{gameVersion}/zones/{mapId}/places.
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+    responses:
+      "200":
+        description: The atlas.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldAtlas" } } }
+      "400": { description: Unsupported game version. }
+      "503": { description: "The game's map tables cannot be read right now; try again later." }
+
+worldZones:
+  get:
+    tags: [GameData]
+    operationId: listWorldZones
+    summary: Maps with contributed places and their parents
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+    responses:
+      "200":
+        description: Zones, cities, caves, floors and dungeons with places, plus their parent chain.
+        content: { application/json: { schema: { type: array, items: { $ref: "../openapi.yml#/components/schemas/WorldZone" } } } }
+      "400": { description: Unsupported game version. }
+
+worldZonePlaces:
+  get:
+    tags: [GameData]
+    operationId: getWorldZonePlaces
+    summary: Every contributed place on one map
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: mapId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 }, description: Values places at this realm's or Forever house's prices. }
+    responses:
+      "200":
+        description: Places with their role and what they rest on.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldZonePlaces" } } }
+      "400": { description: Unsupported game version. }
+
+worldSearch:
+  get:
+    tags: [GameData]
+    operationId: searchWorld
+    summary: Search contributed NPCs, objects, zones and items by name
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 64 } }
+    responses:
+      "200":
+        description: Up to 10 of each.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldSearch" } } }
+      "400": { description: Unsupported game version or query. }
+
+worldNpc:
+  get:
+    tags: [GameData]
+    operationId: getWorldNpc
+    summary: One NPC with its drops, wares, training and places
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: npcId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 }, description: Prices items on this realm or Forever house. }
+    responses:
+      "200":
+        description: Sections without data are empty.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldSource" } } }
+      "400": { description: Unsupported game version. }
+      "404": { description: No contributed data for this NPC. }
+
+worldObject:
+  get:
+    tags: [GameData]
+    operationId: getWorldObject
+    summary: One object (node, chest) with its loot and places
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: objectId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 } }
+    responses:
+      "200":
+        description: Loot and places.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldSource" } } }
+      "400": { description: Unsupported game version. }
+      "404": { description: No contributed data for this object. }
+
+gameMapTile:
+  get:
+    tags: [GameData]
+    operationId: getGameMapTile
+    summary: One tile of a map picture
+    description: Tiles of the picture at zoom level z (see GameMap.picture), built together with the picture and cached.
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: uiMapId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: z, in: path, required: true, schema: { type: integer, format: int32, minimum: 0, maximum: 8 } }
+      - { name: x, in: path, required: true, schema: { type: integer, format: int32, minimum: 0, maximum: 255 } }
+      - { name: y, in: path, required: true, schema: { type: integer, format: int32, minimum: 0, maximum: 255 } }
+    responses:
+      "200":
+        description: JPEG tile, or PNG with transparency where the map has no picture (coasts, edges).
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+      "400": { description: Unsupported game version. }
+      "404": { description: "No such tile (nothing of the map lies there), or no picture for this map." }
+      "503": { description: 'The picture is being prepared in the background; try again after the Retry-After header.' }

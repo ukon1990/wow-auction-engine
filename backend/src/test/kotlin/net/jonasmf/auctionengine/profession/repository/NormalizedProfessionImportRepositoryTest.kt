@@ -181,6 +181,52 @@ class NormalizedProfessionImportRepositoryTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `save writes recipe overrides for the detected game version only`() {
+        jdbcTemplate.update("INSERT INTO profession (id) VALUES (164)")
+        jdbcTemplate.update(
+            "INSERT INTO skill_tier (id, maximum_skill_level, minimum_skill_level, profession_id) VALUES (600, 375, 1, 164)",
+        )
+        jdbcTemplate.update("INSERT INTO profession_category (internal_id, skill_tier_id) VALUES (9101, 600)")
+        jdbcTemplate.update(
+            """
+            INSERT INTO recipe (id, game_version_id, is_override, media_url, profession_category_id)
+            VALUES (910004, 1, FALSE, 'https://media.example/r.png', 9101),
+                   (910005, 1, FALSE, 'https://media.example/r.png', 9101),
+                   (910005, 2, FALSE, 'https://media.example/r.png', 9101)
+            """.trimIndent(),
+        )
+        val recipe =
+            NormalizedAuctionHelperRecipe(
+                recipeId = 910_004,
+                name = "Shared id",
+                learned = true,
+                outputItemId = 225_002,
+                qualityOutputItemIds = emptyList(),
+                qualityThresholds = emptyList(),
+                reagentSlots = emptyList(),
+                maxQualityRequiredReagents = emptyList(),
+            )
+        val profession = NormalizedAuctionHelperProfession(164, "Blacksmithing", listOf(recipe, recipe.copy(recipeId = 910_005)))
+        val forever =
+            payload().let {
+                it.copy(
+                    source = it.source.copy(gameVersion = NormalizedAuctionHelperSource.GameVersion.FOREVER),
+                    characters = listOf(NormalizedAuctionHelperCharacter("eu-stinson-smith", "Smith", "Stinson", "EU", listOf(profession))),
+                )
+            }
+
+        repository.save(forever, 1, 2, "admin-subject")
+
+        assertThat(
+            jdbcTemplate.queryForList(
+                "SELECT CONCAT(id, ':', game_version_id) FROM recipe WHERE is_override = TRUE",
+                String::class.java,
+            ),
+        ).containsExactly("910005:2")
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_character", Int::class.java))
+    }
+
+    @Test
     fun `save binds generated enum values as database scalars`() {
         repository.save(payload(), professionCount = 0, recipeCount = 0)
 
@@ -631,6 +677,7 @@ class NormalizedProfessionImportRepositoryTest : IntegrationTestBase() {
             source =
                 NormalizedAuctionHelperSource(
                     addon = NormalizedAuctionHelperSource.Addon.AUCTION_HELPER,
+                    gameVersion = NormalizedAuctionHelperSource.GameVersion.RETAIL,
                     addonVersion = "2.0.0",
                     processorVersion = "test",
                     files =

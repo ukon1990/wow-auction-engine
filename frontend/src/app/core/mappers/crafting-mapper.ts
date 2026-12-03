@@ -2,6 +2,8 @@ import { CraftingMarketSearchRow } from '@api/generated';
 import { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 import { toOptionalFiniteNumber, toQuality } from '@core/utils/filter';
 import { variantSummary } from '@core/utils/variant-summary';
+import { toDestroyFields } from '@shared/destroy-source/destroy-source.component';
+import { priceSourceSummary } from '@shared/price-source/price-source.component';
 
 export function toCraftingRow(row: CraftingMarketSearchRow): CraftingTableRow {
   const listingKey = row.listingKey;
@@ -11,6 +13,7 @@ export function toCraftingRow(row: CraftingMarketSearchRow): CraftingTableRow {
     ...craftingRecipeIdentity(row),
     ...craftingPrices(row, outputPrice),
     ...craftingMarketStats(row),
+    ...toDestroyFields(row, toOptionalFiniteNumber(row.reagentCostCopper)),
     rowId: row.rowId,
     recipeId: row.recipeId,
     variantSummary: variantSummary(listingKey),
@@ -47,6 +50,7 @@ function craftingPrices(row: CraftingMarketSearchRow, outputPrice: number | null
     outputListingAgeHours: row.outputListingAgeHours ?? null,
     outputNotSelling: row.outputNotSelling ?? false,
     reagentCostCopper: toOptionalFiniteNumber(row.reagentCostCopper) ?? null,
+    reagentPriceSummary: priceSourceSummary(row.reagentPriceSources),
     profitCopper: toOptionalFiniteNumber(row.profitCopper) ?? null,
     minBuyoutCopper: outputPrice,
   };
@@ -60,6 +64,7 @@ function craftingMarketStats(row: CraftingMarketSearchRow) {
     listingQuantityChangePercent: row.listingQuantityChangePercent ?? null,
     profileFit: row.profileFit ?? null,
     saleRate: toOptionalFiniteNumber(row.saleRate) ?? null,
+    saleRateSource: row.saleRateSource ?? null,
     soldPerDay: toOptionalFiniteNumber(row.soldPerDay) ?? null,
   };
 }

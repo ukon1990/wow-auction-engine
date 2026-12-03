@@ -80,6 +80,16 @@ export function realmFactionNote(realm: Realm): string {
     : factionLabel(realm.faction);
 }
 
+/** Every WoW Forever auction house as a select option, "pvp-horde" labelled "PvP · Horde". */
+export function foreverHouseOptions(): { readonly id: string; readonly label: string }[] {
+  return Object.values(Realm.RulesetEnum).flatMap((ruleset) =>
+    Object.values(Realm.FactionEnum).map((faction) => ({
+      id: `${ruleset}-${faction}`,
+      label: `${rulesetLabel(ruleset)} · ${factionLabel(faction)}`,
+    })),
+  );
+}
+
 function rulesetLabel(ruleset: Realm.RulesetEnum | undefined): string {
   switch (ruleset) {
     case 'pvp':

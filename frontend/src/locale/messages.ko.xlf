@@ -1931,13 +1931,6 @@
           <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.items.table.class" datatype="html"><source>Class</source>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/admin/items/admin-items-table.columns.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.items.table.expansion" datatype="html"><source>Expansion</source>
         
         <context-group purpose="location">
@@ -7145,6 +7138,472 @@
           <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="professionTalentTrees.gameVersion" datatype="html"><source>Game version</source><target>게임 버전</target></trans-unit>
+      <trans-unit id="addonFiles.gameVersion.missing" datatype="html"><source>These files do not say which game version they come from. Log in to each character with the current Tradewright, then try again.</source><target>이 파일에는 어느 게임 버전에서 나왔는지 정보가 없습니다. 최신 Tradewright로 각 캐릭터에 접속한 뒤 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="addonFiles.gameVersion.unsupported" datatype="html"><source>Only retail and WoW Forever files are supported. Classic files are not supported yet.</source><target>정식 서버와 WoW Forever 파일만 지원합니다. 클래식 파일은 아직 지원하지 않습니다.</target></trans-unit>
+      <trans-unit id="addonFiles.gameVersion.mixed" datatype="html"><source>These files mix retail and WoW Forever characters. Upload one game version at a time.</source><target>이 파일에는 정식 서버와 WoW Forever 캐릭터가 섞여 있습니다. 한 번에 하나의 게임 버전만 업로드하세요.</target></trans-unit>
+      <trans-unit id="addonData.title" datatype="html"><source>Addon data</source><target>애드온 데이터</target></trans-unit>
+      <trans-unit id="addonData.eyebrow" datatype="html"><source>Profile</source><target>프로필</target></trans-unit>
+      <trans-unit id="addonData.intro" datatype="html"><source> Upload what the Tradewright addon saved in game. Your files are read in this browser; only the parts listed below are sent. </source><target> Tradewright 애드온이 게임에서 저장한 데이터를 업로드합니다. 파일은 이 브라우저에서 읽으며, 아래에 나열된 부분만 전송됩니다. </target></trans-unit>
+      <trans-unit id="addonData.tabs.label" datatype="html"><source>Addon data</source><target>애드온 데이터</target></trans-unit>
+      <trans-unit id="addonData.tabs.upload" datatype="html"><source>Upload</source><target>업로드</target></trans-unit>
+      <trans-unit id="addonData.folder.title" datatype="html"><source> 1. Choose your SavedVariables folder </source><target> 1. SavedVariables 폴더 선택 </target></trans-unit>
+      <trans-unit id="addonData.folder.label" datatype="html"><source>SavedVariables folder</source><target>SavedVariables 폴더</target></trans-unit>
+      <trans-unit id="addonData.folder.hint" datatype="html"><source> Usually World of Warcraft/_retail_/WTF/Account/&lt;ACCOUNT&gt;/SavedVariables or _forever_. Only files that start with Tradewright are read. </source><target> 보통 World of Warcraft/_retail_/WTF/Account/&lt;ACCOUNT&gt;/SavedVariables 또는 _forever_입니다. Tradewright로 시작하는 파일만 읽습니다. </target></trans-unit>
+      <trans-unit id="addonData.files.caption" datatype="html"><source> Files found </source><target> 찾은 파일 </target></trans-unit>
+      <trans-unit id="addonData.files.file" datatype="html"><source>File</source><target>파일</target></trans-unit>
+      <trans-unit id="addonData.files.size" datatype="html"><source>Size</source><target>크기</target></trans-unit>
+      <trans-unit id="addonData.files.format" datatype="html"><source>Format</source><target>형식</target></trans-unit>
+      <trans-unit id="addonData.files.status" datatype="html"><source>Status</source><target>상태</target></trans-unit>
+      <trans-unit id="addonData.files.reading" datatype="html"><source>Reading…</source><target>읽는 중…</target></trans-unit>
+      <trans-unit id="addonData.files.read" datatype="html"><source>Read</source><target>읽음</target></trans-unit>
+      <trans-unit id="addonData.files.notRead" datatype="html"><source>Not read</source><target>읽지 않음</target></trans-unit>
+      <trans-unit id="addonData.gameVersion" datatype="html"><source>Game version</source><target>게임 버전</target></trans-unit>
+      <trans-unit id="addonData.gameVersion.hint" datatype="html"><source> Read from the characters&apos; game build. Classic files and files that mix versions are refused. </source><target> 캐릭터의 게임 빌드에서 읽습니다. 클래식 파일과 버전이 섞인 파일은 거부됩니다. </target></trans-unit>
+      <trans-unit id="addonData.characters" datatype="html"><source>Characters (<x id="INTERPOLATION" equiv-text="{{ found.characters.length }}"/>)</source><target>캐릭터 (<x id="INTERPOLATION" equiv-text="{{ found.characters.length }}"/>)</target></trans-unit>
+      <trans-unit id="addonData.characters.hint" datatype="html"><source> Names stay on your account only. </source><target> 이름은 내 계정에만 남습니다. </target></trans-unit>
+      <trans-unit id="addonData.region" datatype="html"><source>Region</source><target>지역</target></trans-unit>
+      <trans-unit id="addonData.ruleset.label" datatype="html"><source>Ruleset of <x id="INTERPOLATION" equiv-text="{{ realm }}"/></source><target><x id="INTERPOLATION" equiv-text="{{ realm }}"/>의 규칙</target></trans-unit>
+      <trans-unit id="addonData.ruleset.placeholder" datatype="html"><source>Choose a ruleset</source><target>규칙 선택</target></trans-unit>
+      <trans-unit id="addonData.ruleset.hint" datatype="html"><source>The files do not say which ruleset a WoW Forever realm has.</source><target>파일에는 WoW Forever 서버의 규칙이 들어 있지 않습니다.</target></trans-unit>
+      <trans-unit id="addonData.choice.title" datatype="html"><source> 2. What to upload </source><target> 2. 업로드할 항목 </target></trans-unit>
+      <trans-unit id="addonData.personal.label" datatype="html"><source>Save my own data (private)</source><target>내 데이터 저장 (비공개)</target></trans-unit>
+      <trans-unit id="addonData.personal.description" datatype="html"><source> Characters, bags and bank, sales and purchases, daily income and gold over time. Only you can see it, and you can delete it at any time. </source><target> 캐릭터, 가방과 은행, 판매와 구매, 일일 수입과 시간별 골드. 나만 볼 수 있으며 언제든지 삭제할 수 있습니다. </target></trans-unit>
+      <trans-unit id="addonData.personal.counts" datatype="html"><source> Characters: <x id="INTERPOLATION" equiv-text="{{ found.counts.characters | number }}"/> · Items held: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.itemsHeld | number }}"/> · Ledger entries: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.ledgerEvents | number }}"/> </source><target> 캐릭터: <x id="INTERPOLATION" equiv-text="{{ found.counts.characters | number }}"/> · 보유 아이템: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.itemsHeld | number }}"/> · 거래 기록: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.ledgerEvents | number }}"/> </target></trans-unit>
+      <trans-unit id="addonData.contribute.label" datatype="html"><source>Contribute game data (anonymous)</source><target>게임 데이터 기여 (익명)</target></trans-unit>
+      <trans-unit id="addonData.contribute.shares" datatype="html"><source> Shares what describes the game, not you: vendors and their prices, NPCs and where they stand, what drops from what, trainers, salvage yields, auction prices you scanned, and your sale outcomes for community sale rates (item, price, quantity, sold, expired or cancelled, and when) without character, realm or buyer names. </source><target> 내가 아닌 게임을 설명하는 데이터를 공유합니다: 상인과 가격, NPC와 위치, 무엇에서 무엇이 나오는지, 전문 기술 상급자, 분해 결과, 내가 검색한 경매 가격, 그리고 커뮤니티 판매율을 위한 판매 결과(아이템, 가격, 수량, 판매·만료·취소 여부와 시간)를 캐릭터, 서버, 구매자 이름 없이 공유합니다. </target></trans-unit>
+      <trans-unit id="addonData.contribute.recipes" datatype="html"><source> It also shares your profession recipes as the game shows them, so the site&apos;s recipes can be checked for mistakes. An admin reviews every difference before anything changes; nothing is updated from an upload by itself. </source><target> 또한 게임에 표시되는 그대로 전문 기술 제조법을 공유하여 사이트의 제조법 오류를 확인할 수 있게 합니다. 변경 전에 관리자가 모든 차이를 검토하며, 업로드만으로는 아무것도 바뀌지 않습니다. </target></trans-unit>
+      <trans-unit id="addonData.contribute.anonymous" datatype="html"><source> Other players see totals, never who you are. You can withdraw everything you contributed. </source><target> 다른 플레이어는 합계만 보며 내가 누구인지는 알 수 없습니다. 기여한 모든 데이터를 철회할 수 있습니다. </target></trans-unit>
+      <trans-unit id="addonData.contribute.counts" datatype="html"><source> Vendor items: <x id="INTERPOLATION" equiv-text="{{ found.counts.vendorItems | number }}"/> · Loot counts: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.lootCounts | number }}"/> · Yields: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.yields | number }}"/> · Sale outcomes: <x id="INTERPOLATION_3" equiv-text="{{ found.counts.saleOutcomes | number }}"/> · Recipes: <x id="INTERPOLATION_4" equiv-text="{{ found.counts.recipes | number }}"/> </source><target> 상인 아이템: <x id="INTERPOLATION" equiv-text="{{ found.counts.vendorItems | number }}"/> · 전리품 집계: <x id="INTERPOLATION_1" equiv-text="{{ found.counts.lootCounts | number }}"/> · 분해 결과: <x id="INTERPOLATION_2" equiv-text="{{ found.counts.yields | number }}"/> · 판매 결과: <x id="INTERPOLATION_3" equiv-text="{{ found.counts.saleOutcomes | number }}"/> · 제조법: <x id="INTERPOLATION_4" equiv-text="{{ found.counts.recipes | number }}"/> </target></trans-unit>
+      <trans-unit id="addonData.upload.button" datatype="html"><source> Upload </source><target> 업로드 </target></trans-unit>
+      <trans-unit id="addonData.upload.hint" datatype="html"><source> Uploading the same folder again replaces your private data and never counts contributions twice. </source><target> 같은 폴더를 다시 업로드하면 비공개 데이터가 교체되며 기여는 두 번 집계되지 않습니다. </target></trans-unit>
+      <trans-unit id="addonData.upload.progress" datatype="html"><source>Sending part <x id="INTERPOLATION" equiv-text="{{ uploadStep() }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ uploadSteps() }}"/></source><target><x id="INTERPOLATION_1" equiv-text="{{ uploadSteps() }}"/>개 중 <x id="INTERPOLATION" equiv-text="{{ uploadStep() }}"/>번째 전송 중</target></trans-unit>
+      <trans-unit id="addonData.history.title" datatype="html"><source> Import history </source><target> 가져오기 기록 </target></trans-unit>
+      <trans-unit id="addonData.history.date" datatype="html"><source>Date</source><target>날짜</target></trans-unit>
+      <trans-unit id="addonData.history.version" datatype="html"><source> Version </source><target> 버전 </target></trans-unit>
+      <trans-unit id="addonData.history.kind" datatype="html"><source>Kind</source><target>종류</target></trans-unit>
+      <trans-unit id="addonData.history.status" datatype="html"><source> Status </source><target> 상태 </target></trans-unit>
+      <trans-unit id="addonData.history.actions" datatype="html"><source>Actions</source><target>작업</target></trans-unit>
+      <trans-unit id="addonData.history.kind.both" datatype="html"><source>Private, shared</source><target>비공개, 공유</target></trans-unit>
+      <trans-unit id="addonData.history.kind.private" datatype="html"><source>Private</source><target>비공개</target></trans-unit>
+      <trans-unit id="addonData.history.kind.shared" datatype="html"><source>Shared</source><target>공유</target></trans-unit>
+      <trans-unit id="addonData.history.status.uploading" datatype="html"><source>Unfinished</source><target>미완료</target></trans-unit>
+      <trans-unit id="addonData.history.status.replaced" datatype="html"><source>Replaced</source><target>교체됨</target></trans-unit>
+      <trans-unit id="addonData.history.status.complete" datatype="html"><source>Complete</source><target>완료</target></trans-unit>
+      <trans-unit id="addonData.history.deleteHint" datatype="html"><source> Deleting an import removes its private data. Your contributions stay until you withdraw them or delete your last import. </source><target> 가져오기를 삭제하면 개인 데이터가 삭제됩니다. 기여한 데이터는 철회하거나 마지막 가져오기를 삭제할 때까지 유지됩니다. </target></trans-unit>
+      <trans-unit id="addonData.history.empty" datatype="html"><source> No imports yet. </source><target> 아직 가져오기가 없습니다. </target></trans-unit>
+      <trans-unit id="addonData.ruleset.normal" datatype="html"><source>Normal</source><target>일반</target></trans-unit>
+      <trans-unit id="addonData.ruleset.pvp" datatype="html"><source>PvP</source><target>전쟁</target></trans-unit>
+      <trans-unit id="addonData.ruleset.rp" datatype="html"><source>Roleplay</source><target>역할 수행</target></trans-unit>
+      <trans-unit id="addonData.ruleset.rpPvp" datatype="html"><source>Roleplay PvP</source><target>역할 수행 전쟁</target></trans-unit>
+      <trans-unit id="addonData.ruleset.hardcore" datatype="html"><source>Hardcore</source><target>하드코어</target></trans-unit>
+      <trans-unit id="addonData.faction.alliance" datatype="html"><source>Alliance</source><target>얼라이언스</target></trans-unit>
+      <trans-unit id="addonData.faction.horde" datatype="html"><source>Horde</source><target>호드</target></trans-unit>
+      <trans-unit id="addonData.faction.neutral" datatype="html"><source>Neutral</source><target>중립</target></trans-unit>
+      <trans-unit id="addonData.history.deleteLabel" datatype="html"><source>Delete import of <x id="date" equiv-text="date"/></source><target><x id="date" equiv-text="date"/> 가져오기 삭제</target></trans-unit>
+      <trans-unit id="addonData.upload.error" datatype="html"><source>The upload failed. Nothing was saved; try again.</source><target>업로드에 실패했습니다. 아무것도 저장되지 않았습니다. 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="addonData.history.deleteConfirm" datatype="html"><source>Delete this import? Its private data is removed. Your contributions stay until you withdraw them or delete your last import.</source><target>이 가져오기를 삭제할까요? 개인 데이터는 삭제됩니다. 기여한 데이터는 철회하거나 마지막 가져오기를 삭제할 때까지 유지됩니다.</target></trans-unit>
+      <trans-unit id="addonData.history.deleteError" datatype="html"><source>The import could not be deleted. Try again.</source><target>가져오기를 삭제하지 못했습니다. 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="addonData.history.loadError" datatype="html"><source>Your imports could not be loaded.</source><target>가져오기 기록을 불러오지 못했습니다.</target></trans-unit>
+      <trans-unit id="addonData.error.noFiles" datatype="html"><source>No Tradewright files in this folder. Choose the SavedVariables folder of your account.</source><target>이 폴더에 Tradewright 파일이 없습니다. 계정의 SavedVariables 폴더를 선택하세요.</target></trans-unit>
+      <trans-unit id="addonData.error.professionsMissing" datatype="html"><source>Tradewright_Professions.lua is missing. Log in to a character with Tradewright, then try again.</source><target>Tradewright_Professions.lua가 없습니다. Tradewright가 있는 캐릭터로 접속한 다음 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="addonData.error.duplicateFile" datatype="html"><source><x id="fileName" equiv-text="fileName"/> was found twice. Choose one SavedVariables folder.</source><target><x id="fileName" equiv-text="fileName"/> 파일이 두 번 발견되었습니다. SavedVariables 폴더 하나를 선택하세요.</target></trans-unit>
+      <trans-unit id="addonData.error.unsupportedFormat" datatype="html"><source><x id="fileName" equiv-text="fileName"/> uses a Tradewright file format this site does not support. Use the current Tradewright release and log in once so it saves the file again.</source><target><x id="fileName" equiv-text="fileName"/>은(는) 이 사이트가 지원하지 않는 Tradewright 파일 형식을 사용합니다. 최신 Tradewright를 사용하고 한 번 접속하여 파일을 다시 저장하세요.</target></trans-unit>
+      <trans-unit id="addonData.error.unreadable" datatype="html"><source>These files could not be read. Log in once with Tradewright so it saves them again, then try again.</source><target>이 파일을 읽을 수 없습니다. Tradewright로 한 번 접속하여 파일을 다시 저장한 다음 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="profile.addonData" datatype="html"><source>Addon data</source><target>애드온 데이터</target></trans-unit>
+      <trans-unit id="profile.addonDataHint" datatype="html"><source>Upload what the Tradewright addon saved: your inventory, sales and game data.</source><target>Tradewright 애드온이 저장한 인벤토리, 판매, 게임 데이터를 업로드합니다.</target></trans-unit>
+      <trans-unit id="addonData.upload.blocked" datatype="html"><source>Contributions from this account are blocked. Turn off Contribute game data to save only your own data.</source><target>이 계정의 기여가 차단되었습니다. 게임 데이터 기여를 끄고 내 데이터만 저장하세요.</target></trans-unit>
+      <trans-unit id="addonData.character" datatype="html"><source>Character</source><target>캐릭터</target></trans-unit>
+      <trans-unit id="addonData.character.all" datatype="html"><source>All characters</source><target>모든 캐릭터</target></trans-unit>
+      <trans-unit id="addonData.column.item" datatype="html"><source>Item</source><target>아이템</target></trans-unit>
+      <trans-unit id="addonData.column.unit" datatype="html"><source> Unit price </source><target> 개당 가격 </target></trans-unit>
+      <trans-unit id="addonData.empty" datatype="html"><source> No addon data for this game version yet. <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+            &gt;"/>Upload your SavedVariables folder<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+          &gt;"/> to see your inventory, sales and profit here. </source><target> 이 게임 버전의 애드온 데이터가 아직 없습니다. <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+            &gt;"/>SavedVariables 폴더를 업로드<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+          &gt;"/>하면 여기에서 보관함, 판매, 수익을 볼 수 있습니다. </target></trans-unit>
+      <trans-unit id="addonData.inventory.bags" datatype="html"><source>Bags</source><target>가방</target></trans-unit>
+      <trans-unit id="addonData.inventory.bank" datatype="html"><source>Bank</source><target>은행</target></trans-unit>
+      <trans-unit id="addonData.inventory.importedAt" datatype="html"><source> From the upload of <x id="INTERPOLATION" equiv-text="{{ data.importedAt | eeDate: &apos;short&apos; }}"/>, valued at current prices. </source><target> <x id="INTERPOLATION" equiv-text="{{ data.importedAt | eeDate: &apos;short&apos; }}"/> 업로드 기준, 현재 가격으로 평가. </target></trans-unit>
+      <trans-unit id="addonData.inventory.itemValue" datatype="html"><source> Value </source><target> 가치 </target></trans-unit>
+      <trans-unit id="addonData.inventory.items" datatype="html"><source>Items</source><target>아이템</target></trans-unit>
+      <trans-unit id="addonData.inventory.money" datatype="html"><source>Gold on characters</source><target>캐릭터 보유 골드</target></trans-unit>
+      <trans-unit id="addonData.inventory.moneyCaption" datatype="html"><source>Characters: <x id="count" equiv-text="count"/></source><target>캐릭터: <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="addonData.inventory.noPrice" datatype="html"><source> No price </source><target> 가격 없음 </target></trans-unit>
+      <trans-unit id="addonData.inventory.note" datatype="html"><source> Forever characters are valued at their faction&apos;s Forever auction house. Items without a listing show &quot;No price&quot;. </source><target> Forever 캐릭터는 해당 진영의 Forever 경매장 가격으로 평가합니다. 등록된 물품이 없는 아이템은 "가격 없음"으로 표시됩니다. </target></trans-unit>
+      <trans-unit id="addonData.inventory.total" datatype="html"><source> Total </source><target> 합계 </target></trans-unit>
+      <trans-unit id="addonData.inventory.unpriced" datatype="html"><source>Without a price: <x id="count" equiv-text="count"/></source><target>가격 없음: <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="addonData.inventory.value" datatype="html"><source>Value at market price</source><target>시장 가격 기준 가치</target></trans-unit>
+      <trans-unit id="addonData.inventory.valueCaption" datatype="html"><source>Each character at its own realm&apos;s or house&apos;s prices</source><target>각 캐릭터의 서버 또는 경매장 가격 기준</target></trans-unit>
+      <trans-unit id="addonData.inventory.warband" datatype="html"><source> Warband </source><target> 전투부대 </target></trans-unit>
+      <trans-unit id="addonData.item.unknown" datatype="html"><source>Item <x id="itemId" equiv-text="itemId"/></source><target>아이템 <x id="itemId" equiv-text="itemId"/></target></trans-unit>
+      <trans-unit id="addonData.itemSummary.average" datatype="html"><source>Average</source><target>평균</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.bought" datatype="html"><source> Bought, 30 days </source><target> 구매, 30일 </target></trans-unit>
+      <trans-unit id="addonData.itemSummary.characters" datatype="html"><source>{VAR_PLURAL, plural, =1 {On 1 character} other {On <x id="INTERPOLATION"/> characters}}</source><target>{VAR_PLURAL, plural, other {캐릭터 <x id="INTERPOLATION"/>명}}</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.inStock" datatype="html"><source>In stock</source><target>보유</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.private" datatype="html"><source>Only you see this</source><target>나만 볼 수 있음</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.sold" datatype="html"><source>Sold, 30 days</source><target>판매, 30일</target></trans-unit>
+      <trans-unit id="addonData.itemSummary.title" datatype="html"><source> Your stock and sales </source><target> 내 보유량과 판매 </target></trans-unit>
+      <trans-unit id="addonData.kind.buy" datatype="html"><source>Bought</source><target>구매</target></trans-unit>
+      <trans-unit id="addonData.kind.cancel" datatype="html"><source>Cancelled</source><target>취소</target></trans-unit>
+      <trans-unit id="addonData.kind.expired" datatype="html"><source>Expired</source><target>만료</target></trans-unit>
+      <trans-unit id="addonData.kind.sell" datatype="html"><source>Sold</source><target>판매</target></trans-unit>
+      <trans-unit id="addonData.kind.vendor" datatype="html"><source>Vendor</source><target>상인</target></trans-unit>
+      <trans-unit id="addonData.ledger.kind" datatype="html"><source>Kind</source><target>종류</target></trans-unit>
+      <trans-unit id="addonData.ledger.kinds" datatype="html"><source>Kind</source><target>종류</target></trans-unit>
+      <trans-unit id="addonData.ledger.net" datatype="html"><source>After cut</source><target>수수료 제외</target></trans-unit>
+      <trans-unit id="addonData.ledger.note" datatype="html"><source> Buyer names are never uploaded. Entries that were uploaded before are not added twice. </source><target> 구매자 이름은 업로드되지 않습니다. 이미 업로드된 항목은 중복으로 추가되지 않습니다. </target></trans-unit>
+      <trans-unit id="addonData.ledger.quantity" datatype="html"><source>Qty</source><target>수량</target></trans-unit>
+      <trans-unit id="addonData.ledger.total" datatype="html"><source>Total</source><target>합계</target></trans-unit>
+      <trans-unit id="addonData.ledger.when" datatype="html"><source>When</source><target>시간</target></trans-unit>
+      <trans-unit id="addonData.loadError" datatype="html"><source> Your addon data could not be loaded. Try again later. </source><target> 애드온 데이터를 불러오지 못했습니다. 나중에 다시 시도하세요. </target></trans-unit>
+      <trans-unit id="addonData.noMatches" datatype="html"><source> Nothing matches these filters. </source><target> 이 필터에 맞는 항목이 없습니다. </target></trans-unit>
+      <trans-unit id="addonData.period" datatype="html"><source>Period</source><target>기간</target></trans-unit>
+      <trans-unit id="addonData.period.30" datatype="html"><source>30 days</source><target>30일</target></trans-unit>
+      <trans-unit id="addonData.period.7" datatype="html"><source>7 days</source><target>7일</target></trans-unit>
+      <trans-unit id="addonData.period.90" datatype="html"><source>90 days</source><target>90일</target></trans-unit>
+      <trans-unit id="addonData.period.all" datatype="html"><source>All</source><target>전체</target></trans-unit>
+      <trans-unit id="addonData.profit.avgBuy" datatype="html"><source> Avg buy </source><target> 평균 구매가 </target></trans-unit>
+      <trans-unit id="addonData.profit.avgSale" datatype="html"><source> Avg sale </source><target> 평균 판매가 </target></trans-unit>
+      <trans-unit id="addonData.profit.axisDay" datatype="html"><source>Day</source><target>일</target></trans-unit>
+      <trans-unit id="addonData.profit.axisGold" datatype="html"><source>Gold</source><target>골드</target></trans-unit>
+      <trans-unit id="addonData.profit.bought" datatype="html"><source> Bought </source><target> 구매 </target></trans-unit>
+      <trans-unit id="addonData.profit.byItem" datatype="html"><source> By item </source><target> 아이템별 </target></trans-unit>
+      <trans-unit id="addonData.profit.chartHint" datatype="html"><source>Income and spending per day from the addon&apos;s daily ledger, all characters. The totals are in the cards above.</source><target>애드온의 일일 장부에서 가져온 일별 수입과 지출(모든 캐릭터). 합계는 위 카드에 있습니다.</target></trans-unit>
+      <trans-unit id="addonData.profit.chartTitle" datatype="html"><source>Gold per day</source><target>일별 골드</target></trans-unit>
+      <trans-unit id="addonData.profit.income" datatype="html"><source>Income</source><target>수입</target></trans-unit>
+      <trans-unit id="addonData.profit.perDay" datatype="html"><source><x id="perDay" equiv-text="perDay"/> per day</source><target>하루 <x id="perDay" equiv-text="perDay"/></target></trans-unit>
+      <trans-unit id="addonData.profit.profit" datatype="html"><source>Profit</source><target>수익</target></trans-unit>
+      <trans-unit id="addonData.profit.saleRate" datatype="html"><source> Sale rate </source><target> 판매율 </target></trans-unit>
+      <trans-unit id="addonData.profit.sold" datatype="html"><source>Sold</source><target>판매</target></trans-unit>
+      <trans-unit id="addonData.profit.spent" datatype="html"><source>Spent</source><target>지출</target></trans-unit>
+      <trans-unit id="addonData.search.placeholder" datatype="html"><source>Item name</source><target>아이템 이름</target></trans-unit>
+      <trans-unit id="addonData.source.auction" datatype="html"><source>Auction</source><target>경매</target></trans-unit>
+      <trans-unit id="addonData.source.loot" datatype="html"><source>Loot</source><target>전리품</target></trans-unit>
+      <trans-unit id="addonData.source.mail" datatype="html"><source>Mail</source><target>우편</target></trans-unit>
+      <trans-unit id="addonData.source.other" datatype="html"><source>Other</source><target>기타</target></trans-unit>
+      <trans-unit id="addonData.source.quest" datatype="html"><source>Quests</source><target>퀘스트</target></trans-unit>
+      <trans-unit id="addonData.source.vendor" datatype="html"><source>Vendor</source><target>상인</target></trans-unit>
+      <trans-unit id="addonData.tabs.inventory" datatype="html"><source>Inventory</source><target>보관함</target></trans-unit>
+      <trans-unit id="addonData.tabs.profit" datatype="html"><source>Profit</source><target>수익</target></trans-unit>
+      <trans-unit id="addonData.tabs.sales" datatype="html"><source>Sales and purchases</source><target>판매 및 구매</target></trans-unit>
+      <trans-unit id="addonData.inventory.where" datatype="html"><source>Where</source><target>위치</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.all" datatype="html"><source>Bags, bank and warband bank</source><target>가방, 은행, 전투부대 은행</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.bags" datatype="html"><source>Bags</source><target>가방</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.bank" datatype="html"><source>Bank</source><target>은행</target></trans-unit>
+      <trans-unit id="addonData.inventory.where.warband" datatype="html"><source>Warband bank</source><target>전투부대 은행</target></trans-unit>
+      <trans-unit id="addonData.ledger.deposit" datatype="html"><source>deposit</source><target>보증금</target></trans-unit>
+      <trans-unit id="addonData.ledger.noKinds" datatype="html"><source>Choose at least one kind.</source><target>종류를 하나 이상 선택하세요.</target></trans-unit>
+      <trans-unit id="route.admin.addonContributors" datatype="html"><source>Contributors</source><target>기여자</target></trans-unit>
+      <trans-unit id="admin.addonContributors.title" datatype="html"><source>Contributors</source><target>기여자</target></trans-unit>
+      <trans-unit id="admin.addonContributors.eyebrow" datatype="html"><source>Admin</source><target>관리자</target></trans-unit>
+      <trans-unit id="admin.addonContributors.hash" datatype="html"><source> Contributor </source><target> 기여자 </target></trans-unit>
+      <trans-unit id="admin.addonContributors.owner" datatype="html"><source> Account </source><target> 계정 </target></trans-unit>
+      <trans-unit id="admin.addonContributors.rows" datatype="html"><source> Rows </source><target> 행 </target></trans-unit>
+      <trans-unit id="admin.addonContributors.lastUpload" datatype="html"><source> Last upload </source><target> 마지막 업로드 </target></trans-unit>
+      <trans-unit id="admin.addonContributors.actions" datatype="html"><source>Actions</source><target>작업</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blocked" datatype="html"><source>Blocked</source><target>차단됨</target></trans-unit>
+      <trans-unit id="admin.addonContributors.block" datatype="html"><source> Block and remove </source><target> 차단 및 삭제 </target></trans-unit>
+      <trans-unit id="admin.addonContributors.empty" datatype="html"><source> No contributors yet. </source><target> 아직 기여자가 없습니다. </target></trans-unit>
+      <trans-unit id="admin.addonContributors.hint" datatype="html"><source> The contributor id is a hash of the addon&apos;s collector id. Blocking removes every row and refuses their later contributions. </source><target> 기여자 ID는 애드온 수집기 ID의 해시입니다. 차단하면 모든 행이 삭제되고 이후 기여가 거부됩니다. </target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockLabel" datatype="html"><source>Block and remove contributor <x id="hash" equiv-text="contributor.hash"/></source><target>기여자 <x id="hash" equiv-text="contributor.hash"/> 차단 및 삭제</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockConfirm" datatype="html"><source>Block contributor <x id="hash" equiv-text="contributor.hash"/> and remove everything it contributed?</source><target>기여자 <x id="hash" equiv-text="contributor.hash"/>을(를) 차단하고 기여한 모든 데이터를 삭제할까요?</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockedToast" datatype="html"><source>Contributor blocked.</source><target>기여자를 차단했습니다.</target></trans-unit>
+      <trans-unit id="admin.addonContributors.blockError" datatype="html"><source>The contributor could not be blocked. Try again.</source><target>기여자를 차단하지 못했습니다. 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="admin.addonContributors.loadError" datatype="html"><source>Contributors could not be loaded.</source><target>기여자를 불러오지 못했습니다.</target></trans-unit>
+      <trans-unit id="addonData.contributions.title" datatype="html"><source>Your contributions</source><target>내 기여</target></trans-unit>
+      <trans-unit id="addonData.contributions.hint" datatype="html"><source> Withdrawing removes all game data you contributed from every upload. Your private data stays. </source><target> 철회하면 모든 업로드에서 기여한 게임 데이터가 모두 삭제됩니다. 개인 데이터는 유지됩니다. </target></trans-unit>
+      <trans-unit id="addonData.contributions.withdraw" datatype="html"><source> Withdraw all contributions </source><target> 모든 기여 철회 </target></trans-unit>
+      <trans-unit id="addonData.contributions.withdrawConfirm" datatype="html"><source>Withdraw everything you contributed? Your private data stays.</source><target>기여한 모든 데이터를 철회할까요? 개인 데이터는 유지됩니다.</target></trans-unit>
+      <trans-unit id="addonData.contributions.withdrawn" datatype="html"><source>Your contributions were withdrawn.</source><target>기여를 철회했습니다.</target></trans-unit>
+      <trans-unit id="addonData.contributions.withdrawError" datatype="html"><source>Your contributions could not be withdrawn. Try again.</source><target>기여를 철회하지 못했습니다. 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="addonData.contribute.faction" datatype="html"><source> NPC factions you report show which faction you play. </source><target> 보고한 NPC 진영으로 플레이하는 진영이 드러납니다. </target></trans-unit>
+      <trans-unit id="addonData.contribute.missing" datatype="html"><source> Tradewright has not created a contributor id in these files yet. Log in once with Tradewright, then choose the folder again. </source><target> Tradewright가 아직 이 파일에 기여자 ID를 만들지 않았습니다. Tradewright로 한 번 접속한 뒤 폴더를 다시 선택하세요. </target></trans-unit>
+      <trans-unit id="addonData.upload.collectorTaken" datatype="html"><source>These files contribute under a contributor id that belongs to another account. Turn off Contribute game data to save only your own data.</source><target>이 파일은 다른 계정에 속한 기여자 ID로 기여합니다. 내 데이터만 저장하려면 게임 데이터 기여를 끄세요.</target></trans-unit>
+      <trans-unit id="itemMap.title" datatype="html"><source>Where to get it</source><target>획득 장소</target></trans-unit>
+      <trans-unit id="itemMap.filters" datatype="html"><source>Show on map</source><target>지도에 표시</target></trans-unit>
+      <trans-unit id="itemMap.zoomIn" datatype="html"><source>Zoom in</source><target>확대</target></trans-unit>
+      <trans-unit id="itemMap.zoomOut" datatype="html"><source>Zoom out</source><target>축소</target></trans-unit>
+      <trans-unit id="itemMap.noPicture" datatype="html"><source> There is no picture of this map yet, so its places are listed only. </source><target> 이 지도의 그림이 아직 없어 장소만 목록으로 표시합니다. </target></trans-unit>
+      <trans-unit id="itemMap.listHeading" datatype="html"><source>Places on <x id="INTERPOLATION" equiv-text="{{ map.name }}"/></source><target><x id="INTERPOLATION" equiv-text="{{ map.name }}"/>의 장소</target></trans-unit>
+      <trans-unit id="itemMap.placeCount" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 place} other {<x id="INTERPOLATION"/> places}}</source><target>{VAR_PLURAL, plural, other {장소 <x id="INTERPOLATION"/>곳}}</target></trans-unit>
+      <trans-unit id="itemMap.kind.node" datatype="html"><source>Nodes</source><target>채집물</target></trans-unit>
+      <trans-unit id="itemMap.kind.mob" datatype="html"><source>Mobs</source><target>몬스터</target></trans-unit>
+      <trans-unit id="itemMap.kind.vendor" datatype="html"><source>Vendors</source><target>상인</target></trans-unit>
+      <trans-unit id="itemMap.kind.trainer" datatype="html"><source>Trainers</source><target>전문기술 상급자</target></trans-unit>
+      <trans-unit id="itemMap.zone" datatype="html"><source>Map</source><target>지도</target></trans-unit>
+      <trans-unit id="itemSources.title" datatype="html"><source>Sources</source><target>출처</target></trans-unit>
+      <trans-unit id="itemSources.contributors" datatype="html"><source>{VAR_PLURAL, plural, =1 {From 1 player} other {From <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, other {플레이어 <x id="INTERPOLATION"/>명 제공}}</target></trans-unit>
+      <trans-unit id="itemSources.section.soldBy" datatype="html"><source>Sold by</source><target>판매처</target></trans-unit>
+      <trans-unit id="itemSources.column.vendor" datatype="html"><source>Vendor</source><target>상인</target></trans-unit>
+      <trans-unit id="itemSources.column.price" datatype="html"><source>Price</source><target>가격</target></trans-unit>
+      <trans-unit id="itemSources.column.stock" datatype="html"><source>Stock</source><target>재고</target></trans-unit>
+      <trans-unit id="itemSources.column.players" datatype="html"><source>Players</source><target>플레이어</target></trans-unit>
+      <trans-unit id="itemSources.limited" datatype="html"><source>Limited · <x id="INTERPOLATION" equiv-text="{{ sale.limited | number }}"/></source><target>한정 · <x id="INTERPOLATION" equiv-text="{{ sale.limited | number }}"/></target></trans-unit>
+      <trans-unit id="itemSources.unlimited" datatype="html"><source>Unlimited</source><target>무제한</target></trans-unit>
+      <trans-unit id="itemSources.section.droppedBy" datatype="html"><source>Dropped by</source><target>획득처</target></trans-unit>
+      <trans-unit id="itemSources.kills" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 kill} other {<x id="INTERPOLATION"/> kills}}</source><target>{VAR_PLURAL, plural, other {처치 <x id="INTERPOLATION"/>회}}</target></trans-unit>
+      <trans-unit id="itemSources.loots" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 loot} other {<x id="INTERPOLATION"/> loots}}</source><target>{VAR_PLURAL, plural, other {획득 <x id="INTERPOLATION"/>회}}</target></trans-unit>
+      <trans-unit id="itemSources.column.source" datatype="html"><source>Source</source><target>출처</target></trans-unit>
+      <trans-unit id="itemSources.column.kind" datatype="html"><source>Kind</source><target>종류</target></trans-unit>
+      <trans-unit id="itemSources.column.dropChance" datatype="html"><source>Drop chance</source><target>획득 확률</target></trans-unit>
+      <trans-unit id="itemSources.column.perLoot" datatype="html"><source>Per loot</source><target>획득당</target></trans-unit>
+      <trans-unit id="itemSources.column.seen" datatype="html"><source>Loots seen</source><target>확인된 획득</target></trans-unit>
+      <trans-unit id="itemSources.dropHelp" datatype="html"><source> Drop chance is the share of loots that held the item; per loot is how many each of those held. </source><target> 획득 확률은 아이템이 들어 있던 획득의 비율이며, 획득당은 그 각각에 들어 있던 개수입니다. </target></trans-unit>
+      <trans-unit id="itemSources.section.salvage" datatype="html"><source>From salvage</source><target>분해/추출</target></trans-unit>
+      <trans-unit id="itemSources.casts" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 cast} other {<x id="INTERPOLATION"/> casts}}</source><target>{VAR_PLURAL, plural, other {시전 <x id="INTERPOLATION"/>회}}</target></trans-unit>
+      <trans-unit id="itemSources.column.action" datatype="html"><source>Action</source><target>행동</target></trans-unit>
+      <trans-unit id="itemSources.column.from" datatype="html"><source>From</source><target>재료</target></trans-unit>
+      <trans-unit id="itemSources.column.perCast" datatype="html"><source>Per cast</source><target>시전당</target></trans-unit>
+      <trans-unit id="itemSources.column.casts" datatype="html"><source>Casts</source><target>시전</target></trans-unit>
+      <trans-unit id="itemSources.section.taughtBy" datatype="html"><source>Taught by</source><target>습득처</target></trans-unit>
+      <trans-unit id="itemSources.column.teacher" datatype="html"><source>Teacher</source><target>전수자</target></trans-unit>
+      <trans-unit id="itemSources.column.skill" datatype="html"><source>Skill</source><target>숙련도</target></trans-unit>
+      <trans-unit id="itemSources.column.cost" datatype="html"><source>Cost</source><target>비용</target></trans-unit>
+      <trans-unit id="itemSources.none" datatype="html"><source>No one has shared where this item comes from yet.</source><target>아직 이 아이템의 출처를 공유한 사람이 없습니다.</target></trans-unit>
+      <trans-unit id="itemSources.invite" datatype="html"><source>Have Tradewright? <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+      &gt;"/>Contribute your addon data<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+    &gt;"/></source><target>Tradewright를 사용하나요? <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;font-semibold text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+      &gt;"/>애드온 데이터를 공유하세요<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+    &gt;"/></target></trans-unit>
+      <trans-unit id="itemSources.dropKind.kill" datatype="html"><source>Kill</source><target>처치</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.gather" datatype="html"><source>Gathered from a creature</source><target>생물에게서 채집</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.pickpocket" datatype="html"><source>Pickpocket</source><target>소매치기</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.object" datatype="html"><source>Node or container</source><target>채집물 또는 보관함</target></trans-unit>
+      <trans-unit id="itemSources.dropKind.fishing" datatype="html"><source>Fishing</source><target>낚시</target></trans-unit>
+      <trans-unit id="itemSources.salvage.prospect" datatype="html"><source>Prospected</source><target>보석 추출</target></trans-unit>
+      <trans-unit id="itemSources.salvage.mill" datatype="html"><source>Milled</source><target>제분</target></trans-unit>
+      <trans-unit id="itemSources.salvage.disenchant" datatype="html"><source>Disenchanted</source><target>마력 추출</target></trans-unit>
+      <trans-unit id="itemSources.teach.taught" datatype="html"><source>Trainer</source><target>전문기술 상급자</target></trans-unit>
+      <trans-unit id="itemSources.teach.rank" datatype="html"><source>Rank up</source><target>등급 상승</target></trans-unit>
+      <trans-unit id="itemSources.teach.recipeItem" datatype="html"><source>Recipe item</source><target>제조법 아이템</target></trans-unit>
+      <trans-unit id="itemSources.npcFallback" datatype="html"><source>NPC #<x id="id" equiv-text="id"/></source><target>NPC #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="itemSources.objectFallback" datatype="html"><source>Object #<x id="id" equiv-text="id"/></source><target>오브젝트 #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="itemSources.disenchant.weapon" datatype="html"><source><x id="quality" equiv-text="qualityName"/> weapon, item level <x id="itemLevel" equiv-text="itemLevel"/></source><target><x id="quality" equiv-text="qualityName"/> 무기, 아이템 레벨 <x id="itemLevel" equiv-text="itemLevel"/></target></trans-unit>
+      <trans-unit id="itemSources.disenchant.armor" datatype="html"><source><x id="quality" equiv-text="qualityName"/> armor, item level <x id="itemLevel" equiv-text="itemLevel"/></source><target><x id="quality" equiv-text="qualityName"/> 방어구, 아이템 레벨 <x id="itemLevel" equiv-text="itemLevel"/></target></trans-unit>
+      <trans-unit id="itemMap.picturePreparing" datatype="html"><source> The map picture is being prepared. Try again in a minute. </source><target> 지도 그림을 준비하고 있습니다. 1분 후에 다시 시도하세요. </target></trans-unit>
+      <trans-unit id="itemMap.type.city" datatype="html"><source>city</source><target>도시</target></trans-unit>
+      <trans-unit id="itemMap.type.micro" datatype="html"><source>cave or building</source><target>동굴 또는 건물</target></trans-unit>
+      <trans-unit id="itemMap.type.dungeon" datatype="html"><source>dungeon</source><target>던전</target></trans-unit>
+      <trans-unit id="itemMap.type.orphan" datatype="html"><source>floor</source><target>층</target></trans-unit>
+      <trans-unit id="itemSources.column.zone" datatype="html"><source>Zone</source><target>지역</target></trans-unit>
+      <trans-unit id="itemSources.lastSeen" datatype="html"><source>Last seen <x id="INTERPOLATION" equiv-text="{{ seenAt | eeDate: &apos;mediumDate&apos; }}"/></source><target>마지막 확인 <x id="INTERPOLATION" equiv-text="{{ seenAt | eeDate: &apos;mediumDate&apos; }}"/></target></trans-unit>
+      <trans-unit id="addonData.scanHouse.label" datatype="html"><source>Which auction house did you scan?</source><target>어느 경매장을 스캔했나요?</target></trans-unit>
+      <trans-unit id="addonData.scanHouse.placeholder" datatype="html"><source>Choose an auction house</source><target>경매장 선택</target></trans-unit>
+      <trans-unit id="addonData.scanHouse.hint" datatype="html"><source>The files do not say which WoW Forever auction house your scans come from.</source><target>파일에는 스캔한 WoW Forever 경매장이 어디인지 나와 있지 않습니다.</target></trans-unit>
+      <trans-unit id="priceSource.prefix" datatype="html"><source>Price source:</source><target>가격 출처:</target></trans-unit>
+      <trans-unit id="priceSource.scan" datatype="html"><source>Scan</source><target>스캔</target></trans-unit>
+      <trans-unit id="priceSource.vendor" datatype="html"><source>Vendor</source><target>상인</target></trans-unit>
+      <trans-unit id="priceSource.ah" datatype="html"><source>AH</source><target>경매장</target></trans-unit>
+      <trans-unit id="priceSource.capped" datatype="html"><source>· capped</source><target>· 상한 적용</target></trans-unit>
+      <trans-unit id="priceSource.capped.title" datatype="html"><source>Only absurd listings left: capped at 3× the usual price</source><target>터무니없는 매물만 남음: 평소 가격의 3배로 상한 적용</target></trans-unit>
+      <trans-unit id="priceSource.legend.ah" datatype="html"><source>current auction house</source><target>현재 경매장</target></trans-unit>
+      <trans-unit id="priceSource.legend.scan" datatype="html"><source>a player&apos;s scan from the last 3 days</source><target>최근 3일 내 플레이어 스캔</target></trans-unit>
+      <trans-unit id="priceSource.legend.vendor" datatype="html"><source>vendor price, used when cheaper than the AH</source><target>상인 가격, 경매장보다 쌀 때 사용</target></trans-unit>
+      <trans-unit id="priceSource.summary.ah" datatype="html"><source><x id="count" equiv-text="ah"/> AH</source><target>경매장 <x id="count" equiv-text="ah"/></target></trans-unit>
+      <trans-unit id="priceSource.summary.vendor" datatype="html"><source><x id="count" equiv-text="vendor"/> vendor</source><target>상인 <x id="count" equiv-text="vendor"/></target></trans-unit>
+      <trans-unit id="priceSource.summary.scan" datatype="html"><source><x id="count" equiv-text="scan"/> scan</source><target>스캔 <x id="count" equiv-text="scan"/></target></trans-unit>
+      <trans-unit id="crafting.reagentPriceSources" datatype="html"><source>Reagent price sources:</source><target>재료 가격 출처:</target></trans-unit>
+      <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>플레이어가 제공한 판매 기록 기준</target></trans-unit>
+      <trans-unit id="saleStats.source.community" datatype="html"><source>Community</source><target>커뮤니티</target></trans-unit>
+      <trans-unit id="saleStats.source.own" datatype="html"><source>Yours</source><target>내 기록</target></trans-unit>
+      <trans-unit id="saleStats.own.caption" datatype="html"><source>{VAR_PLURAL, plural, =1 {Your 1 post, 30 days.} other {Your <x id="INTERPOLATION"/> posts, 30 days.}}</source><target>{VAR_PLURAL, plural, =1 {내 등록 1건, 30일.} other {내 등록 <x id="INTERPOLATION"/>건, 30일.}}</target></trans-unit>
+      <trans-unit id="saleStats.own.community" datatype="html"><source>{VAR_PLURAL, plural, =1 {Community: <x id="INTERPOLATION"/> (1 player)} other {Community: <x id="INTERPOLATION"/> (<x id="INTERPOLATION_1"/> players)
+                  }}</source><target>{VAR_PLURAL, plural, =1 {커뮤니티: <x id="INTERPOLATION"/> (플레이어 1명)} other {커뮤니티: <x id="INTERPOLATION"/> (플레이어 <x id="INTERPOLATION_1"/>명)}}</target></trans-unit>
+      <trans-unit id="saleStats.belowMinimum" datatype="html"><source>{VAR_PLURAL, plural, =1 {From <x id="INTERPOLATION"/> of 1 player needed.} other {From <x id="INTERPOLATION"/> of <x id="INTERPOLATION_1"/> players needed.
+                }}</source><target>{VAR_PLURAL, plural, =1 {필요한 플레이어 1명 중 <x id="INTERPOLATION"/>명.} other {필요한 플레이어 <x id="INTERPOLATION_1"/>명 중 <x id="INTERPOLATION"/>명.}}</target></trans-unit>
+      <trans-unit id="saleStats.contribute" datatype="html"><source>Contribute</source><target>기여하기</target></trans-unit>
+      <trans-unit id="saleStats.own.communityPrice" datatype="html"><source> Community: <x id="START_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/><x id="CLOSE_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/></source><target>커뮤니티: <x id="START_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/><x id="CLOSE_TAG_EE_CURRENCY_AMOUNT" ctype="x-ee_currency_amount" equiv-text="&lt;ee-currency-amount [amount]=&quot;stats.community!.avgSalePrice! | copperToCurrency&quot; /&gt;"/></target></trans-unit>
+      <trans-unit id="saleStats.avgSalePrice" datatype="html"><source>Avg. sale price</source><target>평균 판매가</target></trans-unit>
+      <trans-unit id="addonData.preferOwnSaleRates.saved" datatype="html"><source>Setting saved.</source><target>설정을 저장했습니다.</target></trans-unit>
+      <trans-unit id="addonData.preferOwnSaleRates.error" datatype="html"><source>The setting could not be saved. Try again.</source><target>설정을 저장하지 못했습니다. 다시 시도하세요.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.missing" datatype="html"><source>Missing in catalogue</source><target>카탈로그에 없음</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.reagents" datatype="html"><source>Reagents</source><target>재료</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.outputs" datatype="html"><source>Outputs</source><target>결과물</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.qualityThresholds" datatype="html"><source>Quality thresholds</source><target>품질 기준값</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differs.skill" datatype="html"><source>Skill</source><target>숙련도</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.caption" datatype="html"><source> Recipe proposals </source><target>제조법 제안</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.recipe" datatype="html"><source>Recipe</source><target>제조법</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.differsIn" datatype="html"><source>Differs in</source><target>차이 항목</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.players" datatype="html"><source>Players</source><target>플레이어</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.agreement" datatype="html"><source>Agreement</source><target>일치</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.lastReported" datatype="html"><source>Last reported</source><target>최근 보고</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.empty" datatype="html"><source> No open proposals for this game version. </source><target>이 게임 버전에 열린 제안이 없습니다.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.reportedBy" datatype="html"><source> Players reporting from the game client: <x id="INTERPOLATION" equiv-text="{{ proposal.players }}"/> </source><target>게임 클라이언트에서 보고한 플레이어: <x id="INTERPOLATION" equiv-text="{{ proposal.players }}"/></target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.catalogue" datatype="html"><source>Catalogue</source><target>카탈로그</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.gameClient" datatype="html"><source>Game client</source><target>게임 클라이언트</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.apply" datatype="html"><source> Apply as override </source><target>재정의로 적용</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.dismiss" datatype="html"><source> Dismiss </source><target>무시</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.note" datatype="html"><source> Apply writes an override for <x id="INTERPOLATION" equiv-text="{{ versionLabel() }}"/> only, with the existing override tools. Nothing is applied by itself. A dismissed proposal returns only if the reported values change. </source><target>적용하면 기존 재정의 도구로 <x id="INTERPOLATION" equiv-text="{{ versionLabel() }}"/>에만 재정의를 기록합니다. 자동으로 적용되는 것은 없습니다. 무시한 제안은 보고된 값이 바뀔 때만 다시 나타납니다.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.onePlayer" datatype="html"><source>○ 1 player</source><target>○ 플레이어 1명</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.allAgree" datatype="html"><source>● All agree</source><target>● 모두 일치</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.someAgree" datatype="html"><source>◐ <x id="agreeing" equiv-text="agreeing"/> of <x id="players" equiv-text="players"/></source><target>◐ <x id="players" equiv-text="players"/>명 중 <x id="agreeing" equiv-text="agreeing"/>명</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.applyConfirm" datatype="html"><source>Write the game client values of <x id="name" equiv-text="proposal.name"/> as a recipe override for <x id="version" equiv-text="this.versionLabel()"/>?</source><target><x id="name" equiv-text="proposal.name"/>의 게임 클라이언트 값을 <x id="version" equiv-text="this.versionLabel()"/> 제조법 재정의로 기록할까요?</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.dismissConfirm" datatype="html"><source>Dismiss the proposal for <x id="name" equiv-text="proposal.name"/>? It returns only if the reported values change.</source><target><x id="name" equiv-text="proposal.name"/>에 대한 제안을 무시할까요? 보고된 값이 바뀔 때만 다시 나타납니다.</target></trans-unit>
+      <trans-unit id="admin.recipes.proposals.error" datatype="html"><source>Recipe proposal request failed.</source><target>제조법 제안 요청에 실패했습니다.</target></trans-unit>
+      <trans-unit id="admin.recipes.view.label" datatype="html"><source>Recipe view</source><target>제조법 보기</target></trans-unit>
+      <trans-unit id="admin.recipes.view.all" datatype="html"><source>All recipes</source><target>모든 제조법</target></trans-unit>
+      <trans-unit id="admin.recipes.view.overrides" datatype="html"><source>Overrides</source><target>재정의</target></trans-unit>
+      <trans-unit id="admin.recipes.view.proposals" datatype="html"><source>Proposals <x id="count" equiv-text="this.proposals().length"/></source><target>제안 <x id="count" equiv-text="this.proposals().length"/></target></trans-unit>
+      <trans-unit id="saleStats.community.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {From 1 player} other {From <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {플레이어 1명} other {플레이어 <x id="INTERPOLATION"/>명}}</target></trans-unit>
+      <trans-unit id="saleStats.community.posts" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 post, 30 days} other {<x id="INTERPOLATION"/> posts, 30 days}}</source><target>{VAR_PLURAL, plural, =1 {등록 1건, 30일} other {등록 <x id="INTERPOLATION"/>건, 30일}}</target></trans-unit>
+      <trans-unit id="saleRate.ownHint" datatype="html"><source>From your own sales</source><target>내 판매 기록 기준</target></trans-unit>
+      <trans-unit id="addonData.folder.choose" datatype="html"><source> Choose folder </source><target> 폴더 선택 </target></trans-unit>
+      <trans-unit id="route.world" datatype="html"><source>World</source><target>월드</target></trans-unit>
+      <trans-unit id="world.title" datatype="html"><source>World</source><target>월드</target></trans-unit>
+      <trans-unit id="route.worldNpc" datatype="html"><source>NPC</source><target>NPC</target></trans-unit>
+      <trans-unit id="route.worldObject" datatype="html"><source>Object</source><target>오브젝트</target></trans-unit>
+      <trans-unit id="world.back" datatype="html"><source>‹ World</source><target>‹ 월드</target></trans-unit>
+      <trans-unit id="world.lastSeen" datatype="html"><source>Last seen <x id="INTERPOLATION" equiv-text="{{ data.lastSeen | eeDate: &apos;mediumDate&apos; }}"/></source><target>마지막 확인 <x id="INTERPOLATION" equiv-text="{{ data.lastSeen | eeDate: &apos;mediumDate&apos; }}"/></target></trans-unit>
+      <trans-unit id="common.opensInNewTab" datatype="html"><source> (opens in a new tab)</source><target> (새 탭에서 열림)</target></trans-unit>
+      <trans-unit id="world.valuePerKill" datatype="html"><source>Value per kill <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>처치당 가치 <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
+      <trans-unit id="world.valuePerLoot" datatype="html"><source>Value per loot <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>획득당 가치 <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
+      <trans-unit id="world.valueSplit" datatype="html"><source>(coin <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · vendor <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · auction <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</source><target>(골드 <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · 상인 <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · 경매 <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</target></trans-unit>
+      <trans-unit id="world.coinPerLoot" datatype="html"><source>Coin per loot <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></source><target>획득당 골드 <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></target></trans-unit>
+      <trans-unit id="world.column.item" datatype="html"><source>Item</source><target>아이템</target></trans-unit>
+      <trans-unit id="world.column.priceNow" datatype="html"><source>Price now</source><target>현재 가격</target></trans-unit>
+      <trans-unit id="world.column.value" datatype="html"><source>Value</source><target>가치</target></trans-unit>
+      <trans-unit id="world.valueKind.auction" datatype="html"><source>AH</source><target>경매장</target></trans-unit>
+      <trans-unit id="world.valueKind.vendor" datatype="html"><source>Vendor</source><target>상인</target></trans-unit>
+      <trans-unit id="world.valueNote" datatype="html"><source>Value counts items that sell often at the better of vendor and auction price after the 5% cut, others at vendor price.</source><target>자주 팔리는 아이템은 수수료 5% 차감 후 상인가와 경매가 중 높은 값으로, 나머지는 상인가로 계산합니다.</target></trans-unit>
+      <trans-unit id="world.sells.title" datatype="html"><source> Sells </source><target>판매</target></trans-unit>
+      <trans-unit id="world.column.ahNow" datatype="html"><source>AH now</source><target>현재 경매장</target></trans-unit>
+      <trans-unit id="world.trains.title" datatype="html"><source> Trains </source><target>교육</target></trans-unit>
+      <trans-unit id="world.column.service" datatype="html"><source>Recipe or rank</source><target>제조법 또는 등급</target></trans-unit>
+      <trans-unit id="world.where" datatype="html"><source> Where </source><target>위치</target></trans-unit>
+      <trans-unit id="world.sourceNone" datatype="html"><source>No one has shared what this does yet.</source><target>아직 아무도 이에 대한 정보를 공유하지 않았습니다.</target></trans-unit>
+      <trans-unit id="world.npc.eyebrow" datatype="html"><source>NPC · players&apos; Tradewright data</source><target>NPC · 플레이어 Tradewright 데이터</target></trans-unit>
+      <trans-unit id="world.object.eyebrow" datatype="html"><source>Object · players&apos; Tradewright data</source><target>오브젝트 · 플레이어 Tradewright 데이터</target></trans-unit>
+      <trans-unit id="world.eyebrowCommunity" datatype="html"><source>Community data</source><target>커뮤니티 데이터</target></trans-unit>
+      <trans-unit id="world.drops.kill" datatype="html"><source>Drops</source><target>전리품</target></trans-unit>
+      <trans-unit id="world.drops.gather" datatype="html"><source>Skinning and gathering</source><target>무두질 및 채집</target></trans-unit>
+      <trans-unit id="world.drops.object" datatype="html"><source>Loot</source><target>내용물</target></trans-unit>
+      <trans-unit id="world.role.mob" datatype="html"><source>Mob</source><target>몬스터</target></trans-unit>
+      <trans-unit id="world.role.node" datatype="html"><source>Node</source><target>채집물</target></trans-unit>
+      <trans-unit id="world.role.vendor" datatype="html"><source>Vendor</source><target>상인</target></trans-unit>
+      <trans-unit id="world.role.trainer" datatype="html"><source>Trainer</source><target>전문기술 상급자</target></trans-unit>
+      <trans-unit id="world.search.results" datatype="html"><source>Search results</source><target>검색 결과</target></trans-unit>
+      <trans-unit id="world.search.npcs" datatype="html"><source> NPCs </source><target> NPC </target></trans-unit>
+      <trans-unit id="world.search.objects" datatype="html"><source> Objects </source><target> 오브젝트 </target></trans-unit>
+      <trans-unit id="world.search.zones" datatype="html"><source> Zones </source><target> 지역 </target></trans-unit>
+      <trans-unit id="world.search.none" datatype="html"><source> Nothing found. </source><target> 결과가 없습니다. </target></trans-unit>
+      <trans-unit id="world.introCommunity" datatype="html"><source> Vendors, mobs, gathering nodes and trainers on the in-game minimap, based only on data players submit with the Tradewright addon. It is not as complete as sites like Wowhead. </source><target> 게임 내 미니맵의 상인, 몹, 채집 지점, 전문 기술 교관입니다. 플레이어가 Tradewright 애드온으로 제출한 데이터만을 기반으로 하므로 Wowhead 같은 사이트만큼 완전하지 않습니다. </target></trans-unit>
+      <trans-unit id="world.atlasPreparing" datatype="html"><source> The map is being prepared. It shows here on its own once it is ready. </source><target> 지도를 준비하고 있습니다. 준비되면 여기에 자동으로 표시됩니다. </target></trans-unit>
+      <trans-unit id="world.none" datatype="html"><source> No one has shared places for this game version yet. </source><target> 이 게임 버전의 장소를 아직 아무도 공유하지 않았습니다. </target></trans-unit>
+      <trans-unit id="world.zones" datatype="html"><source>Zones</source><target>지역</target></trans-unit>
+      <trans-unit id="world.zonesWithData" datatype="html"><source> Zones with data </source><target> 데이터가 있는 지역 </target></trans-unit>
+      <trans-unit id="world.atlasHelp" datatype="html"><source> Zoom in on an area to see its places; further out, circles count the places in each area. Dungeons open from their entrance or from the list. </source><target> 지역을 확대하면 장소가 보이고, 더 멀리서는 원이 각 지역의 장소 수를 보여 줍니다. 던전은 입구나 목록에서 엽니다. </target></trans-unit>
+      <trans-unit id="world.backTo" datatype="html"><source>Back to <x id="INTERPOLATION" equiv-text="{{ back.name }}"/></source><target>돌아가기: <x id="INTERPOLATION" equiv-text="{{ back.name }}"/></target></trans-unit>
+      <trans-unit id="world.floors" datatype="html"><source>Floors</source><target>층</target></trans-unit>
+      <trans-unit id="world.floor" datatype="html"><source>Floor <x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/></source><target><x id="INTERPOLATION" equiv-text="{{ index + 1 }}"/>층</target></trans-unit>
+      <trans-unit id="world.buildQueued" datatype="html"><source>Waiting to build the minimap of <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>.</source><target><x id="INTERPOLATION" equiv-text="{{ note.name }}"/> 미니맵 생성을 기다리는 중입니다.</target></trans-unit>
+      <trans-unit id="world.buildProgress" datatype="html"><source>Building the minimap of <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>: <x id="INTERPOLATION_1" equiv-text="{{ note.percent }}"/>%</source><target><x id="INTERPOLATION" equiv-text="{{ note.name }}"/> 미니맵 생성 중: <x id="INTERPOLATION_1" equiv-text="{{ note.percent }}"/>%</target></trans-unit>
+      <trans-unit id="world.buildStarted" datatype="html"><source>Building the minimap of <x id="INTERPOLATION" equiv-text="{{ note.name }}"/>.</source><target><x id="INTERPOLATION" equiv-text="{{ note.name }}"/> 미니맵을 생성하는 중입니다.</target></trans-unit>
+      <trans-unit id="world.buildEta" datatype="html"><source>{VAR_PLURAL, plural, =1 {(about 1 minute left)} other {(about <x id="INTERPOLATION"/> minutes left)}}</source><target>{VAR_PLURAL, plural, =1 {(약 1분 남음)} other {(약 <x id="INTERPOLATION"/>분 남음)}}</target></trans-unit>
+      <trans-unit id="world.buildMore" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 more map is waiting or being built.} other {<x id="INTERPOLATION"/> more maps are waiting or being built.}}</source><target>{VAR_PLURAL, plural, =1 {지도 1개가 더 대기 중이거나 생성 중입니다.} other {지도 <x id="INTERPOLATION"/>개가 더 대기 중이거나 생성 중입니다.}}</target></trans-unit>
+      <trans-unit id="world.buildFirstTime" datatype="html"><source>The first time takes a while; the map updates on its own.</source><target>처음에는 시간이 걸립니다. 지도는 자동으로 업데이트됩니다.</target></trans-unit>
+      <trans-unit id="world.innerMaps" datatype="html"><source> Dungeons and floors </source><target> 던전과 층 </target></trans-unit>
+      <trans-unit id="world.zonesHelp" datatype="html"><source> Numbers are places seen. Zones without data are hidden. </source><target> 숫자는 확인된 장소 수입니다. 데이터가 없는 지역은 숨겨집니다. </target></trans-unit>
+      <trans-unit id="world.nodeLoots" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 node loot} other {<x id="INTERPOLATION"/> node loots}}</source><target>{VAR_PLURAL, plural, other {채집 <x id="INTERPOLATION"/>회}}</target></trans-unit>
+      <trans-unit id="world.seenBy" datatype="html"><source>{VAR_PLURAL, plural, =1 {seen by 1 player} other {seen by <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, other {플레이어 <x id="INTERPOLATION"/>명이 확인}}</target></trans-unit>
+      <trans-unit id="world.openNpc" datatype="html"><source>Open NPC page</source><target>NPC 페이지 열기</target></trans-unit>
+      <trans-unit id="world.openObject" datatype="html"><source>Open object page</source><target>오브젝트 페이지 열기</target></trans-unit>
+      <trans-unit id="world.bestValue" datatype="html"><source> Best value here </source><target> 이곳 최고 가치 </target></trans-unit>
+      <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, other {아이템 <x id="INTERPOLATION"/>개 판매}}</target></trans-unit>
+      <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>플레이어 교육</target></trans-unit>
+      <trans-unit id="world.drops" datatype="html"><source>{VAR_PLURAL, plural, =1 {drops 1 item} other {drops <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, other {아이템 <x id="INTERPOLATION"/>종 획득}}</target></trans-unit>
+      <trans-unit id="world.worth" datatype="html"><source>worth <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></source><target>가치 <x id="INTERPOLATION" equiv-text="{{ copper(place.valuePerLoot) }}"/></target></trans-unit>
+      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones and items</source><target>NPC, 오브젝트, 지역, 아이템 검색</target></trans-unit>
+      <trans-unit id="world.search.items" datatype="html"><source> Items </source><target> 아이템 </target></trans-unit>
+      <trans-unit id="world.itemFilter" datatype="html"><source>Where to get <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
+            [itemId]=&quot;itemId()!&quot;
+            [name]=&quot;item.name ?? &apos;#&apos; + itemId()&quot;
+            [quality]=&quot;quality(item.quality ?? undefined)&quot;
+            [iconUrl]=&quot;item.mediaUrl&quot;
+            [showIcon]=&quot;true&quot;
+            size=&quot;small&quot;
+          &gt;"/><x id="CLOSE_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;/app-item-link
+        &gt;"/></source><target><x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
+            [itemId]=&quot;itemId()!&quot;
+            [name]=&quot;item.name ?? &apos;#&apos; + itemId()&quot;
+            [quality]=&quot;quality(item.quality ?? undefined)&quot;
+            [iconUrl]=&quot;item.mediaUrl&quot;
+            [showIcon]=&quot;true&quot;
+            size=&quot;small&quot;
+          &gt;"/><x id="CLOSE_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;/app-item-link
+        &gt;"/> 획득처</target></trans-unit>
+      <trans-unit id="world.itemNoPlaces" datatype="html"><source>No one has seen where it drops or is sold yet.</source><target>아직 어디서 떨어지거나 판매되는지 본 사람이 없습니다.</target></trans-unit>
+      <trans-unit id="world.itemFilterClear" datatype="html"><source>Show all places</source><target>모든 장소 보기</target></trans-unit>
+      <trans-unit id="tradewright.curseforge" datatype="html"><source>Get Tradewright on CurseForge</source><target>CurseForge에서 Tradewright 받기</target></trans-unit>
+      <trans-unit id="world.loadError" datatype="html"><source> This page could not be loaded. Try again later. </source><target> 이 페이지를 불러올 수 없습니다. 나중에 다시 시도하세요. </target></trans-unit>
+      <trans-unit id="world.unknownMap" datatype="html"><source> Map <x id="INTERPOLATION" equiv-text="{{ place.mapId }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ coordinates(place.x, place.y) }}"/>) </source><target> 지도 <x id="INTERPOLATION" equiv-text="{{ place.mapId }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ coordinates(place.x, place.y) }}"/>) </target></trans-unit>
+      <trans-unit id="world.zoneValueNote" datatype="html"><source> Values count kill loot, and object loot for nodes. Items that sell often count at the better of vendor and auction price after the 5% cut, others at vendor price. </source><target> 가치는 처치 전리품과, 채집물의 경우 오브젝트 전리품을 계산합니다. 자주 팔리는 아이템은 수수료 5% 차감 후 상인가와 경매가 중 높은 값으로, 나머지는 상인가로 계산합니다. </target></trans-unit>
+      <trans-unit id="itemMap.resetView" datatype="html"><source> Reset view </source><target> 보기 초기화 </target></trans-unit>
+      <trans-unit id="itemMap.closePopup" datatype="html"><source>Close details</source><target>세부 정보 닫기</target></trans-unit>
+      <trans-unit id="itemMap.helpPanZoom" datatype="html"><source> Drag to move; click the map, then scroll or pinch to zoom. A bigger pin means more loots were seen there. The list has the same places. </source><target> 드래그하여 이동하고, 지도를 클릭한 뒤 스크롤하거나 손가락으로 확대/축소하세요. 핀이 클수록 그곳에서 더 많은 전리품이 확인되었습니다. 목록에도 같은 장소가 있습니다. </target></trans-unit>
+      <trans-unit id="itemMap.mapLabel" datatype="html"><source>Map of <x id="name" equiv-text="this.map().name"/>. Drag or use the arrow keys to move, plus and minus to zoom.</source><target><x id="name" equiv-text="this.map().name"/> 지도. 드래그하거나 화살표 키로 이동하고, 더하기와 빼기로 확대/축소합니다.</target></trans-unit>
+      <trans-unit id="destroy.column.card" datatype="html"><source>Destroy</source><target>분해</target></trans-unit>
+      <trans-unit id="filters.destroy.profitable" datatype="html"><source>Profitable to destroy</source><target>분해하면 이익</target></trans-unit>
+      <trans-unit id="filters.destroy.destroyable" datatype="html"><source>Can be destroyed</source><target>분해 가능</target></trans-unit>
+      <trans-unit id="destroy.column.profit" datatype="html"><source>Destroy profit</source><target>분해 이익</target></trans-unit>
+      <trans-unit id="itemDetail.section.destroy" datatype="html"><source>Destroy</source><target>분해</target></trans-unit>
+      <trans-unit id="destroy.yieldSource" datatype="html"><source>Yield source</source><target>산출 출처</target></trans-unit>
+      <trans-unit id="destroy.error" datatype="html"><source>Destroy values could not be loaded.</source><target>분해 가치를 불러올 수 없습니다.</target></trans-unit>
+      <trans-unit id="destroy.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {플레이어 1명} other {플레이어 <x id="INTERPOLATION"/>명}}</target></trans-unit>
+      <trans-unit id="destroy.stat.perItem" datatype="html"><source>Value per item</source><target>아이템당 가치</target></trans-unit>
+      <trans-unit id="destroy.stat.perCast" datatype="html"><source>Per cast</source><target>시전당</target></trans-unit>
+      <trans-unit id="destroy.stat.margin" datatype="html"><source>Margin</source><target>마진</target></trans-unit>
+      <trans-unit id="destroy.stat.unpriced" datatype="html"><source>Results unpriced</source><target>가격 없는 결과</target></trans-unit>
+      <trans-unit id="destroy.smallSample" datatype="html"><source> Not enough casts for a value yet: <x id="INTERPOLATION" equiv-text="{{ chosen.casts ?? 0 }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ destroy.minCasts }}"/>. </source><target> 가치를 계산하기에 아직 시전 횟수가 부족합니다: <x id="INTERPOLATION_1" equiv-text="{{ destroy.minCasts }}"/>회 중 <x id="INTERPOLATION" equiv-text="{{ chosen.casts ?? 0 }}"/>회. </target></trans-unit>
+      <trans-unit id="destroy.results.caption" datatype="html"><source> Results per cast with chance, price and value </source><target> 시전당 결과와 확률, 가격, 가치 </target></trans-unit>
+      <trans-unit id="destroy.results.result" datatype="html"><source>Result</source><target>결과</target></trans-unit>
+      <trans-unit id="destroy.results.chance" datatype="html"><source> Chance </source><target> 확률 </target></trans-unit>
+      <trans-unit id="destroy.results.value" datatype="html"><source> Value per cast </source><target> 시전당 가치 </target></trans-unit>
+      <trans-unit id="destroy.results.share" datatype="html"><source> Share </source><target> 비중 </target></trans-unit>
+      <trans-unit id="destroy.uploadNote" datatype="html"><source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+          &gt;"/>Upload your addon data<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+        &gt;"/> to see your own yields. </source><target>내 산출을 보려면 <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;text-primary underline&quot; routerLink=&quot;/profile/addon-data&quot;
+          &gt;"/>애드온 데이터를 업로드<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a
+        &gt;"/>하세요. </target></trans-unit>
+      <trans-unit id="destroy.own.title" datatype="html"><source>Your destroys</source><target>내 분해 기록</target></trans-unit>
+      <trans-unit id="destroy.own.caption" datatype="html"><source> Your own destroys of this item </source><target> 이 아이템의 내 분해 기록 </target></trans-unit>
+      <trans-unit id="destroy.own.when" datatype="html"><source>When</source><target>시간</target></trans-unit>
+      <trans-unit id="destroy.own.itemWorth" datatype="html"><source> Item worth then </source><target> 당시 아이템 가치 </target></trans-unit>
+      <trans-unit id="destroy.own.resultsWorth" datatype="html"><source> Results worth then </source><target> 당시 결과 가치 </target></trans-unit>
+      <trans-unit id="destroy.own.made" datatype="html"><source>Made</source><target>수익</target></trans-unit>
+      <trans-unit id="destroy.ownTooFew" datatype="html"><source>Your own yields show from <x id="min" equiv-text="min"/> casts (<x id="casts" equiv-text="own.casts ?? 0"/> so far).</source><target>내 산출은 <x id="min" equiv-text="min"/>회 시전부터 표시됩니다(현재 <x id="casts" equiv-text="own.casts ?? 0"/>회).</target></trans-unit>
+      <trans-unit id="destroy.heading.mill" datatype="html"><source>Milling <x id="item" equiv-text="item"/></source><target><x id="item" equiv-text="item"/> 제분</target></trans-unit>
+      <trans-unit id="destroy.heading.prospect" datatype="html"><source>Prospecting <x id="item" equiv-text="item"/></source><target><x id="item" equiv-text="item"/> 보석 추출</target></trans-unit>
+      <trans-unit id="destroy.heading.disenchant" datatype="html"><source>Disenchanting <x id="item" equiv-text="item"/></source><target><x id="item" equiv-text="item"/> 마력 추출</target></trans-unit>
+      <trans-unit id="destroy.gear.weapon" datatype="html"><source>weapons</source><target>무기</target></trans-unit>
+      <trans-unit id="destroy.gear.armor" datatype="html"><source>armor</source><target>방어구</target></trans-unit>
+      <trans-unit id="destroy.heading.gearLevels" datatype="html"><source>Disenchanting <x id="quality" equiv-text="quality"/> <x id="gear" equiv-text="gear"/>, item level <x id="min" equiv-text="min"/>–<x id="max" equiv-text="max"/></source><target><x id="quality" equiv-text="quality"/> <x id="gear" equiv-text="gear"/> 마력 추출, 아이템 레벨 <x id="min" equiv-text="min"/>–<x id="max" equiv-text="max"/></target></trans-unit>
+      <trans-unit id="destroy.heading.gear" datatype="html"><source>Disenchanting <x id="quality" equiv-text="quality"/> <x id="gear" equiv-text="gear"/></source><target><x id="quality" equiv-text="quality"/> <x id="gear" equiv-text="gear"/> 마력 추출</target></trans-unit>
+      <trans-unit id="destroy.inputs.herbs" datatype="html"><source><x id="count" equiv-text="count"/> herbs</source><target>약초 <x id="count" equiv-text="count"/>개</target></trans-unit>
+      <trans-unit id="destroy.inputs.ore" datatype="html"><source><x id="count" equiv-text="count"/> ore</source><target>광석 <x id="count" equiv-text="count"/>개</target></trans-unit>
+      <trans-unit id="destroy.inputs.items" datatype="html"><source><x id="count" equiv-text="count"/> items</source><target>아이템 <x id="count" equiv-text="count"/>개</target></trans-unit>
+      <trans-unit id="destroy.inputsHeader.herbs" datatype="html"><source>Herbs</source><target>약초</target></trans-unit>
+      <trans-unit id="destroy.inputsHeader.ore" datatype="html"><source>Ore</source><target>광석</target></trans-unit>
+      <trans-unit id="destroy.inputsHeader.items" datatype="html"><source>Items</source><target>아이템</target></trans-unit>
+      <trans-unit id="destroy.vsBuying" datatype="html"><source>vs. buying at <x id="price" equiv-text="formatCopperCurrency(price)"/></source><target><x id="price" equiv-text="formatCopperCurrency(price)"/>에 구매 대비</target></trans-unit>
+      <trans-unit id="destroy.yield.own" datatype="html"><source>Yours · casts: <x id="casts" equiv-text="casts"/></source><target>내 기록 · <x id="casts" equiv-text="casts"/>회</target></trans-unit>
+      <trans-unit id="destroy.yield.community" datatype="html"><source>Community · casts: <x id="casts" equiv-text="casts"/></source><target>커뮤니티 · <x id="casts" equiv-text="casts"/>회</target></trans-unit>
+      <trans-unit id="destroySource.researched" datatype="html"><source>Researched</source><target>연구 자료</target></trans-unit>
+      <trans-unit id="destroy.column.margin" datatype="html"><source>Destroy margin</source><target>분해 마진</target></trans-unit>
+      <trans-unit id="itemDetail.section.destroyCasts" datatype="html"><source>Destroy · casts: <x id="count" equiv-text="count"/></source><target>분해 · <x id="count" equiv-text="count"/>회</target></trans-unit>
+      <trans-unit id="addonData.preferOwnData.label" datatype="html"><source>Prefer my own data.</source><target>내 데이터 우선 사용.</target></trans-unit>
+      <trans-unit id="addonData.preferOwnData.description" datatype="html"><source>Where you have enough of your own sales or destroys, prices, filters, crafting and destroy values use them instead of the community&apos;s or TSM&apos;s.</source><target>내 판매나 분해 기록이 충분하면 가격, 필터, 제작, 분해 가치가 커뮤니티나 TSM 대신 그 기록을 사용합니다.</target></trans-unit>
+      <trans-unit id="destroy.casts" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 cast} other {<x id="INTERPOLATION"/> casts}}</source><target>{VAR_PLURAL, plural, =1 {1회 시전} other {<x id="INTERPOLATION"/>회 시전}}</target></trans-unit>
+      <trans-unit id="destroy.fewCasts" datatype="html"><source>Not enough casts for a value (<x id="casts" equiv-text="casts"/> of <x id="min" equiv-text="MIN_DESTROY_CASTS"/>)</source><target>가치를 계산하기에 시전 횟수가 부족합니다(<x id="min" equiv-text="MIN_DESTROY_CASTS"/>회 중 <x id="casts" equiv-text="casts"/>회)</target></trans-unit>
+      <trans-unit id="destroy.valueTitle" datatype="html"><source><x id="action" equiv-text="this.verb(row)"/>: <x id="value" equiv-text="formatCopperCurrency(row.destroyValue)"/></source><target><x id="action" equiv-text="this.verb(row)"/>: <x id="value" equiv-text="formatCopperCurrency(row.destroyValue)"/></target></trans-unit>
+      <trans-unit id="destroy.column.value" datatype="html"><source>Destroy value</source><target>분해 가치</target></trans-unit>
+      <trans-unit id="destroy.action.mill" datatype="html"><source>Mill</source><target>제분</target></trans-unit>
+      <trans-unit id="destroy.action.prospect" datatype="html"><source>Prospect</source><target>보석 추출</target></trans-unit>
+      <trans-unit id="destroy.action.disenchant" datatype="html"><source>Disenchant</source><target>마력 추출</target></trans-unit>
+      <trans-unit id="destroySource.prefix" datatype="html"><source>Destroy value from:</source><target>분해 가치 출처:</target></trans-unit>
+      <trans-unit id="destroySource.ownHint" datatype="html"><source>From your own destroys</source><target>내 분해 기록 기준</target></trans-unit>
+      <trans-unit id="destroySource.communityHint" datatype="html"><source>From players&apos; counted destroys</source><target>플레이어들의 집계된 분해 기준</target></trans-unit>
+      <trans-unit id="destroySource.researchedHint" datatype="html"><source>From the addon&apos;s researched disenchant table</source><target>애드온의 연구된 마력 추출 표 기준</target></trans-unit>
     </body>
   </file>
 </xliff>

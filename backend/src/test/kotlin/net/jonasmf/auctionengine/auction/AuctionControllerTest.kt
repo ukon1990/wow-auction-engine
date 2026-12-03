@@ -163,6 +163,73 @@ class AuctionControllerTest : MVCIntegrationTest() {
     }
 
     @Test
+    fun `search rows take community sale rates from enough players over TSM and name the source`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate)
+        val forever = "region=eu&realmSlug=forever-normal-alliance"
+        val search = "page=0&pageSize=10&sortBy=saleRate&sortDirection=desc"
+
+        mvcGet("/api/auctions/search?$realm&$search", actor = null)
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.25))
+            .andExpect(jsonPath("$.items[0].saleRateSource").value("tsm"))
+        // Below the minimum number of players the stats row has no sale rate.
+        jdbcTemplate.update(
+            "INSERT INTO contrib_sale_stat (game_version_id, item_id, sale_rate, players, posts) VALUES (1, 19019, 0.6, 3, 9), (2, 19019, 0.4, 3, 9), (2, 19050, NULL, 2, 4)",
+        )
+
+        mvcGet("/api/auctions/search?$realm&$search", actor = null)
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.6))
+            .andExpect(jsonPath("$.items[0].saleRateSource").value("community"))
+        mvcGet("/api/auctions/search?$forever&$search&minSaleRatePercent=30", actor = null)
+            .andExpect(jsonPath("$.page.totalItems").value(1))
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.4))
+            .andExpect(jsonPath("$.items[0].saleRateSource").value("community"))
+        mvcGet("/api/crafting/search?$forever&$search&minSaleRatePercent=30", actor = null)
+            .andExpect(jsonPath("$.page.totalItems").value(1))
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.4))
+            .andExpect(jsonPath("$.items[0].saleRateSource").value("community"))
+        mvcGet("/api/crafting/search?$realm&$search", actor = null)
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.6))
+            .andExpect(jsonPath("$.items[0].saleRateSource").value("community"))
+    }
+
+    @Test
+    fun `signed-in players who prefer their own sale rates see them from 10 own auctions`() {
+        AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        jdbcTemplate.update("INSERT INTO contrib_sale_stat (game_version_id, item_id, sale_rate, players, posts) VALUES (2, 19019, 0.4, 3, 9)")
+        jdbcTemplate.update(
+            "INSERT INTO addon_import (owner_subject, game_version_id, region, addon_version, format_versions, personal, contribute, status) " +
+                "VALUES (?, 2, 'eu', '1.2.0', '{}', TRUE, FALSE, 'complete')",
+            user.subject,
+        )
+        val importId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM addon_import", Long::class.java)!!
+        val now = System.currentTimeMillis()
+        (0 until 10).forEach {
+            jdbcTemplate.update(
+                "INSERT INTO addon_ledger_event (import_id, owner_subject, game_version_id, character_key, ts_ms, kind, item_id, quantity, seq) " +
+                    "VALUES (?, ?, 2, 'Crafter-Realm', ?, ?, 19019, 1, 0)",
+                importId,
+                user.subject,
+                now - it,
+                if (it < 3) "sell" else "expired",
+            )
+        }
+        val forever = "region=eu&realmSlug=forever-normal-alliance&page=0&pageSize=10&sortBy=saleRate&sortDirection=desc"
+
+        for (path in listOf("auctions/search", "crafting/search")) {
+            mvcGet("/api/$path?$forever&minSaleRatePercent=25&maxSaleRatePercent=35", user)
+                .andExpect(jsonPath("$.items[0].saleRate").value(0.3))
+                .andExpect(jsonPath("$.items[0].saleRateSource").value("own"))
+            mvcGet("/api/$path?$forever", actor = null).andExpect(jsonPath("$.items[0].saleRateSource").value("community"))
+        }
+        mvcPut("/api/profile/addon-data/settings", mapOf("preferOwnSaleRates" to false), user).andExpect(status().isOk)
+
+        mvcGet("/api/auctions/search?$forever", user)
+            .andExpect(jsonPath("$.items[0].saleRate").value(0.4))
+            .andExpect(jsonPath("$.items[0].saleRateSource").value("community"))
+    }
+
+    @Test
     fun `lists and details a forever item without a catalogue entry as Item #id`() {
         AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
         AuctionSearchTestFixtures.seedUncataloguedForeverListing(jdbcTemplate)

@@ -1,0 +1,9 @@
+type: object
+description: Size and zoom levels of a map's tiled picture, once it has been built.
+required: [width, height, maxZoom, tileSize, build]
+properties:
+  width: { type: integer, format: int32, description: Pixels at the most detailed zoom level. }
+  height: { type: integer, format: int32 }
+  maxZoom: { type: integer, format: int32, description: 'Zoom levels 0..maxZoom; level maxZoom is full size, each lower level halves it.' }
+  tileSize: { type: integer, format: int32 }
+  build: { type: string, description: 'Game build and picture format (`<build>-v<format>`) the picture was made from; changes the tile URLs when either changes.' }

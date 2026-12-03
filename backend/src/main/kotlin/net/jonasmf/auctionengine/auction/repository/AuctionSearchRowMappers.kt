@@ -32,12 +32,14 @@ internal val auctionSearchRowMapper =
             previousPrice = resultSet.nullableLong("previous_price"),
             previousQuantity = resultSet.nullableLong("previous_quantity"),
             saleRate = resultSet.nullableDouble("sale_rate"),
+            saleRateSource = resultSet.getString("sale_rate_source"),
             soldPerDay = resultSet.nullableDouble("sold_per_day"),
             tsmMarketValue = resultSet.nullableLong("tsm_market_value"),
             tsmHistorical = resultSet.nullableLong("tsm_historical"),
             vendorSellPrice = resultSet.nullableLong("vendor_sell_price"),
             factionPrices = (0 until AuctionFactionSql.PRICE_COLUMNS).map { resultSet.nullableLong("faction_price_$it") },
             factionGapPercent = resultSet.nullableDouble("faction_gap"),
+            destroy = resultSet.destroyValue(),
             totalItems = resultSet.getLong("total_items"),
         )
     }

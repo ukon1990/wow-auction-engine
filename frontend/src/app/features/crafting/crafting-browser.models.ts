@@ -1,7 +1,7 @@
-import type { ItemQuality, MarketListingKey } from '@ui';
+import type { DestroyFields, ItemQuality, MarketListingKey } from '@ui';
 import type { CraftingProfileFit } from '@api/generated';
 
-export interface CraftingTableRow {
+export interface CraftingTableRow extends DestroyFields {
   readonly rowId: string;
   readonly recipeId: number;
   readonly craftedItemId: number;
@@ -21,6 +21,8 @@ export interface CraftingTableRow {
   /** True when the cheapest output listing has not sold for a day (profit is likely not real). */
   readonly outputNotSelling?: boolean;
   readonly reagentCostCopper: number | null;
+  /** "2 AH · 1 vendor" when a reagent price is not from the auction house; null otherwise. */
+  readonly reagentPriceSummary?: string | null;
   readonly profitCopper: number | null;
   readonly roiPercent: number | null;
   readonly outputPriceChangePercent: number | null;
@@ -29,8 +31,10 @@ export interface CraftingTableRow {
   readonly listingQuantityChangePercent: number | null;
   readonly minBuyoutCopper: number | null;
   readonly profileFit: CraftingProfileFit | null;
-  /** Sale rate (TSM, else our snapshot estimate) as a fraction in [0, 1]; null when unknown. */
+  /** Sale rate (own, community, TSM, else our snapshot estimate) as a fraction in [0, 1]; null when unknown. */
   readonly saleRate: number | null;
+  /** Where saleRate comes from: the player's own sales, players' contributed sales or TSM; null for our estimate. */
+  readonly saleRateSource?: 'tsm' | 'community' | 'own' | null;
   /** Average units sold per day (TSM, else our snapshot estimate); null when unknown. */
   readonly soldPerDay: number | null;
 }

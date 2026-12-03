@@ -6,7 +6,9 @@ import jakarta.validation.Validation
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.every
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfessionData
+import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperSource
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperTalentEntry
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperTalentNode
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperTalents
@@ -26,8 +28,8 @@ class NormalizedAuctionHelperProfessionInspectionServiceTest {
     private val service = NormalizedAuctionHelperProfessionInspectionService(validator, repository)
 
     init {
-        every { repository.missingProfessionIds(any()) } returns emptySet()
-        every { repository.missingSkillLineIds(any()) } returns emptySet()
+        every { repository.missingProfessionIds(any(), any()) } returns emptySet()
+        every { repository.missingSkillLineIds(any(), any()) } returns emptySet()
         every { repository.missingExpansionIds(any()) } returns emptySet()
     }
 
@@ -44,6 +46,18 @@ class NormalizedAuctionHelperProfessionInspectionServiceTest {
         assertThat(result.missingReagentItemAssociations).isZero()
         assertThat(result.diagnostics.map { it.code.value }).containsExactly("TALENT_DATA_MISSING")
         verify(exactly = 1) { repository.save(any(), 1, 1, "admin") }
+    }
+
+    @Test
+    fun `checks the catalogue of the payload's game version and reads payloads without one as retail`() {
+        val retail = normalizedPayload()
+        val forever = retail.copy(source = retail.source.copy(gameVersion = NormalizedAuctionHelperSource.GameVersion.FOREVER))
+
+        service.inspect(retail, "admin")
+        service.inspect(forever, "admin")
+
+        verify { repository.missingProfessionIds(setOf(164), GameVersion.RETAIL) }
+        verify { repository.missingProfessionIds(setOf(164), GameVersion.FOREVER) }
     }
 
     @Test

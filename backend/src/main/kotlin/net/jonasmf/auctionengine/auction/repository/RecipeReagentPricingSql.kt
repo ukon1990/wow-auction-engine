@@ -9,6 +9,79 @@ import net.jonasmf.auctionengine.constant.GameVersion
  * variant with rank >= the recipe output quality rank. Otherwise the base [v_recipe_reagent.item_id] is used.
  */
 internal object RecipeReagentPricingSql {
+    /** Contributed scans count for this long, in seconds (3 days). */
+    private const val SCAN_MAX_AGE_SECONDS = 3 * 24 * 3600
+
+    /** An AH price above this many times the item's usual price is capped to that: the rest are joke listings. */
+    const val USUAL_PRICE_CAP = 3
+
+    /**
+     * `item_id, price, price_source, capped` for every item of `pricing_item_ids pi`: the AH price [ahPrice] (an
+     * expression over `pi` and [joins]) capped at [USUAL_PRICE_CAP] × the usual price ([usualPriceSql]; `capped` says
+     * so), else the highest contributed scan of the last 3 days for [houseIds], else the highest contributed vendor
+     * price. Taking the highest of the contributors' newest prices means one lowball report never wins. A vendor price
+     * below the AH or scan price wins. Each source is one index lookup per item. Vendor prices may be fractional per
+     * item and are rounded up to whole copper. [pricingItems] names the item id table.
+     */
+    fun priceChainSql(
+        ahPrice: String,
+        houseIds: String,
+        gameVersion: GameVersion,
+        joins: String = "",
+        pricingItems: String = "pricing_item_ids",
+    ): String =
+        """
+        SELECT item_id,
+            LEAST(COALESCE(ah, scan, vendor), COALESCE(vendor, ah, scan)) AS price,
+            CASE
+                WHEN vendor < COALESCE(ah, scan, vendor + 1) THEN 'vendor'
+                WHEN ah IS NOT NULL THEN 'ah'
+                WHEN scan IS NOT NULL THEN 'scan'
+            END AS price_source,
+            COALESCE(ah < ah_listed, FALSE) AND COALESCE(vendor >= ah, TRUE) AS capped
+        FROM (
+            SELECT item_id, ah_listed, IF(ah_listed > ah_cap, ah_cap, ah_listed) AS ah, scan, vendor
+            FROM (
+                SELECT pi.item_id, $ahPrice AS ah_listed, $USUAL_PRICE_CAP * ${usualPriceSql(houseIds, gameVersion)} AS ah_cap,
+                    (SELECT MAX(s.price) FROM contrib_auction_price s
+                     WHERE s.game_version_id = ${gameVersion.id} AND s.house_id IN ($houseIds) AND s.item_id = pi.item_id
+                       AND s.seen_at >= UNIX_TIMESTAMP() - $SCAN_MAX_AGE_SECONDS) AS scan,
+                    (SELECT CEIL(MAX(v.price)) FROM contrib_vendor_item v
+                     WHERE v.game_version_id = ${gameVersion.id} AND v.item_id = pi.item_id AND v.price > 0) AS vendor
+                FROM $pricingItems pi
+                $joins
+            ) listed
+        ) chain
+        """.trimIndent()
+
+    /**
+     * The usual price of `pi.item_id`: TSM's region market value (retail; the region of [houseIds]), else the median of
+     * the houses' daily average prices of the last 7 days (`auction_stats_daily`, one row per day and variant). Both are
+     * primary-key lookups; NULL when neither exists, which leaves the AH price uncapped.
+     */
+    private fun usualPriceSql(
+        houseIds: String,
+        gameVersion: GameVersion,
+    ): String {
+        // Joined from constant tables, so each house and day is a primary-key lookup with the item, not a range scan.
+        val houses = houseIds.split(",").joinToString(" UNION ALL ") { "SELECT ${it.trim()} AS id" }
+        val days = (1..7).joinToString(" UNION ALL ") { "SELECT CURDATE() - INTERVAL $it DAY AS day" }
+        val dayAverage = (1..31).joinToString(prefix = "ELT(DAY(d.date), ", postfix = ")") { "d.avg%02d".format(it) }
+        val own =
+            """
+            (SELECT CAST(MEDIAN(CAST($dayAverage AS SIGNED)) OVER () AS SIGNED)
+             FROM ($houses) dh CROSS JOIN ($days) dd
+                JOIN auction_stats_daily d ON d.connected_realm_id = dh.id AND d.date = dd.day AND d.item_id = pi.item_id
+             LIMIT 1)
+            """.trimIndent()
+        if (gameVersion != GameVersion.RETAIL) return own
+        return """
+            COALESCE((SELECT t.market_value FROM tsm_region_metric t
+                WHERE t.region = (SELECT h.region FROM auction_house h WHERE h.connected_id IN ($houseIds) LIMIT 1)
+                  AND t.subject_type = 'ITEM' AND t.subject_id = pi.item_id AND t.market_value > 0), $own)
+            """.trimIndent()
+    }
+
     fun allPricingItemIdsSql(gameVersion: GameVersion): String =
         """
         SELECT DISTINCT item_id
@@ -152,6 +225,9 @@ internal object RecipeReagentPricingSql {
                 rl.recipe_id,
                 rl.target_rank,
                 SUM(rl.recipe_reagent_id IS NOT NULL AND rl.price IS NULL) AS missing_reagents,
+                SUM(rl.price_source = 'ah') AS ah_reagents,
+                SUM(rl.price_source = 'scan') AS scan_reagents,
+                SUM(rl.price_source = 'vendor') AS vendor_reagents,
                 SUM(CASE WHEN rl.recipe_reagent_id IS NULL THEN 0 ELSE COALESCE(rl.price, 0) * rl.quantity END)
                     AS reagent_cost_partial
             FROM recipe_reagent_lines rl
@@ -162,7 +238,10 @@ internal object RecipeReagentPricingSql {
                 recipe_id,
                 target_rank,
                 CASE WHEN missing_reagents > 0 THEN NULL ELSE reagent_cost_partial END AS reagent_cost,
-                missing_reagents = 0 AS reagents_fully_priced
+                missing_reagents = 0 AS reagents_fully_priced,
+                ah_reagents,
+                scan_reagents,
+                vendor_reagents
             FROM recipe_reagent_agg
         )
         """.trimIndent()
@@ -233,7 +312,8 @@ internal object RecipeReagentPricingSql {
                 seed.quantity,
                 variant.rank AS purchase_rank,
                 COALESCE(variant.item_id, seed.slot_item_id) AS pricing_item_id,
-                COALESCE(rp.price, 9223372036854775807) AS unit_price
+                COALESCE(rp.price, 9223372036854775807) AS unit_price,
+                rp.price_source
             FROM reagent_line_seed seed
                 LEFT JOIN recipe_reagent_rank variant
                     ON variant.recipe_reagent_id = seed.recipe_reagent_id
@@ -250,6 +330,7 @@ internal object RecipeReagentPricingSql {
                 pricing_item_id,
                 purchase_rank,
                 unit_price,
+                price_source,
                 ROW_NUMBER() OVER (
                     PARTITION BY recipe_id, target_rank, recipe_reagent_id
                     ORDER BY unit_price ASC, purchase_rank ASC
@@ -263,7 +344,8 @@ internal object RecipeReagentPricingSql {
                 recipe_reagent_id,
                 quantity,
                 pricing_item_id,
-                NULLIF(unit_price, 9223372036854775807) AS price$purchaseRankColumn
+                NULLIF(unit_price, 9223372036854775807) AS price,
+                price_source$purchaseRankColumn
             FROM reagent_rank_picked
             WHERE rn = 1
         )

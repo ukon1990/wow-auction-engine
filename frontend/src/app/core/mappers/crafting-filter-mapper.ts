@@ -50,7 +50,7 @@ export const toCraftingFilterSections = (
       selectedMax: craftingSelectedRangeValue(filter.id, 'max', state),
       options: mapQualityFilterOptions(filter, filter.options ?? []).map((option) => ({
         id: `${filter.id}:${option.id}`,
-        label: filterOptionLabel(filter.id, option.label, option.qualityType),
+        label: filterOptionLabel(filter.id, option.label, option.qualityType, option.id),
         selected: selectedIds.has(option.id),
         parentId: option.parentId ?? undefined,
         quality: filter.id === 'qualityIds' ? resolveFilterOptionQuality(option) : undefined,

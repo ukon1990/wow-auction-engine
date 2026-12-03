@@ -1,0 +1,9 @@
+type: object
+required: [mapId, places, players, kills, nodeLoots]
+properties:
+  mapId: { type: integer, format: int32 }
+  players: { type: integer, format: int32 }
+  kills: { type: integer, format: int32 }
+  nodeLoots: { type: integer, format: int32 }
+  valuePerKill: { type: integer, format: int64, nullable: true, description: Average value per kill over the zone's mobs, weighted by kills. }
+  places: { type: array, maxItems: 2000, items: { $ref: ./world-place.yml } }

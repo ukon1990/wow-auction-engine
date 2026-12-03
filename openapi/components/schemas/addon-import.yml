@@ -1,0 +1,17 @@
+type: object
+required: [id, gameVersion, region, addonVersion, personal, contribute, status, characterCount, counts, createdAt]
+properties:
+  id: { type: integer, format: int64 }
+  gameVersion: { type: string, enum: [retail, forever] }
+  region: { type: string }
+  addonVersion: { type: string }
+  personal: { type: boolean }
+  contribute: { type: boolean }
+  status: { type: string, enum: [uploading, complete, replaced] }
+  characterCount: { type: integer, format: int32 }
+  counts:
+    type: object
+    description: Rows stored per section key (for example ledgerEvents).
+    additionalProperties: { type: integer, format: int32 }
+  createdAt: { type: string, format: date-time }
+  completedAt: { type: string, format: date-time, nullable: true }

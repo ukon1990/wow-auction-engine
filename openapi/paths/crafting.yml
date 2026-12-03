@@ -56,6 +56,7 @@ search:
             - listingQuantity
             - saleRate
             - soldPerDay
+            - destroyMargin
       - name: sortDirection
         in: query
         required: false
@@ -206,6 +207,15 @@ search:
         schema:
           type: boolean
           default: false
+      - name: destroy
+        in: query
+        required: false
+        description: >-
+          Retail and WoW Forever. `destroyable`: rows with a destroy value. `profitable`: rows whose destroy margin is
+          positive. Ignored for MoP Classic.
+        schema:
+          type: string
+          enum: [destroyable, profitable]
     responses:
       "200":
         description: Paginated crafting search results.

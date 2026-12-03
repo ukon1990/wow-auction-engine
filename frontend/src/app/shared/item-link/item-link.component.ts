@@ -18,6 +18,7 @@ import {
 } from '@ui';
 
 export type ItemLinkMode = 'modal' | 'page';
+export type ItemLinkSize = 'default' | 'small';
 
 @Component({
   selector: 'app-item-link',
@@ -36,15 +37,21 @@ export type ItemLinkMode = 'modal' | 'page';
       @if (showIcon()) {
         <div [class]="iconClass()">
           @if (iconUrl()) {
-            <img class="h-6 w-6 rounded-sm object-cover" [src]="iconUrl()" [alt]="iconAlt()" />
+            <img [class]="imageClass()" [src]="iconUrl()" [alt]="iconAlt()" />
           } @else {
-            <ee-symbol-icon class="text-[18px]" name="deployed_code" />
+            <ee-symbol-icon
+              [class]="small() ? 'text-[14px]' : 'text-[18px]'"
+              name="deployed_code"
+            />
           }
         </div>
       }
       <span class="flex min-w-0 flex-col">
         <span [class]="nameClass()">{{ name() }}</span>
         <ng-content />
+        @if (category(); as category) {
+          <span class="truncate text-xs text-outline">{{ category }}</span>
+        }
       </span>
     </a>
   `,
@@ -69,15 +76,32 @@ export class ItemLinkComponent {
   readonly wowheadId = input<number | null>(null);
   protected readonly tooltipId = computed(() => this.wowheadId() ?? this.itemId());
   readonly showIcon = input(false);
-  readonly layoutClass = input(
-    'flex min-w-0 items-center gap-3 rounded no-underline text-inherit outline-none transition hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary/60',
-  );
+  /** Localized class and subclass names, shown as "Class · Subclass" below the name in the default size. */
+  readonly itemClass = input<string | null | undefined>(undefined);
+  readonly itemSubclass = input<string | null | undefined>(undefined);
+  /** `small`: a 20 px icon, no subtitle and a tighter gap, for reagent lists, chips and narrow cells. */
+  readonly size = input<ItemLinkSize>('default');
+  protected readonly small = computed(() => this.size() === 'small');
 
   private readonly router = inject(Router);
   private readonly modal = inject(ItemDetailModalService);
   private readonly realmSelection = inject(RealmSelectionService);
 
-  protected readonly linkClass = computed(() => this.layoutClass());
+  protected readonly linkClass = computed(
+    () =>
+      `flex min-w-0 items-center rounded no-underline text-inherit outline-none transition hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary/60 ${this.small() ? 'gap-1.5' : 'gap-3'}`,
+  );
+
+  /** "Tradeskill · Cooking"; one name when both are the same. */
+  protected readonly category = computed(() =>
+    this.small()
+      ? ''
+      : [...new Set([this.itemClass(), this.itemSubclass()])].filter(Boolean).join(' · '),
+  );
+
+  protected readonly imageClass = computed(
+    () => `${this.small() ? 'h-4 w-4' : 'h-6 w-6'} rounded-sm object-cover`,
+  );
 
   protected readonly nameClass = computed(() => {
     const quality = this.quality();
@@ -88,7 +112,8 @@ export class ItemLinkComponent {
   protected readonly iconClass = computed(() => {
     const quality = this.quality();
     const tone = quality != null ? qualityToneClasses(quality) : 'border-white/10 text-on-surface';
-    return `flex h-8 w-8 shrink-0 items-center justify-center rounded border bg-surface ${tone}`;
+    const box = this.small() ? 'h-5 w-5' : 'h-8 w-8';
+    return `flex ${box} shrink-0 items-center justify-center rounded border bg-surface ${tone}`;
   });
 
   protected iconAlt(): string {

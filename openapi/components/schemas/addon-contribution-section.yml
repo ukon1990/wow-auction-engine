@@ -1,0 +1,156 @@
+type: object
+additionalProperties: false
+required: [npcs, objects, vendorItems, trainers, recipeItems, loot, yields, sales]
+description: The anonymous part of an upload. No player names or GUIDs; scans carry only game realm ids.
+properties:
+  npcs:
+    type: array
+    maxItems: 50000
+    items:
+      type: object
+      additionalProperties: false
+      required: [npcId, places]
+      properties:
+        npcId: { type: integer, format: int32, minimum: 1 }
+        name: { type: string, maxLength: 128 }
+        faction: { type: string, maxLength: 16 }
+        places: { type: array, maxItems: 500, items: { $ref: "./addon-place.yml" } }
+  objects:
+    type: array
+    maxItems: 50000
+    items:
+      type: object
+      additionalProperties: false
+      required: [objectId, places]
+      properties:
+        objectId: { type: integer, format: int32, minimum: 1 }
+        name: { type: string, maxLength: 128 }
+        places: { type: array, maxItems: 500, items: { $ref: "./addon-place.yml" } }
+  vendorItems:
+    type: array
+    maxItems: 100000
+    items:
+      type: object
+      additionalProperties: false
+      required: [npcId, itemId, price, seenAt]
+      properties:
+        npcId: { type: integer, format: int32, minimum: 1 }
+        itemId: { type: integer, format: int32, minimum: 1 }
+        price: { type: number, format: double, minimum: 0, description: Copper per item; may be fractional for stacks. }
+        limited: { type: integer, format: int32, minimum: 0 }
+        seenAt: { type: integer, format: int64 }
+  trainers:
+    type: array
+    maxItems: 50000
+    items:
+      type: object
+      additionalProperties: false
+      required: [npcId, skillLineId, service, kind, seenAt]
+      properties:
+        npcId: { type: integer, format: int32, minimum: 1 }
+        skillLineId: { type: integer, format: int32, minimum: 1 }
+        service: { type: string, minLength: 1, maxLength: 128, description: Recipe or rank name as the trainer lists it. }
+        kind: { type: string, enum: [taught, rank] }
+        skillRequired: { type: integer, format: int32, minimum: 0 }
+        cost: { type: integer, format: int64, minimum: 0 }
+        seenAt: { type: integer, format: int64 }
+  recipeItems:
+    type: array
+    maxItems: 50000
+    items:
+      type: object
+      additionalProperties: false
+      required: [recipeName, itemId]
+      properties:
+        recipeName: { type: string, minLength: 1, maxLength: 128 }
+        itemId: { type: integer, format: int32, minimum: 1 }
+  loot:
+    type: array
+    maxItems: 200000
+    items:
+      type: object
+      additionalProperties: false
+      required: [epoch, sourceKind, sourceId, opened, items]
+      properties:
+        epoch: { type: integer, format: int32, minimum: 1, description: The addon's 1-based epoch; the last one may still be open. }
+        sourceKind: { type: string, enum: [kill, gather, pickpocket, object, fishing] }
+        sourceId: { type: integer, format: int32, minimum: 1, description: NPC id, object id, or map id for fishing. }
+        opened: { type: integer, format: int32, minimum: 0 }
+        coin: { type: integer, format: int64, minimum: 0 }
+        items:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, held, amount]
+            properties:
+              itemId: { type: integer, format: int32, minimum: 1 }
+              held: { type: integer, format: int32, minimum: 0, description: Loots that held the item. }
+              amount: { type: integer, format: int32, minimum: 0 }
+  yields:
+    type: array
+    maxItems: 100000
+    items:
+      type: object
+      additionalProperties: false
+      required: [epoch, key, casts, items]
+      properties:
+        epoch: { type: integer, format: int32, minimum: 1, description: The addon's 1-based epoch; the last one may still be open. }
+        key: { type: string, maxLength: 48, pattern: '^(p|m):\d+$|^d:\d+:\d+:[WA]:\d+$', description: '"p:<ore>", "m:<herb>" or "d:<expansion>:<quality>:<W|A>:<item level>".' }
+        casts: { type: integer, format: int32, minimum: 0 }
+        inputs: { type: integer, format: int32, minimum: 0 }
+        single: { type: integer, format: int32, minimum: 0 }
+        items:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, amount]
+            properties:
+              itemId: { type: integer, format: int32, minimum: 1 }
+              amount: { type: integer, format: int32, minimum: 0 }
+              hits: { type: integer, format: int32, minimum: 0 }
+  sales:
+    type: array
+    maxItems: 200000
+    items:
+      type: object
+      additionalProperties: false
+      required: [ts, itemId, kind, quantity]
+      properties:
+        ts: { type: integer, format: int64 }
+        itemId: { type: integer, format: int32, minimum: 1 }
+        kind: { type: string, enum: [sell, expired, cancel] }
+        quantity: { type: integer, format: int32, minimum: 1 }
+        unitCopper: { type: integer, format: int64, minimum: 0 }
+  scans:
+    type: object
+    additionalProperties: false
+    description: The latest auction prices the player scanned, for crafting costs where WAE has no listing.
+    required: [rows]
+    properties:
+      foreverHouse:
+        type: string
+        pattern: '^(pvp|normal|rp|hardcore|rp-pvp)-(alliance|horde|blackwater)$'
+        description: Forever only, the house of rows without foreverAuctionHouseId (older files do not say).
+      rows:
+        type: array
+        maxItems: 200000
+        items:
+          type: object
+          additionalProperties: false
+          required: [itemId, price, seenAt]
+          properties:
+            realmId: { type: integer, format: int32, minimum: 0, description: 'Game realm id from the addon key; absent for commodities.' }
+            foreverAuctionHouseId: { type: integer, format: int32, minimum: 1, description: 'Forever only, the auction house id from the addon key ("ah<id>"); wins over foreverHouse.' }
+            itemId: { type: integer, format: int32, minimum: 1 }
+            price: { type: integer, format: int64, minimum: 1, description: Lowest unit buyout seen, copper. }
+            quantity: { type: integer, format: int32, minimum: 0 }
+            seenAt: { type: integer, format: int64, description: Unix seconds. }
+  recipes:
+    type: array
+    maxItems: 20000
+    description: Recipes as the game client shows them; differences from the catalogue become admin-reviewed proposals.
+    items: { $ref: "./admin/normalized-auction-helper-recipe.yml" }

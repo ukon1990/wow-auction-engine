@@ -265,6 +265,7 @@ class AdminControllerTest : MVCIntegrationTest() {
               "contractVersion": 1,
               "source": {
                 "addon": "AuctionHelper",
+                "gameVersion": "retail",
                 "processorVersion": "1.0.0",
                 "files": [{"fileName": "AuctionHelper_Professions.lua", "sha256": "${"a".repeat(64)}"}]
               },

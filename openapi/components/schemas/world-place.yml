@@ -1,0 +1,14 @@
+type: object
+required: [kind, refId, role, x, y]
+properties:
+  kind: { type: string, enum: [npc, object] }
+  refId: { type: integer, format: int32 }
+  name: { type: string, nullable: true }
+  role: { type: string, enum: [vendor, trainer, mob, node], description: 'Vendor if it sells items, trainer if it trains, node for objects, else mob.' }
+  x: { type: number, format: double }
+  y: { type: number, format: double }
+  itemsSold: { type: integer, format: int32 }
+  kills: { type: integer, format: int32, description: Kills or loots seen. }
+  itemsDropped: { type: integer, format: int32 }
+  players: { type: integer, format: int32 }
+  valuePerLoot: { type: integer, format: int64, nullable: true, description: 'Copper one kill or loot is worth on the requested house (see WorldSource drops). Null without prices.' }

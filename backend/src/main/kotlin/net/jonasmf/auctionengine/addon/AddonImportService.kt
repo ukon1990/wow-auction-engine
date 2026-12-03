@@ -1,0 +1,139 @@
+package net.jonasmf.auctionengine.addon
+
+import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
+import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
+import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.gamedata.map.MapPictureService
+import net.jonasmf.auctionengine.generated.model.AddonImport
+import net.jonasmf.auctionengine.generated.model.AddonImportRequest
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
+import org.springframework.web.server.ResponseStatusException
+import java.security.MessageDigest
+
+@Service
+class AddonImportService(
+    private val repository: AddonImportRepository,
+    private val contributions: AddonContributionRepository,
+    private val mapPictures: MapPictureService,
+    private val saleStats: SaleStatsService,
+) {
+    private val log = LoggerFactory.getLogger(AddonImportService::class.java)
+
+    fun list(subject: String): List<AddonImport> = repository.list(subject)
+
+    /**
+     * A collectorID already owned by another account is refused, so one account cannot borrow or block another's
+     * collector. An account that owns a blocked collector cannot contribute at all, whatever collectorID it sends.
+     */
+    @Transactional
+    fun create(
+        subject: String,
+        request: AddonImportRequest,
+    ): AddonImport {
+        val gameVersion = requireNotNull(GameVersion.fromCode(request.gameVersion.value))
+        validate(request, gameVersion)
+        if (request.contribute && repository.hasBlockedCollector(subject)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "This account is blocked from contributing")
+        }
+        val collector =
+            request.collectorId
+                ?.takeIf { request.contribute }
+                ?.let { repository.findOrCreateCollector(subject, sha256(it)) }
+                ?.also { if (it.ownerSubject != subject) badRequest(FOREIGN_COLLECTOR) }
+        val id = repository.create(subject, gameVersion.id, request, collector?.id)
+        if (request.personal) {
+            val regionDbId = -CommodityRealms.idFor(Region.fromString(request.region.value))
+            val rows =
+                request.characters.map {
+                    val house = it.foreverRuleset?.let { ruleset -> ForeverHouses.bySlugs(ruleset.value, it.faction.value) }
+                    val houseId = house?.let { found -> ForeverHouses.connectedId(regionDbId, found.ahId) }
+                    AddonCharacterRow(it.name, it.realm, it.realm.replace(" ", "").replace("'", ""), it.faction.value, houseId)
+                }
+            repository.insertCharacters(id, subject, gameVersion.id, request.region.value, regionDbId, rows)
+        }
+        log.info("Created addon import {} for {} (personal={}, contribute={})", id, gameVersion.code, request.personal, request.contribute)
+        return requireNotNull(repository.find(subject, id))
+    }
+
+    @Transactional
+    fun complete(
+        subject: String,
+        id: Long,
+    ): AddonImport {
+        if (!repository.complete(subject, id)) {
+            repository.find(subject, id) ?: notFound()
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Import is not uploading")
+        }
+        val import = requireNotNull(repository.find(subject, id))
+        val gameVersion = requireNotNull(GameVersion.fromCode(import.gameVersion.value))
+        repository.replaceOlderPersonalImports(subject, gameVersion.id)
+        // Ledger and salvage history follow the newest complete import; an abandoned upload never touches it.
+        if (import.personal) repository.newestReadablePersonalImport(subject, gameVersion.id)?.let { repository.moveEvents(subject, gameVersion.id, it) }
+        // Shared rows belong to the newest complete contributing import, so a failed upload never removes them.
+        if (import.contribute) {
+            contributions.moveRows(subject, gameVersion.id, id)
+            saleStats.refreshingOwner(subject) {} // community sale stats of the items it sold
+            // Pictures of the maps it added places to, built in the background once its rows are visible.
+            TransactionSynchronizationManager.registerSynchronization(
+                object : TransactionSynchronization {
+                    override fun afterCommit() = mapPictures.prewarm(gameVersion, id)
+                },
+            )
+        }
+        log.info("Completed addon import {} for {}", id, gameVersion.code)
+        return requireNotNull(repository.find(subject, id))
+    }
+
+    /**
+     * A readable personal import hands its ledger and salvage events to the newest other one first, a complete
+     * contributing import its shared rows; the last one takes them along.
+     */
+    @Transactional
+    fun delete(
+        subject: String,
+        id: Long,
+    ) {
+        val import = repository.find(subject, id) ?: notFound()
+        val gameVersionId = requireNotNull(GameVersion.fromCode(import.gameVersion.value)).id
+        if (import.status != AddonImport.Status.UPLOADING) {
+            if (import.personal) {
+                repository
+                    .newestReadablePersonalImport(subject, gameVersionId, excludedId = id)
+                    ?.let { repository.moveEvents(subject, gameVersionId, it) }
+            }
+            if (import.contribute) {
+                contributions
+                    .newestCompleteImport(subject, gameVersionId, excludedId = id)
+                    ?.let { contributions.moveRows(subject, gameVersionId, it) }
+            }
+        }
+        // Deleting the last contributing import deletes its sales with it.
+        val deleted = if (import.contribute) saleStats.refreshingOwner(subject) { repository.delete(subject, id) } else repository.delete(subject, id)
+        if (!deleted) notFound()
+        log.info("Deleted addon import {}", id)
+    }
+
+    private fun validate(
+        request: AddonImportRequest,
+        gameVersion: GameVersion,
+    ) {
+        if (!request.personal && !request.contribute) badRequest("Choose personal, contribute or both")
+        if (request.characters.any { (it.foreverRuleset != null) != (gameVersion == GameVersion.FOREVER) }) {
+            badRequest("Forever characters need a ruleset; other characters must not have one")
+        }
+    }
+}
+
+private const val FOREIGN_COLLECTOR = "This addon data is already contributed from another account"
+
+private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+
+internal fun badRequest(detail: String): Nothing = throw ResponseStatusException(HttpStatus.BAD_REQUEST, detail)
+
+internal fun notFound(): Nothing = throw ResponseStatusException(HttpStatus.NOT_FOUND, "Import not found")

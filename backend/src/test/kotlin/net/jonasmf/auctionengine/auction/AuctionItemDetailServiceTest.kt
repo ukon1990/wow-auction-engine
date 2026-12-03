@@ -57,6 +57,7 @@ class AuctionItemDetailServiceTest : IntegrationTestBase() {
         assertEquals(1, base.reagents.size)
         assertEquals(19050, base.reagents.single().itemId)
         assertEquals("Peacebloom", base.reagents.single().name)
+        assertEquals("RARE", base.reagents.single().quality)
         assertEquals(50L, base.reagents.single().unitPrice)
         assertEquals(100L, base.reagents.single().lineTotal)
         assertTrue(base.reagents.single().priced)

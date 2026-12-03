@@ -44,9 +44,20 @@
 }
 
 @layer base {
+  /* The app is dark only: native controls (select popups, date pickers) must use the dark system theme. */
+  :root {
+    color-scheme: dark;
+  }
+
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-outline-variant) transparent;
+  }
+
+  option,
+  optgroup {
+    background-color: var(--color-surface-container-high);
+    color: var(--color-on-surface);
   }
 
   @font-face {

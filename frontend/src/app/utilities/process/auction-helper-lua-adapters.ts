@@ -55,6 +55,7 @@ export type NormalizedProfessionSnapshot = Readonly<{
     name: string;
     realm: string;
     guid: string | null;
+    interfaceVersion: number | null;
     professions: ReadonlyArray<{
       skillLineId: number;
       activeSkillLineId: number | null;
@@ -201,7 +202,20 @@ function normalizeCharacter(
     .map(record)
     .map((profession) => normalizeProfession(profession, fileName, diagnostics))
     .filter((value): value is NonNullable<typeof value> => value !== null);
-  return { name, realm, guid: text(meta['guid']), professions };
+  return {
+    name,
+    realm,
+    guid: text(meta['guid']),
+    interfaceVersion: integer(record(meta['build'])['interfaceVersion']),
+    professions,
+  };
+}
+
+/** The recipes of a character's raw `professions` table. */
+export function professionRecipes(professions: LuaValue | undefined): NormalizedRecipe[] {
+  return values(professions).flatMap(
+    (profession) => normalizeProfession(record(profession), '', [])?.recipes ?? [],
+  );
 }
 
 function normalizeProfession(

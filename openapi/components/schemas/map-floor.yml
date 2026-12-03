@@ -1,0 +1,7 @@
+type: object
+description: The map is one floor of a multi-floor map (a dungeon, cave or building); its floors share the group.
+required: [group, index, name]
+properties:
+  group: { type: integer, format: int32, description: 'UiMapGroupID, the same for every floor of the map.' }
+  index: { type: integer, format: int32, description: 'Floor order within the group, lowest first.' }
+  name: { type: string, description: "The floor's name in the game (English)." }

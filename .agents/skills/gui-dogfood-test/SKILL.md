@@ -1,15 +1,15 @@
 ---
 name: gui-dogfood-test
 description: >-
-  Manual GUI test of Tradewright: one agent starts the local stack, drives the app in the built-in browser
-  like a real user through the Product feature areas (or one area in scope), and writes a pain-point log with
-  evidence. Use for "dogfood the app", "manual test", "click through", "UX pass", "test in the browser", or to
-  verify a larger UI change end to end. For several roles at once use multiuser-ui-test.
+    Manual GUI test of Tradewright: one agent starts the local stack, drives the app in the built-in browser
+    like a real user through the Product feature areas (or one area in scope), and writes a pain-point log with
+    evidence. Use for "dogfood the app", "manual test", "click through", "UX pass", "test in the browser", or to
+    verify a larger UI change end to end. For several roles at once use multiuser-ui-test.
 ---
 
 # GUI dogfood test
 
-Last verified: 2026-12-03 (Forever faction picker, header faction switch, drawer switch, Other factions column,
+Last verified: 2026-12-03 (Destroy section strings "Destroy · casts: N", "Yours · casts: N" and "Not enough casts for a value yet: N of 20." from code; item links with a "Class · Subclass" subtitle in admin Items, World, item sources and the detail panel, small links in reagent lists and chips, added from code, not yet run in the browser; destroy value columns, Destroy filter and sort on auctions and crafting, the item detail Destroy section and the "Prefer my own data" rename added from code; columns, card line and Destroy section checked in the browser with mocked API data, not yet against a backend with destroy yields; World search as a keyboard combobox with items and the "Where to get" item filter added from code, not yet run in the browser; World minimap build status note and faster atlas polling while building added from code, not yet run in the browser; Forever ruleset prefilled from the files and AuctionDB format 5 accepted, added from code, not yet run in the browser; World atlas minimap tiles at every zoom from code, not yet run in the browser; World flat map of every world (atlas, count bubbles, dungeon entrances, floors) added from code, not yet run in the browser; World and item maps moved to Leaflet (pan, zoom, tiles) and checked in the browser on the World and NPC pages with the single-picture fallback, tiled maps not yet seen; World pages, World and Addon data nav entries and CurseForge links added from code, not yet run in the browser; admin recipes Proposals view added from code, not yet run in the browser; sale rate and average sale price by source on item detail, the community mark in market/crafting rows and the "Prefer my own sale rates" setting added from code, not yet run in the browser; item detail sources sections and "Where to get it" map added from code, not yet run in the browser; addon data contribute/withdraw and admin Contributors page added from code, not yet run in the browser; addon data upload, Inventory/Sales/Profit tabs and the item detail "Your stock and sales" block added from code, not yet run in the browser; addon data upload added from code, not yet run in the browser; talent-tree import game version added from code, not yet run in the browser; Forever faction picker, header faction switch, drawer switch, Other factions column,
 Cross-faction filter and item detail Across factions checked in the browser on a local stack; dashboards "Show empty" toggle added from code, not yet run; dashboards flow (one list, card menus, rule row, hidden defaults, problem notices, confirm dialog) and admin default dashboards step added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
@@ -58,10 +58,10 @@ cd frontend && bun run start > "$SCRATCH/frontend.log" 2>&1
 Signed-in and admin flows need Cognito configuration on **both** processes; ask the user where they keep the
 values and export them in the same shell before starting each server, never invent or echo them:
 
-| Process | Variables | Without them |
-| --- | --- | --- |
-| backend | `WAE_COGNITO_ISSUER_URI` (JWT validation), `WAE_COGNITO_USER_POOL_ID` (admin users page) | no JWT is accepted: `/admin/**` and `/profile/**` are denied for everyone |
-| frontend (`ng serve`) | `WAE_COGNITO_CLIENT_ID`, `WAE_COGNITO_HOSTED_UI_BASE_URL`, `WAE_AUTH_SESSION_SECRET` | `/auth/login` answers `503 auth_not_configured` |
+| Process               | Variables                                                                                | Without them                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| backend               | `WAE_COGNITO_ISSUER_URI` (JWT validation), `WAE_COGNITO_USER_POOL_ID` (admin users page) | no JWT is accepted: `/admin/**` and `/profile/**` are denied for everyone |
+| frontend (`ng serve`) | `WAE_COGNITO_CLIENT_ID`, `WAE_COGNITO_HOSTED_UI_BASE_URL`, `WAE_AUTH_SESSION_SECRET`     | `/auth/login` answers `503 auth_not_configured`                           |
 
 If they are missing, log it once as setup friction and continue with the anonymous flows.
 
@@ -138,7 +138,8 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    house of the ruleset. On auctions, the "Other factions" column, the "Cross-faction" filter and the item detail
    "Across factions" section compare the three houses. On a Forever house the market browser,
    crafting and item detail show the sale-rate/sold-per-day columns, sort options and stat card (snapshot estimate, empty
-   until the house has history), and Wowhead
+   until the house has history; a sale rate from players' contributed sales comes first and carries the Community
+   badge), and Wowhead
    links and tooltips use Wowhead's `/forever` section. Reload `/en` with a Forever house selected: the toggle starts on Forever.
    On **MoP Classic** the list shows Classic realms by name and the header chip "MoP Classic · Realm"
    (`/en/eu/classic-everlook`):
@@ -152,17 +153,72 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    underpriced listings (typical price range in the tooltip), with 24h price and quantity changes. Check 1440, 1024, 768 and
    375 px: no horizontal scroll, rows become compact cards below 900 px. From 1680 px a clicked item opens beside
    the table instead of in the modal (Escape or the close button closes it; switching page closes it).
+   Destroy (retail and Forever, none on MoP Classic): "Destroy value" (D/M/P letter, value, Yours/Community/
+   Researched chip with a tooltip) and "Destroy margin" ("+5s 70c · 27%", green or red, sortable; the value in its
+   tooltip) after Avg sold/day; below 20 casts the value cell reads "12 casts" (tooltip "Not enough casts for a
+   value (12 of 20)") and the margin "—". The value column drops out first when the table gets narrow (Forever's
+   Other factions column, the 1680 px pane); cards show one line "Mill → 27s 10c (+27%)". The Destroy filter
+   ("Can be destroyed", "Profitable to destroy") shows as a chip "Destroy: Profitable to destroy" and survives a reload.
 3. **Item detail** (`/en/:region/:realm/item/:itemId`): one detail request per item (no Realm/Region toggle; the
    header names the market), section links scroll, price history switches between Hourly, 14, 30 and 90 days,
    a crafted item shows Crafting (reagents link to their pages, profit/ROI chart with a dated tooltip, best time to
    sell) and a reagent shows "Used in". Hover item icons and names, chart points and heatmap cells: the tooltip sits
    above every panel and stays on screen near the edges. Legacy `auctions/item/:itemId` link still lands correctly.
+   On retail and Forever realms (not MoP Classic), anonymous too: contributed sources (Sold by, Dropped by, From
+   salvage, Taught by) show only when they have data, each with its basis (players, kills/loots, casts), plus one
+   "Have Tradewright? Contribute your addon data" note linking to `/profile/addon-data` (with "No one has shared…"
+   when nothing exists); their section links scroll. "Where to get it" map: zone picker nests caves/cities/floors
+   under the zone, filter chips toggle pins, the map pans and zooms like the World map (below), pins show their
+   name on hover, a cave/city marker on the zone switches the map, and a map without a picture shows only the list.
+   Sale rate and Avg. sale price cards say their source: "· Yours" (your posts, with the community value beside
+   it), "· Community" ("From N players, M posts, 30 days"), "· TSM" (retail), or "From N of M players needed."
+   with a Contribute link; none on MoP Classic. Market and crafting rows mark own sale rates (person icon, "Yours")
+   and community ones (people icon, "Community"), with a tooltip on hover.
+   An herb, ore or disenchantable gear item shows a "Destroy" section after Crafting (section link "Destroy · casts:
+   N"): heading ("Milling X", "Disenchanting uncommon armor, item level 26–30" on Forever), four stat cards
+   (value per item, per cast with herbs/ore per cast, margin vs. buying, results unpriced), the results table with
+   AH/Scan/Vendor chips and legend; a "Yield source" toggle ("Yours · casts: N", "Community · casts: N") when both your own and the
+   community's yields exist (Yours disabled with "Your own yields show from 20 casts (N so far)." below 20); fewer than 20 casts show
+   "Not enough casts for a value yet: N of 20." and no stat cards. Signed out, or without own yields or own destroys:
+   "Upload your
+   addon data to see your own yields." Signed in with own destroys: "Your destroys" table with "Only you see this".
+   Items without yields have no section and no link.
 4. **Crafting** (`/en/:region/:realm/crafting`): recipe costs, profit, filters; legacy `crafting/:recipeId/:itemId`.
    Sorted by profit (highest first) by default; recipes without a listing are hidden until the "Include recipes
    without a listing" filter is ticked; the item cell carries profession, recipe, variant and the "Not selling"
    tag; Quantity, 24h and ROI columns appear as the window gets wider; same filter
-   layout, chips and card view as the auctions.
-4a. **Dashboards** (`/en/:region/:realm/dashboards`, first nav item; Admin stays last): one list, own dashboards
+   layout, chips and card view as the auctions. Price sources: when a reagent is priced from a vendor or a
+   player's scan, Mat. cost shows a summary ("2 AH · 1 vendor"), also in the card view; item detail's Crafting
+   table shows an AH/Scan/Vendor chip per reagent ("missing price" when none) with a legend below it. "Destroy
+   value" and "Destroy profit" (value × crafted quantity − material cost, sortable) follow ROI with the auctions'
+   rules; Destroy profit appears from 1184 px, Destroy value from 1600 px; the Destroy filter works the same.
+   4b. **World** (`/en/:region/:realm/world`, Retail and Forever; no nav entry and a redirect to the auctions on MoP
+   Classic): zone list nests cities/caves/floors/dungeons under their zone with place counts; `?zone=<mapId>` deep
+   links; basis chips (players, kills, node loots, value per kill); kind chips hide pins and list rows. The map
+   (Leaflet) is one flat map of every world and flies to the zone on load; zooming and dragging never switch maps:
+   far out, continent minimap tiles on the world/cosmic art (unbuilt continents keep the art and appear after a few
+   minutes; meanwhile a status note on the map says "Building the minimap of <map>: N% (about M minutes left)" or
+   "Waiting to build …", with "N more maps …" and "The first time takes a while; the map updates on its own", and it
+   disappears once the tiles are built) with a count bubble per continent or zone (clicking flies there); closer, pins of the zones in view
+   and "Name · dungeon · N places ›" entrance markers. Panning to another zone changes the heading, place list and
+   `?zone=` without a new history entry; picking a zone in the list or search flies there. A dungeon (marker, list,
+   "Dungeons and floors" chip or `?zone=<id>`) opens as its own map with floor buttons and "‹ Back to <zone>", which
+   returns to the flat map where it was. Drag pans, the wheel only zooms (around the cursor) after the map is
+   clicked or focused, so page scrolling over it is not caught; pinch zooms on touch; +/− buttons, "Reset view"
+   (whole world), and with keyboard focus (gold ring) arrows pan and +/− zoom. Pins keep their size while zooming,
+   show the name on hover and are not tab stops; clicking one shows a card with "Open NPC page";
+   "Best value here" sorts the list. Search (2+ characters) shows NPCs, objects, zones and items as you type, as a
+   combobox: ↓/↑ move across the groups (wrapping), Home/End jump, Enter opens the active result, Escape closes and a
+   second Escape clears, Tab leaves, clicks still work. Picking an item keeps the World page, adds `?item=<id>`, flies
+   to the zone with most of its places, shows only the places that drop or sell it (pins and list, also when
+   switching zones) and a "Where to get <item> ×" chip whose item link opens the item and whose × shows all again.
+   NPC and object pages
+   (`world/npc/:id`, `world/object/:id`): header chips and Wowhead link (NPCs), one Drops table per way of looting
+   (kill, pickpocket, skinning/gathering, object, fishing) with value per kill/loot and its coin · vendor · auction
+   split, AH/Vendor tags per item, Sells and Trains tables, a small Where map; an unknown id shows the contribute note.
+   Every contribute note (item sources, sale stats, World, addon data upload intro) has "Get Tradewright on
+   CurseForge" opening in a new tab. Signed in, "Addon data" sits in the nav just before Admin.
+   4a. **Dashboards** (`/en/:region/:realm/dashboards`, first nav item; Admin stays last): one list, own dashboards
    first (their order), then the defaults with a "Default" badge; no realm line (the nav shows it). Anonymous sees
    the defaults and a "Sign in to save or copy dashboards" panel; each card's "⋯" menu has Open and "Sign in to
    copy". Signed in: New dashboard → editor (title, tags, Public, source; Save, Back and "Unsaved changes" sit beside
@@ -187,25 +243,46 @@ Work through these; mark each ✅ / ⚠️ / ❌ / ⏭️ in the coverage table.
    with the region and realm selects and **Look up character** (Blizzard lookup; ask the user for a real
    character name, an unknown name must show "No character with that name on this realm"), then **Add
    character**; profession allocations save and reload; leaving with unsaved changes triggers the
-   pending-changes guard.
+   pending-changes guard. **Addon data** (`/en/profile/addon-data`): pick a Tradewright SavedVariables folder
+   (ask the user for one; never copy their files), check the detected game version and characters, choose the
+   ruleset per Forever realm (only realms whose characters lack a ruleset in the files or disagree are asked), upload with the private switch on and contribute off (progress shows three parts).
+   Under the private switch, **Prefer my own data** (sales and destroys) is ticked by default; toggling it saves at once with a
+   "Setting saved." toast and survives a reload.
+   Then the **Inventory**, **Sales and purchases** and **Profit** tabs (`/inventory`, `/sales`, `/profit`; the
+   Retail/Forever toggle stays in the URL across tabs): stat cards, item search and character filter, "No price"
+   rows, kind chips with counts, period select and pagination (no buyer names anywhere), profit cards by source,
+   the gold-per-day chart (axis titles, legend) and the by-item table. On an item you hold or traded, item detail
+   shows "Your stock and sales" with "Only you see this" (hidden when signed out or without data). Without an
+   import of that game version the tabs show a link to Upload. Upload again with contribute on (progress shows one
+   more part; a Forever folder with scans whose characters do not share one ruleset and faction asks "Which
+   auction house did you scan?" and keeps Upload disabled until answered), then **Withdraw all contributions** under "Your contributions" (confirm, then a toast). Finally
+   delete the import from the history.
 7. **Admin** (`/en/admin/...`, admin account): status console (charts in local time; performance charts show the
    chosen range (1 h / 6 h / 24 h) straight after a reload; route and SQL tables fill while other pages are used; Reset statistics empties
    them but keeps the charts; Database and storage section; the mini monitor toggle shows a corner widget on every
    page), analytics (Overview and Experience tabs fill after browsing a few pages; range toggle; the browser's
    `/api/analytics/events` requests carry no new cookie and no new storage keys appear; the **Visitors in the mini
    monitor** toggle adds a visitors part to the corner widget, sharing one card with the server part when both are on), users, auction houses
-   (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items, recipes, profession
-   talent trees, dashboards (last admin side-nav item: table with Order up/down, Works on chips, Published/Draft,
+   (delays as "min / avg / max", "Over 2 h away" tag on far-off updates), expansions, items (class and subclass as
+   a "Class · Subclass" subtitle under the name, no Class column), recipes, profession
+   talent trees (the import shows the detected Retail/Forever version and refuses Classic, mixed or build-less files),
+   contributors (`/addon-contributors`: hash, account, rows, last upload; **Block and remove** asks for
+   confirmation, only on a test contributor the user approved),
+   dashboards (last admin side-nav item: table with Order up/down, Works on chips, Published/Draft,
    Rows on the selected realm; New default and Edit open the shared editor; beside the title "Test on" (realms and
    houses of the selected region grouped Retail / Forever / MoP Classic, info icon), Back and Save; the live result
    follows the chosen realm; Publish/Unpublish flips the status (buttons named with the dashboard title); Delete opens
    the app dialog; a failed reorder reloads with a toast). On items, recipes and auction houses, the Retail/Forever selector defaults to the selected realm and switches the
-   list. Read-only checks unless the user approved changes; never run destructive SQL.
+   list. Recipes (Retail/Forever) has an "All recipes / Overrides / Proposals N" toggle: Proposals lists
+   contributed recipes that differ from the catalogue (differs in, players, agreement, last reported); a row opens
+   the field-by-field detail (catalogue struck through, game client value) with **Apply as override** and
+   **Dismiss**, each behind a confirmation. Hidden for MoP Classic.
+   Read-only checks unless the user approved changes; never run destructive SQL.
 8. **Privacy** (`/en/privacy`, linked from realm select): readable as anonymous, translated in other locales.
 9. **Locales:** switch language in the UI; serve `-c de` if needed (`bunx ng serve -c de`, `/de`) and look for
    untranslated fragments, overflow and truncated buttons.
 10. **Accessibility spot checks:** keyboard-only through one full flow, visible focus, dialog focus trap and return,
-   form errors announced, page titles change per route.
+    form errors announced, page titles change per route.
 11. **Responsive:** `resize_window` `mobile` on the market browser and item detail; reset to `desktop` afterwards.
 
 ## 5. Access-leak checks (required when admin or profile code changed)

@@ -1,0 +1,77 @@
+type: object
+description: An NPC or object with everything players saw it do.
+required: [kind, id, players, drops, sells, trains, places]
+properties:
+  kind: { type: string, enum: [npc, object] }
+  id: { type: integer, format: int32 }
+  name: { type: string, nullable: true }
+  faction: { type: string, nullable: true }
+  players: { type: integer, format: int32 }
+  lastSeen: { type: string, format: date-time, nullable: true }
+  drops:
+    type: array
+    description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).
+    items:
+      type: object
+      required: [sourceKind, opened, items]
+      properties:
+        sourceKind: { type: string, enum: [kill, gather, pickpocket, object, fishing] }
+        opened: { type: integer, format: int32 }
+        coin: { type: integer, format: int64, description: Copper over all loots. }
+        valuePerLoot:
+          type: object
+          nullable: true
+          description: >-
+            What one loot is worth on the requested house, by Tradewright's rules: coin per loot plus, per item, amount
+            per loot × its value. An item that sells often enough counts at the better of its vendor price and its
+            usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").
+          required: [coin, vendor, auction, total]
+          properties:
+            coin: { type: integer, format: int64 }
+            vendor: { type: integer, format: int64 }
+            auction: { type: integer, format: int64 }
+            total: { type: integer, format: int64 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [itemId, held, amount]
+            properties:
+              itemId: { type: integer, format: int32 }
+              name: { type: string, nullable: true }
+              quality: { type: string, nullable: true }
+              mediaUrl: { type: string, nullable: true, description: Item icon URL. }
+              itemClass: { type: string, nullable: true, description: Item class name in the requested locale. }
+              itemSubclass: { type: string, nullable: true, description: Item subclass name in the requested locale. }
+              held: { type: integer, format: int32 }
+              amount: { type: integer, format: int32 }
+              unitPrice: { type: integer, format: int64, nullable: true, description: 'Current price on the requested house, when region and realmSlug are given.' }
+              value: { type: integer, format: int64, nullable: true, description: What one item counts for (see valuePerLoot). }
+              valueKind: { type: string, enum: [auction, vendor], nullable: true }
+  sells:
+    type: array
+    items:
+      type: object
+      required: [itemId, price]
+      properties:
+        itemId: { type: integer, format: int32 }
+        name: { type: string, nullable: true }
+        quality: { type: string, nullable: true }
+        mediaUrl: { type: string, nullable: true, description: Item icon URL. }
+        itemClass: { type: string, nullable: true, description: Item class name in the requested locale. }
+        itemSubclass: { type: string, nullable: true, description: Item subclass name in the requested locale. }
+        price: { type: integer, format: int64 }
+        limited: { type: integer, format: int32, nullable: true }
+        unitPrice: { type: integer, format: int64, nullable: true, description: Current AH price on the requested house. }
+  trains:
+    type: array
+    items:
+      type: object
+      required: [service, kind]
+      properties:
+        service: { type: string }
+        kind: { type: string, enum: [taught, rank] }
+        skillLineId: { type: integer, format: int32, nullable: true }
+        skillRequired: { type: integer, format: int32, nullable: true }
+        cost: { type: integer, format: int64, nullable: true }
+  places: { type: array, maxItems: 500, items: { $ref: ./addon-place.yml } }

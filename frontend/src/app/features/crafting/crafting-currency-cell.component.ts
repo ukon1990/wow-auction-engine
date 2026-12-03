@@ -20,6 +20,13 @@ import type { CraftingTableRow } from './crafting-browser.models';
         />
       } @else {
         <ee-currency-amount compact [class]="tone(value)" [amount]="amount(value)" />
+        @if (columnId() === 'reagentCost' && row().reagentPriceSummary; as summary) {
+          <span class="block text-xs text-outline"
+            ><span class="sr-only" i18n="@@crafting.reagentPriceSources"
+              >Reagent price sources:</span
+            >&ngsp;{{ summary }}</span
+          >
+        }
       }
     } @else {
       <span class="text-outline">—</span>

@@ -22,6 +22,7 @@ class AddonRecipeOverrideSyncService(
     fun syncRecipes(
         recipes: Collection<NormalizedAuctionHelperRecipe>,
         importId: Long,
+        gameVersion: GameVersion,
     ): AddonRecipeOverrideSyncSummary {
         var attempted = 0
         var applied = 0
@@ -33,11 +34,12 @@ class AddonRecipeOverrideSyncService(
                 skippedNoData++
                 return@forEach
             }
-            if (!adminRecipeRepository.hasBaseRecipe(GameVersion.RETAIL, recipe.recipeId)) {
+            if (!adminRecipeRepository.hasBaseRecipe(gameVersion, recipe.recipeId)) {
                 skippedNoBaseRecipe++
                 log.debug(
-                    "Skipping addon recipe override for recipeId={} because no base recipe exists",
+                    "Skipping addon recipe override for recipeId={} gameVersion={} because no base recipe exists",
                     recipe.recipeId,
+                    gameVersion.code,
                 )
                 return@forEach
             }
@@ -49,14 +51,15 @@ class AddonRecipeOverrideSyncService(
                         skippedNoData++
                         return@forEach
                     }
-            adminRecipeRepository.upsertOverride(GameVersion.RETAIL, recipe.recipeId, request)
+            adminRecipeRepository.upsertOverride(gameVersion, recipe.recipeId, request)
             applied++
         }
 
         if (applied > 0) {
             log.info(
-                "Applied addon recipe overrides importId={} applied={} attempted={} skippedNoBaseRecipe={} skippedNoData={}",
+                "Applied addon recipe overrides importId={} gameVersion={} applied={} attempted={} skippedNoBaseRecipe={} skippedNoData={}",
                 importId,
+                gameVersion.code,
                 applied,
                 attempted,
                 skippedNoBaseRecipe,

@@ -5,18 +5,20 @@ import type { CellContext } from '@tanstack/table-core';
 
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { perDayDigits, TrendComponent } from '@ui';
+import { SaleRateSourceComponent } from '@shared/sale-rate-source/sale-rate-source.component';
 
 import type { CraftingTableRow } from './crafting-browser.models';
 
 @Component({
   selector: 'app-crafting-percent-cell',
-  imports: [DecimalPipe, PercentPipe, TrendComponent],
+  imports: [DecimalPipe, PercentPipe, SaleRateSourceComponent, TrendComponent],
   template: `
     @switch (columnId()) {
       @case ('saleRate') {
         @if (value() != null) {
           <div class="ee-data text-on-surface">
             {{ value()! | percent: '1.0-1' : selectedLocaleForNumberPipe() }}
+            <app-sale-rate-source [source]="row().saleRateSource" />
           </div>
         } @else {
           <span class="text-outline">—</span>

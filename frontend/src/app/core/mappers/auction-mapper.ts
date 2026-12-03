@@ -1,6 +1,7 @@
 import { AuctionMarketSearchRow } from '@api/generated';
 import { copperToCurrencyAmount, MarketItemRow } from '@ui';
 import { nonemptyName, toOptionalFiniteNumber, toQuality } from '@core/utils/filter';
+import { toDestroyFields } from '@shared/destroy-source/destroy-source.component';
 
 export const toMarketRow = (row: AuctionMarketSearchRow): MarketItemRow => {
   const listingPriceCopper = firstDefinedNumber(
@@ -115,6 +116,7 @@ function createMarketMetrics(
     marketValue: {},
     regionalAverage: values.mergedCurrency,
     saleRate: toOptionalFiniteNumber(row.saleRate) ?? null,
+    saleRateSource: row.saleRateSource ?? null,
     soldPerDay: toOptionalFiniteNumber(row.soldPerDay) ?? null,
     priceChangePercent: row.priceChangePercent ?? null,
     quantityChangePercent: row.quantityChangePercent ?? null,
@@ -124,6 +126,7 @@ function createMarketMetrics(
       priceCopper: toOptionalFiniteNumber(price.price) ?? null,
     })),
     factionGapPercent: row.factionGapPercent ?? null,
+    ...toDestroyFields(row, values.listingPriceCopper),
   };
 }
 

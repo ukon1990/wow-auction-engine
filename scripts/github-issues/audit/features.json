@@ -221,6 +221,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "destroy-value",
+      "summary": "Destroy value (disenchant, mill, prospect) on auctions, crafting and item detail",
+      "match": {
+        "title": ["destroy value"],
+        "labelsAny": ["enhancement"]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "destroyValue",
+              "paths": ["openapi/components/schemas"]
+            }
+          },
+          {
+            "grep": {
+              "pattern": "contrib_salvage_stat",
+              "paths": ["backend/src/main/resources/db/migration"]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "patch-aware-contributions",
+      "summary": "Patch-aware contributed data and people-based player counts",
+      "match": {
+        "title": ["patch-aware"],
+        "labelsAny": ["enhancement"]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "contrib_epoch_build",
+              "paths": ["backend/src/main/resources/db/migration"]
+            }
+          },
+          {
+            "grep": {
+              "pattern": "epochBuilds",
+              "paths": ["frontend/src/app/utilities/process"]
+            }
+          }
+        ]
+      }
     }
   ]
 }

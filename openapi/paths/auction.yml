@@ -58,6 +58,7 @@ search:
             - saleRate
             - soldPerDay
             - factionGap
+            - destroyMargin
       - name: sortDirection
         in: query
         required: false
@@ -185,6 +186,15 @@ search:
           format: double
           minimum: 0
           default: 10
+      - name: destroy
+        in: query
+        required: false
+        description: >-
+          Retail and WoW Forever. `destroyable`: rows with a destroy value. `profitable`: rows whose destroy margin is
+          positive. Ignored for MoP Classic.
+        schema:
+          type: string
+          enum: [destroyable, profitable]
     responses:
       "200":
         description: Paginated market search results.

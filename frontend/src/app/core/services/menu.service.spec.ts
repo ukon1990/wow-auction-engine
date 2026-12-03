@@ -1,9 +1,13 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, RouterStateSnapshot } from '@angular/router';
 import { of } from 'rxjs';
 
 import { Realm, RealmApiService } from '@api/generated';
+import { routes } from '../../app.routes';
+import { AuthService } from './auth.service';
 import { adminLast, MenuService } from './menu.service';
+import { RealmSelectionService } from './realm-selection.service';
 
 const realmFixture: Realm = {
   region: Realm.RegionEnum.Eu,
@@ -245,5 +249,51 @@ describe('MenuService', () => {
         },
       ]);
     });
+  });
+});
+
+describe('MenuService with the app routes', () => {
+  async function navLabels(realm: Realm, signedIn: boolean) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: RealmSelectionService, useValue: { selected: signal(realm) } },
+        {
+          provide: AuthService,
+          useValue: { whenReady: () => Promise.resolve(signedIn ? { roles: [] } : null) },
+        },
+      ],
+    });
+    const links = await TestBed.inject(MenuService).getActiveRouteLinks(
+      routes,
+      {} as ActivatedRouteSnapshot,
+      { url: '/' } as RouterStateSnapshot,
+      '',
+      realm,
+    );
+    return adminLast(links).map((link) => link.label);
+  }
+
+  it('shows World on retail and Addon data, before Admin, only to signed-in users', async () => {
+    expect(await navLabels(realmFixture, false)).toEqual([
+      'Dashboards',
+      'Auctions',
+      'Crafting',
+      'World',
+    ]);
+    TestBed.resetTestingModule();
+    expect(await navLabels(realmFixture, true)).toEqual([
+      'Dashboards',
+      'Auctions',
+      'Crafting',
+      'World',
+      'Addon data',
+    ]);
+  });
+
+  it('hides World and Crafting on MoP Classic', async () => {
+    const labels = await navLabels({ ...realmFixture, gameVersion: 'classic' }, false);
+
+    expect(labels).toEqual(['Dashboards', 'Auctions']);
   });
 });

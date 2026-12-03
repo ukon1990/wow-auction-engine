@@ -17,6 +17,7 @@ import {
   NormalizedAuctionHelperTalents,
 } from '@api/generated';
 import { ToastService } from '@core/services/toast.service';
+import { gameVersionOptions } from '@core/utils/forever-realm';
 import {
   PageFrameComponent,
   PaginationState,
@@ -32,6 +33,7 @@ import {
   AuctionHelperLocalPreview,
   CORE_FILE_NAMES,
   PROFESSIONS_FILE_NAMES,
+  gameVersionErrorMessage,
   processAuctionHelperFilesInWorker,
 } from '../../../utilities/process';
 import {
@@ -100,6 +102,10 @@ export class ProfessionTalentTreesPage {
   protected readonly professionSection = signal<'recipes' | 'skillTree'>('recipes');
   protected readonly activeTalentTreeId = signal<number | null>(null);
   protected readonly recipeColumns = createProfessionRecipeColumns();
+  protected readonly gameVersionLabel = computed(() => {
+    const version = this.preview()?.payload.source.gameVersion ?? 'retail';
+    return gameVersionOptions().find((option) => option.id === version)?.label;
+  });
   protected readonly professionOverview = computed(() => {
     const preview = this.preview();
     return preview ? buildProfessionRecipeOverview(preview) : [];
@@ -234,9 +240,10 @@ export class ProfessionTalentTreesPage {
       );
       this.activeProfessionId.set(this.professionOverview()[0]?.professionId ?? null);
       this.selectHighestTalentTree();
-    } catch {
+    } catch (cause) {
       this.error.set(
-        $localize`:@@professionTalentTrees.error.inspect:Unable to process these SavedVariables files locally. Check the region and choose a valid Tradewright_Professions.lua file, then try again.`,
+        gameVersionErrorMessage(cause) ??
+          $localize`:@@professionTalentTrees.error.inspect:Unable to process these SavedVariables files locally. Check the region and choose a valid Tradewright_Professions.lua file, then try again.`,
       );
     } finally {
       this.processing.set(false);

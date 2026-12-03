@@ -29,24 +29,48 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   900 px. Sale rate and sold per day come from TSM where it has the item, else from an estimate over the house's
   own snapshots ([`docs/auction-snapshot-storage.md`](docs/auction-snapshot-storage.md)); crafting and item detail
   too. On Forever houses an "Other factions" column shows the ruleset's other houses and the cross-faction gap, with
-  a "Cross-faction" filter (`factionDeal=buy|sell`) and sort (`factionGap`).
+  a "Cross-faction" filter (`factionDeal=buy|sell`) and sort (`factionGap`). Retail and Forever rows carry the destroy
+  value (disenchant, mill, prospect) and its margin over the listing, with a `destroy=destroyable|profitable` filter
+  and `destroyMargin` sort ([`docs/destroy-value.md`](docs/destroy-value.md)).
 - **Item detail** (`/:region/:realm/item/:itemId`, also a modal, or a pane beside the auctions and crafting tables
   from 1680 px): one page with section links. The server picks the
   market (commodity or realm house, `resolvedScope`); price history (hourly, 14, 30 or 90 days), listings, crafting
   (recipe cost, profit chart, best time to sell) when a recipe makes the item, and "Used in" (crafting search with
   `reagentItemId`) when it is a reagent. On Forever houses "Across factions" compares the item's price on all three
-  houses of the ruleset (`factionComparison`). Wowhead links and tooltips follow the realm's game version.
-- **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices, most profitable first;
-  same filter layout and cards as the auctions. Hidden for MoP Classic
+  houses of the ruleset (`factionComparison`). Retail and Forever also show contributed sources and a minimap-based
+  map ("Where to get it") and a "Destroy" section (`GET /items/{itemId}/destroy`: yields per source, the signed-in
+  player's own first). Wowhead links and tooltips follow the realm's game version.
+- **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices (AH, else players' recent
+  scans, else contributed vendor prices; a cheaper vendor price wins; an AH price is capped at 3× the item's usual
+  price when only absurd listings are left), most profitable first;
+  same filter layout and cards as the auctions, including the destroy value and "destroy profit" (value − material
+  cost). Hidden for MoP Classic
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.
+- **World** (`/:region/:realm/world`, Retail and Forever; hidden for MoP Classic like Crafting): zones with players'
+  contributed places (cities, caves, floors and dungeons nested), a keyboard combobox search over NPCs, objects,
+  zones and items (an item, `?item=`, narrows pins and list to the places that drop or sell it), one flat
+  pan-and-zoom map of every world (continent minimap tiles over the world map art, count bubbles far out, pins and
+  dungeon entrances close up, kind filters; the zone under the view's centre is the current one, `?zone=`), dungeons
+  and caves as their own map with floor buttons and "Back to <zone>", and a place list sortable by value. NPC and object pages
+  (`world/npc/:id`, `world/object/:id`) show drops per way of looting with server-computed value per kill/loot on the
+  selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge.
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.
+- **Addon data** (`/profile/addon-data`): signed-in users upload their Tradewright SavedVariables folder; the browser
+  parses it in a web worker (`utilities/process/tradewright-upload.ts`) and sends normalized JSON to
+  `/profile/addon-imports`. Each upload has a private part (only the owner sees it) and an opt-in anonymous
+  contribution; Forever characters need a ruleset per realm (asked only when the files lack or disagree on it), and
+  Forever scans go to the auction house in their key (AuctionDB format 5) or a chosen one. Imports are kept per game version. Tabs
+  `/profile/addon-data/{inventory,sales,profit}` (Retail/Forever via `gameVersion` query param) show holdings valued
+  at current prices, the sales ledger and income/profit; item detail shows a private "Your stock and sales" block.
+  The salvage log (disenchants, mills, prospects) is stored privately too: it feeds the owner's destroy values and
+  the item summary's `salvage` history.
 - **Privacy** (`/privacy`): public notice for the cookieless analytics and the essential cookies; linked from realm
   select.
-- **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees,dashboards}`):
+- **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees,dashboards,addon-contributors}`):
   `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Dashboards curates the default
-  dashboards (order, publish, edit in the shared editor with a "Test on" realm picker, delete). Items, recipes and auction houses have a
+  dashboards (order, publish, edit in the shared editor with a "Test on" realm picker, delete). Contributors lists addon contributors with block and remove. Recipes has a Proposals view of contributed recipes that differ from the catalogue (apply as override or dismiss). Items, recipes and auction houses have a
   game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
   The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),
@@ -54,11 +78,15 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
   per-minute server load; both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
-- **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup
+- **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup, a nightly
+  refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
+  `contrib_salvage_stat`)
   (`schedules/`, `auction/`), health at `GET /api/health`. Seeds the preset default dashboards on start when none
   exist (`app.dashboards.seed-presets`). WoW Forever and MoP Classic houses update in their own
   loops; item catalogues sync once per game version, profession/recipe catalogues for retail and Forever
   ([`docs/wow-forever-api.md`](docs/wow-forever-api.md), [`docs/wow-classic-api.md`](docs/wow-classic-api.md)).
+  Map pictures are built by one background worker from game tables and tiles the backend reads from wago.tools at
+  runtime (outbound HTTPS, rate-limited; [`docs/game-maps.md`](docs/game-maps.md)).
 
 ## Runnable pieces
 

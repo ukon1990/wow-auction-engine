@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { AdminItemApiService, AdminJob, Realm } from '@api/generated';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
+import { AddonDataApiService, AdminItemApiService, AdminJob, Realm } from '@api/generated';
 import { LocaleService } from '@core/services/locale.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { AdminExpansionService } from '@features/admin/expansions/admin-expansion.service';
 import { AdminJobService } from '@features/admin/shared/admin-job.service';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AdminRecipeService } from './admin-recipe.service';
 import { RecipesPage } from './recipes.page';
 
@@ -37,12 +37,27 @@ describe('RecipesPage', () => {
   let fixture: ComponentFixture<RecipesPage>;
   let recipeService: ReturnType<typeof createRecipeServiceStub>;
   let jobService: ReturnType<typeof createJobServiceStub>;
+  let addonDataApi: { listRecipeProposals: ReturnType<typeof vitest.fn> };
   const selectedRealm = signal<Realm | null>(null);
 
   beforeEach(async () => {
     recipeService = createRecipeServiceStub();
     jobService = createJobServiceStub();
     selectedRealm.set(null);
+    addonDataApi = {
+      listRecipeProposals: vitest.fn().mockReturnValue(
+        of([
+          {
+            recipeId: 450133,
+            name: 'Weavercloth Bolt',
+            differsIn: ['reagents', 'skill'],
+            players: 4,
+            agreeing: 4,
+            lastReported: '2026-12-01T10:00:00Z',
+          },
+        ]),
+      ),
+    };
 
     await TestBed.configureTestingModule({
       imports: [RecipesPage],
@@ -57,12 +72,16 @@ describe('RecipesPage', () => {
         },
         { provide: AdminJobService, useValue: jobService },
         { provide: RealmSelectionService, useValue: { selected: selectedRealm } },
+        { provide: AddonDataApiService, useValue: addonDataApi },
         { provide: AdminItemApiService, useValue: { searchAdminItems: vitest.fn() } },
         {
           provide: LocaleService,
           useValue: { apiLocaleOverride: vitest.fn().mockReturnValue('en_US') },
         },
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: new BehaviorSubject(convertToParamMap({})) },
+        },
         { provide: Router, useValue: { navigate: vitest.fn().mockResolvedValue(true) } },
       ],
     }).compileComponents();
@@ -76,6 +95,28 @@ describe('RecipesPage', () => {
     expect(recipeService.search).toHaveBeenCalledWith(
       expect.objectContaining({ gameVersion: 'retail' }),
     );
+  });
+
+  it('counts the proposals of the game version and shows them in place of the recipe table', async () => {
+    expect(addonDataApi.listRecipeProposals).toHaveBeenCalledWith('retail');
+    fixture.detectChanges();
+
+    button('Proposals 1').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Weavercloth Bolt');
+    expect(fixture.nativeElement.textContent).toContain('Reagents, Skill');
+    expect(fixture.nativeElement.querySelector('ee-table')).toBeNull();
+  });
+
+  it('does not reload the proposals on a filter change of the same game version', () => {
+    const route = TestBed.inject(ActivatedRoute) as unknown as { queryParamMap: Subject<ParamMap> };
+    route.queryParamMap.next(convertToParamMap({ name: 'bolt' }));
+    expect(addonDataApi.listRecipeProposals).toHaveBeenCalledOnce();
+
+    route.queryParamMap.next(convertToParamMap({ gameVersion: 'forever' }));
+    expect(addonDataApi.listRecipeProposals).toHaveBeenLastCalledWith('forever');
   });
 
   it('defaults to the selected Forever realm and switches the game version through the URL', () => {
@@ -172,6 +213,12 @@ describe('RecipesPage', () => {
 
     expect(jobService.stopPolling).toHaveBeenCalledOnce();
   });
+
+  function button(text: string): HTMLButtonElement {
+    return Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((candidate) => candidate.textContent?.trim() === text)!;
+  }
 
   function professionSyncButton(): HTMLButtonElement {
     return Array.from(

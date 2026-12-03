@@ -1,0 +1,23 @@
+type: object
+description: One in-game map (zone, city, cave, floor or dungeon), as the game's UiMap table defines it.
+required: [id, name, type, hasPicture]
+properties:
+  id: { type: integer, format: int32, description: 'uiMapID, the id the addon saves with each place.' }
+  name: { type: string, description: 'In the request''s locale when the game has it, else English.' }
+  parentId: { type: integer, format: int32, nullable: true }
+  type: { type: string, enum: [cosmic, world, continent, zone, dungeon, micro, orphan] }
+  hasPicture: { type: boolean, description: 'False when no minimap tiles or map art exist for this map.' }
+  inParent:
+    type: object
+    nullable: true
+    description: Where this map sits on its parent's picture (0..1), so places inside it can be marked on the parent.
+    required: [x0, y0, x1, y1]
+    properties:
+      x0: { type: number, format: double }
+      y0: { type: number, format: double }
+      x1: { type: number, format: double }
+      y1: { type: number, format: double }
+  picture:
+    nullable: true
+    description: Size and zoom levels of the tiled picture, once it has been built; null until then.
+    allOf: [{ $ref: "../../openapi.yml#/components/schemas/GameMapPicture" }]

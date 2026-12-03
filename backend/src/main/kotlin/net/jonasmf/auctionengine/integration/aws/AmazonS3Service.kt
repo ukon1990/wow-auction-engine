@@ -3,9 +3,12 @@ package net.jonasmf.auctionengine.integration.aws
 import aws.sdk.kotlin.services.s3.S3Client
 import aws.sdk.kotlin.services.s3.model.GetObjectRequest
 import aws.sdk.kotlin.services.s3.model.HeadObjectRequest
+import aws.sdk.kotlin.services.s3.model.ListObjectsV2Request
+import aws.sdk.kotlin.services.s3.model.NoSuchKey
 import aws.sdk.kotlin.services.s3.model.NotFound
 import aws.sdk.kotlin.services.s3.model.PutObjectRequest
 import aws.smithy.kotlin.runtime.content.asByteStream
+import aws.smithy.kotlin.runtime.content.toByteArray
 import aws.smithy.kotlin.runtime.content.writeToFile
 import kotlinx.coroutines.runBlocking
 import net.jonasmf.auctionengine.config.AmazonS3ClientFactory
@@ -181,7 +184,7 @@ class AmazonS3Service(
             }
         }
         val url = publicUrl(region, key)
-        logger.info("Uploaded media to $url")
+        logger.debug("Uploaded media to $url")
         return url
     }
 
@@ -216,6 +219,50 @@ class AmazonS3Service(
                 body.writeToFile(file)
                 file
             }
+        }
+
+    /** The object's bytes, or null when there is none. */
+    fun getBytes(
+        region: Region,
+        key: String,
+    ): ByteArray? =
+        runBlocking {
+            val bucketConfig = s3Properties.bucketFor(region)
+            try {
+                clientFor(bucketConfig.bucketRegion).getObject(
+                    GetObjectRequest {
+                        bucket = bucketConfig.name
+                        this.key = key
+                    },
+                ) { it.body?.toByteArray() }
+            } catch (_: NoSuchKey) {
+                null
+            }
+        }
+
+    /** Every key under [prefix]. */
+    fun listKeys(
+        region: Region,
+        prefix: String,
+    ): List<String> =
+        runBlocking {
+            val bucketConfig = s3Properties.bucketFor(region)
+            val client = clientFor(bucketConfig.bucketRegion)
+            val keys = mutableListOf<String>()
+            var token: String? = null
+            do {
+                val page =
+                    client.listObjectsV2(
+                        ListObjectsV2Request {
+                            bucket = bucketConfig.name
+                            this.prefix = prefix
+                            continuationToken = token
+                        },
+                    )
+                page.contents.orEmpty().mapNotNullTo(keys) { it.key }
+                token = page.nextContinuationToken
+            } while (page.isTruncated == true)
+            keys
         }
 
     private fun clientFor(region: String): S3Client =

@@ -57,16 +57,6 @@ export const createAdminItemColumns = (actions: AdminItemTableActions) => {
       } satisfies AdminItemColumnMeta,
       cell: () => flexRenderComponent(AdminItemQualityCellComponent),
     }),
-    helper.accessor((row) => row.effective.itemClass?.name ?? '—', {
-      id: 'class',
-      header: $localize`:@@admin.items.table.class:Class`,
-      meta: {
-        align: 'left',
-        gridTrack: 'minmax(9rem, 1fr)',
-        cardRole: 'detail',
-        ...actions,
-      } satisfies AdminItemColumnMeta,
-    }),
     helper.accessor((row) => row.effective.expansion?.name ?? '—', {
       id: 'expansion',
       header: $localize`:@@admin.items.table.expansion:Expansion`,

@@ -4,7 +4,11 @@ import { toCraftingFilterSections } from '@core/mappers/crafting-filter-mapper';
 import { toCraftingRow } from '@core/mappers/crafting-mapper';
 import { CraftingBrowserQueryState } from '@core/models/crafting-browser.models';
 import { Region } from '@core/services/query.service';
-import { applyCraftingFilterToggle, applyCraftingRangeFilter } from '@core/utils/filter';
+import {
+  applyCraftingFilterToggle,
+  applyCraftingRangeFilter,
+  applyDestroySelect,
+} from '@core/utils/filter';
 import {
   AuctionMarketFilter,
   CraftingMarketApiService,
@@ -48,6 +52,14 @@ export class CraftingItemService extends BaseSearchService<
   toggleFilter(optionId: string): void {
     this.navigateQueryState({
       ...applyCraftingFilterToggle(this.currentQueryState(), optionId),
+      page: defaultCraftingBrowserQueryState.page,
+    });
+  }
+
+  selectFilter(sectionId: string, optionId: string | null): void {
+    if (sectionId !== 'destroy') return;
+    this.navigateQueryState({
+      ...applyDestroySelect(this.currentQueryState(), optionId),
       page: defaultCraftingBrowserQueryState.page,
     });
   }
@@ -134,6 +146,7 @@ export class CraftingItemService extends BaseSearchService<
         optionalTrue(requireCompleteReagentPricing),
         undefined,
         optionalTrue(includeUnlisted),
+        queryParams.destroy ?? undefined,
         'body',
         false,
         { transferCache: false },

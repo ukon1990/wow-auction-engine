@@ -1,6 +1,8 @@
 import type { ColumnDef } from '@tanstack/angular-table';
 import { flexRenderComponent } from '@tanstack/angular-table';
 
+import { destroyColumns } from '@shared/destroy-source/destroy-cell.component';
+
 import { CraftingCurrencyCellComponent } from './crafting-currency-cell.component';
 import { CraftingItemCellComponent } from './crafting-item-cell.component';
 import { CraftingPercentCellComponent } from './crafting-percent-cell.component';
@@ -40,7 +42,10 @@ export function craftingBrowserRowGridTemplateColumns(
   return columns.map((column) => (column.meta as ColumnMeta).gridTrack).join(' ');
 }
 
-export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow, unknown>[] {
+/** [cardView]: one "Destroy" line instead of the destroy value and profit columns. */
+export function createCraftingBrowserTableColumns(
+  cardView = false,
+): ColumnDef<CraftingTableRow, unknown>[] {
   return [
     {
       id: 'itemName',
@@ -106,6 +111,11 @@ export function createCraftingBrowserTableColumns(): ColumnDef<CraftingTableRow,
       } satisfies ColumnMeta,
       cell: () => flexRenderComponent(CraftingPercentCellComponent),
     },
+    ...destroyColumns<CraftingTableRow>(
+      cardView,
+      $localize`:@@destroy.column.profit:Destroy profit`,
+      42,
+    ),
     {
       id: 'outputPriceChangePercent',
       accessorKey: 'outputPriceChangePercent',

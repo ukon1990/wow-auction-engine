@@ -1,0 +1,36 @@
+type: object
+required: [inStock, characters, sold, bought, posted, salvage]
+properties:
+  inStock: { type: integer, format: int32 }
+  characters: { type: integer, format: int32 }
+  sold: { type: integer, format: int32 }
+  avgSale: { type: integer, format: int64, nullable: true }
+  bought: { type: integer, format: int32 }
+  avgBuy: { type: integer, format: int64, nullable: true }
+  posted: { type: integer, format: int32 }
+  saleRate: { type: number, format: double, nullable: true }
+  salvage:
+    type: array
+    description: The caller's newest disenchants, mills or prospects of the item (at most 100).
+    items:
+      type: object
+      required: [ts, action, inputs, casts, results]
+      properties:
+        ts: { type: string, format: date-time }
+        action: { type: string, enum: [disenchant, mill, prospect] }
+        inputs: { type: integer, format: int32 }
+        casts: { type: integer, format: int32 }
+        itemWorth: { type: integer, format: int64, nullable: true, description: The addon's copper value of one destroyed item. }
+        resultsWorth: { type: integer, format: int64, nullable: true, description: Sum of quantity × worth over the results; null when any result has no worth or the sum overflows. }
+        results:
+          type: array
+          items:
+            type: object
+            required: [itemId, quantity]
+            properties:
+              itemId: { type: integer, format: int32 }
+              quantity: { type: integer, format: int32 }
+              worth: { type: integer, format: int64, nullable: true }
+              name: { type: string, nullable: true }
+              quality: { type: string, nullable: true }
+              mediaUrl: { type: string, nullable: true }

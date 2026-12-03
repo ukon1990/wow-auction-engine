@@ -2,8 +2,10 @@ const PAGE_PADDING = 48;
 /** Table widths from which the optional columns fit beside the six fixed ones, in drop-out order. */
 const OPTIONAL_COLUMNS: readonly (readonly [id: string, minTableWidth: number])[] = [
   ['roiPercent', 976],
-  ['outputPriceChangePercent', 1072],
-  ['listingQuantity', 1208],
+  ['destroyMargin', 1136],
+  ['outputPriceChangePercent', 1232],
+  ['listingQuantity', 1368],
+  ['destroyValue', 1552],
 ];
 
 const DOCK_GAP = 16;
@@ -19,7 +21,7 @@ export function dockedDetailWidth(viewportWidth: number): number {
 
 /**
  * Columns that fit the table at this viewport width, less [reservedWidth] for a docked item detail;
- * quantity, the 24h change and ROI drop out first.
+ * destroy value, quantity, the 24h change, destroy profit and ROI drop out first.
  */
 export function activeColumnIdsForViewport(width: number, reservedWidth = 0): Set<string> {
   const tableWidth = width - PAGE_PADDING - reservedWidth;

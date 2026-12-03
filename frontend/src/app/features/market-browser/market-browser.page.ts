@@ -24,12 +24,16 @@ import {
 
 import {
   createMarketBrowserTableColumns,
+  fittingMarketColumns,
   marketBrowserHeaderRowClass,
   marketBrowserRowClass,
   marketBrowserRowGridTemplateColumns,
   marketBrowserSkeletonRowClass,
 } from './market-browser-table.columns';
 import { AuctionItemService } from '@core/services/auction-item.service';
+import { ItemDetailModalService } from '@core/services/item-detail-modal.service';
+import { isClassicRealm } from '@core/utils/forever-realm';
+import { dockedDetailWidth } from '@features/crafting/crafting-browser.helpers';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { FilterLayoutComponent } from '@shared/filter-layout/filter-layout.component';
 import { FormControl } from '@angular/forms';
@@ -37,6 +41,7 @@ import { FormControl } from '@angular/forms';
 const DEFAULT_VIEWPORT_WIDTH = 1280;
 /** Below this the six columns no longer fit and rows become cards. */
 const CARD_VIEW_MAX_WIDTH = 899;
+const PAGE_PADDING = 48;
 
 @Component({
   selector: 'app-market-browser-page',
@@ -51,10 +56,18 @@ export class MarketBrowserPage {
   readonly searchField = new FormControl();
   protected readonly viewportWidth = signal(DEFAULT_VIEWPORT_WIDTH);
   private readonly realmSelection = inject(RealmSelectionService);
-  protected readonly marketColumns = computed(() =>
-    createMarketBrowserTableColumns(this.realmSelection.isForever()),
-  );
+  private readonly itemDetail = inject(ItemDetailModalService);
   protected readonly cardView = computed(() => this.viewportWidth() <= CARD_VIEW_MAX_WIDTH);
+  protected readonly marketColumns = computed(() => {
+    const forever = this.realmSelection.isForever();
+    const columns = createMarketBrowserTableColumns(forever, this.cardView());
+    const width = this.viewportWidth();
+    const docked = this.itemDetail.docked() ? dockedDetailWidth(width) : 0;
+    const tableWidth = this.cardView() ? Infinity : width - PAGE_PADDING - docked;
+    // MoP Classic has no destroy values.
+    const classic = isClassicRealm(this.realmSelection.selected());
+    return fittingMarketColumns(columns, classic ? 0 : tableWidth, forever);
+  });
   protected readonly marketRowGridTemplate = computed(() =>
     marketBrowserRowGridTemplateColumns(this.marketColumns()),
   );
@@ -68,6 +81,9 @@ export class MarketBrowserPage {
     { id: 'selectedQuantity', label: $localize`:@@market.column.quantity:Quantity` },
     { id: 'saleRate', label: $localize`:@@market.column.saleRate:Sale rate` },
     { id: 'soldPerDay', label: $localize`:@@market.column.soldPerDay:Avg sold/day` },
+    ...(isClassicRealm(this.realmSelection.selected())
+      ? []
+      : [{ id: 'destroyMargin', label: $localize`:@@destroy.column.margin:Destroy margin` }]),
     ...(this.realmSelection.isForever()
       ? [{ id: 'factionGap', label: $localize`:@@market.column.factionGap:Cross-faction gap` }]
       : []),
@@ -77,7 +93,9 @@ export class MarketBrowserPage {
     const params = this.auctionService.queryParams();
     if (!params) return [];
     const { sortBy, sortDirection } = params;
-    return [{ id: sortBy, desc: sortDirection === 'desc' }];
+    // MoP Classic sorts a shared destroyMargin link by name (the server's fallback), with no such option.
+    const classic = sortBy === 'destroyMargin' && isClassicRealm(this.realmSelection.selected());
+    return [{ id: classic ? 'itemName' : sortBy, desc: sortDirection === 'desc' }];
   });
   readonly currentRows = this.auctionService.currentRows;
   readonly filterSections = this.auctionService.filterSections;

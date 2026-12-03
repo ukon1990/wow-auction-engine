@@ -44,6 +44,10 @@ tags:
     description: The signed-in user's own dashboards.
   - name: AdminDashboard
     description: Admin endpoints for default dashboards.
+  - name: GameData
+    description: Public game data contributed by players (item sources, maps).
+  - name: AddonData
+    description: Tradewright addon uploads; private personal data and anonymous contributions.
 paths:
   /health:
     $ref: ./paths/health.yml#/health
@@ -177,6 +181,64 @@ paths:
     $ref: ./paths/profile.yml#/characterSyncBlizzard
   /profile/characters/{characterId}/professions/{professionId}:
     $ref: ./paths/profile.yml#/characterProfessionProfile
+  /items/{itemId}/sources:
+    $ref: ./paths/game-data.yml#/itemSources
+  /items/{itemId}/sale-stats:
+    $ref: ./paths/game-data.yml#/itemSaleStats
+  /items/{itemId}/destroy:
+    $ref: ./paths/game-data.yml#/itemDestroy
+  /world/{gameVersion}/atlas:
+    $ref: ./paths/game-data.yml#/worldAtlas
+  /world/{gameVersion}/zones:
+    $ref: ./paths/game-data.yml#/worldZones
+  /world/{gameVersion}/zones/{mapId}/places:
+    $ref: ./paths/game-data.yml#/worldZonePlaces
+  /world/{gameVersion}/search:
+    $ref: ./paths/game-data.yml#/worldSearch
+  /world/{gameVersion}/npc/{npcId}:
+    $ref: ./paths/game-data.yml#/worldNpc
+  /world/{gameVersion}/object/{objectId}:
+    $ref: ./paths/game-data.yml#/worldObject
+  /maps/{gameVersion}:
+    $ref: ./paths/game-data.yml#/gameMaps
+  /maps/{gameVersion}/{uiMapId}/picture:
+    $ref: ./paths/game-data.yml#/gameMapPicture
+  /maps/{gameVersion}/{uiMapId}/tiles/{z}/{x}/{y}:
+    $ref: ./paths/game-data.yml#/gameMapTile
+  /profile/addon-imports:
+    $ref: ./paths/addon-data.yml#/addonImports
+  /profile/addon-imports/{importId}:
+    $ref: ./paths/addon-data.yml#/addonImportById
+  /profile/addon-imports/{importId}/complete:
+    $ref: ./paths/addon-data.yml#/addonImportComplete
+  /profile/addon-imports/{importId}/personal:
+    $ref: ./paths/addon-data.yml#/addonImportPersonal
+  /profile/addon-imports/{importId}/contribution:
+    $ref: ./paths/addon-data.yml#/addonImportContribution
+  /profile/addon-data/settings:
+    $ref: ./paths/addon-data.yml#/addonSettings
+  /admin/recipe-proposals:
+    $ref: ./paths/addon-data.yml#/adminRecipeProposals
+  /admin/recipe-proposals/{gameVersion}/{recipeId}:
+    $ref: ./paths/addon-data.yml#/adminRecipeProposal
+  /admin/recipe-proposals/{gameVersion}/{recipeId}/apply:
+    $ref: ./paths/addon-data.yml#/adminRecipeProposalApply
+  /admin/recipe-proposals/{gameVersion}/{recipeId}/dismiss:
+    $ref: ./paths/addon-data.yml#/adminRecipeProposalDismiss
+  /profile/addon-contributions:
+    $ref: ./paths/addon-data.yml#/addonContributions
+  /admin/addon-contributors:
+    $ref: ./paths/addon-data.yml#/adminAddonContributors
+  /admin/addon-contributors/{contributorId}/block:
+    $ref: ./paths/addon-data.yml#/adminAddonContributorBlock
+  /profile/addon-data/inventory:
+    $ref: ./paths/addon-data.yml#/addonInventory
+  /profile/addon-data/ledger:
+    $ref: ./paths/addon-data.yml#/addonLedger
+  /profile/addon-data/profit:
+    $ref: ./paths/addon-data.yml#/addonProfit
+  /profile/addon-data/items/{itemId}:
+    $ref: ./paths/addon-data.yml#/addonItemSummary
 components:
   parameters:
     CorrelationId:
@@ -433,6 +495,66 @@ components:
       $ref: ./components/schemas/realm.yml
     RealmDetail:
       $ref: ./components/schemas/realm-detail.yml
+    ItemSaleStats:
+      $ref: ./components/schemas/item-sale-stats.yml
+    AddonSettings:
+      $ref: ./components/schemas/addon-settings.yml
+    RecipeProposal:
+      $ref: ./components/schemas/recipe-proposal.yml
+    RecipeProposalDetail:
+      $ref: ./components/schemas/recipe-proposal-detail.yml
+    WorldZone:
+      $ref: ./components/schemas/world-zone.yml
+    WorldPlace:
+      $ref: ./components/schemas/world-place.yml
+    WorldZonePlaces:
+      $ref: ./components/schemas/world-zone-places.yml
+    WorldSearch:
+      $ref: ./components/schemas/world-search.yml
+    WorldSource:
+      $ref: ./components/schemas/world-source.yml
+    ItemSources:
+      $ref: ./components/schemas/item-sources.yml
+    ItemDestroy:
+      $ref: ./components/schemas/item-destroy.yml
+    GameMap:
+      $ref: ./components/schemas/game-map.yml
+    MapFloor:
+      $ref: ./components/schemas/map-floor.yml
+    GameMapPicture:
+      $ref: ./components/schemas/game-map-picture.yml
+    MapRect:
+      $ref: ./components/schemas/map-rect.yml
+    MapPoint:
+      $ref: ./components/schemas/map-point.yml
+    MapBuildStatus:
+      $ref: ./components/schemas/map-build-status.yml
+    WorldAtlas:
+      $ref: ./components/schemas/world-atlas.yml
+    WorldAtlasMap:
+      $ref: ./components/schemas/world-atlas-map.yml
+    AddonImport:
+      $ref: ./components/schemas/addon-import.yml
+    AddonImportRequest:
+      $ref: ./components/schemas/addon-import-request.yml
+    AddonCharacterRequest:
+      $ref: ./components/schemas/addon-character-request.yml
+    AddonPersonalSection:
+      $ref: ./components/schemas/addon-personal-section.yml
+    AddonContributionSection:
+      $ref: ./components/schemas/addon-contribution-section.yml
+    AddonPlace:
+      $ref: ./components/schemas/addon-place.yml
+    AddonContributor:
+      $ref: ./components/schemas/addon-contributor.yml
+    AddonInventory:
+      $ref: ./components/schemas/addon-inventory.yml
+    AddonLedgerPage:
+      $ref: ./components/schemas/addon-ledger-page.yml
+    AddonProfit:
+      $ref: ./components/schemas/addon-profit.yml
+    AddonItemSummary:
+      $ref: ./components/schemas/addon-item-summary.yml
     ProfileCharacter:
       $ref: ./components/schemas/profile-character.yml
     ProfileCharacterRequest:

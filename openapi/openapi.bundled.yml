@@ -39,6 +39,10 @@ tags:
     description: The signed-in user's own dashboards.
   - name: AdminDashboard
     description: Admin endpoints for default dashboards.
+  - name: GameData
+    description: Public game data contributed by players (item sources, maps).
+  - name: AddonData
+    description: Tradewright addon uploads; private personal data and anonymous contributions.
 paths:
   /health:
     get:
@@ -1279,6 +1283,7 @@ paths:
               - saleRate
               - soldPerDay
               - factionGap
+              - destroyMargin
         - name: sortDirection
           in: query
           required: false
@@ -1408,6 +1413,15 @@ paths:
             format: double
             minimum: 0
             default: 10
+        - name: destroy
+          in: query
+          required: false
+          description: 'Retail and WoW Forever. `destroyable`: rows with a destroy value. `profitable`: rows whose destroy margin is positive. Ignored for MoP Classic.'
+          schema:
+            type: string
+            enum:
+              - destroyable
+              - profitable
       responses:
         '200':
           description: Paginated market search results.
@@ -1686,6 +1700,7 @@ paths:
               - listingQuantity
               - saleRate
               - soldPerDay
+              - destroyMargin
         - name: sortDirection
           in: query
           required: false
@@ -1838,6 +1853,15 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: destroy
+          in: query
+          required: false
+          description: 'Retail and WoW Forever. `destroyable`: rows with a destroy value. `profitable`: rows whose destroy margin is positive. Ignored for MoP Classic.'
+          schema:
+            type: string
+            enum:
+              - destroyable
+              - profitable
       responses:
         '200':
           description: Paginated crafting search results.
@@ -2608,6 +2632,997 @@ paths:
           description: Authentication required.
         '404':
           description: Character is missing or not owned by the caller.
+  /items/{itemId}/sources:
+    get:
+      tags:
+        - GameData
+      operationId: getItemSources
+      summary: Where an item comes from, from contributed Tradewright data
+      description: Public. Sold by, dropped by, salvage and taught by, with how many players and loots each rests on.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: gameVersion
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: Empty lists when nobody has contributed data for the item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/item-sources'
+        '400':
+          description: Unsupported game version.
+  /items/{itemId}/sale-stats:
+    get:
+      tags:
+        - GameData
+      operationId: getItemSaleStats
+      summary: Sale rate and average sale price of an item over 30 days
+      description: Public. Signed-in players who prefer their own sale rates get their own values when they posted the item at least 10 times; otherwise community values from enough contributors; otherwise TSM (retail only).
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: gameVersion
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: region
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+      responses:
+        '200':
+          description: Values and their source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/item-sale-stats'
+        '400':
+          description: Unsupported game version.
+  /items/{itemId}/destroy:
+    get:
+      tags:
+        - GameData
+      operationId: getItemDestroy
+      summary: What destroying one item brings on a house
+      description: Public. Disenchant, mill or prospect yields of the item's group priced on the selected house. Signed-in players who prefer their own data also get their own yields.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: region
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The item's destroy group and its yields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/item-destroy'
+        '400':
+          description: Unsupported region or locale.
+        '404':
+          description: Realm not found, MoP Classic, or no known yields for the item.
+  /world/{gameVersion}/atlas:
+    get:
+      tags:
+        - GameData
+      operationId: getWorldAtlas
+      summary: The maps of one flat world map, placed on the game version's root map
+      description: Root, worlds and continents above maps with contributed places, those maps and their other floors, each with its rectangle on the root map (or a dungeon's entrance), its tiled picture and place counts. Places come from GET /world/{gameVersion}/zones/{mapId}/places.
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The atlas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-atlas'
+        '400':
+          description: Unsupported game version.
+        '503':
+          description: The game's map tables cannot be read right now; try again later.
+  /world/{gameVersion}/zones:
+    get:
+      tags:
+        - GameData
+      operationId: listWorldZones
+      summary: Maps with contributed places and their parents
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: Zones, cities, caves, floors and dungeons with places, plus their parent chain.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/world-zone'
+        '400':
+          description: Unsupported game version.
+  /world/{gameVersion}/zones/{mapId}/places:
+    get:
+      tags:
+        - GameData
+      operationId: getWorldZonePlaces
+      summary: Every contributed place on one map
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: mapId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+          description: Values places at this realm's or Forever house's prices.
+      responses:
+        '200':
+          description: Places with their role and what they rest on.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-zone-places'
+        '400':
+          description: Unsupported game version.
+  /world/{gameVersion}/search:
+    get:
+      tags:
+        - GameData
+      operationId: searchWorld
+      summary: Search contributed NPCs, objects, zones and items by name
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 64
+      responses:
+        '200':
+          description: Up to 10 of each.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-search'
+        '400':
+          description: Unsupported game version or query.
+  /world/{gameVersion}/npc/{npcId}:
+    get:
+      tags:
+        - GameData
+      operationId: getWorldNpc
+      summary: One NPC with its drops, wares, training and places
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: npcId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+          description: Prices items on this realm or Forever house.
+      responses:
+        '200':
+          description: Sections without data are empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-source'
+        '400':
+          description: Unsupported game version.
+        '404':
+          description: No contributed data for this NPC.
+  /world/{gameVersion}/object/{objectId}:
+    get:
+      tags:
+        - GameData
+      operationId: getWorldObject
+      summary: One object (node, chest) with its loot and places
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: objectId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Loot and places.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-source'
+        '400':
+          description: Unsupported game version.
+        '404':
+          description: No contributed data for this object.
+  /maps/{gameVersion}:
+    get:
+      tags:
+        - GameData
+      operationId: listGameMaps
+      summary: Maps of a game version, for placing contributed places
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: ids
+          in: query
+          required: true
+          schema:
+            type: array
+            maxItems: 200
+            items:
+              type: integer
+              format: int32
+              minimum: 1
+          description: The maps to describe; their parents are included.
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The requested maps and their parent chain.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/game-map'
+        '400':
+          description: Unsupported game version.
+  /maps/{gameVersion}/{uiMapId}/picture:
+    get:
+      tags:
+        - GameData
+      operationId: getGameMapPicture
+      summary: The picture of one map
+      description: 'Built from the game''s own files on first request and cached: outdoor maps from the in-game minimap tiles, caves, buildings and dungeons from the game''s map art for that floor. Cropped so the addon''s 0..1 coordinates fit the picture.'
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: uiMapId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      responses:
+        '200':
+          description: JPEG picture.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Unsupported game version.
+        '404':
+          description: No picture exists for this map.
+        '503':
+          description: The picture is being prepared in the background; try again after the Retry-After header.
+  /maps/{gameVersion}/{uiMapId}/tiles/{z}/{x}/{y}:
+    get:
+      tags:
+        - GameData
+      operationId: getGameMapTile
+      summary: One tile of a map picture
+      description: Tiles of the picture at zoom level z (see GameMap.picture), built together with the picture and cached.
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: uiMapId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: z
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 8
+        - name: x
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 255
+        - name: 'y'
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 255
+      responses:
+        '200':
+          description: JPEG tile, or PNG with transparency where the map has no picture (coasts, edges).
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Unsupported game version.
+        '404':
+          description: No such tile (nothing of the map lies there), or no picture for this map.
+        '503':
+          description: The picture is being prepared in the background; try again after the Retry-After header.
+  /profile/addon-imports:
+    get:
+      tags:
+        - AddonData
+      operationId: listAddonImports
+      summary: List the caller's Tradewright uploads, newest first
+      responses:
+        '200':
+          description: The caller's own imports only.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/addon-import'
+        '401':
+          description: Authentication required.
+    post:
+      tags:
+        - AddonData
+      operationId: createAddonImport
+      summary: Start a Tradewright upload
+      description: Creates an import from data the browser already parsed and stripped. Sections are sent afterwards, then the import is completed. Character names are stored only when `personal` is true and are never shared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/addon-import-request'
+      responses:
+        '201':
+          description: Created import, status `uploading`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-import'
+        '400':
+          description: Invalid upload (for example neither personal nor contribute
+          a Forever character without a ruleset: null
+          or a collector id owned by another account).: null
+        '401':
+          description: Authentication required.
+        '403':
+          description: The collector is blocked from contributing.
+  /profile/addon-imports/{importId}:
+    delete:
+      tags:
+        - AddonData
+      operationId: deleteAddonImport
+      summary: Delete an import and everything derived from it
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '204':
+          description: Deleted
+          including its personal rows and the rows it contributed.: null
+        '401':
+          description: Authentication required.
+        '404':
+          description: Import is missing or not owned by the caller.
+  /profile/addon-imports/{importId}/complete:
+    post:
+      tags:
+        - AddonData
+      operationId: completeAddonImport
+      summary: Finish an upload after all sections were sent
+      description: Marks the import complete. A complete personal import replaces the caller's earlier personal imports of the same game version (they are marked replaced).
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Completed import.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-import'
+        '401':
+          description: Authentication required.
+        '404':
+          description: Import is missing or not owned by the caller.
+        '409':
+          description: Import is not uploading.
+  /profile/addon-imports/{importId}/personal:
+    put:
+      tags:
+        - AddonData
+      operationId: putAddonImportPersonal
+      summary: Store the private part of an upload
+      description: Holdings and daily income replace earlier uploads of the same game version; ledger events are kept across uploads by their natural key.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/addon-personal-section'
+      responses:
+        '204':
+          description: Stored.
+        '400':
+          description: Invalid section or the import is not personal.
+        '401':
+          description: Authentication required.
+        '404':
+          description: Import is missing or not owned by the caller.
+        '409':
+          description: Import is not uploading.
+  /profile/addon-imports/{importId}/contribution:
+    put:
+      tags:
+        - AddonData
+      operationId: putAddonImportContribution
+      summary: Add the anonymous game data of an upload to the shared tables
+      description: Loot and salvage counts replace the same collector's counts for the same epoch (never added twice); facts such as vendor prices, places and trainer costs are kept per collector; sale outcomes are inserted once.
+      parameters:
+        - $ref: '#/components/parameters/ImportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/addon-contribution-section'
+      responses:
+        '204':
+          description: Stored.
+        '400':
+          description: Invalid section or the import does not contribute.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Contributions from this account are blocked.
+        '404':
+          description: Import is missing or not owned by the caller.
+        '409':
+          description: Import is not uploading.
+  /profile/addon-data/settings:
+    get:
+      tags:
+        - AddonData
+      operationId: getAddonSettings
+      summary: The caller's addon data settings
+      responses:
+        '200':
+          description: Defaults when nothing is saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-settings'
+        '401':
+          description: Authentication required.
+    put:
+      tags:
+        - AddonData
+      operationId: putAddonSettings
+      summary: Save the caller's addon data settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/addon-settings'
+      responses:
+        '200':
+          description: Saved settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-settings'
+        '401':
+          description: Authentication required.
+  /admin/recipe-proposals:
+    get:
+      tags:
+        - AddonData
+      operationId: listRecipeProposals
+      summary: Recipes whose contributed game-client data differs from the catalogue (admin)
+      parameters:
+        - name: gameVersion
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+      responses:
+        '200':
+          description: Open proposals, most reported first. Dismissed ones return only when the reported values change.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/recipe-proposal'
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin role required.
+  /admin/recipe-proposals/{gameVersion}/{recipeId}:
+    get:
+      tags:
+        - AddonData
+      operationId: getRecipeProposal
+      summary: One proposal field by field (admin)
+      parameters:
+        - $ref: '#/components/parameters/ProposalGameVersion'
+        - $ref: '#/components/parameters/ProposalRecipeId'
+      responses:
+        '200':
+          description: The most reported version against the catalogue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/recipe-proposal-detail'
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin role required.
+        '404':
+          description: No open proposal for this recipe.
+  /admin/recipe-proposals/{gameVersion}/{recipeId}/apply:
+    post:
+      tags:
+        - AddonData
+      operationId: applyRecipeProposal
+      summary: Write the proposal as a recipe override for its game version (admin)
+      parameters:
+        - $ref: '#/components/parameters/ProposalGameVersion'
+        - $ref: '#/components/parameters/ProposalRecipeId'
+      responses:
+        '204':
+          description: Applied with the existing override tools.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin role required.
+        '404':
+          description: No open proposal for this recipe.
+  /admin/recipe-proposals/{gameVersion}/{recipeId}/dismiss:
+    post:
+      tags:
+        - AddonData
+      operationId: dismissRecipeProposal
+      summary: Dismiss a proposal until the reported values change (admin)
+      parameters:
+        - $ref: '#/components/parameters/ProposalGameVersion'
+        - $ref: '#/components/parameters/ProposalRecipeId'
+      responses:
+        '204':
+          description: Dismissed.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin role required.
+        '404':
+          description: No open proposal for this recipe.
+  /profile/addon-contributions:
+    delete:
+      tags:
+        - AddonData
+      operationId: withdrawAddonContributions
+      summary: Remove everything the caller ever contributed
+      responses:
+        '204':
+          description: Withdrawn.
+        '401':
+          description: Authentication required.
+  /admin/addon-contributors:
+    get:
+      tags:
+        - AddonData
+      operationId: listAddonContributors
+      summary: List contributors (admin)
+      responses:
+        '200':
+          description: Every collector with its owner account, row count and block state.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/addon-contributor'
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin role required.
+  /admin/addon-contributors/{contributorId}/block:
+    post:
+      tags:
+        - AddonData
+      operationId: blockAddonContributor
+      summary: Block a contributor and remove everything it contributed (admin)
+      parameters:
+        - name: contributorId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '204':
+          description: Blocked; its rows are removed and its account can no longer contribute.
+        '401':
+          description: Authentication required.
+        '403':
+          description: Admin role required.
+        '404':
+          description: Unknown contributor.
+  /profile/addon-data/inventory:
+    get:
+      tags:
+        - AddonData
+      operationId: getAddonInventory
+      summary: The caller's latest holdings, valued at current prices
+      parameters:
+        - $ref: '#/components/parameters/AddonGameVersion'
+        - name: character
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 130
+      responses:
+        '200':
+          description: Holdings per item; each character's items are valued at its own realm's or Forever house's prices.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-inventory'
+        '401':
+          description: Authentication required.
+  /profile/addon-data/ledger:
+    get:
+      tags:
+        - AddonData
+      operationId: getAddonLedger
+      summary: The caller's sales, purchases and other ledger events
+      parameters:
+        - $ref: '#/components/parameters/AddonGameVersion'
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 3650
+            default: 30
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum:
+                - sell
+                - buy
+                - expired
+                - cancel
+                - vendor
+        - name: character
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 130
+        - name: itemId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Newest first, with counts per kind for the same filters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-ledger-page'
+        '401':
+          description: Authentication required.
+  /profile/addon-data/profit:
+    get:
+      tags:
+        - AddonData
+      operationId: getAddonProfit
+      summary: The caller's income, spending and profit over a period
+      parameters:
+        - $ref: '#/components/parameters/AddonGameVersion'
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 3650
+            default: 30
+      responses:
+        '200':
+          description: Totals by source, gold per day and profit per item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-profit'
+        '401':
+          description: Authentication required.
+  /profile/addon-data/items/{itemId}:
+    get:
+      tags:
+        - AddonData
+      operationId: getAddonItemSummary
+      summary: The caller's stock of one item and their sales of it in the last 30 days
+      parameters:
+        - $ref: '#/components/parameters/AddonGameVersion'
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      responses:
+        '200':
+          description: Empty values when the caller has no data for the item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-item-summary'
+        '401':
+          description: Authentication required.
 components:
   parameters:
     CorrelationId:
@@ -2651,6 +3666,40 @@ components:
         type: integer
         format: int32
         minimum: 1
+    ImportId:
+      name: importId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    ProposalGameVersion:
+      name: gameVersion
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - retail
+          - forever
+    ProposalRecipeId:
+      name: recipeId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+    AddonGameVersion:
+      name: gameVersion
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+          - retail
+          - forever
     correlation-id:
       name: X-Correlation-ID
       in: header
@@ -2943,6 +3992,66 @@ components:
       $ref: '#/components/schemas/realm'
     RealmDetail:
       $ref: '#/components/schemas/realm-detail'
+    ItemSaleStats:
+      $ref: '#/components/schemas/item-sale-stats'
+    AddonSettings:
+      $ref: '#/components/schemas/addon-settings'
+    RecipeProposal:
+      $ref: '#/components/schemas/recipe-proposal'
+    RecipeProposalDetail:
+      $ref: '#/components/schemas/recipe-proposal-detail'
+    WorldZone:
+      $ref: '#/components/schemas/world-zone'
+    WorldPlace:
+      $ref: '#/components/schemas/world-place'
+    WorldZonePlaces:
+      $ref: '#/components/schemas/world-zone-places'
+    WorldSearch:
+      $ref: '#/components/schemas/world-search'
+    WorldSource:
+      $ref: '#/components/schemas/world-source'
+    ItemSources:
+      $ref: '#/components/schemas/item-sources'
+    ItemDestroy:
+      $ref: '#/components/schemas/item-destroy'
+    GameMap:
+      $ref: '#/components/schemas/game-map'
+    MapFloor:
+      $ref: '#/components/schemas/map-floor'
+    GameMapPicture:
+      $ref: '#/components/schemas/game-map-picture'
+    MapRect:
+      $ref: '#/components/schemas/map-rect'
+    MapPoint:
+      $ref: '#/components/schemas/map-point'
+    MapBuildStatus:
+      $ref: '#/components/schemas/map-build-status'
+    WorldAtlas:
+      $ref: '#/components/schemas/world-atlas'
+    WorldAtlasMap:
+      $ref: '#/components/schemas/world-atlas-map'
+    AddonImport:
+      $ref: '#/components/schemas/addon-import'
+    AddonImportRequest:
+      $ref: '#/components/schemas/addon-import-request'
+    AddonCharacterRequest:
+      $ref: '#/components/schemas/addon-character-request'
+    AddonPersonalSection:
+      $ref: '#/components/schemas/addon-personal-section'
+    AddonContributionSection:
+      $ref: '#/components/schemas/addon-contribution-section'
+    AddonPlace:
+      $ref: '#/components/schemas/addon-place'
+    AddonContributor:
+      $ref: '#/components/schemas/addon-contributor'
+    AddonInventory:
+      $ref: '#/components/schemas/addon-inventory'
+    AddonLedgerPage:
+      $ref: '#/components/schemas/addon-ledger-page'
+    AddonProfit:
+      $ref: '#/components/schemas/addon-profit'
+    AddonItemSummary:
+      $ref: '#/components/schemas/addon-item-summary'
     ProfileCharacter:
       $ref: '#/components/schemas/profile-character'
     ProfileCharacterRequest:
@@ -4779,6 +5888,13 @@ components:
           enum:
             - AuctionHelper
             - Tradewright
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+          default: retail
+          description: Detected from the characters' interface version (120000–129999 retail, 16000–16999 Forever). Imports stored before it existed are retail.
         addonVersion:
           type: string
           maxLength: 64
@@ -6008,8 +7124,18 @@ components:
           format: double
           nullable: true
           description: |
-            Share of ended listings of this item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
-            regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
+            Share of ended listings of this item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the caller's own
+            sale rate (signed-in players who prefer their own sale rates and posted the item 10+ times in 30 days), else the
+            community's (enough contributors), else the TSM regional metric, else the estimate from the house's own
+            snapshots. Null without any.
+        saleRateSource:
+          type: string
+          enum:
+            - own
+            - tsm
+            - community
+          nullable: true
+          description: 'Where saleRate comes from: own, community or TSM. Null for the estimate from the house''s own snapshots.'
         soldPerDay:
           type: number
           format: double
@@ -6056,6 +7182,37 @@ components:
           format: double
           nullable: true
           description: How much cheaper (positive) or dearer (negative) the cheapest other house of the ruleset is than this house, in percent of this house's price. Null when no other house lists the variant.
+        destroyAction:
+          type: string
+          enum:
+            - disenchant
+            - mill
+            - prospect
+          nullable: true
+          description: How the item is destroyed, when yields of its group are known (see docs/destroy-value.md). Null for MoP Classic.
+        destroyValue:
+          type: integer
+          format: int64
+          nullable: true
+          description: 'What destroying one item brings in copper on this house: the sum over results of yield per item × price (vendor prices as they are, others after the 5% AH cut). Null below 20 casts or without priced results.'
+        destroyMargin:
+          type: integer
+          format: int64
+          nullable: true
+          description: destroyValue minus the listing price.
+        destroySource:
+          type: string
+          enum:
+            - own
+            - community
+            - researched
+          nullable: true
+          description: 'Where the yields come from: the caller''s own salvage log (prefer own data on), the community''s or the researched table. Set below 20 casts too, with destroyValue null.'
+        destroyCasts:
+          type: integer
+          format: int32
+          nullable: true
+          description: Casts the own or community yields rest on; null for researched yields.
     auction-market-search-page:
       type: object
       required:
@@ -6336,6 +7493,10 @@ components:
         mediaUrl:
           type: string
           nullable: true
+        quality:
+          type: string
+          nullable: true
+          description: Item quality type, e.g. RARE.
         quantity:
           type: integer
           format: int32
@@ -6356,6 +7517,17 @@ components:
           description: Quality rank of the reagent variant to purchase for this recipe output rank.
         priced:
           type: boolean
+        priceSource:
+          type: string
+          enum:
+            - ah
+            - scan
+            - vendor
+          nullable: true
+          description: 'Where unitPrice came from: the current auction house, a player''s contributed scan from the last 3 days, or a contributed vendor price (used when cheaper than the AH). Null when unpriced.'
+        priceCapped:
+          type: boolean
+          description: 'True when unitPrice is the AH price capped at 3× the item''s usual price (TSM region market value, else the house''s 7-day median): the AH is nearly sold out at absurd prices.'
     auction-market-item-crafting-detail:
       type: object
       required:
@@ -6767,6 +7939,12 @@ components:
           type: number
           format: double
           nullable: true
+        reagentPriceSources:
+          type: object
+          description: Number of reagents priced from each source (ah, scan, vendor).
+          additionalProperties:
+            type: integer
+            format: int32
         reagentsFullyPriced:
           type: boolean
         outputPriced:
@@ -6781,8 +7959,18 @@ components:
           format: double
           nullable: true
           description: |
-            Share of ended listings of the crafted item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the TSM
-            regional metric where one exists, else the estimate from the house's own snapshots. Null without either.
+            Share of ended listings of the crafted item that sold, as a fraction in [0, 1] (e.g. 0.25 means 25%): the caller's own
+            sale rate (signed-in players who prefer their own sale rates and posted the item 10+ times in 30 days), else the
+            community's (enough contributors), else the TSM regional metric, else the estimate from the house's own
+            snapshots. Null without any.
+        saleRateSource:
+          type: string
+          enum:
+            - own
+            - tsm
+            - community
+          nullable: true
+          description: 'Where saleRate comes from: own, community or TSM. Null for the estimate from the house''s own snapshots.'
         soldPerDay:
           type: number
           format: double
@@ -6790,6 +7978,37 @@ components:
           description: |
             Average units of the crafted item sold per day: the TSM regional metric where one exists, else the estimate
             from the house's own snapshots (14 days, a lower bound). Null without either.
+        destroyAction:
+          type: string
+          enum:
+            - disenchant
+            - mill
+            - prospect
+          nullable: true
+          description: How the item is destroyed, when yields of its group are known (see docs/destroy-value.md). Null for MoP Classic.
+        destroyValue:
+          type: integer
+          format: int64
+          nullable: true
+          description: 'What destroying one item brings in copper on this house: the sum over results of yield per item × price (vendor prices as they are, others after the 5% AH cut). Null below 20 casts or without priced results.'
+        destroyMargin:
+          type: integer
+          format: int64
+          nullable: true
+          description: 'Destroy profit: destroyValue × crafted quantity minus the reagent cost.'
+        destroySource:
+          type: string
+          enum:
+            - own
+            - community
+            - researched
+          nullable: true
+          description: 'Where the yields come from: the caller''s own salvage log (prefer own data on), the community''s or the researched table. Set below 20 casts too, with destroyValue null.'
+        destroyCasts:
+          type: integer
+          format: int32
+          nullable: true
+          description: Casts the own or community yields rest on; null for researched yields.
     crafting-market-search-page:
       type: object
       required:
@@ -7524,6 +8743,2357 @@ components:
           maxItems: 500
           items:
             $ref: '#/components/schemas/profession-allocation'
+    item-sources:
+      type: object
+      description: Where an item comes from, from players' contributed Tradewright data, for one game version.
+      required:
+        - soldBy
+        - droppedBy
+        - salvage
+        - taughtBy
+        - places
+        - contributors
+      properties:
+        name:
+          type: string
+          nullable: true
+          description: The item's name in the requested locale.
+        quality:
+          type: string
+          nullable: true
+        mediaUrl:
+          type: string
+          nullable: true
+          description: Item icon URL.
+        contributors:
+          type: integer
+          format: int32
+          description: Distinct contributors behind any of the sections.
+        soldBy:
+          type: array
+          items:
+            type: object
+            required:
+              - npcId
+              - price
+              - players
+            properties:
+              npcId:
+                type: integer
+                format: int32
+              npcName:
+                type: string
+                nullable: true
+              price:
+                type: integer
+                format: int64
+                description: Copper, newest sighting.
+              limited:
+                type: integer
+                format: int32
+                nullable: true
+              players:
+                type: integer
+                format: int32
+              seenAt:
+                type: string
+                format: date-time
+                nullable: true
+        droppedBy:
+          type: array
+          items:
+            type: object
+            required:
+              - sourceKind
+              - sourceId
+              - opened
+              - held
+              - amount
+              - players
+            properties:
+              sourceKind:
+                type: string
+                enum:
+                  - kill
+                  - gather
+                  - pickpocket
+                  - object
+                  - fishing
+              sourceId:
+                type: integer
+                format: int32
+              sourceName:
+                type: string
+                nullable: true
+              opened:
+                type: integer
+                format: int32
+                description: Loots of the source seen.
+              held:
+                type: integer
+                format: int32
+                description: Loots that held the item.
+              amount:
+                type: integer
+                format: int32
+              players:
+                type: integer
+                format: int32
+        salvage:
+          type: array
+          items:
+            type: object
+            required:
+              - action
+              - key
+              - casts
+              - amount
+              - players
+            properties:
+              action:
+                type: string
+                enum:
+                  - prospect
+                  - mill
+                  - disenchant
+              key:
+                type: string
+                description: '"p:<ore>", "m:<herb>" or "d:<expansion>:<quality>:<W|A>:<item level>".'
+              inputItemId:
+                type: integer
+                format: int32
+                nullable: true
+              inputName:
+                type: string
+                nullable: true
+              inputQuality:
+                type: string
+                nullable: true
+              inputMediaUrl:
+                type: string
+                nullable: true
+              inputItemClass:
+                type: string
+                nullable: true
+                description: Input item class name in the requested locale.
+              inputItemSubclass:
+                type: string
+                nullable: true
+                description: Input item subclass name in the requested locale.
+              casts:
+                type: integer
+                format: int32
+              amount:
+                type: integer
+                format: int32
+              players:
+                type: integer
+                format: int32
+        taughtBy:
+          type: array
+          items:
+            type: object
+            required:
+              - npcId
+              - kind
+              - players
+            properties:
+              npcId:
+                type: integer
+                format: int32
+              npcName:
+                type: string
+                nullable: true
+              kind:
+                type: string
+                enum:
+                  - taught
+                  - rank
+                  - recipeItem
+              skillRequired:
+                type: integer
+                format: int32
+                nullable: true
+              cost:
+                type: integer
+                format: int64
+                nullable: true
+              players:
+                type: integer
+                format: int32
+        places:
+          type: array
+          description: Where the NPCs and objects above were seen, on the addon's map coordinates.
+          items:
+            type: object
+            required:
+              - kind
+              - refId
+              - mapId
+              - x
+              - 'y'
+            properties:
+              kind:
+                type: string
+                enum:
+                  - npc
+                  - object
+              refId:
+                type: integer
+                format: int32
+              mapId:
+                type: integer
+                format: int32
+              x:
+                type: number
+                format: double
+              'y':
+                type: number
+                format: double
+    item-sale-stats:
+      type: object
+      description: Sale rate and average sale price for one item over 30 days, from the best source available.
+      required:
+        - source
+      properties:
+        source:
+          type: string
+          enum:
+            - own
+            - community
+            - tsm
+            - none
+          description: Which values saleRate and avgSalePrice show.
+        saleRate:
+          type: number
+          format: double
+          nullable: true
+          description: Sold ÷ posted (sold
+          expired and cancelled).: null
+        avgSalePrice:
+          type: integer
+          format: int64
+          nullable: true
+        own:
+          type: object
+          nullable: true
+          description: The signed-in player's own values; present when they have any sales of the item.
+          required:
+            - posts
+          properties:
+            saleRate:
+              type: number
+              format: double
+              nullable: true
+            avgSalePrice:
+              type: integer
+              format: int64
+              nullable: true
+            posts:
+              type: integer
+              format: int32
+        community:
+          type: object
+          nullable: true
+          required:
+            - players
+            - posts
+          properties:
+            saleRate:
+              type: number
+              format: double
+              nullable: true
+            avgSalePrice:
+              type: integer
+              format: int64
+              nullable: true
+            players:
+              type: integer
+              format: int32
+            posts:
+              type: integer
+              format: int32
+        minPlayers:
+          type: integer
+          format: int32
+          description: Contributors needed before community values are used.
+    item-destroy:
+      type: object
+      description: What destroying (disenchanting, milling or prospecting) one item brings on the selected house, per yield source. See docs/destroy-value.md.
+      required:
+        - action
+        - groupKey
+        - minCasts
+        - yields
+      properties:
+        action:
+          type: string
+          enum:
+            - disenchant
+            - mill
+            - prospect
+        groupKey:
+          type: string
+          description: The group of inputs that salvage alike, such as `m:<herb>`, `d:<expansion>:<quality>:<W|A>` or on Forever `d:…:<band>`.
+        quality:
+          type: string
+          nullable: true
+          description: Item quality type of a disenchant group (UNCOMMON, RARE or EPIC).
+        gearType:
+          type: string
+          enum:
+            - weapon
+            - armor
+          nullable: true
+          description: Disenchant groups only.
+        itemLevelMin:
+          type: integer
+          format: int32
+          nullable: true
+          description: WoW Forever disenchant groups only.
+        itemLevelMax:
+          type: integer
+          format: int32
+          nullable: true
+          description: WoW Forever disenchant groups only.
+        buyPrice:
+          type: integer
+          format: int64
+          nullable: true
+          description: The item's current lowest buyout on the house.
+        minCasts:
+          type: integer
+          format: int32
+          description: Casts own or community yields need before they give a value.
+        yields:
+          type: array
+          description: Best first; the first trusted one is what the market and crafting rows use. `own` only for signed-in players who prefer their own data.
+          items:
+            type: object
+            required:
+              - source
+              - trusted
+              - results
+            properties:
+              source:
+                type: string
+                enum:
+                  - own
+                  - community
+                  - researched
+              trusted:
+                type: boolean
+                description: Researched, or at least minCasts casts.
+              casts:
+                type: integer
+                format: int32
+                nullable: true
+              players:
+                type: integer
+                format: int32
+                nullable: true
+              inputsPerCast:
+                type: number
+                format: double
+                nullable: true
+                description: Items one cast destroys (5 for most ore and herbs).
+              valuePerItem:
+                type: integer
+                format: int64
+                nullable: true
+                description: Sum of the results' values; null when none is priced.
+              margin:
+                type: integer
+                format: int64
+                nullable: true
+                description: valuePerItem minus buyPrice.
+              unpricedShare:
+                type: number
+                format: double
+                description: Share of the result quantity without a price, 0 to 1.
+              results:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - itemId
+                    - perInput
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                    name:
+                      type: string
+                      nullable: true
+                    quality:
+                      type: string
+                      nullable: true
+                    mediaUrl:
+                      type: string
+                      nullable: true
+                    perInput:
+                      type: number
+                      format: double
+                      description: Average amount one destroyed item gives.
+                    perCast:
+                      type: number
+                      format: double
+                      nullable: true
+                    chance:
+                      type: number
+                      format: double
+                      nullable: true
+                      description: Share of casts that gave it; null when unknown.
+                    price:
+                      type: integer
+                      format: int64
+                      nullable: true
+                    priceSource:
+                      type: string
+                      enum:
+                        - ah
+                        - scan
+                        - vendor
+                      nullable: true
+                    priceCapped:
+                      type: boolean
+                      description: True when price is the AH price capped at 3× the item's usual price.
+                    value:
+                      type: number
+                      format: double
+                      nullable: true
+                      description: perInput × price, after the 5% AH cut unless a vendor prices it.
+    game-map-picture:
+      type: object
+      description: Size and zoom levels of a map's tiled picture, once it has been built.
+      required:
+        - width
+        - height
+        - maxZoom
+        - tileSize
+        - build
+      properties:
+        width:
+          type: integer
+          format: int32
+          description: Pixels at the most detailed zoom level.
+        height:
+          type: integer
+          format: int32
+        maxZoom:
+          type: integer
+          format: int32
+          description: Zoom levels 0..maxZoom; level maxZoom is full size, each lower level halves it.
+        tileSize:
+          type: integer
+          format: int32
+        build:
+          type: string
+          description: Game build and picture format (`<build>-v<format>`) the picture was made from; changes the tile URLs when either changes.
+    map-rect:
+      type: object
+      description: A rectangle from (x0, y0) top left to (x1, y1) bottom right, in 0..1 of a map's width and height.
+      required:
+        - x0
+        - y0
+        - x1
+        - y1
+      properties:
+        x0:
+          type: number
+          format: double
+        y0:
+          type: number
+          format: double
+        x1:
+          type: number
+          format: double
+        y1:
+          type: number
+          format: double
+    map-point:
+      type: object
+      description: A spot in 0..1 of a map's width (x) and height (y).
+      required:
+        - x
+        - 'y'
+      properties:
+        x:
+          type: number
+          format: double
+        'y':
+          type: number
+          format: double
+    map-floor:
+      type: object
+      description: The map is one floor of a multi-floor map (a dungeon, cave or building); its floors share the group.
+      required:
+        - group
+        - index
+        - name
+      properties:
+        group:
+          type: integer
+          format: int32
+          description: UiMapGroupID, the same for every floor of the map.
+        index:
+          type: integer
+          format: int32
+          description: Floor order within the group, lowest first.
+        name:
+          type: string
+          description: The floor's name in the game (English).
+    map-build-status:
+      type: object
+      description: A map picture the server is building in the background; it is served once built.
+      required:
+        - state
+        - done
+        - total
+      properties:
+        state:
+          type: string
+          enum:
+            - queued
+            - building
+          description: Waiting for the builder, or being built.
+        done:
+          type: integer
+          format: int32
+          description: Tiles stored so far, including those an interrupted build kept.
+        total:
+          type: integer
+          format: int32
+          description: Upper estimate of all tiles (empty ones are left out); 0 until known.
+        etaSeconds:
+          type: integer
+          format: int32
+          nullable: true
+          description: Estimated seconds left; null until known.
+    world-atlas-map:
+      type: object
+      description: One map of the atlas.
+      required:
+        - id
+        - name
+        - type
+        - hasPicture
+        - places
+        - totalPlaces
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+          description: In the request's locale when the game has it, else English.
+        type:
+          type: string
+          enum:
+            - cosmic
+            - world
+            - continent
+            - zone
+            - dungeon
+            - micro
+            - orphan
+        parentId:
+          type: integer
+          format: int32
+          nullable: true
+        hasPicture:
+          type: boolean
+          description: False when no minimap tiles or map art exist for this map.
+        picture:
+          nullable: true
+          description: The tiled picture (GET /maps/{gameVersion}/{id}/tiles/{z}/{x}/{y}); null until built.
+          allOf:
+            - $ref: '#/components/schemas/game-map-picture'
+        minimapMapId:
+          type: integer
+          format: int32
+          nullable: true
+          description: The game map whose minimap tiles make the picture; null when it is map art. A map with the same as a built map above it is drawn by that map's tiles.
+        places:
+          type: integer
+          format: int32
+          description: Distinct contributed places on this map itself.
+        totalPlaces:
+          type: integer
+          format: int32
+          description: Places on this map and every map inside it.
+        rect:
+          nullable: true
+          description: Where the map lies on the root map, composed from each map's place on its parent. Null for maps in a space of their own (dungeons, instances, maps outside the root), which open as their own map.
+          allOf:
+            - $ref: '#/components/schemas/map-rect'
+        entrance:
+          nullable: true
+          description: For maps without rect, the spot on the root map of their entrance (the game's dungeon journal); null when unknown.
+          allOf:
+            - $ref: '#/components/schemas/map-point'
+        floor:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/map-floor'
+        building:
+          nullable: true
+          description: Progress while the picture is queued or being built; null otherwise.
+          allOf:
+            - $ref: '#/components/schemas/map-build-status'
+    world-atlas:
+      type: object
+      description: 'Every map the World page draws on one flat map in the coordinate space of the game version''s root map: the root, the worlds and continents above maps with contributed places, those maps, and the other floors of their multi-floor maps.'
+      required:
+        - rootId
+        - maps
+      properties:
+        rootId:
+          type: integer
+          format: int32
+          description: The top-most map (retail Cosmic, WoW Forever Azeroth); rect and entrance are 0..1 of it.
+        maps:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-atlas-map'
+    world-zone:
+      type: object
+      description: A map with contributed places, or a parent of one.
+      required:
+        - mapId
+        - name
+        - type
+        - places
+        - hasPicture
+      properties:
+        mapId:
+          type: integer
+          format: int32
+        name:
+          type: string
+        parentId:
+          type: integer
+          format: int32
+          nullable: true
+        type:
+          type: string
+          enum:
+            - cosmic
+            - world
+            - continent
+            - zone
+            - dungeon
+            - micro
+            - orphan
+        places:
+          type: integer
+          format: int32
+          description: Distinct contributed places on this map.
+        hasPicture:
+          type: boolean
+    world-place:
+      type: object
+      required:
+        - kind
+        - refId
+        - role
+        - x
+        - 'y'
+      properties:
+        kind:
+          type: string
+          enum:
+            - npc
+            - object
+        refId:
+          type: integer
+          format: int32
+        name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+            - vendor
+            - trainer
+            - mob
+            - node
+          description: Vendor if it sells items, trainer if it trains, node for objects, else mob.
+        x:
+          type: number
+          format: double
+        'y':
+          type: number
+          format: double
+        itemsSold:
+          type: integer
+          format: int32
+        kills:
+          type: integer
+          format: int32
+          description: Kills or loots seen.
+        itemsDropped:
+          type: integer
+          format: int32
+        players:
+          type: integer
+          format: int32
+        valuePerLoot:
+          type: integer
+          format: int64
+          nullable: true
+          description: Copper one kill or loot is worth on the requested house (see WorldSource drops). Null without prices.
+    world-zone-places:
+      type: object
+      required:
+        - mapId
+        - places
+        - players
+        - kills
+        - nodeLoots
+      properties:
+        mapId:
+          type: integer
+          format: int32
+        players:
+          type: integer
+          format: int32
+        kills:
+          type: integer
+          format: int32
+        nodeLoots:
+          type: integer
+          format: int32
+        valuePerKill:
+          type: integer
+          format: int64
+          nullable: true
+          description: Average value per kill over the zone's mobs
+          weighted by kills.: null
+        places:
+          type: array
+          maxItems: 2000
+          items:
+            $ref: '#/components/schemas/world-place'
+    world-search:
+      type: object
+      required:
+        - npcs
+        - objects
+        - zones
+        - items
+      properties:
+        npcs:
+          type: array
+          items:
+            type: object
+            required:
+              - npcId
+              - name
+              - role
+            properties:
+              npcId:
+                type: integer
+                format: int32
+              name:
+                type: string
+              role:
+                type: string
+                enum:
+                  - vendor
+                  - trainer
+                  - mob
+              mapId:
+                type: integer
+                format: int32
+                nullable: true
+              mapName:
+                type: string
+                nullable: true
+        objects:
+          type: array
+          items:
+            type: object
+            required:
+              - objectId
+              - name
+            properties:
+              objectId:
+                type: integer
+                format: int32
+              name:
+                type: string
+              mapId:
+                type: integer
+                format: int32
+                nullable: true
+              mapName:
+                type: string
+                nullable: true
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-zone'
+        items:
+          type: array
+          description: Items players saw dropped, sold, gathered, fished or salvaged in this game version.
+          items:
+            type: object
+            required:
+              - itemId
+              - places
+            properties:
+              itemId:
+                type: integer
+                format: int32
+              name:
+                type: string
+                nullable: true
+              quality:
+                type: string
+                nullable: true
+              mediaUrl:
+                type: string
+                nullable: true
+                description: Item icon URL.
+              places:
+                type: integer
+                format: int32
+                description: Places of the NPCs and objects that drop or sell it.
+    addon-place:
+      type: object
+      additionalProperties: false
+      required:
+        - mapId
+        - x
+        - 'y'
+      properties:
+        mapId:
+          type: integer
+          format: int32
+          minimum: 1
+          description: uiMapID the addon saved.
+        x:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+        'y':
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+    world-source:
+      type: object
+      description: An NPC or object with everything players saw it do.
+      required:
+        - kind
+        - id
+        - players
+        - drops
+        - sells
+        - trains
+        - places
+      properties:
+        kind:
+          type: string
+          enum:
+            - npc
+            - object
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+          nullable: true
+        faction:
+          type: string
+          nullable: true
+        players:
+          type: integer
+          format: int32
+        lastSeen:
+          type: string
+          format: date-time
+          nullable: true
+        drops:
+          type: array
+          description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).
+          items:
+            type: object
+            required:
+              - sourceKind
+              - opened
+              - items
+            properties:
+              sourceKind:
+                type: string
+                enum:
+                  - kill
+                  - gather
+                  - pickpocket
+                  - object
+                  - fishing
+              opened:
+                type: integer
+                format: int32
+              coin:
+                type: integer
+                format: int64
+                description: Copper over all loots.
+              valuePerLoot:
+                type: object
+                nullable: true
+                description: 'What one loot is worth on the requested house, by Tradewright''s rules: coin per loot plus, per item, amount per loot × its value. An item that sells often enough counts at the better of its vendor price and its usual AH price after the 5% cut ("auction"); anything else at its vendor price ("vendor").'
+                required:
+                  - coin
+                  - vendor
+                  - auction
+                  - total
+                properties:
+                  coin:
+                    type: integer
+                    format: int64
+                  vendor:
+                    type: integer
+                    format: int64
+                  auction:
+                    type: integer
+                    format: int64
+                  total:
+                    type: integer
+                    format: int64
+              items:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - itemId
+                    - held
+                    - amount
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                    name:
+                      type: string
+                      nullable: true
+                    quality:
+                      type: string
+                      nullable: true
+                    mediaUrl:
+                      type: string
+                      nullable: true
+                      description: Item icon URL.
+                    itemClass:
+                      type: string
+                      nullable: true
+                      description: Item class name in the requested locale.
+                    itemSubclass:
+                      type: string
+                      nullable: true
+                      description: Item subclass name in the requested locale.
+                    held:
+                      type: integer
+                      format: int32
+                    amount:
+                      type: integer
+                      format: int32
+                    unitPrice:
+                      type: integer
+                      format: int64
+                      nullable: true
+                      description: Current price on the requested house, when region and realmSlug are given.
+                    value:
+                      type: integer
+                      format: int64
+                      nullable: true
+                      description: What one item counts for (see valuePerLoot).
+                    valueKind:
+                      type: string
+                      enum:
+                        - auction
+                        - vendor
+                      nullable: true
+        sells:
+          type: array
+          items:
+            type: object
+            required:
+              - itemId
+              - price
+            properties:
+              itemId:
+                type: integer
+                format: int32
+              name:
+                type: string
+                nullable: true
+              quality:
+                type: string
+                nullable: true
+              mediaUrl:
+                type: string
+                nullable: true
+                description: Item icon URL.
+              itemClass:
+                type: string
+                nullable: true
+                description: Item class name in the requested locale.
+              itemSubclass:
+                type: string
+                nullable: true
+                description: Item subclass name in the requested locale.
+              price:
+                type: integer
+                format: int64
+              limited:
+                type: integer
+                format: int32
+                nullable: true
+              unitPrice:
+                type: integer
+                format: int64
+                nullable: true
+                description: Current AH price on the requested house.
+        trains:
+          type: array
+          items:
+            type: object
+            required:
+              - service
+              - kind
+            properties:
+              service:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - taught
+                  - rank
+              skillLineId:
+                type: integer
+                format: int32
+                nullable: true
+              skillRequired:
+                type: integer
+                format: int32
+                nullable: true
+              cost:
+                type: integer
+                format: int64
+                nullable: true
+        places:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/addon-place'
+    game-map:
+      type: object
+      description: One in-game map (zone, city, cave, floor or dungeon), as the game's UiMap table defines it.
+      required:
+        - id
+        - name
+        - type
+        - hasPicture
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: uiMapID, the id the addon saves with each place.
+        name:
+          type: string
+          description: In the request's locale when the game has it, else English.
+        parentId:
+          type: integer
+          format: int32
+          nullable: true
+        type:
+          type: string
+          enum:
+            - cosmic
+            - world
+            - continent
+            - zone
+            - dungeon
+            - micro
+            - orphan
+        hasPicture:
+          type: boolean
+          description: False when no minimap tiles or map art exist for this map.
+        inParent:
+          type: object
+          nullable: true
+          description: Where this map sits on its parent's picture (0..1), so places inside it can be marked on the parent.
+          required:
+            - x0
+            - y0
+            - x1
+            - y1
+          properties:
+            x0:
+              type: number
+              format: double
+            y0:
+              type: number
+              format: double
+            x1:
+              type: number
+              format: double
+            y1:
+              type: number
+              format: double
+        picture:
+          nullable: true
+          description: Size and zoom levels of the tiled picture, once it has been built; null until then.
+          allOf:
+            - $ref: '#/components/schemas/game-map-picture'
+    addon-import:
+      type: object
+      required:
+        - id
+        - gameVersion
+        - region
+        - addonVersion
+        - personal
+        - contribute
+        - status
+        - characterCount
+        - counts
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+        region:
+          type: string
+        addonVersion:
+          type: string
+        personal:
+          type: boolean
+        contribute:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - uploading
+            - complete
+            - replaced
+        characterCount:
+          type: integer
+          format: int32
+        counts:
+          type: object
+          description: Rows stored per section key (for example ledgerEvents).
+          additionalProperties:
+            type: integer
+            format: int32
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+    addon-character-request:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - realm
+        - faction
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        realm:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Realm as the addon saves it
+          without spaces.: null
+        faction:
+          type: string
+          enum:
+            - alliance
+            - horde
+            - neutral
+        foreverRuleset:
+          type: string
+          enum:
+            - pvp
+            - normal
+            - rp
+            - hardcore
+            - rp-pvp
+          description: Required for Forever characters; the files do not say which ruleset a realm belongs to.
+    addon-import-request:
+      type: object
+      additionalProperties: false
+      required:
+        - gameVersion
+        - region
+        - addonVersion
+        - formats
+        - personal
+        - contribute
+        - characters
+      properties:
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+        region:
+          type: string
+          enum:
+            - us
+            - eu
+            - kr
+            - tw
+        addonVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+        formats:
+          type: object
+          additionalProperties: false
+          description: formatVersion of each Tradewright file that was read; the browser refuses unknown versions.
+          properties:
+            auctionData:
+              type: integer
+              format: int32
+              minimum: 1
+            inventory:
+              type: integer
+              format: int32
+              minimum: 1
+            professions:
+              type: integer
+              format: int32
+              minimum: 1
+            sources:
+              type: integer
+              format: int32
+              minimum: 1
+        personal:
+          type: boolean
+          description: Store the private part (characters
+          inventory: null
+          ledger).: null
+        contribute:
+          type: boolean
+          description: Add the anonymous game data to the shared tables.
+        collectorId:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,64}$
+          description: Tradewright's collectorID; only its hash is stored.
+        characters:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/addon-character-request'
+    addon-personal-section:
+      type: object
+      additionalProperties: false
+      required:
+        - holdings
+        - warbandBank
+        - ledgerEvents
+        - income
+      properties:
+        holdings:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - character
+              - items
+            properties:
+              character:
+                type: string
+                minLength: 3
+                maxLength: 130
+                description: '"Name-Realm" as in the import''s characters.'
+              money:
+                type: integer
+                format: int64
+                minimum: 0
+              seenAt:
+                type: integer
+                format: int64
+                description: Unix seconds.
+              items:
+                type: array
+                maxItems: 20000
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - itemId
+                    - bags
+                    - bank
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                      minimum: 1
+                    bags:
+                      type: integer
+                      format: int32
+                      minimum: 0
+                    bank:
+                      type: integer
+                      format: int32
+                      minimum: 0
+        warbandBank:
+          type: array
+          maxItems: 20000
+          description: The account-wide warband bank, counted once for the account.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - itemId
+              - count
+            properties:
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+              count:
+                type: integer
+                format: int32
+                minimum: 0
+        ledgerEvents:
+          type: array
+          maxItems: 200000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - character
+              - ts
+              - kind
+              - itemId
+              - quantity
+            properties:
+              character:
+                type: string
+                minLength: 3
+                maxLength: 130
+              ts:
+                type: integer
+                format: int64
+                description: Epoch milliseconds
+                keeping the addon's sub-second precision.: null
+              kind:
+                type: string
+                enum:
+                  - sell
+                  - buy
+                  - expired
+                  - cancel
+                  - vendor
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+              quantity:
+                type: integer
+                format: int32
+                minimum: 0
+              unitCopper:
+                type: integer
+                format: int64
+                minimum: 0
+              totalCopper:
+                type: integer
+                format: int64
+                minimum: 0
+              netCopper:
+                type: integer
+                format: int64
+              depositCopper:
+                type: integer
+                format: int64
+                minimum: 0
+              source:
+                type: string
+                maxLength: 16
+        income:
+          type: array
+          maxItems: 100000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - character
+              - day
+              - source
+              - gain
+              - spend
+            properties:
+              character:
+                type: string
+                minLength: 3
+                maxLength: 130
+              day:
+                type: integer
+                format: int32
+                description: Days since 1970-01-01
+                as the addon keys them.: null
+              source:
+                type: string
+                enum:
+                  - auction
+                  - vendor
+                  - mail
+                  - loot
+                  - quest
+                  - other
+              gain:
+                type: integer
+                format: int64
+                minimum: 0
+              spend:
+                type: integer
+                format: int64
+                minimum: 0
+        salvageLog:
+          type: array
+          maxItems: 2000
+          description: The owner's disenchants, mills and prospects (TradewrightInventoryDB.salvageLog), private like the ledger. Older clients leave it out.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - character
+              - ts
+              - action
+              - itemId
+              - inputs
+              - casts
+              - results
+            properties:
+              character:
+                type: string
+                minLength: 3
+                maxLength: 130
+              ts:
+                type: integer
+                format: int64
+                description: Epoch milliseconds.
+              action:
+                type: string
+                enum:
+                  - disenchant
+                  - mill
+                  - prospect
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+                description: The destroyed item.
+              inputs:
+                type: integer
+                format: int32
+                minimum: 1
+                description: How many items the casts destroyed.
+              casts:
+                type: integer
+                format: int32
+                minimum: 1
+              itemWorth:
+                type: integer
+                format: int64
+                minimum: 0
+                description: The addon's copper value of one destroyed item.
+              scanAt:
+                type: integer
+                format: int64
+                description: Unix seconds of the full scan the worths come from.
+              results:
+                type: array
+                minItems: 1
+                maxItems: 50
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - itemId
+                    - quantity
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                      minimum: 1
+                    quantity:
+                      type: integer
+                      format: int32
+                      minimum: 1
+                    worth:
+                      type: integer
+                      format: int64
+                      minimum: 0
+                      description: The addon's copper value of one result item.
+    addon-contribution-section:
+      type: object
+      additionalProperties: false
+      required:
+        - npcs
+        - objects
+        - vendorItems
+        - trainers
+        - recipeItems
+        - loot
+        - yields
+        - sales
+      description: The anonymous part of an upload. No player names or GUIDs; scans carry only game realm ids.
+      properties:
+        npcs:
+          type: array
+          maxItems: 50000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - npcId
+              - places
+            properties:
+              npcId:
+                type: integer
+                format: int32
+                minimum: 1
+              name:
+                type: string
+                maxLength: 128
+              faction:
+                type: string
+                maxLength: 16
+              places:
+                type: array
+                maxItems: 500
+                items:
+                  $ref: '#/components/schemas/addon-place'
+        objects:
+          type: array
+          maxItems: 50000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - objectId
+              - places
+            properties:
+              objectId:
+                type: integer
+                format: int32
+                minimum: 1
+              name:
+                type: string
+                maxLength: 128
+              places:
+                type: array
+                maxItems: 500
+                items:
+                  $ref: '#/components/schemas/addon-place'
+        vendorItems:
+          type: array
+          maxItems: 100000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - npcId
+              - itemId
+              - price
+              - seenAt
+            properties:
+              npcId:
+                type: integer
+                format: int32
+                minimum: 1
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+              price:
+                type: number
+                format: double
+                minimum: 0
+                description: Copper per item; may be fractional for stacks.
+              limited:
+                type: integer
+                format: int32
+                minimum: 0
+              seenAt:
+                type: integer
+                format: int64
+        trainers:
+          type: array
+          maxItems: 50000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - npcId
+              - skillLineId
+              - service
+              - kind
+              - seenAt
+            properties:
+              npcId:
+                type: integer
+                format: int32
+                minimum: 1
+              skillLineId:
+                type: integer
+                format: int32
+                minimum: 1
+              service:
+                type: string
+                minLength: 1
+                maxLength: 128
+                description: Recipe or rank name as the trainer lists it.
+              kind:
+                type: string
+                enum:
+                  - taught
+                  - rank
+              skillRequired:
+                type: integer
+                format: int32
+                minimum: 0
+              cost:
+                type: integer
+                format: int64
+                minimum: 0
+              seenAt:
+                type: integer
+                format: int64
+        recipeItems:
+          type: array
+          maxItems: 50000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - recipeName
+              - itemId
+            properties:
+              recipeName:
+                type: string
+                minLength: 1
+                maxLength: 128
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+        loot:
+          type: array
+          maxItems: 200000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - epoch
+              - sourceKind
+              - sourceId
+              - opened
+              - items
+            properties:
+              epoch:
+                type: integer
+                format: int32
+                minimum: 1
+                description: The addon's 1-based epoch; the last one may still be open.
+              sourceKind:
+                type: string
+                enum:
+                  - kill
+                  - gather
+                  - pickpocket
+                  - object
+                  - fishing
+              sourceId:
+                type: integer
+                format: int32
+                minimum: 1
+                description: NPC id
+                object id: null
+                or map id for fishing.: null
+              opened:
+                type: integer
+                format: int32
+                minimum: 0
+              coin:
+                type: integer
+                format: int64
+                minimum: 0
+              items:
+                type: array
+                maxItems: 500
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - itemId
+                    - held
+                    - amount
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                      minimum: 1
+                    held:
+                      type: integer
+                      format: int32
+                      minimum: 0
+                      description: Loots that held the item.
+                    amount:
+                      type: integer
+                      format: int32
+                      minimum: 0
+        yields:
+          type: array
+          maxItems: 100000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - epoch
+              - key
+              - casts
+              - items
+            properties:
+              epoch:
+                type: integer
+                format: int32
+                minimum: 1
+                description: The addon's 1-based epoch; the last one may still be open.
+              key:
+                type: string
+                maxLength: 48
+                pattern: ^(p|m):\d+$|^d:\d+:\d+:[WA]:\d+$
+                description: '"p:<ore>", "m:<herb>" or "d:<expansion>:<quality>:<W|A>:<item level>".'
+              casts:
+                type: integer
+                format: int32
+                minimum: 0
+              inputs:
+                type: integer
+                format: int32
+                minimum: 0
+              single:
+                type: integer
+                format: int32
+                minimum: 0
+              items:
+                type: array
+                maxItems: 200
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - itemId
+                    - amount
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                      minimum: 1
+                    amount:
+                      type: integer
+                      format: int32
+                      minimum: 0
+                    hits:
+                      type: integer
+                      format: int32
+                      minimum: 0
+        sales:
+          type: array
+          maxItems: 200000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - ts
+              - itemId
+              - kind
+              - quantity
+            properties:
+              ts:
+                type: integer
+                format: int64
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+              kind:
+                type: string
+                enum:
+                  - sell
+                  - expired
+                  - cancel
+              quantity:
+                type: integer
+                format: int32
+                minimum: 1
+              unitCopper:
+                type: integer
+                format: int64
+                minimum: 0
+        scans:
+          type: object
+          additionalProperties: false
+          description: The latest auction prices the player scanned, for crafting costs where WAE has no listing.
+          required:
+            - rows
+          properties:
+            foreverHouse:
+              type: string
+              pattern: ^(pvp|normal|rp|hardcore|rp-pvp)-(alliance|horde|blackwater)$
+              description: Forever only, the house of rows without foreverAuctionHouseId (older files do not say).
+            rows:
+              type: array
+              maxItems: 200000
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - itemId
+                  - price
+                  - seenAt
+                properties:
+                  realmId:
+                    type: integer
+                    format: int32
+                    minimum: 0
+                    description: Game realm id from the addon key; absent for commodities.
+                  foreverAuctionHouseId:
+                    type: integer
+                    format: int32
+                    minimum: 1
+                    description: Forever only, the auction house id from the addon key ("ah<id>"); wins over foreverHouse.
+                  itemId:
+                    type: integer
+                    format: int32
+                    minimum: 1
+                  price:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                    description: Lowest unit buyout seen
+                    copper.: null
+                  quantity:
+                    type: integer
+                    format: int32
+                    minimum: 0
+                  seenAt:
+                    type: integer
+                    format: int64
+                    description: Unix seconds.
+        recipes:
+          type: array
+          maxItems: 20000
+          description: Recipes as the game client shows them; differences from the catalogue become admin-reviewed proposals.
+          items:
+            $ref: '#/components/schemas/normalized-auction-helper-recipe'
+    addon-settings:
+      type: object
+      additionalProperties: false
+      required:
+        - preferOwnSaleRates
+      properties:
+        preferOwnSaleRates:
+          type: boolean
+          description: '"Prefer my own data": use your own sale rate and sale price where you have sold an item often enough (10 posts in 30 days), and your own destroy yields where you destroyed a group often enough (20 casts). The name is kept for compatibility.'
+    recipe-proposal:
+      type: object
+      required:
+        - recipeId
+        - name
+        - differsIn
+        - players
+        - agreeing
+        - lastReported
+      properties:
+        recipeId:
+          type: integer
+          format: int32
+        name:
+          type: string
+        differsIn:
+          type: array
+          items:
+            type: string
+            enum:
+              - missing
+              - reagents
+              - outputs
+              - qualityThresholds
+              - skill
+        players:
+          type: integer
+          format: int32
+          description: Contributors who reported this recipe.
+        agreeing:
+          type: integer
+          format: int32
+          description: Contributors who reported the most common version.
+        lastReported:
+          type: string
+          format: date-time
+    recipe-proposal-detail:
+      type: object
+      required:
+        - recipeId
+        - name
+        - gameVersion
+        - players
+        - fields
+      properties:
+        recipeId:
+          type: integer
+          format: int32
+        name:
+          type: string
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+        players:
+          type: integer
+          format: int32
+        fields:
+          type: array
+          items:
+            type: object
+            required:
+              - field
+              - reported
+              - players
+            properties:
+              field:
+                type: string
+                description: For example "reagent 210796", "output", "skill", "quality thresholds".
+              catalogue:
+                type: string
+                nullable: true
+              reported:
+                type: string
+              players:
+                type: integer
+                format: int32
+    addon-contributor:
+      type: object
+      required:
+        - id
+        - hash
+        - owner
+        - blocked
+        - rows
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        hash:
+          type: string
+          description: First characters of the collector hash.
+        owner:
+          type: string
+          description: Account subject; admin only.
+        blocked:
+          type: boolean
+        rows:
+          type: integer
+          format: int64
+        lastUpload:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    addon-inventory:
+      type: object
+      required:
+        - characters
+        - items
+        - totalValue
+        - money
+        - itemCount
+        - unpricedCount
+      properties:
+        characters:
+          type: array
+          items:
+            type: object
+            required:
+              - key
+              - name
+              - realm
+              - money
+            properties:
+              key:
+                type: string
+              name:
+                type: string
+              realm:
+                type: string
+              money:
+                type: integer
+                format: int64
+              seenAt:
+                type: string
+                format: date-time
+                nullable: true
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - itemId
+              - bags
+              - bank
+              - warband
+              - total
+            properties:
+              itemId:
+                type: integer
+                format: int32
+              name:
+                type: string
+                nullable: true
+              quality:
+                type: string
+                nullable: true
+              mediaUrl:
+                type: string
+                nullable: true
+                description: Item icon URL.
+              bags:
+                type: integer
+                format: int32
+              bank:
+                type: integer
+                format: int32
+              warband:
+                type: integer
+                format: int32
+              total:
+                type: integer
+                format: int32
+              unitPrice:
+                type: integer
+                format: int64
+                nullable: true
+              value:
+                type: integer
+                format: int64
+                nullable: true
+        totalValue:
+          type: integer
+          format: int64
+        money:
+          type: integer
+          format: int64
+        itemCount:
+          type: integer
+          format: int32
+        unpricedCount:
+          type: integer
+          format: int32
+        importedAt:
+          type: string
+          format: date-time
+          nullable: true
+    addon-ledger-page:
+      type: object
+      required:
+        - events
+        - total
+        - kindCounts
+        - characters
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            required:
+              - ts
+              - kind
+              - itemId
+              - quantity
+              - character
+            properties:
+              ts:
+                type: string
+                format: date-time
+              kind:
+                type: string
+                enum:
+                  - sell
+                  - buy
+                  - expired
+                  - cancel
+                  - vendor
+              itemId:
+                type: integer
+                format: int32
+              name:
+                type: string
+                nullable: true
+              quality:
+                type: string
+                nullable: true
+              mediaUrl:
+                type: string
+                nullable: true
+                description: Item icon URL.
+              quantity:
+                type: integer
+                format: int32
+              unitCopper:
+                type: integer
+                format: int64
+                nullable: true
+              totalCopper:
+                type: integer
+                format: int64
+                nullable: true
+              netCopper:
+                type: integer
+                format: int64
+                nullable: true
+              depositCopper:
+                type: integer
+                format: int64
+                nullable: true
+              character:
+                type: string
+        total:
+          type: integer
+          format: int32
+        kindCounts:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+        characters:
+          type: array
+          items:
+            type: string
+          description: Character keys with ledger events in this game version.
+    addon-profit:
+      type: object
+      required:
+        - income
+        - spent
+        - profit
+        - incomeBySource
+        - spentBySource
+        - days
+        - items
+      properties:
+        income:
+          type: integer
+          format: int64
+        spent:
+          type: integer
+          format: int64
+        profit:
+          type: integer
+          format: int64
+        incomeBySource:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        spentBySource:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        days:
+          type: array
+          items:
+            type: object
+            required:
+              - day
+              - income
+              - spent
+            properties:
+              day:
+                type: string
+                format: date
+              income:
+                type: integer
+                format: int64
+              spent:
+                type: integer
+                format: int64
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - itemId
+              - sold
+              - bought
+              - posted
+              - profit
+            properties:
+              itemId:
+                type: integer
+                format: int32
+              name:
+                type: string
+                nullable: true
+              quality:
+                type: string
+                nullable: true
+              mediaUrl:
+                type: string
+                nullable: true
+                description: Item icon URL.
+              sold:
+                type: integer
+                format: int32
+              avgSale:
+                type: integer
+                format: int64
+                nullable: true
+              bought:
+                type: integer
+                format: int32
+              avgBuy:
+                type: integer
+                format: int64
+                nullable: true
+              posted:
+                type: integer
+                format: int32
+                description: Sold plus expired and cancelled auctions.
+              saleRate:
+                type: number
+                format: double
+                nullable: true
+              profit:
+                type: integer
+                format: int64
+    addon-item-summary:
+      type: object
+      required:
+        - inStock
+        - characters
+        - sold
+        - bought
+        - posted
+        - salvage
+      properties:
+        inStock:
+          type: integer
+          format: int32
+        characters:
+          type: integer
+          format: int32
+        sold:
+          type: integer
+          format: int32
+        avgSale:
+          type: integer
+          format: int64
+          nullable: true
+        bought:
+          type: integer
+          format: int32
+        avgBuy:
+          type: integer
+          format: int64
+          nullable: true
+        posted:
+          type: integer
+          format: int32
+        saleRate:
+          type: number
+          format: double
+          nullable: true
+        salvage:
+          type: array
+          description: The caller's newest disenchants, mills or prospects of the item (at most 100).
+          items:
+            type: object
+            required:
+              - ts
+              - action
+              - inputs
+              - casts
+              - results
+            properties:
+              ts:
+                type: string
+                format: date-time
+              action:
+                type: string
+                enum:
+                  - disenchant
+                  - mill
+                  - prospect
+              inputs:
+                type: integer
+                format: int32
+              casts:
+                type: integer
+                format: int32
+              itemWorth:
+                type: integer
+                format: int64
+                nullable: true
+                description: The addon's copper value of one destroyed item.
+              resultsWorth:
+                type: integer
+                format: int64
+                nullable: true
+                description: Sum of quantity × worth over the results; null when any result has no worth or the sum overflows.
+              results:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - itemId
+                    - quantity
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                    quantity:
+                      type: integer
+                      format: int32
+                    worth:
+                      type: integer
+                      format: int64
+                      nullable: true
+                    name:
+                      type: string
+                      nullable: true
+                    quality:
+                      type: string
+                      nullable: true
+                    mediaUrl:
+                      type: string
+                      nullable: true
     admin-recipe-search-result:
       type: object
       required:

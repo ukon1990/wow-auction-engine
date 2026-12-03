@@ -5,7 +5,7 @@ import {
   tradewrightProfessionsSource,
 } from './testing/fixture-sources';
 
-import { processAuctionHelperFiles } from './auction-helper-file-processor';
+import { detectGameVersion, processAuctionHelperFiles } from './auction-helper-file-processor';
 
 describe('processAuctionHelperFiles', () => {
   it('creates the bounded generated API contract without including Lua source', async () => {
@@ -49,9 +49,23 @@ describe('processAuctionHelperFiles', () => {
       processAuctionHelperFiles([auctionHelper], 'eu'),
     ]);
 
-    expect(current.payload.source).toMatchObject({ addon: 'Tradewright', addonVersion: '1.2.1' });
+    expect(current.payload.source).toMatchObject({
+      addon: 'Tradewright',
+      addonVersion: '1.2.1',
+      gameVersion: 'forever',
+    });
+    expect(legacy.payload.source.gameVersion).toBe('retail');
     expect(current.recipesFound).toBe(1);
     expect(legacy.payload.source.addon).toBe('AuctionHelper');
+  });
+
+  it('detects one game version from the interface versions and refuses the rest', () => {
+    expect(detectGameVersion([120007, 120105])).toBe('retail');
+    expect(detectGameVersion([16001])).toBe('forever');
+    expect(() => detectGameVersion([])).toThrow(/GAME_VERSION_MISSING/);
+    expect(() => detectGameVersion([120007, null])).toThrow(/GAME_VERSION_MISSING/);
+    expect(() => detectGameVersion([50500])).toThrow(/GAME_VERSION_UNSUPPORTED/);
+    expect(() => detectGameVersion([120007, 16001])).toThrow(/GAME_VERSION_MIXED/);
   });
 
   it('requires the professions source and keeps region identities distinct', async () => {

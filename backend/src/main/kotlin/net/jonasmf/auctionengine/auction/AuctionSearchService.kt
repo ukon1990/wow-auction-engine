@@ -17,6 +17,8 @@ import net.jonasmf.auctionengine.generated.model.AuctionMarketNamedId
 import net.jonasmf.auctionengine.generated.model.AuctionMarketRecipe
 import net.jonasmf.auctionengine.generated.model.AuctionMarketSearchPage
 import net.jonasmf.auctionengine.generated.model.AuctionMarketSearchRow
+import net.jonasmf.auctionengine.addon.SaleStatsService
+import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.generated.model.PageMetadata
 import net.jonasmf.auctionengine.generated.model.Sorting
 import net.jonasmf.auctionengine.auction.repository.AuctionRow
@@ -63,6 +65,7 @@ private data class CachedFiltersResponse(
 class AuctionSearchService(
     private val auctionContextService: AuctionContextService,
     private val auctionSearchRepository: AuctionSearchRepository,
+    private val saleStats: SaleStatsService,
 ) {
     private val log = LoggerFactory.getLogger(AuctionSearchService::class.java)
 
@@ -91,6 +94,7 @@ class AuctionSearchService(
         ruleFilter: RuleFilter? = null,
         factionDeal: String? = null,
         minFactionGapPercent: Double? = null,
+        destroy: String? = null,
     ): AuctionMarketSearchPage {
         validateRange("price", minPrice, maxPrice)
         validateRange("quantity", minQuantity, maxQuantity)
@@ -105,7 +109,9 @@ class AuctionSearchService(
         val normalizedPageSize = pageSize.coerceIn(1, 100)
         val otherHouses = context.factionHouses.filterNot { it.selected }
         val normalizedSortBy =
-            allowedSorts.firstOrNull { it == sortBy && (it != "factionGap" || otherHouses.isNotEmpty()) } ?: "itemName"
+            allowedSorts.firstOrNull {
+                it == sortBy && (it != "factionGap" || otherHouses.isNotEmpty()) && (it != "destroyMargin" || context.hasDestroyValues)
+            } ?: "itemName"
         val normalizedSortDirection = if (sortDirection.equals("desc", ignoreCase = true)) "desc" else "asc"
         val request =
             AuctionSearchRequest(
@@ -140,6 +146,8 @@ class AuctionSearchService(
                 factionHouseIds = otherHouses.map { it.connectedRealmId },
                 factionDeal = factionDeal?.lowercase()?.takeIf { it == "buy" || it == "sell" },
                 minFactionGapPercent = (minFactionGapPercent ?: DEFAULT_FACTION_GAP_PERCENT).coerceAtLeast(0.0),
+                ownSaleSubject = saleStats.ownSaleSubject(authenticatedSubject().takeIf { context.hasContributedSales }),
+                destroy = destroy.takeIf { context.hasDestroyValues },
             )
         val repositoryStartNanos = System.nanoTime()
         val result = auctionSearchRepository.search(request)
@@ -203,6 +211,7 @@ class AuctionSearchService(
                             selectedRealm = context.selectedSnapshot.toMetrics(row.takeUnless { it.commodity }),
                             commodity = context.commoditySnapshot.toMetrics(row.takeIf { it.commodity }),
                             saleRate = row.saleRate,
+                            saleRateSource = row.saleRateSource?.let(AuctionMarketSearchRow.SaleRateSource::forValue),
                             soldPerDay = row.soldPerDay,
                             priceChangePercent = changePercent(row.price, row.previousPrice),
                             quantityChangePercent = changePercent(row.quantity, row.previousQuantity),
@@ -219,6 +228,11 @@ class AuctionSearchService(
                                     )
                                 }.takeIf { otherHouses.isNotEmpty() },
                             factionGapPercent = row.factionGapPercent,
+                            destroyAction = row.destroy?.action?.let(AuctionMarketSearchRow.DestroyAction::forValue),
+                            destroyValue = row.destroy?.value,
+                            destroyMargin = row.destroy?.margin,
+                            destroySource = row.destroy?.source?.let(AuctionMarketSearchRow.DestroySource::forValue),
+                            destroyCasts = row.destroy?.casts,
                         )
                     },
                 page =
@@ -411,7 +425,7 @@ class AuctionSearchService(
                             label = "Has Recipe",
                             type = AuctionMarketFilter.Type.BOOLEAN,
                         ),
-                    ).withOptions() + factionDealFilters(context),
+                    ).withOptions() + factionDealFilters(context) + context.destroyFilters(),
             )
         log.info(
             "Auction market filters service completed in {}ms (correlationId={} resolveContext={}ms parallelFilters={}ms region={} realmSlug={} qualityOptionsCount={} itemClassOptionsCount={} itemSubclassOptionsCount={} expansionOptionsCount={})",
@@ -564,6 +578,7 @@ class AuctionSearchService(
                 "saleRate",
                 "soldPerDay",
                 "factionGap",
+                "destroyMargin",
             )
     }
 

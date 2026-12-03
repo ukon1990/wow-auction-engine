@@ -72,6 +72,9 @@ app:
     tsm-region-sync-startup-delay: PT30S
     tsm-region-sync-startup-repeat-delay: P3650D
 
+    sale-stats-refresh-cron: "0 30 4 * * *"
+    sale-stats-refresh-zone: GMT+1
+
     profession-recipe-sync-cron: "0 0 8 ? * WED"
     profession-recipe-sync-zone: GMT+1
     profession-recipe-sync-startup-delay: PT30S
@@ -132,6 +135,10 @@ wae:
     previews-per-minute: 30
     rows-per-minute: 120
     searches-per-minute: 120
+  addon:
+    # Players (accounts) who must have contributed sales of an item in 30 days before community sale rate and
+    # average sale price are shown or replace TSM. A change applies at the next nightly sale stats refresh.
+    min-sale-players: 3
   s3:
     buckets:
       northamerica:

@@ -1,0 +1,9 @@
+type: object
+required: [recipeId, name, differsIn, players, agreeing, lastReported]
+properties:
+  recipeId: { type: integer, format: int32 }
+  name: { type: string }
+  differsIn: { type: array, items: { type: string, enum: [missing, reagents, outputs, qualityThresholds, skill] } }
+  players: { type: integer, format: int32, description: Contributors who reported this recipe. }
+  agreeing: { type: integer, format: int32, description: Contributors who reported the most common version. }
+  lastReported: { type: string, format: date-time }

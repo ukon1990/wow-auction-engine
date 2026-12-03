@@ -1,3 +1,5 @@
+export type DestroyFilter = 'destroyable' | 'profitable';
+
 export interface MarketBrowserQueryState {
   readonly query: string;
   readonly qualityIds: readonly number[];
@@ -15,6 +17,8 @@ export interface MarketBrowserQueryState {
   readonly maxSoldPerDay: number | null;
   /** WoW Forever only: `buy` = cheaper on another house of the ruleset, `sell` = dearer there. */
   readonly factionDeal: 'buy' | 'sell' | null;
+  /** Items that can be destroyed, or whose destroy value beats their price. */
+  readonly destroy: DestroyFilter | null;
   readonly page: number;
   readonly pageSize: number;
   readonly sortBy:
@@ -28,6 +32,7 @@ export interface MarketBrowserQueryState {
     | 'commodityQuantity'
     | 'saleRate'
     | 'soldPerDay'
-    | 'factionGap';
+    | 'factionGap'
+    | 'destroyMargin';
   readonly sortDirection: 'asc' | 'desc';
 }

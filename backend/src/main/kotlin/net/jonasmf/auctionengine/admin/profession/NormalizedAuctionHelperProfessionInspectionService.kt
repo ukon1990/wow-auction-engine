@@ -1,11 +1,13 @@
 package net.jonasmf.auctionengine.admin.profession
 
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfessionData
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfession
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfessionDiagnostic
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperProfessionInspection
 import net.jonasmf.auctionengine.generated.model.NormalizedAuctionHelperRecipe
 import net.jonasmf.auctionengine.profession.repository.NormalizedProfessionImportRepository
+import net.jonasmf.auctionengine.profession.repository.gameVersion
 import jakarta.validation.Validator
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -71,7 +73,7 @@ class NormalizedAuctionHelperProfessionInspectionService(
 
         val professions = payload.characters.flatMap { it.professions }
         validateCollectionLimits(professions)
-        validateCatalogReferences(professions)
+        validateCatalogReferences(professions, payload.gameVersion())
 
         val diagnostics = linkedMapOf<NormalizedAuctionHelperProfessionDiagnostic.Code, DiagnosticAccumulator>()
         val counts = InspectionCounts()
@@ -94,14 +96,17 @@ class NormalizedAuctionHelperProfessionInspectionService(
         )
     }
 
-    private fun validateCatalogReferences(professions: List<NormalizedAuctionHelperProfession>) {
+    private fun validateCatalogReferences(
+        professions: List<NormalizedAuctionHelperProfession>,
+        gameVersion: GameVersion,
+    ) {
         rejectMissingIds(
-            repository.missingProfessionIds(professions.map { it.professionId }.toSet()),
+            repository.missingProfessionIds(professions.map { it.professionId }.toSet(), gameVersion),
             "Profession IDs are missing from the catalog",
         )
         val talentTrees = professions.flatMap { it.talents?.trees.orEmpty() }
         rejectMissingIds(
-            repository.missingSkillLineIds(talentTrees.map { it.skillLineId }.toSet()),
+            repository.missingSkillLineIds(talentTrees.map { it.skillLineId }.toSet(), gameVersion),
             "Profession skill-line IDs are missing from the catalog",
         )
         rejectMissingIds(

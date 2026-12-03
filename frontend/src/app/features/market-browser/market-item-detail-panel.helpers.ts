@@ -3,6 +3,7 @@ import {
   formatCopperCurrency,
   type ChartSeries,
   type PaginationState,
+  type PillToggleOption,
   type TooltipRow,
 } from '@ui';
 import type {
@@ -17,6 +18,7 @@ import type {
   ItemDetailScope,
   ItemDetailVariantParams,
 } from '@core/services/market-item-detail.service';
+import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 
 export type MarketScope = AuctionMarketItemDetailResponse['resolvedScope'];
 
@@ -95,6 +97,16 @@ export function pagedCurrentListings<T extends AuctionMarketItemCurrentListing>(
 ): readonly T[] {
   const start = pagination.page * pagination.pageSize;
   return listings.slice(start, start + pagination.pageSize);
+}
+
+/** "All" first, then one option per profession, each with its recipe count. */
+export function usedInProfessionOptions(rows: readonly CraftingTableRow[]): PillToggleOption[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) counts.set(row.professionName, (counts.get(row.professionName) ?? 0) + 1);
+  return [
+    { id: 'all', label: $localize`:@@itemDetail.usedIn.all:All · ${rows.length}:count:` },
+    ...[...counts].map(([name, count]) => ({ id: name, label: `${name} · ${count}` })),
+  ];
 }
 
 export function marketDetailChartOptions(
@@ -249,4 +261,17 @@ export function hourlyTooltipRows(
       amount: copperToCurrencyAmount(point.maxPrice),
     },
   ];
+}
+
+export function profitTone(value: number | null | undefined): 'good' | 'bad' | 'default' {
+  if (value == null) return 'default';
+  return value >= 0 ? 'good' : 'bad';
+}
+
+export function shareOfCost(
+  lineTotal: number | null | undefined,
+  total: number | null | undefined,
+): string {
+  if (lineTotal == null || !total) return '—';
+  return `${Math.round((100 * lineTotal) / total)}%`;
 }

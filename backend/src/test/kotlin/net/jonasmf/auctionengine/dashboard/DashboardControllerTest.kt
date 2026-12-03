@@ -1,8 +1,5 @@
 package net.jonasmf.auctionengine.dashboard
 
-import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
-import net.jonasmf.auctionengine.constant.GameVersion
-import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.generated.model.DashboardDefinition
 import net.jonasmf.auctionengine.generated.model.DashboardPreviewRequest
 import net.jonasmf.auctionengine.generated.model.DashboardRule
@@ -90,24 +87,7 @@ class DashboardControllerTest : DashboardApiTestBase() {
 
     @Test
     fun `a MoP Classic realm previews its own listings without TSM fields`() {
-        val classicCommodity = CommodityRealms.idFor(Region.Europe, GameVersion.CLASSIC)
-        jdbcTemplate.update(
-            """
-            INSERT INTO auction_house (
-                id, auto_update, avg_delay, connected_id, game_build, highest_delay, last_modified, lowest_delay,
-                next_update, region, update_attempts
-            ) VALUES (104, 1, 60, ?, 0, 60, '2026-05-01 10:30:00', 60, '2026-05-01 10:30:00', 'Europe', 0)
-            """.trimIndent(),
-            classicCommodity,
-        )
-        jdbcTemplate.update("INSERT INTO connected_realm (id, auction_house_id) VALUES (?, 104)", classicCommodity)
-        jdbcTemplate.update(
-            """
-            INSERT INTO realm (id, category, game_build, game_version_id, locale, name, slug, timezone, region_id)
-            VALUES (202, 'normal', 1, 3, 5, 'Classic Dawn', 'classic-dawn', 'UTC', 2)
-            """.trimIndent(),
-        )
-        jdbcTemplate.update("INSERT INTO connected_realm_realms (connected_realm_id, realms_id) VALUES (1084, 202)")
+        AuctionSearchTestFixtures.seedClassicRealm(jdbcTemplate)
 
         // Classic has no catalogue entry for these items, so names fall back to "Item #<id>" as in the search.
         preview(listOf(dashboardRule("item", Condition.CONTAINS, value = "Item #19050")), realm = "classic-dawn")

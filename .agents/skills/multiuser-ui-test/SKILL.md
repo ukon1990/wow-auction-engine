@@ -1,15 +1,15 @@
 ---
 name: multiuser-ui-test
 description: >-
-  Live multi-role UI test of Tradewright: the orchestrator plus one background subagent per role
-  (anonymous, signed-in user, admin), each in its own browser tab and cookie origin, exercising the same flows at
-  the same time and reporting leaks, stale data and UX problems. Use for "multi-user test", "test as admin and
-  user", "role test", or after changes to auth, admin, profile or anything where roles see different things.
+    Live multi-role UI test of Tradewright: the orchestrator plus one background subagent per role
+    (anonymous, signed-in user, admin), each in its own browser tab and cookie origin, exercising the same flows at
+    the same time and reporting leaks, stale data and UX problems. Use for "multi-user test", "test as admin and
+    user", "role test", or after changes to auth, admin, profile or anything where roles see different things.
 ---
 
 # Multi-role UI test
 
-Last verified: 2026-12-03 (Forever faction switch and cross-faction checks added from code, not yet run; dashboards "Show empty" toggle added from code, not yet run; dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-03 (destroy values per role added from code, not yet run; World item search per role added from code, not yet run; World flat map per role added from code, not yet run; World and Addon data nav entries by role added from code, not yet run; recipe proposals admin endpoint added from code, not yet run; addon contributors admin endpoint added from code, not yet run; addon import isolation added from code, not yet run; Forever faction switch and cross-faction checks added from code, not yet run; dashboards "Show empty" toggle added from code, not yet run; dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
@@ -29,10 +29,10 @@ The session cookie (`wae_session`, plus `wae_refresh`) is host-scoped, so tabs o
 `localhost` and `127.0.0.1` are already allowed hosts (`frontend/angular.json` → `security.allowedHosts`) and give two
 separate origins with no setup:
 
-| Role | Origin |
-| --- | --- |
-| admin | `http://localhost:4200/en` |
-| user | `http://127.0.0.1:4200/en` |
+| Role                   | Origin                                                       |
+| ---------------------- | ------------------------------------------------------------ |
+| admin                  | `http://localhost:4200/en`                                   |
+| user                   | `http://127.0.0.1:4200/en`                                   |
 | anonymous / other user | `http://anon.localhost:4200/en` (needs the extra host below) |
 
 For more roles, add `*.localhost` hosts (they resolve to loopback). Two allow-lists apply: the Vite dev server
@@ -58,13 +58,13 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
   `anon`, `user2`. Each one creates its own tab with `mcp__Claude_Browser__tabs_create`, navigates to its origin,
   signs in when it has an account (credentials from `$SCRATCH/brief.md`), and reports its `tabId`.
 - **Shared brief** (`$SCRATCH/brief.md`), given to every subagent:
-  - use only your own `tabId`; never touch another tab;
-  - use the UI like a person; `javascript_tool` is for inspection only (plus the read-only `fetch` leak checks below);
-  - follow in-app links; type a URL only when the step says so (deep-link and leak checks);
-  - act only when messaged, one step at a time; reply in 150 words or fewer;
-  - append notes to `$SCRATCH/notes-<role>.md` as
-    `ISSUE [high|med|low] route: steps → expected → actual`, `GOOD …`, `UX …`;
-  - **any admin-only data or control visible to a non-admin is HIGH**, and so is another user's profile data.
+    - use only your own `tabId`; never touch another tab;
+    - use the UI like a person; `javascript_tool` is for inspection only (plus the read-only `fetch` leak checks below);
+    - follow in-app links; type a URL only when the step says so (deep-link and leak checks);
+    - act only when messaged, one step at a time; reply in 150 words or fewer;
+    - append notes to `$SCRATCH/notes-<role>.md` as
+      `ISSUE [high|med|low] route: steps → expected → actual`, `GOOD …`, `UX …`;
+    - **any admin-only data or control visible to a non-admin is HIGH**, and so is another user's profile data.
 - **Pacing:** drive subagents with `SendMessage`, one step at a time, and ask each "did your view update without a
   reload?" when the step changes shared data.
 
@@ -76,6 +76,15 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
    role sees the version label, the same sale-rate and sold-per-day values and (Classic) no Crafting entry. On Forever,
    every role sees the faction badge and the same "Other factions" prices, and switching faction in one tab does not
    change another role's tab.
+   role sees the version label, the same sale-rate and sold-per-day values and (Classic) no Crafting entry.
+   Nav: every role sees "World" on retail and Forever (none on MoP Classic) with the same zones, flat-map bubbles,
+   places, dungeon floors and NPC page values, and the same item results and "Where to get" places for an item search; "Addon data" (just before Admin) appears only for user and admin, never for anonymous, also not in SSR
+   HTML.
+   Destroy: anonymous and user2 (no own destroys) see the same community/researched destroy values and margins on
+   auctions, crafting and the item detail Destroy section; user with own destroys of the group and "Prefer my own
+   data" on sees "Yours" values and the "Your destroys" table ("Only you see this"), which never shows in the
+   anonymous or user2 tab. user2 runs `fetch('/api/profile/addon-data/items/<itemId>')` and sees only their own
+   (empty) `salvage`; anonymous gets `401`.
 2. **Admin change, public effect:** admin edits something public (an item or recipe override, an expansion range;
    only with the user's approval, and revert it afterwards). The user and anonymous tabs check when and how the
    change shows up (after reload is acceptable; note it). Do it once with the admin selector on Forever and check
@@ -83,9 +92,10 @@ cd frontend && NG_ALLOWED_HOSTS=localhost,127.0.0.1,anon.localhost,user2.localho
 3. **Deep links:** anonymous and user open `/en/admin/status` and `/en/profile` directly. Expect redirect to
    `/login?returnTo=…` (anonymous) or a forbidden state (user on admin), with no admin data flashed during SSR.
 4. **API leak checks:** anonymous and user run read-only `fetch('/api/admin/status')`, `/api/admin/performance`,
-   `/api/admin/performance/database`, `/api/admin/analytics`, `/api/admin/analytics/summary` and the admin endpoints the
-   change touched; expect `401`/`403`, never data. User and user2 check that each other's profile characters answer
-   `404`.
+   `/api/admin/performance/database`, `/api/admin/analytics`, `/api/admin/analytics/summary`, `/api/admin/addon-contributors`, `/api/admin/recipe-proposals?gameVersion=retail` and the admin endpoints the
+   change touched; expect `401`/`403`, never data. User and user2 check that each other's profile characters and
+   addon imports (`DELETE`/`POST …/complete` on `/api/profile/addon-imports/{id}`) answer `404`, and that
+   `GET /api/profile/addon-imports` lists only their own.
 5. **Sessions:** user signs out from the profile page's **Session** card; the tab can no longer reach `/en/profile`. Admin's session in the other origin is
    unaffected. Back button after sign-out does not show private data.
 6. **Dashboards:** user creates a dashboard and makes it public; anonymous and user2 find it under

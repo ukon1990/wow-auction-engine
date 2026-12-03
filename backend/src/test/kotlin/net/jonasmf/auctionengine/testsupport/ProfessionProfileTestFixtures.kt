@@ -118,6 +118,7 @@ object ProfessionProfileTestFixtures {
             source =
                 NormalizedAuctionHelperSource(
                     addon = NormalizedAuctionHelperSource.Addon.AUCTION_HELPER,
+                    gameVersion = NormalizedAuctionHelperSource.GameVersion.RETAIL,
                     addonVersion = "2.0.0",
                     processorVersion = "test",
                     files =

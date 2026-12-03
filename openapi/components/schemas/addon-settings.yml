@@ -1,0 +1,5 @@
+type: object
+additionalProperties: false
+required: [preferOwnSaleRates]
+properties:
+  preferOwnSaleRates: { type: boolean, description: '"Prefer my own data": use your own sale rate and sale price where you have sold an item often enough (10 posts in 30 days), and your own destroy yields where you destroyed a group often enough (20 casts). The name is kept for compatibility.' }

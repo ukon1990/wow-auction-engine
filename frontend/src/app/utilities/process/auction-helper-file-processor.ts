@@ -55,6 +55,7 @@ export async function processAuctionHelperFiles(
   );
   const snapshot = professionResult?.data as NormalizedProfessionSnapshot | undefined;
   const characters = snapshot?.characters ?? [];
+  const gameVersion = detectGameVersion(characters.map((character) => character.interfaceVersion));
   const hasEmbeddedTalents = characters.some((character) =>
     character.professions.some((profession) => profession.talents !== null),
   );
@@ -69,6 +70,7 @@ export async function processAuctionHelperFiles(
     contractVersion: 1,
     source: {
       addon: addonForFileName(professionsFile.name) ?? 'Tradewright',
+      gameVersion,
       ...(snapshot?.addonVersion ? { addonVersion: snapshot.addonVersion } : {}),
       processorVersion: '1',
       files: processed.map(({ file, sha256: hash }) => ({ fileName: file.name, sha256: hash })),
@@ -111,6 +113,38 @@ export async function processAuctionHelperFiles(
   };
 }
 
+type AddonGameVersion = NonNullable<NormalizedAuctionHelperProfessionData['source']['gameVersion']>;
+
+/** Retail is interface 120000–129999, WoW Forever 16000–16999; anything else (Classic) is refused. */
+function gameVersionOfInterface(interfaceVersion: number | null): AddonGameVersion | null {
+  if (interfaceVersion === null) return null;
+  if (interfaceVersion >= 120000 && interfaceVersion < 130000) return 'retail';
+  if (interfaceVersion >= 16000 && interfaceVersion < 17000) return 'forever';
+  return null;
+}
+
+/** Error messages (codes) the pages translate with `gameVersionErrorMessage`. */
+export const GAME_VERSION_ERRORS = {
+  missing: 'GAME_VERSION_MISSING',
+  unsupported: 'GAME_VERSION_UNSUPPORTED',
+  mixed: 'GAME_VERSION_MIXED',
+} as const;
+
+/** The one game version all characters were scanned in; throws when a build is missing, unknown or mixed. */
+export function detectGameVersion(interfaceVersions: readonly (number | null)[]): AddonGameVersion {
+  if (!interfaceVersions.length || interfaceVersions.includes(null)) {
+    throw new Error(GAME_VERSION_ERRORS.missing);
+  }
+  const versions = new Set(interfaceVersions.map(gameVersionOfInterface));
+  if (versions.has(null)) {
+    throw new Error(GAME_VERSION_ERRORS.unsupported);
+  }
+  if (versions.size > 1) {
+    throw new Error(GAME_VERSION_ERRORS.mixed);
+  }
+  return [...versions][0]!;
+}
+
 function decodeTalentResult(
   talentResult: ReturnType<typeof auctionHelperLuaProcessor.process> | undefined,
   diagnostics: ProcessingDiagnostic[],
@@ -149,7 +183,7 @@ function aggregateDiagnostics(
   }));
 }
 
-function toApiRecipe(recipe: NormalizedRecipe): NormalizedAuctionHelperRecipe {
+export function toApiRecipe(recipe: NormalizedRecipe): NormalizedAuctionHelperRecipe {
   const reagentSlots = toReagentSlots(recipe);
   return {
     recipeId: recipe.recipeId,

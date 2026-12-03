@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required: [name, realm, faction]
+properties:
+  name: { type: string, minLength: 1, maxLength: 64 }
+  realm: { type: string, minLength: 1, maxLength: 64, description: Realm as the addon saves it, without spaces. }
+  faction: { type: string, enum: [alliance, horde, neutral] }
+  foreverRuleset:
+    type: string
+    enum: [pvp, normal, rp, hardcore, rp-pvp]
+    description: Required for Forever characters; the files do not say which ruleset a realm belongs to.

@@ -1,22 +1,30 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { AdminItem } from '@api/generated';
+import { toQuality } from '@core/utils/quality-order';
+import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 
 @Component({
   selector: 'app-admin-item-name-cell',
+  imports: [ItemLinkComponent],
   template: `
-    <div class="grid min-w-0 gap-1">
-      <span class="truncate font-semibold text-on-surface">
-        {{ item().effective.name || 'Unnamed item' }}
-      </span>
+    <app-item-link
+      [itemId]="item().id"
+      [name]="item().effective.name || 'Unnamed item'"
+      [iconUrl]="item().effective.mediaUrl"
+      [quality]="quality()"
+      [showIcon]="true"
+      [itemClass]="item().effective.itemClass?.name"
+      [itemSubclass]="item().effective.itemSubclass?.name"
+    >
       @for (recipe of item().effective.recipes ?? []; track recipe.recipeId) {
         <span class="min-w-0 text-xs leading-snug text-outline">
           <span class="text-on-surface/80">{{ recipe.name }}</span>
           <span> · {{ recipe.professionName }}</span>
         </span>
       }
-    </div>
+    </app-item-link>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -25,5 +33,9 @@ export class AdminItemNameCellComponent {
 
   protected item(): AdminItem {
     return this.ctx.row.original;
+  }
+
+  protected quality() {
+    return toQuality(this.item().effective.quality?.type ?? undefined);
   }
 }
