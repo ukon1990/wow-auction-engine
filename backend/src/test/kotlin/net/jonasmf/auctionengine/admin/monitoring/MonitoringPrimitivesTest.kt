@@ -42,6 +42,19 @@ class MonitoringPrimitivesTest {
     }
 
     @Test
+    fun `huge bulk statements fingerprint without overflowing the stack`() {
+        val rows = List(1_000) { "(?, ?, ?)" }.joinToString(", ")
+        val ids = List(2_000) { "?" }.joinToString(", ")
+
+        assertThat(sqlFingerprint("INSERT INTO t (a, b, c) VALUES $rows ON DUPLICATE KEY UPDATE a = VALUES(a)"))
+            .isEqualTo("INSERT INTO t (a, b, c) VALUES (?, …), … ON DUPLICATE KEY UPDATE a = VALUES(a)")
+        assertThat(sqlFingerprint("SELECT a FROM t WHERE id IN ($ids) AND (b = ? OR c = ?)"))
+            .isEqualTo("SELECT a FROM t WHERE id IN (?, …) AND (b = ? OR c = ?)")
+        assertThat(sqlFingerprint("INSERT INTO t (a, b, c) VALUES ${List(500_000) { "(?, ?, ?)" }.joinToString(", ")}"))
+            .startsWith("INSERT INTO t (a, b, c) VALUES (?, …), …")
+    }
+
+    @Test
     fun `buffer pool hit share is unknown without reads`() {
         assertThat(bufferPoolHitPercent(0, 0)).isNull()
         assertThat(bufferPoolHitPercent(1_000, 10)).isEqualTo(99.0)

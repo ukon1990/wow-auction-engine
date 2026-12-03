@@ -17,6 +17,9 @@ import java.util.concurrent.atomic.LongAdder
 
 const val BACKGROUND_ROUTE = "background"
 private const val MAX_FINGERPRINT_LENGTH = 1_000
+
+// Bulk statements run to megabytes; masking only their head keeps the work per statement small.
+private const val MAX_SCANNED_SQL_LENGTH = 20_000
 private const val NANOS_PER_MICRO = 1_000L
 private const val MICROS_PER_MILLI = 1_000L
 private const val MICROS_PER_MILLI_DOUBLE = 1_000.0
@@ -27,10 +30,12 @@ private val stringLiteral = Regex("'[^']*+(?:''[^']*+)*+'")
 
 // A number not glued to an identifier (`v2`, `t1.col` keep their digits).
 private val numberLiteral = Regex("(?<![\\w$.])-?\\d+(?:\\.\\d+)?(?![\\w.])")
-private val placeholderList = Regex("\\(\\s*\\?(?:\\s*,\\s*\\?)+\\s*\\)")
+// The list patterns repeat a character class, not a group: Java recurses once per group repetition, so a bulk
+// statement with thousands of placeholders or rows would overflow the stack.
+private val placeholderList = Regex("\\(\\s*\\?\\s*,[\\s,?]*\\?\\s*\\)")
 
 // Multi-row VALUES: every batch size would otherwise be its own statement.
-private val repeatedRows = Regex("\\(\\?(?:, …)?\\)(?:\\s*,\\s*\\(\\?(?:, …)?\\))+")
+private val repeatedRows = Regex("\\(\\?(?:, …)?\\)\\s*,[\\s,?()…]*[?…]\\)")
 
 /**
  * Collapses whitespace, masks string and number literals and lists of placeholders, and truncates, so stored SQL
@@ -38,6 +43,7 @@ private val repeatedRows = Regex("\\(\\?(?:, …)?\\)(?:\\s*,\\s*\\(\\?(?:, …)
  */
 fun sqlFingerprint(sql: String): String =
     sql
+        .take(MAX_SCANNED_SQL_LENGTH)
         .replace(stringLiteral, "?")
         .replace(numberLiteral, "?")
         .replace(whitespace, " ")
