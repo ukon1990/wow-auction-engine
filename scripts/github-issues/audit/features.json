@@ -287,6 +287,24 @@
           }
         ]
       }
+    },
+    {
+      "id": "farming-routes",
+      "summary": "Farming routes from contributed mob and node locations",
+      "match": {
+        "title": ["farming routes"],
+        "labelsAny": ["enhancement"]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "/routes",
+              "paths": ["openapi/paths"]
+            }
+          }
+        ]
+      }
     }
   ]
 }
