@@ -4,6 +4,7 @@ import aws.sdk.kotlin.services.cognitoidentityprovider.CognitoIdentityProviderCl
 import aws.sdk.kotlin.services.cognitoidentityprovider.model.ListUsersRequest
 import net.jonasmf.auctionengine.generated.model.User
 import net.jonasmf.auctionengine.admin.toUser
+import net.jonasmf.auctionengine.config.staticCredentialsProvider
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
@@ -14,6 +15,10 @@ class UserService(
     // We can derive the pool ID from here
     @Value("\${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private val issuerUri: String,
+    @Value("\${spring.cloud.aws.credentials.access-key:}")
+    private val awsAccessKeyId: String,
+    @Value("\${spring.cloud.aws.credentials.secret-key:}")
+    private val awsSecretKey: String,
     private val cognitoRegion: String = "eu-north-1",
 ) {
     private val logger = LoggerFactory.getLogger(UserService::class.java)
@@ -34,7 +39,14 @@ class UserService(
         var users: List<User> = mutableListOf<User>()
 
         logger.info("Fetching users for pool $poolId...")
-        CognitoIdentityProviderClient.fromEnvironment { region = cognitoRegion }.use { cognitoClient ->
+        CognitoIdentityProviderClient
+            .fromEnvironment {
+                region = cognitoRegion
+                // Same static keys as S3: the instance role is not reachable from inside the container.
+                if (awsAccessKeyId.isNotBlank() && awsSecretKey.isNotBlank()) {
+                    credentialsProvider = staticCredentialsProvider(awsAccessKeyId, awsSecretKey)
+                }
+            }.use { cognitoClient ->
             val response = cognitoClient.listUsers(request)
             users =
                 response.users?.map {
