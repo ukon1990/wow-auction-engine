@@ -59,6 +59,26 @@ class MapGeometryTest {
     }
 
     @Test
+    fun `a child's whole map sits on its parent even where its assignment covers only part of it`() {
+        val rect = inParent(khazAlgarIsle, isleOfDorn)!!
+        val (child, parent) = khazAlgarIsle.tileRect() to isleOfDorn.tileRect()
+
+        assertThat(doubleArrayOf(rect.x0, rect.width, rect.y0, rect.height))
+            .containsExactly(doubleArrayOf(-0.5 / 0.448, 1 / 0.448, -0.01 / 0.446, 1 / 0.446), precision)
+        assertThat(rect.width / rect.height).isCloseTo(child.width / child.height * parent.height / parent.width, precision)
+    }
+
+    @Test
+    fun `a rectangle is fitted to its picture's shape around its middle`() {
+        // A square on a 3:2 picture is 1.5 times as wide as tall; fitted to 3:2 it keeps its width.
+        val tall = Rect(0.2, 0.2, 0.6, 0.8).fitted(1.5, 1.5)
+        val wide = Rect(0.0, 0.4, 1.0, 0.6).fitted(1.0, 2.0)
+
+        assertThat(doubleArrayOf(tall.x0, tall.y0, tall.x1, tall.y1)).containsExactly(doubleArrayOf(0.2, 0.3, 0.6, 0.7), precision)
+        assertThat(doubleArrayOf(wide.x0, wide.y0, wide.x1, wide.y1)).containsExactly(doubleArrayOf(0.3, 0.4, 0.7, 0.6), precision)
+    }
+
+    @Test
     fun `a minimap plan places the tiles under the map relative to its corner`() {
         val zone = MapAssignment(1, 0, 0, 0, 0.0 to 0.0, 1.0 to 1.0, minX = 0.0, minY = -TILE_YARDS / 2, maxX = TILE_YARDS, maxY = TILE_YARDS / 2)
         val tiles = mapOf(31 * 64 + 31 to 7, 31 * 64 + 32 to 8)

@@ -56,10 +56,10 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.maps[*].id", contains(CONTINENT, ZONE, CAVE, DUNGEON, LOWER_FLOOR, COSMIC)))
             .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlaces", contains(6)))
             .andExpect(jsonPath("$.maps[?(@.id == $ZONE)].places", contains(4)))
-            .andExpect(jsonPath("$.maps[?(@.id == $ZONE)].rect.x0", contains(closeTo(0.625, 1e-4))))
+            .andExpect(jsonPath("$.maps[?(@.id == $ZONE)].rect.x0", contains(closeTo(2 / 3.0, 1e-4))))
             .andExpect(jsonPath("$.maps[?(@.id == $CAVE)].rect").isNotEmpty)
             .andExpect(jsonPath("$.maps[?(@.id == $DUNGEON)].rect", contains(nullValue())))
-            .andExpect(jsonPath("$.maps[?(@.id == $DUNGEON)].entrance.x", contains(closeTo(0.65625, 1e-4))))
+            .andExpect(jsonPath("$.maps[?(@.id == $DUNGEON)].entrance.x", contains(closeTo(0.6875, 1e-4))))
             .andExpect(jsonPath("$.maps[?(@.id == $LOWER_FLOOR)].floor.name", contains("Lower")))
             .andExpect(jsonPath("$.maps[?(@.id == $LOWER_FLOOR)].places", contains(0)))
     }

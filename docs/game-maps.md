@@ -88,7 +88,9 @@ the highest kind (retail Cosmic 946, Forever Azeroth 947). `WorldAtlas` is `{roo
 
 - `rect`: the map on the root (0..1), composed up the parent chain from each map's place on its parent: through the
   parent's `UiMapAssignment` on the same map (the one holding the child's middle, else the first), else the client's
-  `UiMapLink` (Cosmic → Azeroth, Outland, Draenor, Shadowlands). Null for maps in a space of their own (dungeons,
+  `UiMapLink` (Cosmic → Azeroth, Outland, Draenor, Shadowlands). Each place is shrunk around its middle to the shape
+  of the map's picture (links and some assignments, such as retail Eastern Kingdoms on Azeroth, do not keep it), so a
+  picture drawn into its `rect` is not stretched. Null for maps in a space of their own (dungeons,
   instances, maps outside the root), which open as their own map.
 - `entrance`: for maps without `rect`, the root spot of their entrance from the dungeon journal
   (`JournalInstance` → `JournalInstanceEntrance` world position on a parent's map); about 500 of retail's 900 dungeon

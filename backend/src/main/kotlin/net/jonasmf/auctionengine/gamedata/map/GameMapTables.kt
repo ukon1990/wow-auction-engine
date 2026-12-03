@@ -41,6 +41,9 @@ data class MapFloorRow(
 /** UiMap types from continents down (zones, dungeons, caves): above them, world and cosmic maps span several continents. */
 private const val CONTINENT_TYPE = 2
 
+/** Map art is 1002 × 668 px. */
+private const val MAP_ART_SHAPE = 1.5
+
 private val log = LoggerFactory.getLogger(GameMapTables::class.java)
 
 /** The client tables maps are built from, for one [build]. */
@@ -106,13 +109,23 @@ class GameMapTables(
         return (sameMap.firstOrNull { it.contains(middle) } ?: sameMap.firstOrNull())?.let { inParent(child, it) }
     }
 
-    /** Where [uiMapId] lies on the root map (0..1), through each map's place on its parent; null where that is unknown (dungeons). */
+    /** The shape (width / height) of [uiMapId]'s picture: its minimap's, else its art's, else 3:2 like map art. */
+    fun shape(uiMapId: Int): Double =
+        minimapAssignment(uiMapId)?.tileRect()?.let { it.width / it.height }
+            ?: mapArt[uiMapId]?.let { it.width.toDouble() / it.height }
+            ?: MAP_ART_SHAPE
+
+    /**
+     * Where [uiMapId] lies on the root map (0..1), through each map's place on its parent fitted to its picture's
+     * shape; null where that is unknown (dungeons).
+     */
     fun rootRect(uiMapId: Int): Rect? {
         val chain = chain(uiMapId)
         val root = chain.indexOf(rootId).takeIf { it >= 0 } ?: return null
         return chain.take(root).foldRight(Rect(0.0, 0.0, 1.0, 1.0)) { id, outer ->
-            val inner = inParent(id) ?: links[uiMaps.getValue(id).parentId to id] ?: return null
-            inner.within(outer)
+            val parentId = uiMaps.getValue(id).parentId
+            val inner = inParent(id) ?: links[parentId to id] ?: return null
+            inner.fitted(shape(parentId), shape(id)).within(outer)
         }
     }
 

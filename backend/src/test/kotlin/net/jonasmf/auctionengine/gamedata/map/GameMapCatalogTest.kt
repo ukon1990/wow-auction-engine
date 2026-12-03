@@ -47,14 +47,16 @@ class GameMapCatalogTest {
         val maps = atlas.maps.associateBy { it.id }
         assertThat(maps.keys).containsExactly(1, 10, 12, 13, 946)
         assertThat(maps.getValue(946).rect).isEqualTo(MapRect(0.0, 0.0, 1.0, 1.0))
-        // The first of the continent's links wins.
-        assertThat(maps.getValue(1).rect).isEqualTo(MapRect(0.5, 0.25, 1.0, 0.75))
+        // The first of the continent's links wins, narrowed to the square continent on the 3:2 root.
+        val continent = maps.getValue(1).rect!!
+        assertThat(doubleArrayOf(continent.x0, continent.y0, continent.x1, continent.y1))
+            .containsExactly(doubleArrayOf(7 / 12.0, 0.25, 11 / 12.0, 0.75), within(1e-4))
         val zone = maps.getValue(10).rect!!
-        assertThat(doubleArrayOf(zone.x0, zone.y0, zone.x1, zone.y1)).containsExactly(doubleArrayOf(0.625, 0.375, 0.75, 0.5), within(1e-4))
+        assertThat(doubleArrayOf(zone.x0, zone.y0, zone.x1, zone.y1)).containsExactly(doubleArrayOf(2 / 3.0, 0.375, 0.75, 0.5), within(1e-4))
         assertThat(maps.getValue(10).entrance).isNull()
         val dungeon = maps.getValue(12)
         assertThat(dungeon.rect).isNull()
-        assertThat(doubleArrayOf(dungeon.entrance!!.x, dungeon.entrance!!.y)).containsExactly(doubleArrayOf(0.65625, 0.4375), within(1e-4))
+        assertThat(doubleArrayOf(dungeon.entrance!!.x, dungeon.entrance!!.y)).containsExactly(doubleArrayOf(0.6875, 0.4375), within(1e-4))
         assertThat(dungeon.floor).isEqualTo(MapFloor(7, 1, "Upper"))
         assertThat(maps.getValue(13).floor).isEqualTo(MapFloor(7, 2, "Lower"))
         assertThat(atlas.maps.map { Triple(it.id, it.places, it.totalPlaces) })

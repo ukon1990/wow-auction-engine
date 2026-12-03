@@ -30,6 +30,20 @@ data class Rect(
         val (right, bottom) = outer.at(x1, y1)
         return Rect(left, top, right, bottom)
     }
+
+    /**
+     * This rectangle (0..1 of a picture shaped [outer] width / height) shrunk around its middle to the [shape] of the
+     * picture drawn in it: map links and some assignments do not keep the child's shape.
+     */
+    fun fitted(
+        outer: Double,
+        shape: Double,
+    ): Rect {
+        val (x, y) = at(0.5, 0.5)
+        val halfWidth = minOf(width, height * shape / outer) / 2
+        val halfHeight = halfWidth * outer / shape
+        return Rect(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
+    }
 }
 
 /** World position in yards: x grows to the north, y to the west. */
