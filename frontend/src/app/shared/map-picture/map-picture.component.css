@@ -93,8 +93,9 @@ app-map-picture .tw-map-marker {
 app-map-picture .leaflet-tooltip.tw-map-tooltip {
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 0.375rem;
+  padding: 0.75rem;
   background: var(--color-surface-container-highest);
-  box-shadow: none;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
   color: var(--color-on-surface);
 }
 

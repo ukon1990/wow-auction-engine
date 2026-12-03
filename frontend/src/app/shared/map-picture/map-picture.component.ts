@@ -440,7 +440,7 @@ export class MapPictureComponent {
     const card = this.popupCard().nativeElement;
     if (!this.openPopup) {
       const popup = leaflet.lib
-        .popup({ className: 'tw-map-popup', closeButton: false, minWidth: 220, maxWidth: 300 })
+        .popup({ className: 'tw-map-popup', closeButton: false, maxWidth: 380 })
         .setContent(card)
         // A close from Leaflet (a click on the map) clears the selection, unless it already moved on.
         .on('remove', () => {

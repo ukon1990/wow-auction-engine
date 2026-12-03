@@ -418,7 +418,7 @@ describe('WorldPage', () => {
     expect(element.textContent).toContain('seen by 2 players');
   });
 
-  it('shows the facts, worth and sightings of a pin in its tooltip and card', async () => {
+  it('shows the summary, facts and sightings of a pin in its card, the name linked', async () => {
     const { harness, element } = await render();
     await viewAround(harness, 0.525, 0.425);
     const flat = mapPicture(harness);
@@ -431,9 +431,12 @@ describe('WorldPage', () => {
     expect(text).toContain('Level 20–21');
     expect(text).toContain('Horde: hostile');
     expect(text).not.toContain('Alliance:');
-    expect(text).toContain('per kill');
-    expect(text).toContain('(coin');
+    expect(text).toContain('Mob · 16 kills · 9 items');
+    expect(text).toContain('AH 3s 50c');
     expect(text).toContain('up to 4 at once');
+    const card = element.querySelector('app-map-picture app-place-summary a');
+    expect(card?.textContent?.trim()).toBe('Redridge Mystic');
+    expect(card?.getAttribute('href')).toBe('/world/npc/7');
   });
 
   it('opens the card of a picked row at its pin, flying to the zone when its pins are not shown', async () => {

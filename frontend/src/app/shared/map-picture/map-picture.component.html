@@ -44,7 +44,7 @@
     <ng-content />
   </div>
   <div hidden>
-    <div #tooltipCard class="max-w-72 whitespace-normal text-sm">
+    <div #tooltipCard class="w-[380px] max-w-[90vw] whitespace-normal text-sm">
       @if (hoveredPin(); as pin) {
         <ng-container
           [ngTemplateOutlet]="tooltip()"
@@ -52,7 +52,11 @@
         />
       }
     </div>
-    <div #popupCard class="relative pr-7 text-sm" (keydown.escape)="closePopup()">
+    <div
+      #popupCard
+      class="relative w-[380px] max-w-[90vw] pr-7 text-sm"
+      (keydown.escape)="closePopup()"
+    >
       <ng-container [ngTemplateOutlet]="popup()" />
       <button
         type="button"

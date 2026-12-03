@@ -32,18 +32,12 @@ import {
   mapTypeLabel,
   npcName,
   objectName,
-  PLACE_KIND_COLORS,
   type PlaceKind,
   pinSize,
 } from '@shared/map-picture/map.helpers';
-import {
-  CopperToCurrencyPipe,
-  CurrencyAmountComponent,
-  formatCopperCurrency,
-  PageFrameComponent,
-  qualityToneClasses,
-} from '@ui';
+import { formatCopperCurrency, PageFrameComponent, qualityToneClasses } from '@ui';
 import { NpcFactsComponent } from './npc-facts.component';
+import { PlaceSummaryComponent } from './place-summary.component';
 import {
   atlasLayout,
   buildingMaps,
@@ -86,8 +80,6 @@ const placeName = (place: WorldPlace) =>
 @Component({
   selector: 'app-world-page',
   imports: [
-    CopperToCurrencyPipe,
-    CurrencyAmountComponent,
     CurseforgeLinkComponent,
     DecimalPipe,
     ItemLinkComponent,
@@ -95,6 +87,7 @@ const placeName = (place: WorldPlace) =>
     NgTemplateOutlet,
     NpcFactsComponent,
     PageFrameComponent,
+    PlaceSummaryComponent,
     RouterLink,
   ],
   templateUrl: './world.page.html',
@@ -339,8 +332,6 @@ export class WorldPage {
     qualityToneClasses(toQuality(quality ?? undefined)).split(' ')[0];
 
   protected readonly roleLabels = WORLD_ROLE_LABELS;
-  protected readonly kindColors = PLACE_KIND_COLORS;
-  protected readonly coordinates = formatCoordinates;
   protected readonly copper = formatCopperCurrency;
   protected readonly searchLabel = $localize`:@@world.search.label:Search NPCs, objects, zones and items`;
 

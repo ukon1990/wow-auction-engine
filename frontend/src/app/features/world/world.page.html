@@ -414,97 +414,11 @@
                   <li class="border-b border-white/5">
                     <button
                       type="button"
-                      class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded px-1 py-2 text-left text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 aria-pressed:bg-white/10"
+                      class="w-full rounded px-1 py-2 text-left text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 aria-pressed:bg-white/10"
                       [attr.aria-pressed]="row.key === selectedKey()"
                       (click)="selectRow(row.key)"
                     >
-                      <span class="row-span-2 flex size-9 items-center justify-center">
-                        <ng-container
-                          [ngTemplateOutlet]="portrait"
-                          [ngTemplateOutletContext]="{
-                            $implicit: place,
-                            size: 'size-8',
-                            ring: kindColors[place.role],
-                          }"
-                        />
-                      </span>
-                      <span class="truncate font-semibold text-on-surface">{{ row.name }}</span>
-                      <span class="row-span-2 flex max-w-40 flex-col items-end gap-1 text-right">
-                        @if (place.worth; as worth) {
-                          <ee-currency-amount
-                            [amount]="worth.total | copperToCurrency"
-                            [emphasis]="true"
-                          />
-                          <span class="flex flex-wrap justify-end gap-1 text-[0.7rem]">
-                            @if (worth.auction) {
-                              <span
-                                class="rounded-full border border-tertiary/50 px-1.5 text-tertiary"
-                                ><ng-container i18n="@@world.worthAuction">AH</ng-container>
-                                {{ copper(worth.auction) }}</span
-                              >
-                            }
-                            @if (worth.vendor) {
-                              <span
-                                class="rounded-full border border-primary/45 px-1.5 text-primary"
-                                ><ng-container i18n="@@world.worthVendor">Vendor</ng-container>
-                                {{ copper(worth.vendor) }}</span
-                              >
-                            }
-                            @if (worth.coin) {
-                              <span
-                                class="rounded-full border border-white/15 px-1.5 text-on-surface-variant"
-                                ><ng-container i18n="@@world.worthCoin">Coin</ng-container>
-                                {{ copper(worth.coin) }}</span
-                              >
-                            }
-                          </span>
-                        } @else if (place.role === 'vendor') {
-                          <!-- prettier-ignore -->
-                          <span class="text-xs text-on-surface-variant" i18n="@@world.sellsItems">{place.itemsSold ?? 0, plural, =1 {Sells 1 item} other {Sells {{ place.itemsSold ?? 0 | number }} items} }</span>
-                        }
-                      </span>
-                      <span class="min-w-0 text-xs text-on-surface-variant">
-                        {{ roleLabels[place.role] }} ·
-                        @if (place.role === 'trainer') {
-                          <ng-container i18n="@@world.trains">trains players</ng-container> ·
-                        } @else if (place.role !== 'vendor') {
-                          @if (place.role === 'mob') {
-                            <!-- prettier-ignore -->
-                            <ng-container i18n="@@itemSources.kills">{place.kills ?? 0, plural, =1 {1 kill} other {{{ place.kills ?? 0 | number }} kills} }</ng-container>
-                          } @else {
-                            <!-- prettier-ignore -->
-                            <ng-container i18n="@@itemSources.loots">{place.kills ?? 0, plural, =1 {1 loot} other {{{ place.kills ?? 0 | number }} loots} }</ng-container>
-                          }
-                          ·
-                          <!-- prettier-ignore -->
-                          <ng-container i18n="@@world.items">{place.itemsDropped ?? 0, plural, =1 {1 item} other {{{ place.itemsDropped ?? 0 | number }} items} }</ng-container>
-                          ·
-                        }
-                        <span class="ee-data text-outline">{{
-                          coordinates(place.x, place.y)
-                        }}</span>
-                      </span>
-                      @if (place.worth; as worth) {
-                        @if (worth.total) {
-                          <span
-                            class="col-span-2 col-start-2 flex h-1 overflow-hidden rounded-sm bg-surface-container-highest"
-                            aria-hidden="true"
-                          >
-                            <span
-                              class="bg-tertiary"
-                              [style.width.%]="(100 * worth.auction) / worth.total"
-                            ></span>
-                            <span
-                              class="bg-primary"
-                              [style.width.%]="(100 * worth.vendor) / worth.total"
-                            ></span>
-                            <span
-                              class="bg-outline"
-                              [style.width.%]="(100 * worth.coin) / worth.total"
-                            ></span>
-                          </span>
-                        }
-                      }
+                      <app-place-summary [place]="place" [name]="row.name" />
                     </button>
                   </li>
                 }
@@ -534,101 +448,32 @@
   </p>
 </ee-page-frame>
 
-<ng-template #summary let-place>
-  @switch (place.role) {
-    @case ('vendor') {
-      <!-- prettier-ignore -->
-      <ng-container i18n="@@world.sells">{place.itemsSold ?? 0, plural, =1 {sells 1 item} other {sells {{ place.itemsSold ?? 0 | number }} items} }</ng-container>
-    }
-    @case ('trainer') {
-      <ng-container i18n="@@world.trains">trains players</ng-container>
-    }
-    @default {
-      @if (place.role === 'mob') {
-        <!-- prettier-ignore -->
-        <ng-container i18n="@@itemSources.kills">{place.kills ?? 0, plural, =1 {1 kill} other {{{ place.kills ?? 0 | number }} kills} }</ng-container>
-      } @else {
-        <!-- prettier-ignore -->
-        <ng-container i18n="@@itemSources.loots">{place.kills ?? 0, plural, =1 {1 loot} other {{{ place.kills ?? 0 | number }} loots} }</ng-container>
-      }
-      ·
-      <!-- prettier-ignore -->
-      <ng-container i18n="@@world.drops">{place.itemsDropped ?? 0, plural, =1 {drops 1 item} other {drops {{ place.itemsDropped ?? 0 | number }} items} }</ng-container>
-    }
+<ng-template #placeTip let-pin>
+  @if (rowsByKey().get(pin.key); as row) {
+    <app-place-summary [place]="row.place" [name]="row.name" />
+    <ng-container
+      [ngTemplateOutlet]="placeDetails"
+      [ngTemplateOutletContext]="{ $implicit: row.place }"
+    />
   }
 </ng-template>
 
-<ng-template #placeTip let-pin>
-  @if (rowsByKey().get(pin.key); as row) {
-    <div class="flex flex-col gap-1">
-      <p class="flex items-center gap-2 font-semibold text-on-surface">
-        @if (row.place.portraitUrl) {
-          <ng-container
-            [ngTemplateOutlet]="portrait"
-            [ngTemplateOutletContext]="{
-              $implicit: row.place,
-              size: 'size-12',
-              ring: kindColors[row.place.role],
-            }"
-          />
-        }
-        <span
-          >{{ row.name }}
-          <span class="text-xs font-normal text-on-surface-variant"
-            >· {{ roleLabels[row.place.role] }}</span
-          ></span
-        >
-      </p>
+<!-- Under the summary in the tooltip and the card: what players' addons read about it, and how often they saw it. -->
+<ng-template #placeDetails let-place>
+  @if (place.facts || place.players) {
+    <div class="mt-2 border-t border-white/10 pt-2">
+      <app-npc-facts [facts]="place.facts" />
       <ng-container
-        [ngTemplateOutlet]="placeDetails"
-        [ngTemplateOutletContext]="{ $implicit: row.place }"
+        [ngTemplateOutlet]="sightings"
+        [ngTemplateOutletContext]="{ $implicit: place }"
       />
     </div>
   }
 </ng-template>
 
-<!-- An NPC's portrait ringed in its kind's colour, else the kind's dot. Decorative: the name is always next to it. -->
-<ng-template #portrait let-place let-size="size" let-ring="ring">
-  @if (place.portraitUrl) {
-    <span class="shrink-0 rounded-full p-0.5" [class]="ring">
-      <img
-        class="block rounded-full bg-surface-container object-cover"
-        [class]="size"
-        [src]="place.portraitUrl"
-        alt=""
-        loading="lazy"
-      />
-    </span>
-  } @else {
-    <span class="size-2.5 shrink-0 rounded-full" [class]="ring" aria-hidden="true"></span>
-  }
-</ng-template>
-
-<ng-template #placeDetails let-place>
-  <app-npc-facts [facts]="place.facts" />
-  @if (place.worth; as value) {
-    <p class="mt-1 flex items-baseline gap-2">
-      <ee-currency-amount
-        class="text-lg"
-        [amount]="value.total | copperToCurrency"
-        [emphasis]="true"
-      />
-      <span class="text-xs text-on-surface-variant">
-        @if (place.kind === 'npc') {
-          <ng-container i18n="@@world.perKill">per kill</ng-container>
-        } @else {
-          <ng-container i18n="@@world.perLoot">per loot</ng-container>
-        }
-      </span>
-    </p>
-    <span class="text-[0.7rem] text-outline" i18n="@@world.valueSplit"
-      >(coin {{ copper(value.coin) }} · vendor {{ copper(value.vendor) }} · auction
-      {{ copper(value.auction) }})</span
-    >
-  }
+<ng-template #sightings let-place>
+  <!-- Kills and items are already in the summary's subtitle above. -->
   <p class="text-xs text-on-surface-variant">
-    <ng-container [ngTemplateOutlet]="summary" [ngTemplateOutletContext]="{ $implicit: place }" />
-    ·
     <!-- prettier-ignore -->
     <ng-container i18n="@@world.seenBy">{place.players ?? 0, plural, =1 {seen by 1 player} other {seen by {{ place.players ?? 0 | number }} players} }</ng-container>
     @if (place.facts?.seenAtOnce; as most) {
@@ -645,26 +490,19 @@
 
 <ng-template #placeCard>
   @if (selectedRow(); as row) {
-    <div class="flex flex-col gap-1">
-      <a class="font-semibold underline" [routerLink]="row.link"
-        >{{ row.name }} · {{ roleLabels[row.place.role] }}</a
-      >
-      <ng-container
-        [ngTemplateOutlet]="placeDetails"
-        [ngTemplateOutletContext]="{ $implicit: row.place }"
-      />
-      <span class="ee-data text-xs text-on-surface-variant">
-        {{ coordinates(row.place.x, row.place.y) }}
-      </span>
-      <a class="text-xs font-semibold underline" [routerLink]="row.link">
-        @if (row.place.kind === 'npc') {
-          <ng-container i18n="@@world.openNpc">Open NPC page</ng-container>
-        } @else {
-          <ng-container i18n="@@world.openObject">Open object page</ng-container>
-        }
-        <span aria-hidden="true">›</span>
-      </a>
-    </div>
+    <app-place-summary [place]="row.place" [name]="row.name" [link]="row.link" />
+    <ng-container
+      [ngTemplateOutlet]="placeDetails"
+      [ngTemplateOutletContext]="{ $implicit: row.place }"
+    />
+    <a class="mt-1 inline-block text-xs font-semibold underline" [routerLink]="row.link">
+      @if (row.place.kind === 'npc') {
+        <ng-container i18n="@@world.openNpc">Open NPC page</ng-container>
+      } @else {
+        <ng-container i18n="@@world.openObject">Open object page</ng-container>
+      }
+      <span aria-hidden="true">›</span>
+    </a>
   }
 </ng-template>
 
