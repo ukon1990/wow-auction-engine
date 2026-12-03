@@ -9,7 +9,7 @@ description: >-
 
 # GUI dogfood test
 
-Last verified: 2026-12-03 (dashboards one-list page, card menus, rule row, problem notices and app confirm dialog updated from code, not yet run in the browser; admin default dashboards step added from code; admin default dashboards step and dashboards flow added from code, not yet run in the browser; dashboards flow added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
+Last verified: 2026-12-03 (dashboards flow (one list, card menus, rule row, hidden defaults, problem notices, confirm dialog) and admin default dashboards step added from code, not yet run in the browser; analytics page, privacy page and cookieless tracking added; sale-rate columns on Forever and MoP Classic added from code, not yet run in the browser; auctions and crafting table/filter redesign and item detail redesign checked in the browser on a local stack; Forever and MoP Classic realm-select and admin game-version and admin performance/database monitoring steps added from code, not yet run in the browser; last full
 run 2026-11-30 on branch `fixes/various-fixes`: anonymous flows plus a live admin account; sign-up and password reset
 were not completed)
 

@@ -9,7 +9,7 @@ description: >-
 
 # Multi-role UI test
 
-Last verified: 2026-12-03 (per-user hidden defaults added to the dashboards scenario from code, not yet run; admin default dashboards and dashboards scenarios added from code, not yet run; dashboards scenario added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
+Last verified: 2026-12-03 (dashboards and admin default dashboards scenarios (including per-user hidden defaults) added from code, not yet run; admin analytics leak check added from code, not yet run; sale-rate check on Forever and MoP Classic added from code, not yet run; Forever, MoP Classic and admin monitoring steps added from code, not yet run; last run 2026-11-30 with anonymous
 and admin roles on branch `fixes/various-fixes`; no ordinary-user account was available, so the user role was not run)
 
 Nothing is committed during the run. Read [gui-dogfood-test](../gui-dogfood-test/SKILL.md) first: stack startup,
