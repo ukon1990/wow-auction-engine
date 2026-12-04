@@ -83,6 +83,8 @@ const KEEP: Keep = {
     recipeItems: true,
     tallies: true,
     yields: true,
+    builds: true,
+    epochBuilds: true,
   },
 };
 const SALE_OUTCOMES = new Set(['sell', 'expired', 'cancelled']);

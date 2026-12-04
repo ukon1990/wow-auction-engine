@@ -48,6 +48,8 @@ TradewrightSourcesDB = {
   sold = { [7] = { [1] = { price = 5 }, [2] = { price = 6 } } },
   tallies = { { n7 = { items = { [1] = 2, [3] = 1 }, opened = 4 } } },
   yields = { { ["d:0:2:A:35"] = { casts = 1 } } },
+  builds = { { build = 71139, version = "1.60.1" } },
+  epochBuilds = { 1 },
 }`;
 
 const auction = (formatVersion = 4) => `TradewrightAuctionDB = {
@@ -138,6 +140,16 @@ describe('Tradewright upload', () => {
     for (const text of ['Bob', 'itemName', 'Player-1', 'settings', 'run', 'inventorySnapshot']) {
       expect(sent).not.toContain(text);
     }
+  });
+
+  it('keeps the game build of each epoch for the contribution', () => {
+    const sources = upload(
+      file('Tradewright_Professions.lua', professions()),
+      file('Tradewright.lua', core),
+    ).sections.sources;
+
+    expect(sources?.['builds']).toEqual([{ build: 71139, version: '1.60.1' }]);
+    expect(sources?.['epochBuilds']).toEqual([1]);
   });
 
   it('detects WoW Forever from the character builds', () => {
