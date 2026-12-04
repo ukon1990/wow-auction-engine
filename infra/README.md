@@ -217,10 +217,12 @@ Notes:
 `.github/workflows/desktop.yml` publishes installers and the signed update manifest to `releases/desktop/` when a
 `desktop-v<x.y.z>` tag is pushed; the addon repository publishes the addon suite to `releases/addons/` the same
 way. Both prefixes, and `addon-data/` (market and community files), must be public-read in the bucket the app reads
-(`wah-data-eu` for releases), like `media/`; the bucket policy is managed outside this repository.
+(`wah-data-eu` for releases), like `media/`: `bun run infra:s3-public-read` prints the merged policies (only the
+statement `TradewrightDesktopPublicRead` is added or replaced, other statements stay), `-- --apply` writes them with
+your AWS credentials.
 
 - Two Ed25519 signing keys, one per feed, so neither repository holds the other's key: generate each pair with
-  `desktop/scripts/release-key.sh app|addons` (both public keys are built into the app; without a private key
+  `bun run desktop:release-key:app` / `desktop:release-key:addons` (`desktop/scripts/release-key.sh`) (both public keys are built into the app; without a private key
   nothing is published for that feed).
 - Each private key is an **environment** secret, never a repository secret: `APP_RELEASE_SIGNING_KEY` in this
   repository's environment `desktop-release`, `ADDON_RELEASE_SIGNING_KEY` in the addon repository's environment

@@ -210,6 +210,8 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
 - Desktop app: Gradle wrapper (`desktop/gradlew`, JDK 25 toolchain), Compose Desktop, KCEF;
   `bun run test:desktop` (`cd desktop && ./gradlew test createDistributable` for packaging) (CI `.github/workflows/desktop.yml`). The repo's detekt, ktlint
   and file-size checks do not cover `desktop/` yet; keep its files under the same limits.
+  Release signing keys: `bun run desktop:release-key:app` / `desktop:release-key:addons` (writes the public key, prints
+  the private key for the GitHub environment secret; [`infra/README.md`](infra/README.md)).
 - Frontend quality (`cd frontend && bun run …`): `lint`, `format:check`, `test:ci`, `build`, `i18n:check`.
   Root `bun run lint:check` runs frontend and backend lint; `bun run format` formats both.
 - OpenAPI: edit split YAML in `openapi/` (`openapi.yml`, `paths/`, `components/`).
