@@ -16,7 +16,7 @@ export const TRADEWRIGHT_FILES = {
   'tradewright_auctiondata.lua': { auctionData: ['TradewrightAuctionDB', [4, 5]] },
   'tradewright_inventory.lua': { inventory: ['TradewrightInventoryDB', [1]] },
   'tradewright_professions.lua': { professions: ['TradewrightProfessionsDB', [1]] },
-  'tradewright.lua': { core: ['TradewrightDB', [2]], sources: ['TradewrightSourcesDB', [1]] },
+  'tradewright.lua': { core: ['TradewrightDB', [2]], sources: ['TradewrightSourcesDB', [1, 2]] },
 } as const satisfies Record<string, Record<string, readonly [string, readonly number[]]>>;
 
 /** Ledger event fields that are read; buyer and item names are not. */

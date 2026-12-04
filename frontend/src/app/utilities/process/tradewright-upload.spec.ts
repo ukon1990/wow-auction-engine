@@ -177,10 +177,20 @@ describe('Tradewright upload', () => {
     expect(JSON.stringify(result)).not.toContain('Player-9');
   });
 
+  it('reads sources format 2 (quest objects dropped)', () => {
+    const result = upload(
+      file('Tradewright_Professions.lua', professions()),
+      file('Tradewright.lua', core.replace('formatVersion = 1', 'formatVersion = 2')),
+    );
+
+    expect(result.formats['sources']).toBe(2);
+  });
+
   it.each([
     ['Tradewright_Professions.lua', professions(120005, 2)],
     ['Tradewright_AuctionData.lua', auction(3)],
     ['Tradewright_AuctionData.lua', auction(6)],
+    ['Tradewright.lua', core.replace('formatVersion = 1', 'formatVersion = 3')],
   ])('refuses an unknown format version in %s', (name, text) => {
     const error = refusal(() =>
       upload(file('Tradewright_Professions.lua', professions()), file(name, text)),
