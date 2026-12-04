@@ -5,9 +5,11 @@ import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
 import net.jonasmf.auctionengine.schedules.WorkPriority
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.jdbc.core.ConnectionCallback
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import org.springframework.web.reactive.function.client.WebClientResponseException
 import java.sql.Timestamp
 import java.time.Clock
 import java.time.Duration
@@ -15,7 +17,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Looks up contributed NPCs without a contributed name on Wowhead (the game hides units inside instances), one
- * request per [interval] and at most [batchSize] a run; misses are asked again after [retryMissesAfter].
+ * request per [interval] and at most [batchSize] a run; misses are asked again after [retryMissesAfter]. A database
+ * lock lets one backend of all sharing the database run a batch; a 429 that outlasts the client's retry ends the run.
  */
 @Component
 class WowheadNpcLookup(
@@ -36,15 +39,33 @@ class WowheadNpcLookup(
         if (enabled) backgroundWorkLauncher.launchSingleFlight(running, "wowhead-npc-lookup", WorkPriority.MAINTENANCE, ::lookUp)
     }
 
-    /** Looks up one batch now; returns the number of names found. */
-    fun lookUp(): Int {
+    /** Looks up one batch now unless another backend holds the lock; returns the number of names found. */
+    fun lookUp(): Int =
+        jdbcTemplate.execute(
+            ConnectionCallback { lock ->
+                if (!lock.selectLock("GET_LOCK('$LOCK_NAME', 0)")) return@ConnectionCallback 0
+                try {
+                    lookUpBatch()
+                } finally {
+                    lock.selectLock("RELEASE_LOCK('$LOCK_NAME')")
+                }
+            },
+        ) ?: 0
+
+    private fun lookUpBatch(): Int {
         val pending = pending()
         var found = 0
         try {
-            pending.forEachIndexed { index, (gameVersionId, npcId) ->
+            for ((index, entry) in pending.withIndex()) {
                 if (index > 0) Thread.sleep(interval)
-                val npc = client.npc(GameVersion.fromId(gameVersionId), npcId)
-                store(gameVersionId, npcId, npc)
+                val npc =
+                    try {
+                        client.npc(GameVersion.fromId(entry.first), entry.second)
+                    } catch (error: WebClientResponseException.TooManyRequests) {
+                        log.warn("Wowhead NPC lookup stopped after {} NPCs: HTTP {}", index, error.statusCode.value())
+                        break
+                    }
+                store(entry.first, entry.second, npc)
                 if (npc.name != null) found++
             }
         } finally {
@@ -52,6 +73,9 @@ class WowheadNpcLookup(
         }
         return found
     }
+
+    private fun java.sql.Connection.selectLock(call: String) =
+        createStatement().use { statement -> statement.executeQuery("SELECT $call").use { it.next() && it.getInt(1) == 1 } }
 
     private fun pending(): List<Pair<Int, Int>> =
         jdbcTemplate.query(
@@ -85,3 +109,5 @@ class WowheadNpcLookup(
         )
     }
 }
+
+private const val LOCK_NAME = "wowhead-npc-lookup"

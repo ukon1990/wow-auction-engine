@@ -20,7 +20,9 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   (`gamedata/wowhead/WowheadNpcLookup.kt`, V50 `wowhead_npc`) looks up contributed NPCs without a contributed name on
   Wowhead's tooltip endpoint (`nether.wowhead.com/tooltip/npc/<id>?dataEnv=1` for retail, `/forever/tooltip/...` for
   Forever, `/mop-classic/...&dataEnv=15` for MoP Classic, English only, the sections the frontend links), one request
-  a second and at most 200 a run, retrying 429 and 5xx with backoff. It stores the name, level range and
+  a second and at most 200 a run, retrying 5xx with backoff. A MariaDB `GET_LOCK('wowhead-npc-lookup')` lets only one
+  of the backends sharing the database run a batch (the others skip that run). A 429 is retried once after its
+  `Retry-After` (at most 60 s, else 2 s); a second 429 ends the run with one warning (status only). It stores the name, level range and
   classification (elite, rare, rare elite; Wowhead's Forever tooltips do not mark bosses) per game version, NPC and
   locale; a miss is stored with no name and asked again after 30 days (`wae.world.npc-names.retry-misses-after`).
   Reads fall back to it in one place: `npcNameOf` (`gamedata/ItemSourceRepository.kt`, used by every NPC name in World

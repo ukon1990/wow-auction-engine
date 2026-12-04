@@ -29,6 +29,8 @@ class WowheadNpcLookupIntegrationTest : ContributionMvcTest() {
     private lateinit var backgroundWorkLauncher: BackgroundWorkLauncher
 
     private val requested = CopyOnWriteArrayList<Int>()
+    @Volatile
+    private var rateLimited = false
     private lateinit var wowhead: HttpServer
     private lateinit var lookup: WowheadNpcLookup
 
@@ -40,12 +42,13 @@ class WowheadNpcLookupIntegrationTest : ContributionMvcTest() {
             val id = exchange.requestURI.path.substringAfterLast('/').toInt()
             requested += id
             val (status, body) =
-                when (id) {
-                    MOB -> 200 to wowheadTooltip("Frozen Soul", "Level 37 - 38 Undead (Elite)")
+                when {
+                    rateLimited -> 429.also { exchange.responseHeaders.add("Retry-After", "0") } to ""
+                    id == MOB -> 200 to wowheadTooltip("Frozen Soul", "Level 37 - 38 Undead (Elite)")
                     else -> 404 to """{"error":"ID is out of range"}"""
                 }
             val bytes = body.toByteArray()
-            exchange.sendResponseHeaders(status, bytes.size.toLong())
+            exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
         }
         wowhead.start()
@@ -93,6 +96,30 @@ class WowheadNpcLookupIntegrationTest : ContributionMvcTest() {
         jdbcTemplate.update("UPDATE wowhead_npc SET fetched_at = fetched_at - INTERVAL 31 DAY")
         lookup.lookUp()
         assertThat(requested).containsExactly(MISS)
+    }
+
+    @Test
+    fun `no requests while another backend holds the lookup lock`() {
+        upload(dungeonAndZone())
+        jdbcTemplate.dataSource!!.connection.use { other ->
+            other.createStatement().use { it.execute("SELECT GET_LOCK('wowhead-npc-lookup', 0)") }
+
+            assertThat(lookup.lookUp()).isZero()
+            other.createStatement().use { it.execute("SELECT RELEASE_LOCK('wowhead-npc-lookup')") }
+        }
+
+        assertThat(requested).isEmpty()
+    }
+
+    @Test
+    fun `a 429 is retried once after Retry-After and then ends the run`() {
+        upload(dungeonAndZone())
+        rateLimited = true
+
+        assertThat(lookup.lookUp()).isZero()
+
+        assertThat(requested).containsExactly(MOB, MOB)
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM wowhead_npc", Int::class.java)).isZero()
     }
 
     /** Three NPCs in the zone and the Monastery: [NAMED] with its contributed name, [MOB] and [MISS] without. */

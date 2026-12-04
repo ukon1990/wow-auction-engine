@@ -51,10 +51,16 @@ private fun GameVersion.tooltipPath(npcId: Int) =
         GameVersion.CLASSIC -> "/mop-classic/tooltip/npc/$npcId?dataEnv=15&locale=en"
     }
 
-private fun isRetryable(error: Throwable) =
-    error is WebClientResponseException && (error.statusCode.value() == 429 || error.statusCode.is5xxServerError)
+private fun isRetryable(error: Throwable) = error is WebClientResponseException && error.statusCode.is5xxServerError
 
-/** Wowhead's public tooltip endpoint; only the NPC id and game version are sent. Retries 429 and 5xx with backoff. */
+/** `Retry-After` in seconds (at most a minute), else 2 s. */
+private fun retryAfter(error: WebClientResponseException) =
+    Duration.ofSeconds(error.headers.getFirst(HttpHeaders.RETRY_AFTER)?.toLongOrNull()?.coerceIn(0, 60) ?: 2)
+
+/**
+ * Wowhead's public tooltip endpoint; only the NPC id and game version are sent. Retries 5xx with backoff and a 429
+ * once after its `Retry-After`.
+ */
 @Component
 class WowheadNpcClient(
     @param:Value("\${wae.world.npc-names.base-url:https://nether.wowhead.com}") baseUrl: String,
@@ -68,6 +74,17 @@ class WowheadNpcClient(
 
     /** English facts of [npcId]; empty when Wowhead does not know it. Throws when Wowhead keeps failing. */
     fun npc(
+        gameVersion: GameVersion,
+        npcId: Int,
+    ): WowheadNpc =
+        try {
+            fetch(gameVersion, npcId)
+        } catch (error: WebClientResponseException.TooManyRequests) {
+            Thread.sleep(retryAfter(error))
+            fetch(gameVersion, npcId)
+        }
+
+    private fun fetch(
         gameVersion: GameVersion,
         npcId: Int,
     ): WowheadNpc =
