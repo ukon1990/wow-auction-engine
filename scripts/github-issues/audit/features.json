@@ -323,6 +323,30 @@
           }
         ]
       }
+    },
+    {
+      "id": "addon-backup-sync",
+      "summary": "Back up and sync personal addon data across computers",
+      "match": {
+        "title": [
+          "back up and sync personal addon data"
+        ],
+        "labelsAny": [
+          "enhancement"
+        ]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "addon-backup",
+              "paths": [
+                "openapi/paths"
+              ]
+            }
+          }
+        ]
+      }
     }
   ]
 }
