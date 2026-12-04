@@ -140,6 +140,20 @@ describe('AdminAnalyticsPage', { timeout: 15_000 }, () => {
     expect(text).toContain('/r/wow');
   });
 
+  it('opens on 24 hours, then on the range last picked in this browser', async () => {
+    localStorage.removeItem('wae.adminAnalyticsRange');
+    const first = vi.fn().mockReturnValue(of(report()));
+    await render({ getAdminAnalyticsReport: first } as never);
+    expect(first).toHaveBeenCalledWith('24h', false);
+
+    localStorage.setItem('wae.adminAnalyticsRange', '7d');
+    TestBed.resetTestingModule();
+    const second = vi.fn().mockReturnValue(of(report()));
+    await render({ getAdminAnalyticsReport: second } as never);
+    expect(second).toHaveBeenCalledWith('7d', false);
+    localStorage.removeItem('wae.adminAnalyticsRange');
+  });
+
   it('filters a table by its search box', async () => {
     const data = report();
     data.breakdowns.pages = [count('/:region/:realm/auctions', 120), count('/login', 5)];

@@ -116,6 +116,8 @@ export function trafficOptions(
 export function gameVersionOptions(
   points: readonly AdminAnalyticsPoint[],
   bucket: AdminAnalyticsReport.BucketEnum,
+  from: string,
+  to: string,
 ): Highcharts.Options {
   const keys = [...new Set(points.map((point) => point.key ?? ''))];
   return {
@@ -123,7 +125,8 @@ export function gameVersionOptions(
     time: { timezone: browserTimeZone() },
     legend: { enabled: true, itemStyle: { color: 'var(--color-outline)' } },
     tooltip: { enabled: true, shared: true, valueSuffix: ' visitors' },
-    xAxis: timeAxis(bucket),
+    // The whole range, so a few days of data do not stretch into page-wide columns.
+    xAxis: { ...timeAxis(bucket), min: Date.parse(from), max: Date.parse(to) },
     yAxis: {
       min: 0,
       max: 100,

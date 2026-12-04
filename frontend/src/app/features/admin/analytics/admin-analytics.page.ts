@@ -1,7 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   catchError,
   exhaustMap,
@@ -68,6 +75,9 @@ import { AdminAnalyticsDetailComponent } from './admin-analytics-detail.componen
 import { AdminPagedTableComponent } from '../status/admin-paged-table.component';
 
 type Range = '24h' | '7d' | '30d' | '90d';
+/** The range last picked in this browser. */
+const RANGE_KEY = 'wae.adminAnalyticsRange';
+const RANGE_IDS: readonly string[] = ['24h', '7d', '30d', '90d'];
 
 /** The report refreshes itself this often while the tab is visible. */
 const REFRESH_MS = 30_000;
@@ -188,7 +198,8 @@ export class AdminAnalyticsPage {
     { id: '30d', label: '30 days' },
     { id: '90d', label: '90 days' },
   ];
-  protected readonly range = signal<Range>('30d');
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly range = signal<Range>(this.savedRange());
   /** Leaves out signed-in admins' own visits and events. */
   protected readonly excludeAdmins = signal(false);
   private readonly query = computed(() => ({
@@ -309,7 +320,9 @@ export class AdminAnalyticsPage {
   });
   protected readonly gameVersionChart = computed(() => {
     const report = this.report();
-    return report ? gameVersionOptions(report.gameVersions, report.bucket) : null;
+    return report
+      ? gameVersionOptions(report.gameVersions, report.bucket, report.from, report.to)
+      : null;
   });
   protected readonly responseChart = computed(() => {
     const report = this.report();
@@ -518,6 +531,12 @@ export class AdminAnalyticsPage {
 
   protected setRange(range: string): void {
     this.range.set(range as Range);
+    if (this.browser) localStorage.setItem(RANGE_KEY, range);
+  }
+
+  private savedRange(): Range {
+    const saved = this.browser ? localStorage.getItem(RANGE_KEY) : null;
+    return saved && RANGE_IDS.includes(saved) ? (saved as Range) : '24h';
   }
 
   protected selectTab(tab: string): void {
