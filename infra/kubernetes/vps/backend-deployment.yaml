@@ -55,4 +55,4 @@ spec:
               memory: 1024Mi
             limits:
               cpu: "2"
-              memory: 3072Mi
+              memory: 1792Mi
