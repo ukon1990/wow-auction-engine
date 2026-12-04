@@ -5,138 +5,186 @@
   eyebrow="Account"
   [loading]="loading()"
 >
-  <section class="grid max-w-3xl gap-6" [eeSkeleton]="loading()">
-    <a
-      routerLink="/profile/professions"
-      class="rounded-md border border-primary/30 bg-primary/10 p-5 text-primary-container transition hover:bg-primary/20 focus:outline-none focus:ring-2 focus:ring-primary-container"
+  <div class="grid max-w-6xl gap-6 lg:grid-cols-2 lg:items-start" [eeSkeleton]="loading()">
+    <section
+      class="grid gap-4 rounded-md border border-white/10 bg-surface-container-highest p-5 lg:col-start-1"
+      aria-labelledby="profile-account-heading"
     >
-      <span class="font-cinzel text-xl font-bold" i18n="@@profile.professionProfiles"
-        >Profession profiles</span
+      <h2
+        id="profile-account-heading"
+        class="font-cinzel text-xl font-bold text-primary-container"
+        i18n="@@profile.eyebrow"
       >
-      <span class="mt-1 block text-sm text-on-surface" i18n="@@profile.professionProfilesHint"
-        >Configure your characters’ crafting skill trees.</span
-      >
-    </a>
-    <a
-      routerLink="/profile/addon-data"
-      class="rounded-md border border-primary/30 bg-primary/10 p-5 text-primary-container transition hover:bg-primary/20 focus:outline-none focus:ring-2 focus:ring-primary-container"
-    >
-      <span class="font-cinzel text-xl font-bold" i18n="@@profile.addonData">Addon data</span>
-      <span class="mt-1 block text-sm text-on-surface" i18n="@@profile.addonDataHint"
-        >Upload what the Tradewright addon saved: your inventory, sales and game data.</span
-      >
-    </a>
-    <div class="grid gap-2 rounded-md border border-white/10 bg-surface-container-highest p-5">
-      <p class="ee-data uppercase text-outline" i18n="@@profile.email">Email</p>
-      <p class="break-words text-lg font-semibold text-on-surface">
-        {{ user()?.email ?? unknownLabel() }}
-      </p>
-    </div>
+        Account
+      </h2>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="grid min-w-0 gap-1">
+          <p class="ee-data uppercase text-outline" i18n="@@profile.email">Email</p>
+          <p class="text-lg font-semibold wrap-anywhere text-on-surface">
+            {{ user()?.email ?? unknownLabel() }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="h-11 rounded-md border border-white/10 px-4 font-semibold text-on-surface transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
+          (click)="signOut()"
+        >
+          <ng-container i18n="@@profile.signOut">Sign out</ng-container>
+        </button>
+      </div>
+    </section>
 
-    <form
-      class="grid gap-4 rounded-md border border-white/10 bg-surface-container-highest p-5"
-      (submit)="$event.preventDefault(); changePassword()"
+    <section
+      class="grid gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+      aria-labelledby="profile-game-data-heading"
     >
-      <header class="grid gap-1">
-        <h2
-          class="font-cinzel text-xl font-bold text-primary-container"
+      <h2
+        id="profile-game-data-heading"
+        class="font-cinzel text-xl font-bold text-primary-container"
+        i18n="@@profile.gameData"
+      >
+        Your game data
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <a
+          routerLink="/profile/professions"
+          class="rounded-md border border-primary/30 bg-primary/10 p-5 text-primary-container transition hover:bg-primary/20 focus:outline-none focus:ring-2 focus:ring-primary-container"
+        >
+          <span class="font-cinzel text-xl font-bold" i18n="@@profile.professionProfiles"
+            >Profession profiles</span
+          >
+          <span class="mt-1 block text-sm text-on-surface" i18n="@@profile.professionProfilesHint"
+            >Configure your characters’ crafting skill trees.</span
+          >
+        </a>
+        <a
+          routerLink="/profile/addon-data"
+          class="rounded-md border border-primary/30 bg-primary/10 p-5 text-primary-container transition hover:bg-primary/20 focus:outline-none focus:ring-2 focus:ring-primary-container"
+        >
+          <span class="font-cinzel text-xl font-bold" i18n="@@profile.addonData">Addon data</span>
+          <span class="mt-1 block text-sm text-on-surface" i18n="@@profile.addonDataHint"
+            >Upload what the Tradewright addon saved: your inventory, sales and game data.</span
+          >
+        </a>
+      </div>
+    </section>
+
+    <section
+      class="grid gap-4 rounded-md border border-white/10 bg-surface-container-highest p-5 lg:col-start-1"
+      aria-labelledby="profile-security-heading"
+    >
+      <h2
+        id="profile-security-heading"
+        class="font-cinzel text-xl font-bold text-primary-container"
+        i18n="@@profile.security"
+      >
+        Security
+      </h2>
+      <form
+        class="grid max-w-md gap-4"
+        aria-labelledby="profile-change-password-heading"
+        (submit)="$event.preventDefault(); changePassword()"
+      >
+        <h3
+          id="profile-change-password-heading"
+          class="font-semibold text-on-surface"
           i18n="@@profile.changePassword"
         >
           Change password
-        </h2>
-      </header>
+        </h3>
 
-      <label class="grid gap-2">
-        <span class="ee-data uppercase text-outline">{{ currentPasswordLabel }}</span>
-        <input
-          class="h-12 rounded-md border border-white/10 bg-background px-3 text-on-surface outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
-          type="password"
-          name="currentPassword"
-          autocomplete="current-password"
-          required
-          [ngModel]="currentPassword()"
-          (ngModelChange)="currentPassword.set($event)"
-          (blur)="currentPasswordTouched.set(true)"
-        />
-        @if (currentPasswordError()) {
-          <span class="text-sm text-error">{{ currentPasswordError() }}</span>
+        <label class="grid gap-2">
+          <span class="ee-data uppercase text-outline">{{ currentPasswordLabel }}</span>
+          <input
+            class="h-12 rounded-md border border-white/10 bg-background px-3 text-on-surface outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
+            type="password"
+            name="currentPassword"
+            autocomplete="current-password"
+            required
+            [ngModel]="currentPassword()"
+            (ngModelChange)="currentPassword.set($event)"
+            (blur)="currentPasswordTouched.set(true)"
+          />
+          @if (currentPasswordError()) {
+            <span class="text-sm text-error">{{ currentPasswordError() }}</span>
+          }
+        </label>
+
+        <label class="grid gap-2">
+          <span class="ee-data uppercase text-outline">{{ newPasswordLabel }}</span>
+          <input
+            class="h-12 rounded-md border border-white/10 bg-background px-3 text-on-surface outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
+            type="password"
+            name="newPassword"
+            autocomplete="new-password"
+            required
+            minlength="8"
+            [ngModel]="newPassword()"
+            (ngModelChange)="newPassword.set($event)"
+            (blur)="newPasswordTouched.set(true)"
+          />
+          @if (newPasswordError()) {
+            <span class="text-sm text-error">{{ newPasswordError() }}</span>
+          }
+        </label>
+
+        <label class="grid gap-2">
+          <span class="ee-data uppercase text-outline">{{ confirmNewPasswordLabel }}</span>
+          <input
+            class="h-12 rounded-md border border-white/10 bg-background px-3 text-on-surface outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
+            type="password"
+            name="confirmPassword"
+            autocomplete="new-password"
+            required
+            minlength="8"
+            [ngModel]="confirmPassword()"
+            (ngModelChange)="confirmPassword.set($event)"
+            (blur)="confirmPasswordTouched.set(true)"
+          />
+          @if (confirmPasswordError()) {
+            <span class="text-sm text-error">{{ confirmPasswordError() }}</span>
+          }
+        </label>
+
+        @if (notice()) {
+          <p
+            class="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary-container"
+          >
+            {{ notice() }}
+          </p>
         }
-      </label>
 
-      <label class="grid gap-2">
-        <span class="ee-data uppercase text-outline">{{ newPasswordLabel }}</span>
-        <input
-          class="h-12 rounded-md border border-white/10 bg-background px-3 text-on-surface outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
-          type="password"
-          name="newPassword"
-          autocomplete="new-password"
-          required
-          minlength="8"
-          [ngModel]="newPassword()"
-          (ngModelChange)="newPassword.set($event)"
-          (blur)="newPasswordTouched.set(true)"
-        />
-        @if (newPasswordError()) {
-          <span class="text-sm text-error">{{ newPasswordError() }}</span>
+        @if (error()) {
+          <p class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+            {{ error() }}
+          </p>
         }
-      </label>
 
-      <label class="grid gap-2">
-        <span class="ee-data uppercase text-outline">{{ confirmNewPasswordLabel }}</span>
-        <input
-          class="h-12 rounded-md border border-white/10 bg-background px-3 text-on-surface outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
-          type="password"
-          name="confirmPassword"
-          autocomplete="new-password"
-          required
-          minlength="8"
-          [ngModel]="confirmPassword()"
-          (ngModelChange)="confirmPassword.set($event)"
-          (blur)="confirmPasswordTouched.set(true)"
-        />
-        @if (confirmPasswordError()) {
-          <span class="text-sm text-error">{{ confirmPasswordError() }}</span>
-        }
-      </label>
-
-      @if (notice()) {
-        <p
-          class="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary-container"
-        >
-          {{ notice() }}
-        </p>
-      }
-
-      @if (error()) {
-        <p class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
-          {{ error() }}
-        </p>
-      }
-
-      <div class="flex flex-wrap gap-3">
-        <button
-          type="submit"
-          class="h-11 rounded-md bg-primary px-4 font-semibold text-on-primary transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
-          [disabled]="changingPassword()"
-        >
-          <ng-container i18n="@@profile.updatePassword">Update password</ng-container>
-        </button>
-      </div>
-    </form>
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            class="h-11 rounded-md bg-primary px-4 font-semibold text-on-primary transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
+            [disabled]="changingPassword()"
+          >
+            <ng-container i18n="@@profile.updatePassword">Update password</ng-container>
+          </button>
+        </div>
+      </form>
+    </section>
 
     <section
-      class="grid gap-4 rounded-md border border-white/10 bg-surface-container-highest p-5"
-      aria-labelledby="profile-data-heading"
+      class="grid gap-4 rounded-md border border-error/40 bg-error/5 p-5 lg:col-span-2"
+      aria-labelledby="profile-danger-heading"
     >
       <header class="grid gap-1">
         <h2
-          id="profile-data-heading"
-          class="font-cinzel text-xl font-bold text-primary-container"
-          i18n="@@profile.data"
+          id="profile-danger-heading"
+          class="font-cinzel text-xl font-bold text-error"
+          i18n="@@profile.dangerZone"
         >
-          Your data
+          Danger zone
         </h2>
-        <p class="text-sm text-outline" i18n="@@profile.dataHint">
+        <p class="text-sm text-on-surface-variant" i18n="@@profile.dataHint">
           Deletes everything private you uploaded with the Tradewright addon, in every game version.
           Anonymous game data you contributed stays and is no longer linked to you.
         </p>
@@ -153,32 +201,5 @@
         </button>
       </div>
     </section>
-
-    <section
-      class="grid gap-4 rounded-md border border-white/10 bg-surface-container-highest p-5"
-      aria-labelledby="profile-session-heading"
-    >
-      <header class="grid gap-1">
-        <h2
-          id="profile-session-heading"
-          class="font-cinzel text-xl font-bold text-primary-container"
-          i18n="@@profile.session"
-        >
-          Session
-        </h2>
-        <p class="text-sm text-outline" i18n="@@profile.sessionHint">
-          Sign out of Tradewright on this device.
-        </p>
-      </header>
-      <div>
-        <button
-          type="button"
-          class="h-11 rounded-md border border-white/10 px-4 font-semibold text-on-surface transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
-          (click)="signOut()"
-        >
-          <ng-container i18n="@@profile.signOut">Sign out</ng-container>
-        </button>
-      </div>
-    </section>
-  </section>
+  </div>
 </ee-page-frame>

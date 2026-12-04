@@ -91,6 +91,7 @@ export class MenuService {
         label: this.getRouteTitle(route.title),
         icon: route.icon,
         ...(route.loadComponent ? { routerLink: `/${path}` } : {}),
+        beta: route.beta,
         children: childLinks,
       };
 

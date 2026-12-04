@@ -6923,21 +6923,11 @@
           <context context-type="linenumber">113,115</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="profile.session" datatype="html"><source> Session </source><target>Sitzung</target>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
-          <context context-type="linenumber">128,130</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="profile.sessionHint" datatype="html"><source> Sign out of Tradewright on this device. </source><target>Auf diesem Gerät von Tradewright abmelden.</target>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
-          <context context-type="linenumber">131,133</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="profile.data" datatype="html"><source> Your data </source><target> Deine Daten </target></trans-unit>
+      <trans-unit id="profile.security" datatype="html"><source> Security </source><target> Sicherheit </target></trans-unit>
+      <trans-unit id="profile.gameData" datatype="html"><source> Your game data </source><target> Deine Spieldaten </target></trans-unit>
+      <trans-unit id="badge.beta" datatype="html"><source>Beta</source><target>Beta</target></trans-unit>
+      <trans-unit id="badge.betaHint" datatype="html"><source>Based on data players submit; still being built and checked</source><target>Beruht auf Daten, die Spieler einsenden; wird noch ausgebaut und geprüft</target></trans-unit>
+      <trans-unit id="profile.dangerZone" datatype="html"><source> Danger zone </source><target> Gefahrenzone </target></trans-unit>
       <trans-unit id="profile.dataHint" datatype="html"><source> Deletes everything private you uploaded with the Tradewright addon, in every game version. Anonymous game data you contributed stays and is no longer linked to you. </source><target> Löscht alles Private, das du mit dem Tradewright-Addon hochgeladen hast, in jeder Spielversion. Anonyme Spieldaten, die du beigetragen hast, bleiben und sind nicht mehr mit dir verknüpft. </target></trans-unit>
       <trans-unit id="profile.deleteData" datatype="html"><source>Delete all my personal data</source><target>Alle meine persönlichen Daten löschen</target></trans-unit>
       <trans-unit id="profile.deleteDataConfirm" datatype="html"><source>Delete all your personal addon data in every game version: characters, inventory, ledger and sales, income, salvage log, upload history and addon settings? Anonymous game data you contributed stays and is no longer linked to you. This cannot be undone.</source><target>Alle deine persönlichen Addon-Daten in jeder Spielversion löschen: Charaktere, Inventar, Hauptbuch und Verkäufe, Einnahmen, Verwertungsprotokoll, Upload-Verlauf und Addon-Einstellungen? Anonyme Spieldaten, die du beigetragen hast, bleiben und sind nicht mehr mit dir verknüpft. Das kann nicht rückgängig gemacht werden.</target></trans-unit>

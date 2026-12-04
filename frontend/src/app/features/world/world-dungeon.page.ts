@@ -17,7 +17,12 @@ import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { npcName } from '@shared/map-picture/map.helpers';
 import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import { TemplateTooltipDirective } from '@shared/template-tooltip/template-tooltip.directive';
-import { CopperToCurrencyPipe, CurrencyAmountComponent, PageFrameComponent } from '@ui';
+import {
+  BetaBadgeComponent,
+  CopperToCurrencyPipe,
+  CurrencyAmountComponent,
+  PageFrameComponent,
+} from '@ui';
 import { NpcFactsComponent } from './npc-facts.component';
 import { PlaceTipComponent } from './place-tip.component';
 import { ProfessionPickerComponent } from './profession-picker.component';
@@ -29,6 +34,7 @@ import { WorthSplitComponent } from './worth-split.component';
 @Component({
   selector: 'app-world-dungeon-page',
   imports: [
+    BetaBadgeComponent,
     CopperToCurrencyPipe,
     CurrencyAmountComponent,
     CurseforgeLinkComponent,

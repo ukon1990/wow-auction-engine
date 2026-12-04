@@ -6909,7 +6909,7 @@
           <context context-type="linenumber">21,22</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="profile.changePassword" datatype="html"><source> Change password </source><target>Change password</target>
+      <trans-unit id="profile.changePassword" datatype="html"><source> Change password </source><target>Сменить пароль</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
@@ -6923,21 +6923,11 @@
           <context context-type="linenumber">113,115</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="profile.session" datatype="html"><source> Session </source><target>Сеанс</target>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
-          <context context-type="linenumber">128,130</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="profile.sessionHint" datatype="html"><source> Sign out of Tradewright on this device. </source><target>Выйти из Tradewright на этом устройстве.</target>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
-          <context context-type="linenumber">131,133</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="profile.data" datatype="html"><source> Your data </source><target> Ваши данные </target></trans-unit>
+      <trans-unit id="profile.security" datatype="html"><source> Security </source><target> Безопасность </target></trans-unit>
+      <trans-unit id="profile.gameData" datatype="html"><source> Your game data </source><target> Ваши игровые данные </target></trans-unit>
+      <trans-unit id="badge.beta" datatype="html"><source>Beta</source><target>Бета</target></trans-unit>
+      <trans-unit id="badge.betaHint" datatype="html"><source>Based on data players submit; still being built and checked</source><target>Основано на данных, присланных игроками; ещё дорабатывается и проверяется</target></trans-unit>
+      <trans-unit id="profile.dangerZone" datatype="html"><source> Danger zone </source><target> Опасная зона </target></trans-unit>
       <trans-unit id="profile.dataHint" datatype="html"><source> Deletes everything private you uploaded with the Tradewright addon, in every game version. Anonymous game data you contributed stays and is no longer linked to you. </source><target> Удаляет все личные данные, загруженные с помощью аддона Tradewright, во всех версиях игры. Анонимные игровые данные, которыми вы поделились, остаются и больше не связаны с вами. </target></trans-unit>
       <trans-unit id="profile.deleteData" datatype="html"><source>Delete all my personal data</source><target>Удалить все мои личные данные</target></trans-unit>
       <trans-unit id="profile.deleteDataConfirm" datatype="html"><source>Delete all your personal addon data in every game version: characters, inventory, ledger and sales, income, salvage log, upload history and addon settings? Anonymous game data you contributed stays and is no longer linked to you. This cannot be undone.</source><target>Удалить все ваши личные данные аддона во всех версиях игры: персонажей, инвентарь, журнал и продажи, доходы, журнал разбора, историю загрузок и настройки аддона? Анонимные игровые данные, которыми вы поделились, останутся и больше не будут связаны с вами. Это действие нельзя отменить.</target></trans-unit>

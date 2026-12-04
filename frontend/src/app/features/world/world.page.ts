@@ -38,7 +38,12 @@ import {
   pinSize,
 } from '@shared/map-picture/map.helpers';
 import { TemplateTooltipDirective } from '@shared/template-tooltip/template-tooltip.directive';
-import { formatCopperCurrency, PageFrameComponent, qualityToneClasses } from '@ui';
+import {
+  BetaBadgeComponent,
+  formatCopperCurrency,
+  PageFrameComponent,
+  qualityToneClasses,
+} from '@ui';
 import { PlaceSummaryComponent } from './place-summary.component';
 import { PlaceTipComponent } from './place-tip.component';
 import { ProfessionPickerComponent } from './profession-picker.component';
@@ -102,6 +107,7 @@ const placeName = (place: WorldPlace) =>
 @Component({
   selector: 'app-world-page',
   imports: [
+    BetaBadgeComponent,
     DataBuildComponent,
     CurseforgeLinkComponent,
     DecimalPipe,

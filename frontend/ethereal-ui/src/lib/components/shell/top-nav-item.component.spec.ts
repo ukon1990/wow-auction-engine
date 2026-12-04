@@ -15,7 +15,7 @@ const auctionsItem: NavItem = {
   routerLink: '/auctions',
 };
 
-async function renderAt(url: string): Promise<HTMLAnchorElement> {
+async function renderAt(url: string, item = auctionsItem): Promise<HTMLAnchorElement> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
@@ -26,7 +26,7 @@ async function renderAt(url: string): Promise<HTMLAnchorElement> {
   });
   await TestBed.inject(Router).navigateByUrl(url);
   const fixture = TestBed.createComponent(TopNavItemComponent);
-  fixture.componentRef.setInput('item', auctionsItem);
+  fixture.componentRef.setInput('item', item);
   fixture.componentRef.setInput('activeId', '');
   fixture.detectChanges();
   await fixture.whenStable();
@@ -45,5 +45,12 @@ describe('TopNavItemComponent', () => {
     const link = await renderAt('/crafting');
 
     expect(link.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('shows a Beta badge with a hint on beta entries', async () => {
+    const link = await renderAt('/crafting', { ...auctionsItem, beta: true });
+
+    expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('Auctions Beta');
+    expect(link.querySelector('[title]')?.getAttribute('title')).toContain('still being built');
   });
 });

@@ -16,6 +16,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Params, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { CharacterSummary, LocaleOption, NavItem } from '../../models/ui-models';
+import { BetaBadgeComponent } from '../primitives/badge.component';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
 import { NAV_ACTIVE_MATCH_OPTIONS } from './nav-active-match';
 import { TopNavDropdownItemComponent } from './top-nav-dropdown-item.component';
@@ -24,6 +25,7 @@ import { TopNavItemComponent } from './top-nav-item.component';
 @Component({
   selector: 'ee-top-nav',
   imports: [
+    BetaBadgeComponent,
     NgTemplateOutlet,
     RouterLinkActive,
     SymbolIconComponent,

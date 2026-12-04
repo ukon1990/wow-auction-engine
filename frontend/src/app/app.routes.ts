@@ -35,6 +35,7 @@ import {
 
 export type TitledRoutes = (Route & {
   icon?: SymbolIconName;
+  beta?: boolean;
   children?: TitledRoutes;
 })[];
 
@@ -381,6 +382,7 @@ export const routes: TitledRoutes = [
         path: 'world',
         title: $localize`:@@route.world:World`,
         icon: 'public',
+        beta: true,
         canActivate: [craftingAvailableGuard],
         loadComponent: () =>
           import('./features/world/world.page').then((module) => module.WorldPage),

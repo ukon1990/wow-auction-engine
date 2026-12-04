@@ -28,13 +28,16 @@ export type PageFrameBodyLayout = 'scroll' | 'fill';
                 {{ eyebrow() }}
               </p>
             }
-            <h1
-              class="font-cinzel text-3xl font-bold text-primary sm:text-4xl"
-              [attr.id]="titleId()"
-              i18n="@@pageFrame.title"
-            >
-              {{ title() }}
-            </h1>
+            <div class="flex flex-wrap items-center gap-3">
+              <h1
+                class="font-cinzel text-3xl font-bold text-primary sm:text-4xl"
+                [attr.id]="titleId()"
+                i18n="@@pageFrame.title"
+              >
+                {{ title() }}
+              </h1>
+              <ng-content select="[eePageTitleAddon]" />
+            </div>
           </div>
           <ng-content select="[eePageActions]" />
         </header>
@@ -44,7 +47,10 @@ export type PageFrameBodyLayout = 'scroll' | 'fill';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-/** Page header and scroll area. Content marked `eePageActions` sits beside the title (below it when narrow). */
+/**
+ * Page header and scroll area. Content marked `eePageActions` sits beside the title (below it when narrow);
+ * `eePageTitleAddon` (a badge) sits right after the heading.
+ */
 export class PageFrameComponent {
   readonly title = input.required<string>();
   readonly eyebrow = input('');

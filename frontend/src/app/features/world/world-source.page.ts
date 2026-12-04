@@ -34,6 +34,7 @@ import {
 } from '@shared/map-picture/map.helpers';
 import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
+  BetaBadgeComponent,
   CopperToCurrencyPipe,
   CurrencyAmountComponent,
   formatCopperCurrency,
@@ -49,6 +50,7 @@ import { dungeonName, injectWorldQuery, WORLD_ROLE_LABELS } from './world.helper
 @Component({
   selector: 'app-world-source-page',
   imports: [
+    BetaBadgeComponent,
     DataBuildComponent,
     CopperToCurrencyPipe,
     CurrencyAmountComponent,

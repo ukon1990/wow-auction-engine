@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { NavItem } from '../../models/ui-models';
+import { BetaBadgeComponent } from '../primitives/badge.component';
 import { SymbolIconComponent } from '../primitives/symbol-icon.component';
 import { NAV_ACTIVE_MATCH_OPTIONS } from './nav-active-match';
 
@@ -9,7 +10,7 @@ export type TopNavItemVariant = 'top' | 'dropdown';
 
 @Component({
   selector: 'ee-top-nav-item',
-  imports: [RouterLink, RouterLinkActive, SymbolIconComponent],
+  imports: [BetaBadgeComponent, RouterLink, RouterLinkActive, SymbolIconComponent],
   template: `
     @if (item().routerLink) {
       <a
@@ -26,6 +27,9 @@ export type TopNavItemVariant = 'top' | 'dropdown';
           <ee-symbol-icon class="text-[18px]" [name]="item().icon" />
         }
         <span [class.whitespace-nowrap]="variant() === 'dropdown'">{{ item().label }}</span>
+        @if (item().beta) {
+          <ee-beta-badge />
+        }
       </a>
     } @else {
       <button

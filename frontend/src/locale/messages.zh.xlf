@@ -6909,7 +6909,7 @@
           <context context-type="linenumber">21,22</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="profile.changePassword" datatype="html"><source> Change password </source><target>Change password</target>
+      <trans-unit id="profile.changePassword" datatype="html"><source> Change password </source><target>修改密码</target>
         
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
@@ -6923,21 +6923,11 @@
           <context context-type="linenumber">113,115</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="profile.session" datatype="html"><source> Session </source><target>会话</target>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
-          <context context-type="linenumber">128,130</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="profile.sessionHint" datatype="html"><source> Sign out of Tradewright on this device. </source><target>在此设备上退出 Tradewright。</target>
-        
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
-          <context context-type="linenumber">131,133</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="profile.data" datatype="html"><source> Your data </source><target> 你的数据 </target></trans-unit>
+      <trans-unit id="profile.security" datatype="html"><source> Security </source><target> 安全 </target></trans-unit>
+      <trans-unit id="profile.gameData" datatype="html"><source> Your game data </source><target> 你的游戏数据 </target></trans-unit>
+      <trans-unit id="badge.beta" datatype="html"><source>Beta</source><target>测试版</target></trans-unit>
+      <trans-unit id="badge.betaHint" datatype="html"><source>Based on data players submit; still being built and checked</source><target>基于玩家提交的数据；仍在完善和核对中</target></trans-unit>
+      <trans-unit id="profile.dangerZone" datatype="html"><source> Danger zone </source><target> 危险区域 </target></trans-unit>
       <trans-unit id="profile.dataHint" datatype="html"><source> Deletes everything private you uploaded with the Tradewright addon, in every game version. Anonymous game data you contributed stays and is no longer linked to you. </source><target> 删除你通过 Tradewright 插件上传的所有私人数据，涵盖所有游戏版本。你贡献的匿名游戏数据会保留，并且不再与你关联。 </target></trans-unit>
       <trans-unit id="profile.deleteData" datatype="html"><source>Delete all my personal data</source><target>删除我的全部个人数据</target></trans-unit>
       <trans-unit id="profile.deleteDataConfirm" datatype="html"><source>Delete all your personal addon data in every game version: characters, inventory, ledger and sales, income, salvage log, upload history and addon settings? Anonymous game data you contributed stays and is no longer linked to you. This cannot be undone.</source><target>删除你在所有游戏版本中的全部个人插件数据：角色、库存、账本和销售、收入、分解记录、上传历史和插件设置？你贡献的匿名游戏数据会保留，并且不再与你关联。此操作无法撤销。</target></trans-unit>

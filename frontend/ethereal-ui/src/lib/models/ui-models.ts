@@ -18,6 +18,8 @@ export interface NavItem {
   /** When set, the entry renders as a router link instead of a button. */
   readonly routerLink?: string | readonly (string | number)[];
   readonly children?: readonly NavItem[];
+  /** Shows a "Beta" badge beside the label. */
+  readonly beta?: boolean;
 }
 
 export interface LocaleOption {

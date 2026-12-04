@@ -39,6 +39,21 @@ async function setup() {
 }
 
 describe('ProfilePage', () => {
+  it('splits the page into labelled sections with the danger zone last', async () => {
+    const { fixture } = await setup();
+    const sections = [...(fixture.nativeElement as HTMLElement).querySelectorAll('section')];
+
+    expect(sections.map((section) => section.querySelector('h2')?.textContent?.trim())).toEqual([
+      'Account',
+      'Your game data',
+      'Security',
+      'Danger zone',
+    ]);
+    expect(sections[0].textContent).toContain('player@example.com');
+    expect(sections[0].textContent).toContain('Sign out');
+    expect(sections[3].textContent).toContain('Delete all my personal data');
+  });
+
   it('deletes all personal data only after the destructive confirm', async () => {
     const { api, confirm, toast, fixture, deleteButton } = await setup();
     confirm.mockResolvedValueOnce(false);

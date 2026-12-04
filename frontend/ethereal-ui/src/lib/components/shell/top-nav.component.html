@@ -237,6 +237,9 @@
         <ee-symbol-icon class="text-[18px]" [name]="item.icon" />
       }
       <span>{{ item.label }}</span>
+      @if (item.beta) {
+        <ee-beta-badge />
+      }
     </a>
   } @else {
     <button

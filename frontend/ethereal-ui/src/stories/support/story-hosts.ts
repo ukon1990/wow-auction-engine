@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/angular-table';
 
 import {
   AdminEditableCellComponent,
+  BetaBadgeComponent,
   CheckboxInputComponent,
   CharacterSummary,
   CurrencyAmount,
@@ -275,8 +276,10 @@ export class PrimitiveControlsStoryHostComponent {
 }
 
 @Component({
-  imports: [QualityBadgeComponent],
-  template: `<ee-quality-badge quality="epic" />`,
+  imports: [BetaBadgeComponent, QualityBadgeComponent],
+  template: `<div class="flex items-center gap-3">
+    <ee-quality-badge quality="epic" /><ee-beta-badge />
+  </div>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QualityBadgeStoryHostComponent {}
