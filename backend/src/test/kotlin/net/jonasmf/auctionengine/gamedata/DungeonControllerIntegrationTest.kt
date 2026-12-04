@@ -114,11 +114,28 @@ class DungeonControllerIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
+    fun `only runs count, for mobs and players per collector and for search and NPC pages`() {
+        upload(monastery())
+        upload(monastery(), otherUser, "other-collector")
+        jdbcTemplate.update("UPDATE contrib_dungeon_run SET runs = 0 WHERE collector_id = (SELECT MAX(id) FROM addon_collector)")
+
+        mvcGet(DUNGEONS, actor = null)
+            .andExpect(jsonPath("$.dungeons[0].players").value(1))
+            .andExpect(jsonPath("$.dungeons[0].mobsPerRun").value(4.0))
+        jdbcTemplate.update("UPDATE contrib_dungeon_run SET runs = 0")
+        mvcGet("/api/world/retail/search?q=scarlet", actor = null).andExpect(jsonPath("$.dungeons", hasSize<Any>(0)))
+        mvcGet("/api/world/retail/npc/$IMP", actor = null).andExpect(jsonPath("$.dungeons", hasSize<Any>(0)))
+    }
+
+    @Test
     fun `invalid dungeon rows are rejected`() {
         val bad =
             listOf(
                 contribution("dungeons" to listOf(run(MONASTERY, 1, npcs = listOf(mob(0, 1, 1))))),
                 contribution("dungeons" to listOf(run(MONASTERY, 1, runs = -1))),
+                contribution("dungeons" to listOf(run(MONASTERY, 1, runs = 10_001))),
+                contribution("dungeons" to listOf(run(MONASTERY, 1, runs = 0, npcs = listOf(mob(IMP, 1, 0))))),
+                contribution("dungeons" to listOf(run(MONASTERY, 1, runs = 1, npcs = listOf(mob(IMP, 0, 501))))),
                 contribution("instances" to listOf(mapOf("instanceId" to MONASTERY, "name" to "x".repeat(129)))),
             )
         mvcPost(

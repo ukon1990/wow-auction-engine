@@ -33,6 +33,8 @@ const LIMITS = {
   epochBuilds: 10_000,
   dungeons: 20_000,
   dungeonNpcs: 1000,
+  /** The server's cap on mob rows over all dungeon runs. */
+  dungeonNpcsTotal: 200_000,
   instances: 5000,
 };
 const MAX_NAME = 128;
@@ -97,6 +99,7 @@ export function contributionSection(
   const sources = sections.sources ?? {};
   const now = nowMs / 1000;
   const seen = <T extends { seenAt: number }>(row: T) => row.seenAt <= now + DAY_SECONDS;
+  let npcTotal = 0;
   return {
     ...(sections.scans
       ? {
@@ -169,6 +172,7 @@ export function contributionSection(
           npcs: dungeonNpcs(table(run['seen']), table(run['looted'])),
         })),
       )
+      .filter((run) => run.runs > 0 && (npcTotal += run.npcs.length) <= LIMITS.dungeonNpcsTotal)
       .slice(0, LIMITS.dungeons),
     instances: ids(sources['instances'], true)
       .flatMap(([instanceId, name]) =>

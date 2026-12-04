@@ -40,7 +40,7 @@ const detail: WorldDungeonDetail = {
   ],
 };
 
-async function render(answer: Observable<WorldDungeonDetail>) {
+async function render(answer: Observable<WorldDungeonDetail>, instanceId = '1209') {
   const getWorldDungeon = vi.fn(() => answer);
   TestBed.configureTestingModule({
     providers: [
@@ -56,7 +56,7 @@ async function render(answer: Observable<WorldDungeonDetail>) {
       },
     ],
   });
-  const harness = await RouterTestingHarness.create('/eu/silvermoon/world/dungeon/1209');
+  const harness = await RouterTestingHarness.create(`/eu/silvermoon/world/dungeon/${instanceId}`);
   await harness.fixture.whenStable();
   return { getWorldDungeon, harness, element: harness.routeNativeElement as HTMLElement };
 }
@@ -108,5 +108,14 @@ describe('WorldDungeonPage', () => {
     expect(failed.element.querySelector('[role="alert"]')?.textContent).toContain(
       'could not be loaded',
     );
+  });
+
+  it('says so for an id that is not a dungeon, without asking', async () => {
+    for (const instanceId of ['abc', '0', '-3', '1.5']) {
+      const { getWorldDungeon, element } = await render(of(detail), instanceId);
+      expect(getWorldDungeon).not.toHaveBeenCalled();
+      expect(element.textContent).toContain('No one has shared runs of this dungeon yet.');
+      TestBed.resetTestingModule();
+    }
   });
 });

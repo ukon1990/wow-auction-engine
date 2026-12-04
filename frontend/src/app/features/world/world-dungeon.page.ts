@@ -55,20 +55,23 @@ export class WorldDungeonPage {
 
   private readonly routeParams = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly id = computed(() => Number(this.routeParams()?.get('instanceId')));
+  private readonly validId = computed(() => Number.isInteger(this.id()) && this.id() > 0);
 
   protected readonly resource = rxResource({
     params: () => {
       const params = this.query.params();
       const request = this.professions.request();
-      return params && request && this.id() ? { ...params, ...request, id: this.id() } : undefined;
+      return params && request && this.validId()
+        ? { ...params, ...request, id: this.id() }
+        : undefined;
     },
     stream: ({ params: { gameVersion, id, locale, region, realmSlug, professions } }) =>
       this.api.getWorldDungeon(gameVersion, id, locale, region, realmSlug, professions),
   });
-  /** Angular wraps a non-Error failure (an HttpErrorResponse) and keeps it as the `cause`. */
+  /** An invalid id, or a 404; Angular wraps a non-Error failure (an HttpErrorResponse) and keeps it as the `cause`. */
   protected readonly notFound = computed(() => {
     const error = this.resource.error() as { status?: number; cause?: { status?: number } };
-    return (error?.status ?? error?.cause?.status) === 404;
+    return !this.validId() || (error?.status ?? error?.cause?.status) === 404;
   });
   protected readonly detail = computed(() =>
     this.resource.hasValue() ? this.resource.value() : null,

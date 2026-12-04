@@ -33,8 +33,17 @@ data class DungeonNpcRow(
 
 private val INSTANCE_NAME = nameOf("contrib_instance", "instance_id", "ds.instance_id")
 
-/** Rows `[row]` of the requested dungeon, or of all without one (`:instanceId` null). */
-private fun ofDungeon(row: String) = "$row.game_version_id = :gameVersionId AND (:instanceId IS NULL OR $row.instance_id = :instanceId)"
+/** [sum] as an INT column, clamped. */
+private fun capped(sum: String) = "LEAST($sum, ${Int.MAX_VALUE})"
+
+/** Dungeon `[row]` has runs counted by its collector in the epoch. */
+private fun hasRuns(row: String) =
+    "EXISTS (SELECT 1 FROM contrib_dungeon_run hr WHERE hr.collector_id = $row.collector_id AND hr.game_version_id = $row.game_version_id " +
+        "AND hr.epoch = $row.epoch AND hr.instance_id = $row.instance_id AND hr.runs > 0)"
+
+/** Dungeon `[row]` has runs counted by any collector. */
+private fun anyRuns(row: String) =
+    "EXISTS (SELECT 1 FROM contrib_dungeon_run hr WHERE hr.game_version_id = :gameVersionId AND hr.instance_id = $row.instance_id AND hr.runs > 0)"
 
 /**
  * CTE `ds`: the patch rule ([buildScopeColumns]) per dungeon, its runs being the sample; seen and looted counts follow
@@ -45,7 +54,7 @@ private val DUNGEON_SCOPE =
     ds AS (
         SELECT dr.instance_id, ${buildScopeColumns(currentSum("dr.runs", "dr"), "SUM(dr.runs)", MIN_CURRENT_RUNS, newestVersionSql("dr"))}
         FROM contrib_dungeon_run dr ${epochBuildJoin("dr")} ${currentVersionJoin(":gameVersionId")}
-        WHERE ${ofDungeon("dr")}
+        WHERE dr.game_version_id = :gameVersionId
         GROUP BY dr.instance_id
     )
     """.trimIndent()
@@ -53,7 +62,7 @@ private val DUNGEON_SCOPE =
 /** CTE `r` of the dungeons' NPCs and `loot_scope`, the patch rule of their loot (as zone places). */
 private val DUNGEON_SOURCES =
     """
-    r AS (SELECT DISTINCT 'npc' AS kind, dn.npc_id AS ref_id FROM contrib_dungeon_npc dn WHERE ${ofDungeon("dn")}),
+    r AS (SELECT DISTINCT 'npc' AS kind, dn.npc_id AS ref_id FROM contrib_dungeon_npc dn WHERE dn.game_version_id = :gameVersionId),
     ${lootScopeCte("SELECT k.source_kind, r.ref_id AS source_id FROM r JOIN ($LOOT_KINDS) k ON k.kind = r.kind")}
     """.trimIndent()
 
@@ -64,53 +73,41 @@ class DungeonRepository(
 ) {
     private val jdbc = NamedParameterJdbcTemplate(jdbcTemplate)
 
-    private fun params(
-        gameVersionId: Int,
-        instanceId: Int?,
-    ) = mapOf("gameVersionId" to gameVersionId, "instanceId" to instanceId)
+    private fun params(gameVersionId: Int) = mapOf("gameVersionId" to gameVersionId)
 
     /** Dungeons with counted runs, under their patch rule. */
-    fun runs(
-        gameVersionId: Int,
-        instanceId: Int?,
-    ): List<DungeonRunRow> =
+    fun runs(gameVersionId: Int): List<DungeonRunRow> =
         jdbc.query(
             """
             WITH $DUNGEON_SCOPE
-            SELECT ds.instance_id, ds.build_scope, ds.build, $INSTANCE_NAME AS name, SUM(dr.runs) AS runs,
+            SELECT ds.instance_id, ds.build_scope, ds.build, $INSTANCE_NAME AS name, ${capped("SUM(dr.runs)")} AS runs,
                    COUNT(DISTINCT ac.owner_subject) AS players
             FROM ds JOIN contrib_dungeon_run dr ON dr.game_version_id = :gameVersionId AND dr.instance_id = ds.instance_id
             ${epochBuildJoin("dr")}
-            JOIN addon_collector ac ON ac.id = dr.collector_id
+            JOIN addon_collector ac ON ac.id = dr.collector_id AND dr.runs > 0
             WHERE ${inScopeSql("ds", "dr")}
             GROUP BY ds.instance_id, ds.build_scope, ds.build
             HAVING SUM(dr.runs) > 0
             """.trimIndent(),
-            params(gameVersionId, instanceId),
+            params(gameVersionId),
         ) { rs, _ -> DungeonRunRow(rs.getInt("instance_id"), rs.getString("name"), rs.getInt("runs"), rs.getInt("players"), rs.dataBuild()) }
 
     /** Mobs met and looted per dungeon and NPC in the counted runs. */
-    fun npcs(
-        gameVersionId: Int,
-        instanceId: Int?,
-    ): List<DungeonNpcRow> =
+    fun npcs(gameVersionId: Int): List<DungeonNpcRow> =
         jdbc.query(
             """
             WITH $DUNGEON_SCOPE
-            SELECT dn.instance_id, dn.npc_id, ${WorldSourceKind.NPC.nameSql("dn.npc_id")} AS name, SUM(dn.seen) AS seen, SUM(dn.looted) AS looted
+            SELECT dn.instance_id, dn.npc_id, ${WorldSourceKind.NPC.nameSql("dn.npc_id")} AS name, ${capped("SUM(dn.seen)")} AS seen, ${capped("SUM(dn.looted)")} AS looted
             FROM ds JOIN contrib_dungeon_npc dn ON dn.game_version_id = :gameVersionId AND dn.instance_id = ds.instance_id
             ${epochBuildJoin("dn")}
-            WHERE ${inScopeSql("ds", "dn")}
+            WHERE ${inScopeSql("ds", "dn")} AND ${hasRuns("dn")}
             GROUP BY dn.instance_id, dn.npc_id
             """.trimIndent(),
-            params(gameVersionId, instanceId),
+            params(gameVersionId),
         ) { rs, _ -> DungeonNpcRow(rs.getInt("instance_id"), rs.getInt("npc_id"), rs.getString("name"), rs.getInt("seen"), rs.getInt("looted")) }
 
     /** Kills, gathering kills and pickpockets of the dungeons' NPCs, counted and under the patch rule like zone places. */
-    fun tallies(
-        gameVersionId: Int,
-        instanceId: Int?,
-    ): Map<Int, MobTally> =
+    fun tallies(gameVersionId: Int): Map<Int, MobTally> =
         jdbc
             .query(
                 """
@@ -123,7 +120,7 @@ class DungeonRepository(
                        (SELECT SUM(ls.coin) FROM $SCOPED_LOOT WHERE $IN_SCOPE AND $PICKPOCKET) AS pickpocket_coin
                 FROM r
                 """.trimIndent(),
-                params(gameVersionId, instanceId),
+                params(gameVersionId),
             ) { rs, _ ->
                 rs.getInt("ref_id") to
                     MobTally(
@@ -138,7 +135,6 @@ class DungeonRepository(
     /** The counted loot items of the dungeons' NPCs per loot kind, priced on [house] (as `WorldRepository.zoneLoot`). */
     fun loot(
         gameVersionId: Int,
-        instanceId: Int?,
         house: PriceHouse?,
     ): List<ZoneLootRow> =
         jdbc.query(
@@ -155,7 +151,7 @@ class DungeonRepository(
             ${pricesCte("SELECT DISTINCT item_id FROM li", gameVersionId, house)}
             SELECT li.ref_id, li.source_kind, li.held, li.amount, prices.* FROM li JOIN prices ON prices.item_id = li.item_id
             """.trimIndent(),
-            params(gameVersionId, instanceId) + house.params(),
+            params(gameVersionId) + house.params(),
         ) { rs, _ ->
             ZoneLootRow(
                 kind = WorldSourceKind.NPC,
@@ -176,6 +172,7 @@ class DungeonRepository(
             """
             SELECT ds.instance_id, $INSTANCE_NAME AS name
             FROM (SELECT DISTINCT instance_id FROM contrib_dungeon_npc WHERE game_version_id = :gameVersionId AND npc_id = :npcId) ds
+            WHERE ${anyRuns("ds")}
             ORDER BY ds.instance_id
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "npcId" to npcId),
@@ -190,6 +187,7 @@ class DungeonRepository(
             """
             SELECT ds.instance_id, $INSTANCE_NAME AS name
             FROM (SELECT DISTINCT instance_id FROM contrib_instance WHERE game_version_id = :gameVersionId AND name LIKE :like ESCAPE '!') ds
+            WHERE ${anyRuns("ds")}
             ORDER BY name, ds.instance_id LIMIT $SEARCH_LIMIT
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "like" to "%${term.escapeLike()}%"),

@@ -23,6 +23,9 @@ private val SCAN_KEPT = Duration.ofDays(14)
 /** Mob rows over all dungeon runs of one upload, as many as loot sources. */
 private const val MAX_DUNGEON_NPCS = 200_000
 
+/** Mobs of one NPC met or looted per dungeon run at most; a row without runs has none. */
+private const val MAX_MOBS_PER_RUN = 500L
+
 /** The shared part of an upload: storing it, withdrawing it and the admin's contributor list and block. */
 @Service
 class AddonContributionService(
@@ -47,6 +50,9 @@ class AddonContributionService(
         }
         if (!import.contribute) badRequest("The import does not contribute")
         if (section.dungeons.orEmpty().sumOf { it.npcs.size } > MAX_DUNGEON_NPCS) badRequest("Too many dungeon mobs")
+        if (section.dungeons.orEmpty().any { run -> run.npcs.any { maxOf(it.seen, it.looted) > run.runs * MAX_MOBS_PER_RUN } }) {
+            badRequest("More dungeon mobs than runs allow")
+        }
         val collectorId = repository.collectorId(importId) ?: badRequest("The import does not contribute")
         val gameVersion = requireNotNull(GameVersion.fromCode(import.gameVersion.value))
         val scanRows = scanRows(Region.fromString(import.region), gameVersion, section.scans)

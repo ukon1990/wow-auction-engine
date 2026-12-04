@@ -7541,7 +7541,7 @@
       <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {vende 1 objeto} other {vende <x id="INTERPOLATION"/> objetos}}</target></trans-unit>
       <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>entrena a jugadores</target></trans-unit>
       <trans-unit id="world.drops" datatype="html"><source>{VAR_PLURAL, plural, =1 {drops 1 item} other {drops <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {suelta 1 objeto} other {suelta <x id="INTERPOLATION"/> objetos}}</target></trans-unit>
-      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones and items</source><target>Buscar PNJ, objetos, zonas y artículos</target></trans-unit>
+      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones, items and dungeons</source><target>Buscar PNJ, objetos, zonas, artículos y mazmorras</target></trans-unit>
       <trans-unit id="world.search.items" datatype="html"><source> Items </source><target> Artículos </target></trans-unit>
       <trans-unit id="world.itemFilter" datatype="html"><source>Where to get <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
             [itemId]=&quot;itemId()!&quot;

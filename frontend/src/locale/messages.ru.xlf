@@ -7541,7 +7541,7 @@
       <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, one {продаёт <x id="INTERPOLATION"/> предмет} few {продаёт <x id="INTERPOLATION"/> предмета} many {продаёт <x id="INTERPOLATION"/> предметов} other {продаёт <x id="INTERPOLATION"/> предмета}}</target></trans-unit>
       <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>обучает игроков</target></trans-unit>
       <trans-unit id="world.drops" datatype="html"><source>{VAR_PLURAL, plural, =1 {drops 1 item} other {drops <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, one {даёт <x id="INTERPOLATION"/> предмет} few {даёт <x id="INTERPOLATION"/> предмета} many {даёт <x id="INTERPOLATION"/> предметов} other {даёт <x id="INTERPOLATION"/> предмета}}</target></trans-unit>
-      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones and items</source><target>Поиск НИП, объектов, зон и предметов</target></trans-unit>
+      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones, items and dungeons</source><target>Поиск НИП, объектов, зон, предметов и подземелий</target></trans-unit>
       <trans-unit id="world.search.items" datatype="html"><source> Items </source><target> Предметы </target></trans-unit>
       <trans-unit id="world.itemFilter" datatype="html"><source>Where to get <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
             [itemId]=&quot;itemId()!&quot;

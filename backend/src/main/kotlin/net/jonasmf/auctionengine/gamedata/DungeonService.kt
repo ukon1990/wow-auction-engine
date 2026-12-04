@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.gamedata
 
+import net.jonasmf.auctionengine.gamedata.route.RouteCache
 import net.jonasmf.auctionengine.gamedata.route.RouteRepository
 import net.jonasmf.auctionengine.generated.model.NpcFacts
 import net.jonasmf.auctionengine.generated.model.WorldDungeon
@@ -9,11 +10,15 @@ import net.jonasmf.auctionengine.generated.model.WorldDungeonDetailMobsInner
 import net.jonasmf.auctionengine.generated.model.WorldDungeons
 import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.time.Duration
 
 private const val MAX_DROPS = 200
+private const val MAX_CACHED_HOUSES = 64
 
 /** One dungeon's runs and mobs with the facts of its NPCs. */
 private class LoadedDungeon(
@@ -31,7 +36,11 @@ class DungeonService(
     private val npcFacts: NpcFactsRepository,
     private val portraits: NpcPortraitRepository,
     private val items: RouteRepository,
+    clock: Clock,
+    @param:Value("\${wae.world.dungeons-cache:PT5M}") cacheFor: Duration,
 ) {
+    private val loaded = RouteCache<Pair<Int, PriceHouse?>, List<LoadedDungeon>>(cacheFor, MAX_CACHED_HOUSES, clock)
+
     fun dungeons(
         gameVersion: String,
         region: String?,
@@ -42,7 +51,7 @@ class DungeonService(
         val version = contributedGameVersion(gameVersion)
         val applied = world.professions(version, requested, subject)
         val house = world.priceHouse(version, region, realmSlug)
-        val dungeons = load(version.id, null, house).map { it.toModel(applied, house != null) }
+        val dungeons = load(version.id, house).map { it.toModel(applied, house != null) }
         return WorldDungeons(
             applied,
             dungeons.sortedWith(compareByDescending<WorldDungeon> { it.valuePerRun ?: -1L }.thenByDescending { it.runs }.thenBy { it.instanceId }),
@@ -61,7 +70,7 @@ class DungeonService(
         val version = contributedGameVersion(gameVersion)
         val applied = world.professions(version, requested, subject)
         val house = world.priceHouse(version, region, realmSlug)
-        val dungeon = load(version.id, instanceId, house, withLoot = true).singleOrNull() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "No runs contributed")
+        val dungeon = load(version.id, house).find { it.run.instanceId == instanceId } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "No runs contributed")
         val priced = house != null
         val portraitUrls = portraits.urls(version.id, dungeon.mobs.map { it.npcId })
         val mobs =
@@ -108,18 +117,21 @@ class DungeonService(
         )
     }
 
-    /** The dungeons (or [instanceId]) with their mobs; loot only priced on [house], and read only with a house or [withLoot]. */
+    /** The dungeons with their mobs, cached per house; loot and tallies only with a [house] to price them on. */
     private fun load(
         gameVersionId: Int,
-        instanceId: Int?,
         house: PriceHouse?,
-        withLoot: Boolean = house != null,
+    ): List<LoadedDungeon> = loaded.get(gameVersionId to house) { read(gameVersionId, house) }
+
+    private fun read(
+        gameVersionId: Int,
+        house: PriceHouse?,
     ): List<LoadedDungeon> {
-        val runs = repository.runs(gameVersionId, instanceId)
+        val runs = repository.runs(gameVersionId)
         if (runs.isEmpty()) return emptyList()
-        val npcs = repository.npcs(gameVersionId, instanceId).groupBy { it.instanceId }
-        val tallies = if (withLoot) repository.tallies(gameVersionId, instanceId) else emptyMap()
-        val loot = if (withLoot) repository.loot(gameVersionId, instanceId, house).groupBy { it.refId } else emptyMap()
+        val npcs = repository.npcs(gameVersionId).groupBy { it.instanceId }
+        val tallies = if (house != null) repository.tallies(gameVersionId) else emptyMap()
+        val loot = if (house != null) repository.loot(gameVersionId, house).groupBy { it.refId } else emptyMap()
         val facts = npcFacts.facts(gameVersionId, npcs.values.flatten().map { it.npcId })
         return runs.map { run ->
             val rows = npcs[run.instanceId].orEmpty()

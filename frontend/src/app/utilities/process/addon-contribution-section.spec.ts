@@ -48,7 +48,7 @@ describe('contributionSection', () => {
               },
               'name:x': { runs: 1 },
             },
-            { '1210': { runs: 1 } },
+            { '1210': { runs: 1 }, '1211': { runs: 0, looted: { '1001': 1 } } },
           ],
           instances: { '1209': 'The Rookery', '1210': 'x'.repeat(200), '1211': 7, '1212': '' },
         },
@@ -72,6 +72,17 @@ describe('contributionSection', () => {
       { instanceId: 1209, name: 'The Rookery' },
       { instanceId: 1210, name: 'x'.repeat(128) },
     ]);
+  });
+
+  it('stops adding dungeon runs at 200000 mobs in all', () => {
+    const seen = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => [index + 1, 1]));
+    const runs = Object.fromEntries(
+      Array.from({ length: 201 }, (_, index) => [index + 1, { runs: 1, seen }]),
+    );
+
+    const { dungeons } = contributionSection(sections({ sources: { dungeons: [runs] } }));
+
+    expect(dungeons).toHaveLength(200);
   });
 
   it('never sends the salvage log or its character', () => {

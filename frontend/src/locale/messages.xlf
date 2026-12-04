@@ -10240,7 +10240,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="world.search.label" datatype="html">
-        <source>Search NPCs, objects, zones and items</source>
+        <source>Search NPCs, objects, zones, items and dungeons</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/world/world.page.ts</context>
           <context context-type="linenumber">336</context>

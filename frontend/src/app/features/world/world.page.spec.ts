@@ -165,6 +165,7 @@ const api = {
       items: [{ itemId: 858, name: 'Lesser Healing Potion', quality: 'COMMON', places: 2 }],
     }),
   ),
+  listWorldRoutes: vi.fn(),
   listWorldDungeons: vi.fn((): Observable<WorldDungeons> =>
     of({
       professions: [],
@@ -644,6 +645,28 @@ describe('WorldPage', () => {
     expect(navigate).toHaveBeenCalledWith(['npc', 7], expect.anything());
     results.querySelectorAll<HTMLElement>('[role="option"]')[3]!.click();
     expect(navigate).toHaveBeenCalledWith(['dungeon', 1209], expect.anything());
+  });
+
+  it('draws no farming route while the dungeons are listed', async () => {
+    const { element } = await render('/world?list=dungeons&route=49');
+    const pressed = (label: string) =>
+      [...element.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === label)
+        ?.getAttribute('aria-pressed');
+
+    expect(api.listWorldRoutes).not.toHaveBeenCalled();
+    expect(pressed('Farming routes')).toBe('false');
+    expect(pressed('Dungeons')).toBe('true');
+  });
+
+  it('lists the dungeons players ran when no one shared places', async () => {
+    api.getWorldAtlas.mockReturnValueOnce(of({ ...atlas, maps: [] }));
+    const { element } = await render();
+
+    expect(element.textContent).toContain('No one has shared places for this game version yet.');
+    expect(element.querySelector('a[href$="/world/dungeon/1209"]')?.textContent).toBe(
+      'The Rookery',
+    );
   });
 
   it('lists the dungeons players ran in a tab kept in the address', async () => {

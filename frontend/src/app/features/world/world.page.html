@@ -207,6 +207,7 @@
     >
       No one has shared places for this game version yet.
     </p>
+    <app-world-dungeons />
   } @else if (loaded()) {
     <button
       type="button"
@@ -441,9 +442,9 @@
                 <button
                   type="button"
                   class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                  [class.border-primary]="routesOpen() && !dungeonsOpen()"
-                  [class.text-primary]="routesOpen() && !dungeonsOpen()"
-                  [attr.aria-pressed]="routesOpen() && !dungeonsOpen()"
+                  [class.border-primary]="routesOpen()"
+                  [class.text-primary]="routesOpen()"
+                  [attr.aria-pressed]="routesOpen()"
                   (click)="showList('routes')"
                   i18n="@@world.routes.title"
                 >

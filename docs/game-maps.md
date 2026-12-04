@@ -317,7 +317,8 @@ The loop and per hour are **website-only estimates** for display; they never cha
 Issue #152; `gamedata/DungeonService.kt`, `DungeonRepository.kt`, `DungeonValue.kt`. Uploads send the addon's
 `dungeons[epoch][instanceID] = { runs, seen, looted }` and `instances[instanceID] = name`; they are stored per
 collector and epoch in `contrib_dungeon_run`, `contrib_dungeon_npc` and `contrib_instance` (V49), counts only growing
-within an epoch like loot tallies, names as the client gave them (no locale).
+within an epoch like loot tallies, names as the client gave them (no locale). A row may hold at most 500 mobs of one
+NPC per run (400 otherwise); only rows of a collector's epoch with runs count.
 
 - `GET /api/world/{gameVersion}/dungeons` and `/dungeons/{instanceId}` (Retail and Forever, public): runs, players
   (accounts), mobs met per run (per mob the larger of seen and looted, as retail hides creatures in dungeons), level
@@ -327,7 +328,9 @@ within an epoch like loot tallies, names as the client gave them (no locale).
   gathering kill and only with the item's profession, pickpocketing only with Pickpocket).
 - Patch rule: a dungeon's runs are its sample (at least 5 current-patch runs); seen and looted follow the runs' epochs.
   Value per kill keeps each mob's own loot rule.
-- World search returns `dungeons` by name; an NPC page lists the `dungeons` it was met or looted in.
+- The load per game version and house is cached for `wae.world.dungeons-cache` (default 5 minutes); professions
+  apply after it.
+- World search returns `dungeons` with runs by name; an NPC page lists the `dungeons` with runs it was met or looted in.
 - Frontend: the World page's "Dungeons" tab (`?list=dungeons`, `world-dungeons.component.ts`) and the dungeon page
   (`world/dungeon/:instanceId`, `world-dungeon.page.ts`); uploads send both sections from
   `utilities/process/addon-contribution-section.ts`.

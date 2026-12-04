@@ -1,4 +1,8 @@
-<ee-page-frame [title]="name()" [eyebrow]="eyebrow" [loading]="!detail() && !resource.error()">
+<ee-page-frame
+  [title]="name()"
+  [eyebrow]="eyebrow"
+  [loading]="!detail() && !resource.error() && !notFound()"
+>
   <a
     class="text-sm text-primary underline"
     [routerLink]="worldLink()"

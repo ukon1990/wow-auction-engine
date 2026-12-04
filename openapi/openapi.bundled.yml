@@ -12112,6 +12112,7 @@ components:
                 type: integer
                 format: int32
                 minimum: 1
+                maximum: 100000
               instanceId:
                 type: integer
                 format: int32
@@ -12120,6 +12121,8 @@ components:
                 type: integer
                 format: int32
                 minimum: 0
+                maximum: 10000
+                description: Mobs per NPC are at most 500 per run.
               npcs:
                 type: array
                 maxItems: 1000
@@ -12139,11 +12142,13 @@ components:
                       type: integer
                       format: int32
                       minimum: 0
+                      maximum: 100000
                       description: Mobs met in the runs; 0 where the game hid them.
                     looted:
                       type: integer
                       format: int32
                       minimum: 0
+                      maximum: 100000
         instances:
           type: array
           maxItems: 5000

@@ -7541,7 +7541,7 @@
       <trans-unit id="world.sells" datatype="html"><source>{VAR_PLURAL, plural, =1 {sells 1 item} other {sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, other {出售 <x id="INTERPOLATION"/> 件物品}}</target></trans-unit>
       <trans-unit id="world.trains" datatype="html"><source>trains players</source><target>训练玩家</target></trans-unit>
       <trans-unit id="world.drops" datatype="html"><source>{VAR_PLURAL, plural, =1 {drops 1 item} other {drops <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, other {掉落 <x id="INTERPOLATION"/> 种物品}}</target></trans-unit>
-      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones and items</source><target>搜索 NPC、物体、区域和物品</target></trans-unit>
+      <trans-unit id="world.search.label" datatype="html"><source>Search NPCs, objects, zones, items and dungeons</source><target>搜索 NPC、物体、区域、物品和地下城</target></trans-unit>
       <trans-unit id="world.search.items" datatype="html"><source> Items </source><target> 物品 </target></trans-unit>
       <trans-unit id="world.itemFilter" datatype="html"><source>Where to get <x id="START_TAG_APP_ITEM_LINK" ctype="x-app_item_link" equiv-text="&lt;app-item-link
             [itemId]=&quot;itemId()!&quot;

@@ -75,7 +75,7 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - **Addon data** (`/profile/addon-data`): signed-in users upload their Tradewright SavedVariables folder; the browser
   parses it in a web worker (`utilities/process/tradewright-upload.ts`) and sends normalized JSON to
   `/profile/addon-imports`. Each upload has a private part (only the owner sees it) and an opt-in anonymous
-  contribution; Forever characters need a ruleset per realm (asked only when the files lack or disagree on it), and
+  contribution (it also sends dungeon runs and names); Forever characters need a ruleset per realm (asked only when the files lack or disagree on it), and
   Forever scans go to the auction house in their key (AuctionDB format 5) or a chosen one. Imports are kept per game version. Tabs
   `/profile/addon-data/{inventory,sales,profit}` (Retail/Forever via `gameVersion` query param) show holdings valued
   at current prices, the sales ledger and income/profit; item detail shows a private "Your stock and sales" block.

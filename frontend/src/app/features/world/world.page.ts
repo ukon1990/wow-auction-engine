@@ -277,13 +277,14 @@ export class WorldPage {
   });
   /** The `route` query param: the map whose farming route is drawn, instead of its places. */
   private readonly routeMapId = computed(() => Number(this.queryParams()?.get('route')) || null);
-  /** The farming routes show instead of the place list; open from the start with a route in the address. */
-  protected readonly routesOpen = linkedSignal<number | null, boolean>({
-    source: this.routeMapId,
-    computation: (mapId, previous) => !!mapId || (previous?.value ?? false),
-  });
   /** The `list=dungeons` query param: the dungeons players ran show instead of the place list. */
   protected readonly dungeonsOpen = computed(() => this.queryParams()?.get('list') === 'dungeons');
+  /** The farming routes show instead of the place list; open from the start with a route in the address, closed with the dungeons. */
+  protected readonly routesOpen = linkedSignal({
+    source: () => ({ mapId: this.routeMapId(), dungeons: this.dungeonsOpen() }),
+    computation: ({ mapId, dungeons }, previous?: { value: boolean }) =>
+      !dungeons && (!!mapId || (previous?.value ?? false)),
+  });
   protected readonly routes = injectWorldRoutes(this.itemId, this.routeMapId, this.routesOpen);
   /** The selected route's numbered stops, loop and the box around them, on the flat map (`atlas`) or its own map. */
   private readonly routeLayer = computed(() => {
@@ -407,7 +408,7 @@ export class WorldPage {
   protected readonly roleLabels = WORLD_ROLE_LABELS;
   protected readonly dungeonName = dungeonName;
   protected readonly copper = formatCopperCurrency;
-  protected readonly searchLabel = $localize`:@@world.search.label:Search NPCs, objects, zones and items`;
+  protected readonly searchLabel = $localize`:@@world.search.label:Search NPCs, objects, zones, items and dungeons`;
 
   constructor() {
     effect(() => {
