@@ -6,9 +6,11 @@ import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.realm.ConnectedRealmService
 import net.jonasmf.auctionengine.realm.repository.RealmCatalogJdbcRepository
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.cache.CacheManager
 import org.springframework.jdbc.core.JdbcTemplate
 
 class ClassicAuctionHouseSyncTest : IntegrationTestBase() {
@@ -26,6 +28,9 @@ class ClassicAuctionHouseSyncTest : IntegrationTestBase() {
 
     @Autowired
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    lateinit var cacheManager: CacheManager
 
     // Fixture connected realm 4440 (Everlook and Ook Ook, EU) in dynamic-classic.
     private val connectedId = 4440
@@ -66,6 +71,31 @@ class ClassicAuctionHouseSyncTest : IntegrationTestBase() {
             queryInt("SELECT COUNT(*) FROM auction_house WHERE connected_id = ? AND last_modified > '1970-01-02'", commodityId),
         )
     }
+
+    @Test
+    fun `a fetched MoP Classic house without a recent update of 50 auctions is inactive`() {
+        connectedRealmService.updateRealms()
+        fun everlook() = realmCatalogJdbcRepository.findRealmCatalogRows().single { it.slug == "classic-everlook" }
+        fun everlookDetail() = requireNotNull(realmCatalogJdbcRepository.findRealmDetailRow(Region.Europe, "classic-everlook"))
+
+        jdbcTemplate.update("UPDATE auction_house SET last_modified = NULL WHERE connected_id = ?", connectedId)
+        assertTrue(everlookDetail().active, "never fetched")
+
+        jdbcTemplate.update("UPDATE auction_house SET last_modified = NOW() WHERE connected_id = ?", connectedId)
+        jdbcTemplate.update(insertHistory, 49, connectedId)
+        assertFalse(everlookDetail().active)
+        cacheManager.getCache("realmCatalog")?.clear()
+        assertFalse(everlook().active)
+
+        jdbcTemplate.update("UPDATE connected_realm_update_history SET auction_count = 50 WHERE connected_realm_id = ?", connectedId)
+        assertTrue(everlookDetail().active)
+    }
+
+    private val insertHistory =
+        """
+        INSERT INTO connected_realm_update_history (auction_count, last_modified, update_timestamp, connected_realm_id)
+        VALUES (?, NOW(), NOW(), ?)
+        """.trimIndent()
 
     private fun queryInt(
         sql: String,

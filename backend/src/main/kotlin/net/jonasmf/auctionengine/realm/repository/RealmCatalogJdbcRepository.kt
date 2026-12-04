@@ -21,7 +21,26 @@ data class RealmCatalogRow(
     val slug: String,
     val locale: String,
     val timezone: String,
+    /** False for MoP Classic realms Blizzard still lists but whose house had almost no auctions lately. */
+    val active: Boolean = true,
 )
+
+/**
+ * A MoP Classic house is inactive once fetched but without an update of at least this many auctions in the last two
+ * days. Blizzard still lists the pre-merge realms; their dumps are empty or nearly so (empty ones write no history).
+ */
+const val INACTIVE_CLASSIC_AUCTION_THRESHOLD = 50
+
+private val ACTIVE_SQL =
+    """
+    (cr.game_version_id <> ${GameVersion.CLASSIC.id} OR ah.last_modified IS NULL OR EXISTS (
+        SELECT 1
+        FROM connected_realm_update_history h
+        WHERE h.connected_realm_id = cr.id
+          AND h.update_timestamp > NOW() - INTERVAL 2 DAY
+          AND h.auction_count >= $INACTIVE_CLASSIC_AUCTION_THRESHOLD
+    ))
+    """.trimIndent()
 
 data class RealmDetailRow(
     val connectedRealmId: Int,
@@ -39,6 +58,7 @@ data class RealmDetailRow(
     val commodityLastDailyPriceUpdate: Instant?,
     val commodityLastModified: Instant?,
     val commodityNextUpdate: Instant?,
+    val active: Boolean = true,
 )
 
 @Repository
@@ -57,8 +77,10 @@ class RealmCatalogJdbcRepository(
                 r.category,
                 r.slug,
                 r.locale,
-                r.timezone
+                r.timezone,
+                $ACTIVE_SQL AS active
             FROM connected_realm cr
+            JOIN auction_house ah ON ah.id = cr.auction_house_id
             JOIN connected_realm_realms crr ON crr.connected_realm_id = cr.id
             JOIN realm r ON r.id = crr.realms_id
             WHERE cr.id >= 0
@@ -91,7 +113,8 @@ class RealmCatalogJdbcRepository(
                     commodity_cr.id AS commodityConnectedRealmId,
                     commodity_ah.last_daily_price_update AS commodityLastDailyPriceUpdate,
                     commodity_ah.last_modified AS commodityLastModified,
-                    commodity_ah.next_update AS commodityNextUpdate
+                    commodity_ah.next_update AS commodityNextUpdate,
+                    $ACTIVE_SQL AS active
                 FROM realm r
                 JOIN connected_realm_realms crr ON crr.realms_id = r.id
                 JOIN connected_realm cr ON cr.id = crr.connected_realm_id
@@ -129,6 +152,7 @@ class RealmCatalogJdbcRepository(
             slug = rs.getString("slug"),
             locale = rs.getLocaleValue("locale"),
             timezone = rs.getString("timezone"),
+            active = rs.getBoolean("active"),
         )
 
     private fun ResultSet.toRealmDetailRow(): RealmDetailRow =
@@ -148,6 +172,7 @@ class RealmCatalogJdbcRepository(
             commodityLastDailyPriceUpdate = getInstant("commodityLastDailyPriceUpdate"),
             commodityLastModified = getInstant("commodityLastModified"),
             commodityNextUpdate = getInstant("commodityNextUpdate"),
+            active = getBoolean("active"),
         )
 
     /**

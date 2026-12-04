@@ -89,6 +89,16 @@ const FALLBACK_CHARACTER: CharacterSummary = {
           (switched)="mobileNavOpen.set(false)"
         />
       </ee-top-nav>
+      @if (realmInactive()) {
+        <p
+          role="status"
+          class="bg-surface-container-high px-4 py-2 text-center text-sm text-on-surface"
+          i18n="@@app.realmInactive"
+        >
+          Blizzard reports almost no auctions on this realm. Most MoP Classic players moved to the
+          new realms, so pick another one under Change realm.
+        </p>
+      }
       <div class="flex min-h-0 min-w-0 flex-1 flex-col phone:flex-auto">
         <router-outlet />
       </div>
@@ -105,6 +115,7 @@ export class App {
   protected readonly mobileNavOpen = signal(false);
   readonly commodityDetails = this.realmSelection.commodityDetails.asReadonly();
   readonly auctionHouseDetails = this.realmSelection.auctionHouseDetails.asReadonly();
+  protected readonly realmInactive = this.realmSelection.inactive.asReadonly();
   protected readonly hasSelectedRealm = computed(() => this.realmSelection.selected() !== null);
 
   /** Ticks every minute so the relative "updated" times stay current. */

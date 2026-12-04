@@ -477,6 +477,12 @@
           <context context-type="linenumber">297,298</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="app.realmInactive" datatype="html"><source> Blizzard reports almost no auctions on this realm. Most MoP Classic players moved to the new realms, so pick another one under Change realm. </source><target>Blizzard에 따르면 이 서버에는 경매가 거의 없습니다. 대부분의 MoP 클래식 플레이어가 새 서버로 옮겼으니 서버 변경에서 다른 서버를 선택하세요.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="app.fallbackCharacter.name" datatype="html"><source>Adventurer</source><target>Adventurer</target>
         
         <context-group purpose="location">

@@ -18,7 +18,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   ("Welcome back, traveler", "Clear list"); the header realm name is a menu of them (the mobile drawer has a
   collapsed realm row) with "Choose another realm…"; switching keeps the section and drops query params (Crafting
   and World fall back to Auctions on MoP Classic).
-  MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no Crafting); WoW
+  MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no Crafting); old MoP realms
+  Blizzard still lists but whose house had no update of 50+ auctions in two days are left out of the picker and show
+  an "almost no auctions" note when opened by URL; WoW
   Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset" plus a faction badge
   whose menu, and the mobile drawer, switch to the same page on the ruleset's Alliance, Horde or Blackwater house; no
   Wowhead tooltips); the picker asks for a faction first and lists one row per ruleset; picker rows omit the version

@@ -31,6 +31,11 @@ probing the live API (December 2026). Only MoP Classic is supported; see the end
 - Realms sync next to retail (`ConnectedRealmService.updateRealms`, isolated so a Classic failure never blocks retail)
   with `game_version_id = 3`. Slugs are stored as `classic-<blizzard slug>` so `(region, slug)` lookups and URLs stay
   unambiguous (`/eu/classic-everlook`).
+- **Inactive realms:** the index still lists the pre-merge Classic realms (Faerlina, Benediction, Whitemane, …).
+  Their dumps answer 200 with no or a handful of auctions; empty ones write no update history. A MoP house that was
+  fetched but had no update of at least `INACTIVE_CLASSIC_AUCTION_THRESHOLD` (50) auctions in two days is left out
+  of `GET /realms` and its realm detail says `inactive: true` (`RealmCatalogJdbcRepository`). The list refreshes
+  with the hourly realm sync, which clears the `realmCatalog` cache.
 - One regional commodity house per region at `-(1000 + region row id)` (`CommodityRealms.idFor(region, CLASSIC)`),
   e.g. EU `-1002`. It accepts empty payloads.
 - `BlizzardAuctionApiClient` picks namespace and path from `AuctionHouse.gameVersion`. Classic houses run in their own

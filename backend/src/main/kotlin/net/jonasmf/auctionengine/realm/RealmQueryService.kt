@@ -49,6 +49,7 @@ class RealmQueryService(
         val realms =
             rows
                 .asSequence()
+                .filter { it.active }
                 .map { it.toDto() }
                 .sortedWith(compareBy({ it.region.value }, { it.name }))
                 .toList()
@@ -83,6 +84,7 @@ class RealmQueryService(
             realm = row.toRealmDto(),
             auctionHouse = row.toAuctionHouseStatus(),
             commodity = row.toCommodityAuctionHouseStatus(),
+            inactive = !row.active,
         )
     }
 

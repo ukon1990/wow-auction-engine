@@ -53,6 +53,8 @@ function toRegionEnum(region: string): Realm.RegionEnum | null {
 export class RealmSelectionService {
   readonly commodityDetails = signal<RealmDetail['commodity'] | null>(null);
   readonly auctionHouseDetails = signal<RealmDetail['auctionHouse'] | null>(null);
+  /** An old MoP Classic realm Blizzard still lists but whose house is (nearly) empty. */
+  readonly inactive = signal(false);
   private readonly realmApi = inject(RealmApiService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly router = inject(Router);
@@ -168,6 +170,7 @@ export class RealmSelectionService {
         if (detail.realm.faction) this.setPreferredFaction(detail.realm.faction);
         this.commodityDetails.set(detail.commodity);
         this.auctionHouseDetails.set(detail.auctionHouse);
+        this.inactive.set(detail.inactive === true);
         this.persistSelection({ region: detail.realm.region, slug: detail.realm.slug });
         this.addRecent(detail.realm);
         this.marketDataVersionSignal.set(composeMarketDataVersion(detail));

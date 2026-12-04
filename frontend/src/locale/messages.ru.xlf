@@ -477,6 +477,12 @@
           <context context-type="linenumber">297,298</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="app.realmInactive" datatype="html"><source> Blizzard reports almost no auctions on this realm. Most MoP Classic players moved to the new realms, so pick another one under Change realm. </source><target>По данным Blizzard, на этом игровом мире почти нет аукционов. Большинство игроков MoP Classic перешли на новые миры: выберите другой через «Сменить мир».</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="app.fallbackCharacter.name" datatype="html"><source>Adventurer</source><target>Adventurer</target>
         
         <context-group purpose="location">
