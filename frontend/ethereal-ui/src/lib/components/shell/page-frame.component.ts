@@ -60,7 +60,7 @@ export class PageFrameComponent {
 
   protected readonly mainClass = computed(() => {
     const base =
-      'flex min-h-0 min-w-0 flex-1 flex-col scroll-mt-20 outline-none focus:outline-none p-container-padding';
+      'relative flex min-h-0 min-w-0 flex-1 flex-col scroll-mt-20 outline-none focus:outline-none p-container-padding';
     return this.bodyLayout() === 'fill'
       ? `${base} overflow-x-hidden overflow-y-hidden`
       : `${base} overflow-x-hidden overflow-y-auto overscroll-y-contain`;
