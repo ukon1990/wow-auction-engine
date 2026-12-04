@@ -423,7 +423,7 @@
             </div>
 
             <div
-              class="flex max-h-[60vh] min-w-0 flex-[1_1_24rem] flex-col gap-2 md:max-h-[calc(60vh+6rem)]"
+              class="flex max-h-[60vh] min-w-0 flex-[1_1_24rem] flex-col gap-2 md:max-h-[calc(60vh+6rem)] phone:max-h-none"
             >
               <div
                 id="world-lists"
@@ -467,10 +467,10 @@
                 </button>
               </div>
               @if (dungeonsOpen()) {
-                <app-world-dungeons class="min-h-0 flex-1 overflow-y-auto" />
+                <app-world-dungeons class="min-h-0 flex-1 overflow-y-auto phone:overflow-visible" />
               } @else if (routesOpen()) {
                 <app-world-routes
-                  class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
+                  class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto phone:overflow-visible"
                   [state]="routes"
                   [itemName]="item() ? (item()!.name ?? '#' + itemId()) : null"
                   (routeSelected)="selectRoute($event)"
@@ -499,7 +499,7 @@
                   }
                 </div>
                 <ul
-                  class="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  class="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md phone:overflow-visible focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                   tabindex="0"
                   aria-labelledby="zone-places-title"
                 >
@@ -597,7 +597,7 @@
 <ng-template #buildStatus>
   <p
     role="status"
-    class="mb-2 max-w-xs rounded-md border border-white/10 bg-surface-container/90 px-3 py-2 text-xs text-on-surface"
+    class="pointer-events-none mb-2 max-w-xs rounded-md border border-white/10 bg-surface-container/90 px-3 py-2 text-xs text-on-surface phone:max-w-[14rem] phone:px-2 phone:py-1"
     [class.hidden]="!buildNote()"
   >
     @if (buildNote(); as note) {
@@ -624,12 +624,12 @@
       }
       @if (note.more) {
         <!-- prettier-ignore -->
-        <span class="block" i18n="@@world.buildMore">{note.more, plural,
+        <span class="block phone:hidden" i18n="@@world.buildMore">{note.more, plural,
           =1 {1 more map is waiting or being built.}
           other {{{ note.more }} more maps are waiting or being built.}
         }</span>
       }
-      <span class="mt-1 block text-on-surface-variant" i18n="@@world.buildFirstTime"
+      <span class="mt-1 block text-on-surface-variant phone:hidden" i18n="@@world.buildFirstTime"
         >The first time takes a while; the map updates on its own.</span
       >
     }

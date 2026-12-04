@@ -38,6 +38,13 @@ export class TemplateTooltipDirective {
   }
 
   protected open(event: MouseEvent | FocusEvent): void {
+    // A tap fires mouseenter and focus but never mouseleave, so on touch the card would stick: hover and keyboard only.
+    if (
+      event instanceof FocusEvent
+        ? !isFocusVisible(event.target)
+        : !matchMedia('(hover: hover)').matches
+    )
+      return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.layer.show(
@@ -59,4 +66,8 @@ export class TemplateTooltipDirective {
     this.layer.hide(this);
     this.shown.set(false);
   }
+}
+
+function isFocusVisible(target: EventTarget | null): boolean {
+  return target instanceof Element && target.matches(':focus-visible');
 }

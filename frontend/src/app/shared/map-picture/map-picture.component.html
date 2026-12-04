@@ -46,23 +46,26 @@
   <ng-template
     cdkConnectedOverlay
     [cdkConnectedOverlayOrigin]="cardAnchor()!"
-    [cdkConnectedOverlayOpen]="!!cardAnchor()"
+    [cdkConnectedOverlayOpen]="!!cardAnchor() && !phone()"
     [cdkConnectedOverlayPositions]="cardPositions"
     [cdkConnectedOverlayPush]="true"
     [cdkConnectedOverlayViewportMargin]="8"
     [cdkConnectedOverlayDisableClose]="true"
   >
+    <ng-container [ngTemplateOutlet]="cardFrame" />
+  </ng-template>
+  <ng-template #cardFrame>
     <div
       #popupCard
-      class="tw-map-card relative w-[380px] max-w-[calc(100vw-16px)] rounded-lg border border-white/10 bg-surface-container-highest text-sm text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
+      class="tw-map-card relative w-[380px] max-w-[calc(100vw-16px)] phone:w-full phone:max-w-none rounded-lg border border-white/10 bg-surface-container-highest text-sm text-on-surface shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
       (keydown.escape)="closePopup()"
     >
-      <div class="max-h-[min(32rem,70vh)] overflow-y-auto p-3 pr-10">
+      <div class="max-h-[min(32rem,70vh)] phone:max-h-[45dvh] overflow-y-auto p-3 pr-10">
         <ng-container [ngTemplateOutlet]="popup()" />
       </div>
       <button
         type="button"
-        class="absolute right-1 top-1 size-8 rounded-md text-lg leading-none text-on-surface-variant hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        class="absolute right-1 top-1 size-8 rounded-md phone:size-11 text-lg leading-none text-on-surface-variant hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         aria-label="Close details"
         i18n-aria-label="@@itemMap.closePopup"
         (click)="closePopup()"

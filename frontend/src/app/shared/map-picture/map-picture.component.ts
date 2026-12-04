@@ -1,4 +1,5 @@
-import { CdkConnectedOverlay, type ConnectedPosition } from '@angular/cdk/overlay';
+import { CdkConnectedOverlay, type ConnectedPosition, Overlay } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
 import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -16,6 +17,7 @@ import {
   signal,
   type TemplateRef,
   untracked,
+  ViewContainerRef,
   viewChild,
   viewChildren,
   ViewEncapsulation,
@@ -125,6 +127,9 @@ export class MapPictureComponent {
   private readonly markerButtons = viewChildren<ElementRef<HTMLElement>>('markerButton');
   private readonly popupCard = viewChild<ElementRef<HTMLElement>>('popupCard');
   private readonly cardOverlay = viewChild(CdkConnectedOverlay);
+  private readonly cardFrame = viewChild.required<TemplateRef<unknown>>('cardFrame');
+  private readonly overlay = inject(Overlay);
+  private readonly viewContainer = inject(ViewContainerRef);
   private readonly tooltipLayer = inject(TooltipLayerService);
   private readonly leaflet = signal<{ lib: LeafletModule; view: Leaflet.Map } | null>(null);
   private readonly failedPictureId = signal<number | null>(null);
@@ -135,6 +140,8 @@ export class MapPictureComponent {
   private card: { key: string; returnFocus?: HTMLElement; focus: boolean } | null = null;
   /** The element at the selected pin that the card hangs from in the page's overlay layer; null while hidden. */
   protected readonly cardAnchor = signal<HTMLElement | null>(null);
+  /** Below 900 px (the `phone` variant) the card is a sheet at the bottom of the screen instead. */
+  protected readonly phone = signal(false);
   /** Below the pin, else above, right or left, pushed into the window; the card scrolls inside. */
   protected readonly cardPositions: ConnectedPosition[] = [
     { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top', offsetY: 6 },
@@ -202,6 +209,13 @@ export class MapPictureComponent {
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      const query = matchMedia('(width < 900px)');
+      const sync = () => this.phone.set(query.matches);
+      sync();
+      query.addEventListener('change', sync);
+      destroyRef.onDestroy(() => query.removeEventListener('change', sync));
+    });
+    afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return;
       const observer = new ResizeObserver(() => void this.resized());
       observer.observe(this.container().nativeElement);
@@ -217,6 +231,7 @@ export class MapPictureComponent {
     afterRenderEffect((onCleanup) => this.drawPins(onCleanup));
     afterRenderEffect((onCleanup) => this.drawMarkers(onCleanup));
     afterRenderEffect((onCleanup) => this.drawPopup(onCleanup));
+    afterRenderEffect((onCleanup) => this.drawSheet(onCleanup));
     // Once the card is rendered at its (new) pin.
     afterRenderEffect(() => this.cardAnchor() && this.popupCard() && this.focusCard());
     // Each new focus is flown to once; a redraw (a fetched atlas, a resized box) keeps the user's view.
@@ -591,6 +606,21 @@ export class MapPictureComponent {
       view.off('move zoomend', place);
       anchor.remove();
     });
+  }
+
+  /**
+   * On phones the card is a sheet at the bottom of the screen, in the overlay layer (a `fixed` element inside the
+   * page's glass panels would be placed in the panel), so it never covers the map or drifts from its pin.
+   */
+  private drawSheet(onCleanup: (cleanup: () => void) => void): void {
+    if (!this.phone() || !this.cardAnchor()) return;
+    const ref = this.overlay.create({
+      positionStrategy: this.overlay.position().global().bottom('0').left('0'),
+      width: '100%',
+      panelClass: ['px-2', 'pb-[max(0.5rem,env(safe-area-inset-bottom))]'],
+    });
+    ref.attach(new TemplatePortal(untracked(this.cardFrame), this.viewContainer));
+    onCleanup(() => ref.dispose());
   }
 
   /** A card for a newly selected pin; moving on from one card to the next keeps where the first took the focus from. */

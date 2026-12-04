@@ -20,11 +20,21 @@ import { TemplateTooltipDirective } from './template-tooltip.directive';
 })
 class HostComponent {}
 
+/** A mouse that hovers, or a touch screen that only taps. */
+function pointer(hover: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: hover && query === '(hover: hover)',
+  }));
+}
+
 async function render() {
+  pointer(true);
   vi.useFakeTimers();
   const fixture = TestBed.createComponent(HostComponent);
   fixture.detectChanges();
   const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+  // jsdom never matches :focus-visible; keyboard focus does in browsers.
+  vi.spyOn(button, 'matches').mockImplementation((selector) => selector === ':focus-visible');
   const settle = async () => {
     await vi.advanceTimersByTimeAsync(300);
     fixture.detectChanges();
@@ -35,7 +45,22 @@ async function render() {
 }
 
 describe('TemplateTooltipDirective', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('stays closed on a tap, which fires mouseenter and focus but never mouseleave', async () => {
+    const { button, settle, tooltip } = await render();
+    pointer(false);
+    vi.mocked(button.matches).mockReturnValue(false);
+
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    button.dispatchEvent(new FocusEvent('focusin'));
+    await settle();
+
+    expect(tooltip()).toBeNull();
+  });
 
   it('shows the template a moment after hover, describes the host by it and hides on leave', async () => {
     const { button, settle, tooltip } = await render();

@@ -654,6 +654,8 @@ describe('WorldPage', () => {
     const { harness, element } = await render('/world?zone=49');
     const row = element.querySelector<HTMLButtonElement>('ul button')!;
     const tooltip = () => document.querySelector('[role="tooltip"]');
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: hover)' }));
+    vi.spyOn(row, 'matches').mockImplementation((selector) => selector === ':focus-visible');
 
     for (const event of [new MouseEvent('mouseenter'), new FocusEvent('focusin')]) {
       row.dispatchEvent(event);
@@ -672,6 +674,7 @@ describe('WorldPage', () => {
       expect(tooltip()).toBeNull();
     }
     expect(api.getWorldNpc).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it('searches after two characters and groups the results', async () => {
