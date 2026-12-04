@@ -423,6 +423,12 @@ export class WorldPage {
       const id = this.selectedId();
       if (this.loaded() && id !== untracked(this.viewZoneId)) untracked(() => this.flyTo(id));
     });
+    // A `?route=` map without a route in the loaded results is dropped from the address.
+    effect(() => {
+      const { routes, loading, selected } = this.routes;
+      if (this.routeMapId() && routes() && !loading() && !selected())
+        untracked(() => this.selectRoute(null));
+    });
     // A newly drawn route on the flat map is flown to, after the flight to its zone.
     let flownRoute: number | undefined;
     effect(() => {

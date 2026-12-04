@@ -7674,7 +7674,7 @@
       <trans-unit id="world.routes.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {플레이어 1명 제공} other {플레이어 <x id="INTERPOLATION"/>명 제공}}</target></trans-unit>
       <trans-unit id="world.routes.onTheWay" datatype="html"><source> On the way </source><target> 가는 길에 </target></trans-unit>
       <trans-unit id="world.routes.perLoot" datatype="html"><source>per loot</source><target>전리품당</target></trans-unit>
-      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Other mobs or nodes on this map that also give it; not counted in the route. </source><target> 이 지도에서 이것을 주는 다른 몹이나 채집물이며, 경로에는 포함되지 않습니다. </target></trans-unit>
+      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Mobs or nodes of the other kind on this map. They are not counted in the route. </source><target> 이 지도에 있는 다른 종류의 몹이나 채집물입니다. 경로에는 포함되지 않습니다. </target></trans-unit>
       <trans-unit id="world.routes.chance" datatype="html"><source>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> chance</source><target>· 확률 <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/></target></trans-unit>
       <trans-unit id="world.routes.estimated" datatype="html"><source>Est.</source><target>예상</target></trans-unit>
       <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ 시간</target></trans-unit>

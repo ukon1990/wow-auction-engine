@@ -7674,7 +7674,7 @@
       <trans-unit id="world.routes.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {来自 1 位玩家} other {来自 <x id="INTERPOLATION"/> 位玩家}}</target></trans-unit>
       <trans-unit id="world.routes.onTheWay" datatype="html"><source> On the way </source><target> 沿途 </target></trans-unit>
       <trans-unit id="world.routes.perLoot" datatype="html"><source>per loot</source><target>每次拾取</target></trans-unit>
-      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Other mobs or nodes on this map that also give it; not counted in the route. </source><target> 此地图上同样会给出它的其他怪物或采集点；不计入路线。 </target></trans-unit>
+      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Mobs or nodes of the other kind on this map. They are not counted in the route. </source><target> 此地图上另一类的怪物或采集点。不计入路线。 </target></trans-unit>
       <trans-unit id="world.routes.chance" datatype="html"><source>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> chance</source><target>· 几率 <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/></target></trans-unit>
       <trans-unit id="world.routes.estimated" datatype="html"><source>Est.</source><target>预计</target></trans-unit>
       <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ 小时</target></trans-unit>

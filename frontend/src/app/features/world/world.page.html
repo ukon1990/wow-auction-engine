@@ -400,7 +400,7 @@
                   [class.border-primary]="!routesOpen()"
                   [class.text-primary]="!routesOpen()"
                   [attr.aria-pressed]="!routesOpen()"
-                  (click)="routesOpen.set(false)"
+                  (click)="routesOpen.set(false); selectRoute(null)"
                   i18n="@@world.listPlaces"
                 >
                   Places

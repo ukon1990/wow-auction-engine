@@ -136,7 +136,9 @@ export function injectWorldRoutes(
     /** Waiting for an item to be picked before an item route can be asked for. */
     needsItem: computed(() => goal() === 'item' && !itemId()),
     selected: computed(() => routes()?.routes.find((route) => route.mapId === selectedMapId())),
-    setLevel(value: number | null): void {
+    /** Sets the level, clamped to 1..100 (empty or invalid clears it). */
+    setLevel(input: number | null): void {
+      const value = clampLevel(input);
       level.set(value);
       try {
         if (value) localStorage.setItem(LEVEL_KEY, String(value));
@@ -152,8 +154,13 @@ export type WorldRoutesState = ReturnType<typeof injectWorldRoutes>;
 
 function readLevel(): number | null {
   try {
-    return Number(localStorage.getItem(LEVEL_KEY)) || null;
+    return clampLevel(Number(localStorage.getItem(LEVEL_KEY)));
   } catch {
     return null;
   }
+}
+
+function clampLevel(value: number | null): number | null {
+  const level = Math.min(Math.round(value ?? 0), 100);
+  return level > 0 ? level : null;
 }

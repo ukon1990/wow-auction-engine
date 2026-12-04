@@ -7674,7 +7674,7 @@
       <trans-unit id="world.routes.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {da 1 giocatore} other {da <x id="INTERPOLATION"/> giocatori}}</target></trans-unit>
       <trans-unit id="world.routes.onTheWay" datatype="html"><source> On the way </source><target> Lungo la strada </target></trans-unit>
       <trans-unit id="world.routes.perLoot" datatype="html"><source>per loot</source><target>per bottino</target></trans-unit>
-      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Other mobs or nodes on this map that also give it; not counted in the route. </source><target> Altri mostri o nodi su questa mappa che lo danno anche; non contati nel percorso. </target></trans-unit>
+      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Mobs or nodes of the other kind on this map. They are not counted in the route. </source><target> Mostri o nodi dell'altro tipo su questa mappa. Non sono contati nel percorso. </target></trans-unit>
       <trans-unit id="world.routes.chance" datatype="html"><source>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> chance</source><target>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> di probabilità</target></trans-unit>
       <trans-unit id="world.routes.estimated" datatype="html"><source>Est.</source><target>Circa</target></trans-unit>
       <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ h</target></trans-unit>

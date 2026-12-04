@@ -244,15 +244,25 @@ describe('World farming routes', () => {
     expect(flatMap().path()).toEqual([]);
   });
 
-  it('restores the route from the address with the panel open', async () => {
-    const { element, flatMap } = await render('/world?route=49');
+  it('restores the route from the address with the panel open, and Places clears it', async () => {
+    const { element, click, flatMap } = await render('/world?route=49');
 
     expect(element.querySelector('#route-stops-title')).not.toBeNull();
     expect(flatMap().pins()).toHaveLength(2);
+
+    await click('Places');
+    expect(TestBed.inject(Router).url).toBe('/world');
+  });
+
+  it('drops a route from the address that the loaded routes do not have', async () => {
+    await render('/world?route=77');
+
+    expect(api.listWorldRoutes).toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/world');
   });
 
   it('plans for the picked item and the stored character level', async () => {
-    localStorage.setItem('tw.world.level', '20');
+    localStorage.setItem('tw.world.level', '150');
     api.listWorldRoutes.mockReturnValueOnce(
       of(
         routes({
@@ -294,7 +304,7 @@ describe('World farming routes', () => {
       2589,
       undefined,
       undefined,
-      20,
+      100,
     );
     const row = text(element.querySelector('ol[aria-label="Farming routes"] > li')!);
     expect(row).toMatch(/0\.25 ?per loot ?· 20% chance/);
@@ -314,6 +324,9 @@ describe('World farming routes', () => {
     expect(flatMap().path()).toHaveLength(2);
 
     const level = element.querySelector<HTMLInputElement>('input[type="number"]')!;
+    level.value = '150';
+    level.dispatchEvent(new Event('change'));
+    expect(level.value).toBe('100');
     level.value = '';
     level.dispatchEvent(new Event('change'));
     await click('Gold');

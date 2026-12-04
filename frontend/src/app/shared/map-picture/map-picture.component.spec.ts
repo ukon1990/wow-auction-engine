@@ -211,7 +211,7 @@ describe('MapPictureComponent', () => {
     expect(icon.iconSize).toEqual([28, 28]);
   });
 
-  it('hides the pins of a kind when its chip is turned off', async () => {
+  it('hides the pins of a kind when its chip is turned off, not while the chips are off', async () => {
     const { fixture, element, lib } = await render(zone, [
       pin({}),
       pin({ key: 'b', kind: 'mob', label: 'Thunderhide' }),
@@ -228,6 +228,10 @@ describe('MapPictureComponent', () => {
       [-64, 64],
       expect.objectContaining({ className: 'tw-map-pin tw-map-pin--node' }),
     );
+
+    fixture.componentRef.setInput('filters', false);
+    await fixture.whenStable();
+    expect(lib.circleMarker).toHaveBeenCalledTimes(3);
   });
 
   it('draws a route as a closed loop with numbered stops that the kind chips never hide', async () => {

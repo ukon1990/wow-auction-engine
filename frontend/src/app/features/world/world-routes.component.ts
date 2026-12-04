@@ -51,8 +51,8 @@ export class WorldRoutesComponent {
     return $localize`:@@world.routes.showStop:Show stop ${number}:number: on the map`;
   }
 
-  protected levelChanged(value: string): void {
-    const level = Math.round(Number(value));
-    this.state().setLevel(level > 0 ? level : null);
+  protected levelChanged(input: HTMLInputElement): void {
+    this.state().setLevel(Number(input.value));
+    input.value = String(this.state().level() ?? '');
   }
 }

@@ -7674,7 +7674,7 @@
       <trans-unit id="world.routes.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {от 1 игрока} few {от <x id="INTERPOLATION"/> игроков} many {от <x id="INTERPOLATION"/> игроков} other {от <x id="INTERPOLATION"/> игрока}}</target></trans-unit>
       <trans-unit id="world.routes.onTheWay" datatype="html"><source> On the way </source><target> По пути </target></trans-unit>
       <trans-unit id="world.routes.perLoot" datatype="html"><source>per loot</source><target>за добычу</target></trans-unit>
-      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Other mobs or nodes on this map that also give it; not counted in the route. </source><target> Другие мобы или жилы на этой карте, которые тоже его дают; в маршруте не учитываются. </target></trans-unit>
+      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Mobs or nodes of the other kind on this map. They are not counted in the route. </source><target> Мобы или жилы другого типа на этой карте. В маршруте не учитываются. </target></trans-unit>
       <trans-unit id="world.routes.chance" datatype="html"><source>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> chance</source><target>· шанс <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/></target></trans-unit>
       <trans-unit id="world.routes.estimated" datatype="html"><source>Est.</source><target>Оценка:</target></trans-unit>
       <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ ч</target></trans-unit>

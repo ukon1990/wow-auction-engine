@@ -171,7 +171,9 @@ export class MapPictureComponent {
     })),
   );
   private readonly visiblePins = computed(() =>
-    this.pins().filter((pin) => pin.order != null || !this.hiddenKinds().has(pin.kind)),
+    this.pins().filter(
+      (pin) => pin.order != null || !this.filters() || !this.hiddenKinds().has(pin.kind),
+    ),
   );
   protected readonly kindColors = PLACE_KIND_COLORS;
 
