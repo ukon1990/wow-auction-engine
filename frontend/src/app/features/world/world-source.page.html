@@ -53,6 +53,7 @@
             >Last seen {{ data.lastSeen | eeDate: 'mediumDate' }}</span
           >
         }
+        <app-data-build [dataBuild]="data.dataBuild" />
         @if (wowheadUrl(); as url) {
           <a
             class="rounded-full border border-white/10 px-3 py-1 text-primary underline"
@@ -108,6 +109,7 @@
               <!-- prettier-ignore -->
               <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.loots">{drop.opened, plural, =1 {1 loot} other {{{ drop.opened | number }} loots} }</span>
             }
+            <app-data-build [dataBuild]="drop.dataBuild" />
             @if (drop.valuePerLoot; as value) {
               <span class="rounded-full border border-white/10 px-3 py-1">
                 @if (drop.sourceKind === 'kill') {

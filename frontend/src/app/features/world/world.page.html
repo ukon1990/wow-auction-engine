@@ -424,6 +424,7 @@
                         [name]="row.name"
                         [professions]="row.professions"
                       />
+                      <app-data-build [dataBuild]="place.dataBuild" [warningOnly]="true" />
                     </button>
                   </li>
                 }
@@ -491,6 +492,7 @@
       >
     }
   </p>
+  <app-data-build class="mt-1 block" [dataBuild]="place.dataBuild" />
 </ng-template>
 
 <ng-template #placeCard>

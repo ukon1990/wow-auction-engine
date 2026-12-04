@@ -23,6 +23,7 @@ import {
   type WorldZonePlaces,
 } from '@api/generated';
 import { toQuality } from '@core/utils/quality-order';
+import { DataBuildComponent } from '@shared/data-build/data-build.component';
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { MapPictureComponent } from '@shared/map-picture/map-picture.component';
@@ -87,6 +88,7 @@ const placeName = (place: WorldPlace) =>
 @Component({
   selector: 'app-world-page',
   imports: [
+    DataBuildComponent,
     CurseforgeLinkComponent,
     DecimalPipe,
     ItemLinkComponent,

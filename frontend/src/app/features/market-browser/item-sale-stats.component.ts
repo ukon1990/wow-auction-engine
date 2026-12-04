@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { GameDataApiService, type ItemSaleStats } from '@api/generated';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { gameVersionOf } from '@core/utils/forever-realm';
+import { DataBuildComponent } from '@shared/data-build/data-build.component';
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
 import { CopperToCurrencyPipe, CurrencyAmountComponent, ItemStatCardComponent } from '@ui';
 
@@ -27,6 +28,7 @@ const SOURCE_LABELS: Record<ItemSaleStats.SourceEnum, string> = {
 @Component({
   selector: 'app-item-sale-stats',
   imports: [
+    DataBuildComponent,
     CurseforgeLinkComponent,
     CopperToCurrencyPipe,
     CurrencyAmountComponent,
@@ -84,6 +86,7 @@ const SOURCE_LABELS: Record<ItemSaleStats.SourceEnum, string> = {
               ·
               <app-curseforge-link />
             }
+            <app-data-build class="ml-1" [dataBuild]="stats.community?.dataBuild" />
           </p>
         }
       </ee-item-stat-card>

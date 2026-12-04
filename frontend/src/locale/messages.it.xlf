@@ -7422,6 +7422,12 @@
       <trans-unit id="priceSource.summary.scan" datatype="html"><source><x id="count" equiv-text="scan"/> scan</source><target><x id="count" equiv-text="scan"/> scansione</target></trans-unit>
       <trans-unit id="crafting.reagentPriceSources" datatype="html"><source>Reagent price sources:</source><target>Fonti dei prezzi dei reagenti:</target></trans-unit>
       <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>Dalle vendite condivise dai giocatori</target></trans-unit>
+      <trans-unit id="dataBuild.prefix" datatype="html"><source>Data: </source><target>Dati: </target></trans-unit>
+      <trans-unit id="dataBuild.olderOnly" datatype="html"><source>Only from an older patch (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</source><target>Solo da una patch precedente (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</target></trans-unit>
+      <trans-unit id="dataBuild.olderOnlyUnknown" datatype="html"><source>Only from older patches</source><target>Solo da patch precedenti</target></trans-unit>
+      <trans-unit id="dataBuild.mixedHint" datatype="html"><source>Not enough data from patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> yet, so older patches are included</source><target>Dati della patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> non ancora sufficienti, quindi sono incluse patch precedenti</target></trans-unit>
+      <trans-unit id="dataBuild.mixed" datatype="html"><source>Includes older patches</source><target>Include patch precedenti</target></trans-unit>
+      <trans-unit id="dataBuild.current" datatype="html"><source>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></source><target>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></target></trans-unit>
       <trans-unit id="saleStats.source.community" datatype="html"><source>Community</source><target>Comunità</target></trans-unit>
       <trans-unit id="saleStats.source.own" datatype="html"><source>Yours</source><target>Tuoi</target></trans-unit>
       <trans-unit id="saleStats.own.caption" datatype="html"><source>{VAR_PLURAL, plural, =1 {Your 1 post, 30 days.} other {Your <x id="INTERPOLATION"/> posts, 30 days.}}</source><target>{VAR_PLURAL, plural, =1 {Il tuo 1 annuncio, 30 giorni.} other {I tuoi <x id="INTERPOLATION"/> annunci, 30 giorni.}}</target></trans-unit>

@@ -60,6 +60,7 @@ describe('WorldSourcePage', () => {
               sourceKind: 'kill',
               opened: 400,
               coin: 92_400,
+              dataBuild: { scope: 'olderOnly', build: null },
               valuePerLoot: { coin: 231, vendor: 50, auction: 10_123, total: 10_404 },
               items: [
                 {
@@ -79,6 +80,7 @@ describe('WorldSourcePage', () => {
               items: [{ itemId: 2318, name: 'Light Leather', held: 20, amount: 30 }],
             },
           ],
+          dataBuild: { scope: 'current', build: '1.60.1' },
           places: [
             { mapId: 49, x: 0.16, y: 0.73 },
             { mapId: 9999, x: 0.5, y: 0.25 },
@@ -101,6 +103,8 @@ describe('WorldSourcePage', () => {
     );
     expect(headings).toEqual(['Drops', 'Skinning and gathering', 'Where']);
     expect(text).toContain('400 kills');
+    expect(text).toContain('Patch 1.60.1');
+    expect(text).toContain('Only from older patches');
     expect(text).toContain('Value per kill 1g 4s 4c');
     expect(text).toContain('(coin 2s 31c · vendor 50c · auction 1g 1s 23c)');
     expect(text).toContain('37.5%');

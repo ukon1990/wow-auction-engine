@@ -88,9 +88,12 @@ const text = (element: HTMLElement) => element.textContent?.replace(/\s+/g, ' ')
 
 describe('ItemDestroyComponent', () => {
   it('shows the stats and the results of the best yield', async () => {
-    const { element } = await render(destroy([yieldOf()]));
+    const { element } = await render(
+      destroy([yieldOf({ dataBuild: { scope: 'current', build: '1.60.1' } })]),
+    );
 
     expect(text(element)).toContain('Milling Argentleaf');
+    expect(text(element)).toContain('Patch 1.60.1');
     expect(text(element)).toContain('Value per item');
     expect(text(element)).toContain('5 herbs');
     expect(text(element)).toContain('vs. buying at 21s 40c');

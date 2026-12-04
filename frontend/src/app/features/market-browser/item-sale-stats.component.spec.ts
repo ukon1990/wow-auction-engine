@@ -48,12 +48,18 @@ describe('ItemSaleStatsComponent', () => {
 
   it('labels community values with their basis', async () => {
     const { text } = await render(
-      { source: 'community', saleRate: 0.68, community, minPlayers: 3 },
+      {
+        source: 'community',
+        saleRate: 0.68,
+        community: { ...community, dataBuild: { scope: 'mixed', build: '1.60.1' } },
+        minPlayers: 3,
+      },
       'forever',
     );
 
     expect(text).toContain('Sale rate · Community');
     expect(text).toContain('From 7 players, 1,204 posts, 30 days');
+    expect(text).toContain('Includes older patches');
   });
 
   it('labels TSM values without a caption', async () => {

@@ -16,6 +16,7 @@ import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { gameVersionOf } from '@core/utils/forever-realm';
 import { toQuality } from '@core/utils/quality-order';
 import { CopperToCurrencyPipe, CurrencyAmountComponent, LocaleDatePipe } from '@ui';
+import { DataBuildComponent } from '@shared/data-build/data-build.component';
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { formatCoordinates } from '@shared/map-picture/map.helpers';
@@ -33,6 +34,7 @@ import {
 @Component({
   selector: 'app-item-sources',
   imports: [
+    DataBuildComponent,
     CurseforgeLinkComponent,
     CopperToCurrencyPipe,
     CurrencyAmountComponent,

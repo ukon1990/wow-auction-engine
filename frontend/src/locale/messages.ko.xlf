@@ -7422,6 +7422,12 @@
       <trans-unit id="priceSource.summary.scan" datatype="html"><source><x id="count" equiv-text="scan"/> scan</source><target>스캔 <x id="count" equiv-text="scan"/></target></trans-unit>
       <trans-unit id="crafting.reagentPriceSources" datatype="html"><source>Reagent price sources:</source><target>재료 가격 출처:</target></trans-unit>
       <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>플레이어가 제공한 판매 기록 기준</target></trans-unit>
+      <trans-unit id="dataBuild.prefix" datatype="html"><source>Data: </source><target>데이터: </target></trans-unit>
+      <trans-unit id="dataBuild.olderOnly" datatype="html"><source>Only from an older patch (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</source><target>이전 패치 데이터만 있음 (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</target></trans-unit>
+      <trans-unit id="dataBuild.olderOnlyUnknown" datatype="html"><source>Only from older patches</source><target>이전 패치 데이터만 있음</target></trans-unit>
+      <trans-unit id="dataBuild.mixedHint" datatype="html"><source>Not enough data from patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> yet, so older patches are included</source><target>패치 <x id="INTERPOLATION" equiv-text="{{ build }}"/>의 데이터가 아직 부족하여 이전 패치가 포함됩니다</target></trans-unit>
+      <trans-unit id="dataBuild.mixed" datatype="html"><source>Includes older patches</source><target>이전 패치 포함</target></trans-unit>
+      <trans-unit id="dataBuild.current" datatype="html"><source>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></source><target>패치 <x id="INTERPOLATION" equiv-text="{{ build }}"/></target></trans-unit>
       <trans-unit id="saleStats.source.community" datatype="html"><source>Community</source><target>커뮤니티</target></trans-unit>
       <trans-unit id="saleStats.source.own" datatype="html"><source>Yours</source><target>내 기록</target></trans-unit>
       <trans-unit id="saleStats.own.caption" datatype="html"><source>{VAR_PLURAL, plural, =1 {Your 1 post, 30 days.} other {Your <x id="INTERPOLATION"/> posts, 30 days.}}</source><target>{VAR_PLURAL, plural, =1 {내 등록 1건, 30일.} other {내 등록 <x id="INTERPOLATION"/>건, 30일.}}</target></trans-unit>

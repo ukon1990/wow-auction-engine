@@ -26,6 +26,7 @@ import { LocaleService } from '@core/services/locale.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { toQuality } from '@core/utils/filter';
 import { gameVersionOf } from '@core/utils/forever-realm';
+import { DataBuildComponent } from '@shared/data-build/data-build.component';
 import {
   DestroyActionComponent,
   DestroySourceComponent,
@@ -111,6 +112,7 @@ export function destroySection(destroy: ItemDestroy | null): { id: string; label
 @Component({
   selector: 'app-item-destroy',
   imports: [
+    DataBuildComponent,
     CopperToCurrencyPipe,
     CurrencyAmountComponent,
     DecimalPipe,

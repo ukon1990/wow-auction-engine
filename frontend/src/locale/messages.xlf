@@ -10614,6 +10614,48 @@
           <context context-type="linenumber">19,20</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="dataBuild.prefix" datatype="html">
+        <source>Data: </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/data-build/data-build.component.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dataBuild.olderOnly" datatype="html">
+        <source>Only from an older patch (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/data-build/data-build.component.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dataBuild.olderOnlyUnknown" datatype="html">
+        <source>Only from older patches</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/data-build/data-build.component.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dataBuild.mixedHint" datatype="html">
+        <source>Not enough data from patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> yet, so older patches are included</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/data-build/data-build.component.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dataBuild.mixed" datatype="html">
+        <source>Includes older patches</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/data-build/data-build.component.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dataBuild.current" datatype="html">
+        <source>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/data-build/data-build.component.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="addonFiles.gameVersion.missing" datatype="html">
         <source>These files do not say which game version they come from. Log in to each character with the current Tradewright, then try again.</source>
         <context-group purpose="location">

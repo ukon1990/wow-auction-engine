@@ -37,6 +37,7 @@
           <app-destroy-action [action]="destroy.action" />
           <span class="font-semibold">{{ heading() }}</span>
           <app-destroy-source [source]="chosen.source" />
+          <app-data-build [dataBuild]="chosen.dataBuild" />
           @if (chosen.players) {
             <!-- prettier-ignore -->
             <span class="text-xs text-outline" i18n="@@destroy.players">{chosen.players, plural, =1 {from 1 player} other {from {{ chosen.players }} players}}</span>

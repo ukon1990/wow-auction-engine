@@ -90,7 +90,15 @@ describe('ItemSourcesComponent', () => {
         ],
         places: [{ kind: 'npc', refId: 7, mapId: 2339, x: 0.472, y: 0.618 }],
         droppedBy: [
-          { sourceKind: 'kill', sourceId: 9, opened: 400, held: 20, amount: 20, players: 1 },
+          {
+            sourceKind: 'kill',
+            sourceId: 9,
+            opened: 400,
+            held: 20,
+            amount: 20,
+            players: 1,
+            dataBuild: { scope: 'current', build: '1.60.1' },
+          },
         ],
       }),
     );
@@ -106,6 +114,7 @@ describe('ItemSourcesComponent', () => {
     expect(text).toContain('NPC #9');
     expect(text).toContain('400 kills');
     expect(text).toContain('5%');
+    expect(text).toContain('Patch 1.60.1');
     expect(text).not.toContain('From salvage');
     expect(text).not.toContain('Taught by');
     expect(text).not.toContain('No one has shared');
@@ -117,7 +126,14 @@ describe('ItemSourcesComponent', () => {
       await render(
         itemSources({
           salvage: [
-            { action: 'disenchant', key: 'd:10:3:A:580', casts: 40, amount: 30, players: 1 },
+            {
+              action: 'disenchant',
+              key: 'd:10:3:A:580',
+              casts: 40,
+              amount: 30,
+              players: 1,
+              dataBuild: { scope: 'olderOnly', build: null },
+            },
           ],
         }),
       )
@@ -127,6 +143,7 @@ describe('ItemSourcesComponent', () => {
     expect(text).toContain('Rare armor, item level 580');
     expect(text).toContain('0.75');
     expect(text).toContain('40 casts');
+    expect(text).toContain('Only from older patches');
   });
 
   it('links the salvaged item with its icon', async () => {

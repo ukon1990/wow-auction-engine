@@ -7422,6 +7422,12 @@
       <trans-unit id="priceSource.summary.scan" datatype="html"><source><x id="count" equiv-text="scan"/> scan</source><target>скан: <x id="count" equiv-text="scan"/></target></trans-unit>
       <trans-unit id="crafting.reagentPriceSources" datatype="html"><source>Reagent price sources:</source><target>Источники цен реагентов:</target></trans-unit>
       <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>По данным о продажах от игроков</target></trans-unit>
+      <trans-unit id="dataBuild.prefix" datatype="html"><source>Data: </source><target>Данные: </target></trans-unit>
+      <trans-unit id="dataBuild.olderOnly" datatype="html"><source>Only from an older patch (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</source><target>Только из старого патча (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</target></trans-unit>
+      <trans-unit id="dataBuild.olderOnlyUnknown" datatype="html"><source>Only from older patches</source><target>Только из старых патчей</target></trans-unit>
+      <trans-unit id="dataBuild.mixedHint" datatype="html"><source>Not enough data from patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> yet, so older patches are included</source><target>Данных из патча <x id="INTERPOLATION" equiv-text="{{ build }}"/> пока недостаточно, поэтому учтены старые патчи</target></trans-unit>
+      <trans-unit id="dataBuild.mixed" datatype="html"><source>Includes older patches</source><target>Включая старые патчи</target></trans-unit>
+      <trans-unit id="dataBuild.current" datatype="html"><source>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></source><target>Патч <x id="INTERPOLATION" equiv-text="{{ build }}"/></target></trans-unit>
       <trans-unit id="saleStats.source.community" datatype="html"><source>Community</source><target>Сообщество</target></trans-unit>
       <trans-unit id="saleStats.source.own" datatype="html"><source>Yours</source><target>Ваши</target></trans-unit>
       <trans-unit id="saleStats.own.caption" datatype="html"><source>{VAR_PLURAL, plural, =1 {Your 1 post, 30 days.} other {Your <x id="INTERPOLATION"/> posts, 30 days.}}</source><target>{VAR_PLURAL, plural, =1 {Ваш 1 лот, 30 дней.} few {Ваши <x id="INTERPOLATION"/> лота, 30 дней.} many {Ваши <x id="INTERPOLATION"/> лотов, 30 дней.} other {Ваши <x id="INTERPOLATION"/> лота, 30 дней.}}</target></trans-unit>

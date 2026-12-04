@@ -21,6 +21,7 @@ import { PageTitleStrategy } from '@core/services/page-title.strategy';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { toQuality } from '@core/utils/quality-order';
 import { getWowheadPageUrl } from '@core/utils/wowhead-tooltip-url';
+import { DataBuildComponent } from '@shared/data-build/data-build.component';
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
 import { ItemLinkComponent } from '@shared/item-link/item-link.component';
 import { MapPictureComponent } from '@shared/map-picture/map-picture.component';
@@ -48,6 +49,7 @@ import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 @Component({
   selector: 'app-world-source-page',
   imports: [
+    DataBuildComponent,
     CopperToCurrencyPipe,
     CurrencyAmountComponent,
     CurseforgeLinkComponent,

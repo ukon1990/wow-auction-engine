@@ -107,9 +107,17 @@ const redridge: WorldZonePlaces = {
       worth: { coin: 100, vendor: 50, auction: 350, total: 500 },
       portraitUrl: 'https://s3/npc/7.jpg',
       facts: { levelMin: 20, levelMax: 21, reactionHorde: 'hostile', seenAtOnce: 4 },
+      dataBuild: { scope: 'current', build: '1.60.1' },
     }),
     place({ refId: 7, name: 'Redridge Mystic', x: 0.2, kills: 16, itemsDropped: 9 }),
-    place({ refId: 8, name: 'Martie', role: 'vendor', itemsSold: 14, valuePerLoot: null }),
+    place({
+      refId: 8,
+      name: 'Martie',
+      role: 'vendor',
+      itemsSold: 14,
+      valuePerLoot: null,
+      dataBuild: { scope: 'olderOnly', build: '1.59.2' },
+    }),
   ],
 };
 
@@ -494,6 +502,11 @@ describe('WorldPage', () => {
     );
     expect(link?.getAttribute('href')).toBe('/world/npc/8');
     expect(element.textContent).toContain('seen by 2 players');
+    const rows = [...element.querySelectorAll('ul button')].map((row) => row.textContent ?? '');
+    expect(rows.find((row) => row.includes('Martie'))).toContain(
+      'Only from an older patch (1.59.2)',
+    );
+    expect(rows.join()).not.toContain('Patch 1.60.1');
   });
 
   it('shows the summary, facts and sightings of a pin in its card, the name linked', async () => {
@@ -512,6 +525,7 @@ describe('WorldPage', () => {
     expect(text).toContain('Mob · 16 kills · 9 items');
     expect(text).toContain('AH 3s 50c');
     expect(text).toContain('up to 4 at once');
+    expect(element.querySelector('app-map-picture')?.textContent).toContain('Patch 1.60.1');
     const card = element.querySelector('app-map-picture app-place-summary a');
     expect(card?.textContent?.trim()).toBe('Redridge Mystic');
     expect(card?.getAttribute('href')).toBe('/world/npc/7');
