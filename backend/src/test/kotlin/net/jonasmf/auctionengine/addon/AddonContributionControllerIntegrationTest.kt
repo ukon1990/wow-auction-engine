@@ -24,7 +24,7 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
     @Test
     fun `anonymous callers are rejected`() {
         mvcPut("$imports/1/contribution", section(), actor = null).andExpect(status().isUnauthorized)
-        mvcDelete("/api/profile/addon-contributions", actor = null).andExpect(status().isUnauthorized)
+        mvcDelete("/api/profile/addon-data", actor = null).andExpect(status().isUnauthorized)
         mvcGet(contributors, actor = null).andExpect(status().isUnauthorized)
         mvcPost("$contributors/1/block", actor = null).andExpect(status().isUnauthorized)
     }
@@ -83,13 +83,18 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
     }
 
     @Test
-    fun `deleting the newest import hands its rows to the previous one`() {
+    fun `deleting imports, even the last one, keeps what they contributed and the collector`() {
         val previous = upload(section())
         val newest = upload(section())
+        val before = TABLES.associateWith { rows(it) }
 
         mvcDelete("$imports/$newest").andExpect(status().isNoContent)
+        mvcDelete("$imports/$previous").andExpect(status().isNoContent)
 
-        TABLES.forEach { assertThat(importIds(it)).describedAs(it).containsExactly(previous) }
+        assertThat(TABLES.associateWith { rows(it) }).isEqualTo(before)
+        TABLES.forEach { assertThat(importIds(it)).describedAs(it).containsExactly(newest) }
+        mvcGet(imports).andExpect(jsonPath("$", hasSize<Any>(0)))
+        assertThat(jdbcTemplate.queryForList("SELECT owner_subject FROM addon_collector", String::class.java)).containsExactly(user.subject)
     }
 
     @Test
@@ -104,23 +109,27 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
     }
 
     @Test
-    fun `withdraw removes only the caller's rows`() {
+    fun `deleting all personal data keeps every contribution, unlinked from the account, with the same player count`() {
         upload(section())
+        upload(section(), gameVersion = "forever", collectorId = "second-collector")
         upload(section(), actor = otherUser, collectorId = "other-collector")
-        val others = TABLES.associateWith { rows(it) / 2 }
+        val before = TABLES.associateWith { rows(it) }
 
-        mvcDelete("/api/profile/addon-contributions").andExpect(status().isNoContent)
+        mvcDelete("/api/profile/addon-data").andExpect(status().isNoContent)
 
-        assertThat(TABLES.associateWith { rows(it) }).isEqualTo(others)
-    }
+        assertThat(TABLES.associateWith { rows(it) }).isEqualTo(before)
+        assertThat(int("SELECT COUNT(DISTINCT owner_subject) FROM addon_collector")).isEqualTo(2)
+        assertThat(int("SELECT COUNT(*) FROM addon_import WHERE owner_subject = '${user.subject}'")).isZero()
+        val collectors =
+            jdbcTemplate.query("SELECT owner_subject, hash FROM addon_collector ORDER BY id") { rs, _ -> rs.getString(1) to rs.getString(2) }
+        assertThat(collectors.take(2).map { it.first }.distinct()).singleElement().matches { it!!.startsWith("anonymous:") }
+        assertThat(collectors.take(2).map { it.second }).doesNotContain(sha256("collector"), sha256("second-collector"))
+        assertThat(collectors[2]).isEqualTo(otherUser.subject to sha256("other-collector"))
 
-    @Test
-    fun `deleting the import removes what it contributed`() {
-        val id = upload(section())
+        upload(section(opened = 30))
 
-        mvcDelete("$imports/$id").andExpect(status().isNoContent)
-
-        TABLES.forEach { assertThat(rows(it)).describedAs(it).isZero() }
+        assertThat(int("SELECT COUNT(*) FROM addon_collector WHERE owner_subject = '${user.subject}'")).isOne()
+        mvcGet(imports).andExpect(jsonPath("$", hasSize<Any>(1)))
     }
 
     @Test
@@ -215,6 +224,8 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
     }
 
     private fun rows(table: String) = int("SELECT COUNT(*) FROM $table")
+
+    private fun sha256(value: String) = jdbcTemplate.queryForObject("SELECT SHA2(?, 256)", String::class.java, value)!!
 
     private fun int(sql: String) = jdbcTemplate.queryForObject(sql, Int::class.java)!!
 

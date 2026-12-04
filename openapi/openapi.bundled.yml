@@ -3602,13 +3602,13 @@ paths:
       tags:
         - AddonData
       operationId: deleteAddonImport
-      summary: Delete an import and everything derived from it
+      summary: Delete the private data of an import
+      description: Removes its characters, holdings, income, warband bank and the ledger and salvage events only it carries. A finished contributing import stays as the anonymous owner of what it contributed, no longer listed or linked to the caller's account; an unfinished upload is removed with what it added.
       parameters:
         - $ref: '#/components/parameters/ImportId'
       responses:
         '204':
-          description: Deleted
-          including its personal rows and the rows it contributed.: null
+          description: Deleted; contributed game data stays.
         '401':
           description: Authentication required.
         '404':
@@ -3689,6 +3689,18 @@ paths:
           description: Import is missing or not owned by the caller.
         '409':
           description: Import is not uploading.
+  /profile/addon-data:
+    delete:
+      tags:
+        - AddonData
+      operationId: deleteAddonPersonalData
+      summary: Delete all of the caller's private addon data, for every game version
+      description: 'Removes every import''s private data, the import history and the addon data settings. Contributed game data stays: its imports and collectors get a random owner, so it is no longer linked to the account, and the next upload starts a new contributor.'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          description: Authentication required.
   /profile/addon-data/settings:
     get:
       tags:
@@ -3810,17 +3822,6 @@ paths:
           description: Admin role required.
         '404':
           description: No open proposal for this recipe.
-  /profile/addon-contributions:
-    delete:
-      tags:
-        - AddonData
-      operationId: withdrawAddonContributions
-      summary: Remove everything the caller ever contributed
-      responses:
-        '204':
-          description: Withdrawn.
-        '401':
-          description: Authentication required.
   /admin/addon-contributors:
     get:
       tags:

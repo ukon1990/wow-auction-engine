@@ -7663,6 +7663,13 @@
           <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="privacy.keep.addon" datatype="html">
+        <source> Private data you upload from the Tradewright addon stays until you delete it on your profile. Anonymous game data you chose to contribute stays after that, no longer linked to you. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/privacy/privacy.page.ts</context>
+          <context context-type="linenumber">116,118</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="privacy.choices.title" datatype="html">
         <source> Your choices </source>
         <context-group purpose="location">
@@ -7985,7 +7992,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.contribute.anonymous" datatype="html">
-        <source> Other players see totals, never who you are. You can withdraw everything you contributed. </source>
+        <source> Other players see totals, never who you are. What you contribute stays when you delete your personal data, and is then no longer linked to you. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.html</context>
           <context context-type="linenumber">241,243</context>
@@ -8132,10 +8139,10 @@
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.history.deleteHint" datatype="html">
-        <source> Deleting an import removes its private data. Your contributions stay until you withdraw them or delete your last import. </source>
+        <source> Deleting an import removes its private data; anonymous game data you contributed stays. To delete all your personal data at once, which also unlinks your contributions from you, go to <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;text-primary underline&quot; routerLink=&quot;/profile&quot;&gt;"/>your profile<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.html</context>
-          <context context-type="linenumber">396,399</context>
+          <context context-type="linenumber">401,405</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.history.empty" datatype="html">
@@ -8143,27 +8150,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.html</context>
           <context context-type="linenumber">401,404</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addonData.contributions.title" datatype="html">
-        <source>Your contributions</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.html</context>
-          <context context-type="linenumber">405,406</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addonData.contributions.hint" datatype="html">
-        <source> Withdrawing removes all game data you contributed from every upload. Your private data stays. </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.html</context>
-          <context context-type="linenumber">407,410</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addonData.contributions.withdraw" datatype="html">
-        <source> Withdraw all contributions </source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.html</context>
-          <context context-type="linenumber">418,421</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.ruleset.normal" datatype="html">
@@ -8244,10 +8230,17 @@
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.history.deleteConfirm" datatype="html">
-        <source>Delete this import? Its private data is removed. Your contributions stay until you withdraw them or delete your last import.</source>
+        <source>Delete this import? Its characters, inventory, ledger and sales, income and salvage log are removed. Anonymous game data you contributed stays. This cannot be undone.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.ts</context>
-          <context context-type="linenumber">245</context>
+          <context context-type="linenumber">248</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addonData.history.delete" datatype="html">
+        <source>Delete</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.ts</context>
+          <context context-type="linenumber">249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.history.deleteError" datatype="html">
@@ -8255,27 +8248,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.ts</context>
           <context context-type="linenumber">253</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addonData.contributions.withdrawConfirm" datatype="html">
-        <source>Withdraw everything you contributed? Your private data stays.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.ts</context>
-          <context context-type="linenumber">260</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addonData.contributions.withdrawn" datatype="html">
-        <source>Your contributions were withdrawn.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.ts</context>
-          <context context-type="linenumber">267</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addonData.contributions.withdrawError" datatype="html">
-        <source>Your contributions could not be withdrawn. Try again.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/addon-data/addon-data.page.ts</context>
-          <context context-type="linenumber">271</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addonData.history.loadError" datatype="html">
@@ -9463,6 +9435,55 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
           <context context-type="linenumber">140,142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.data" datatype="html">
+        <source> Your data </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">137,139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.dataHint" datatype="html">
+        <source> Deletes everything private you uploaded with the Tradewright addon, in every game version. Anonymous game data you contributed stays and is no longer linked to you. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">140,142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.deleteData" datatype="html">
+        <source>Delete all my personal data</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.html</context>
+          <context context-type="linenumber">152,153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.deleteDataConfirm" datatype="html">
+        <source>Delete all your personal addon data in every game version: characters, inventory, ledger and sales, income, salvage log, upload history and addon settings? Anonymous game data you contributed stays and is no longer linked to you. This cannot be undone.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.deleteDataConfirmLabel" datatype="html">
+        <source>Delete all</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.dataDeleted" datatype="html">
+        <source>Your personal data was deleted.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.deleteDataError" datatype="html">
+        <source>Your personal data could not be deleted. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile.page.ts</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.signOut" datatype="html">

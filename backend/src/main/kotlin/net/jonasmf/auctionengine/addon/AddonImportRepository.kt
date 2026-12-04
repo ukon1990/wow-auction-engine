@@ -23,6 +23,11 @@ data class AddonCharacterRow(
 
 private const val READABLE_PERSONAL = "personal AND status IN ('complete', 'replaced')"
 
+/** The owner's imports, or only the one with the id when it is given: bind subject, id, id. */
+private const val OWN_IMPORTS = "owner_subject = ? AND (? IS NULL OR id = ?)"
+
+private val PRIVATE_TABLES = listOf("addon_character", "addon_warband_holding", "addon_ledger_event", "addon_salvage_event")
+
 @Repository
 class AddonImportRepository(
     private val jdbcTemplate: JdbcTemplate,
@@ -185,11 +190,38 @@ class AddonImportRepository(
     fun hasBlockedCollector(subject: String): Boolean =
         jdbcTemplate.queryForObject("SELECT EXISTS (SELECT 1 FROM addon_collector WHERE owner_subject = ? AND blocked)", Boolean::class.java, subject) == true
 
-    /** Derived rows go with it through ON DELETE CASCADE. */
+    /** Characters (with holdings and income), warband bank, ledger and salvage events of [subject]'s imports, or of import [id] only. */
+    fun deletePrivateRows(
+        subject: String,
+        id: Long? = null,
+    ) = PRIVATE_TABLES.forEach {
+        jdbcTemplate.update("DELETE FROM $it WHERE import_id IN (SELECT id FROM addon_import WHERE $OWN_IMPORTS)", subject, id, id)
+    }
+
+    /**
+     * Hands [subject]'s finished contributing imports (or import [id]) to the random [owner]: they stay as the owner of
+     * what they contributed, no longer listed or linked to the account. Returns how many.
+     */
+    fun detach(
+        subject: String,
+        owner: String,
+        id: Long? = null,
+    ): Int =
+        jdbcTemplate.update(
+            "UPDATE addon_import SET owner_subject = ?, personal = FALSE WHERE $OWN_IMPORTS AND contribute AND status <> 'uploading'",
+            owner,
+            subject,
+            id,
+            id,
+        )
+
+    /** Deletes [subject]'s imports, or import [id]; derived rows go with them through ON DELETE CASCADE. */
     fun delete(
         subject: String,
-        id: Long,
-    ): Boolean = jdbcTemplate.update("DELETE FROM addon_import WHERE id = ? AND owner_subject = ?", id, subject) > 0
+        id: Long? = null,
+    ): Int = jdbcTemplate.update("DELETE FROM addon_import WHERE $OWN_IMPORTS", subject, id, id)
+
+    fun deleteSettings(subject: String) = jdbcTemplate.update("DELETE FROM addon_setting WHERE owner_subject = ?", subject)
 
     private fun query(
         where: String,

@@ -241,6 +241,8 @@ paths:
     $ref: ./paths/addon-data.yml#/addonImportPersonal
   /profile/addon-imports/{importId}/contribution:
     $ref: ./paths/addon-data.yml#/addonImportContribution
+  /profile/addon-data:
+    $ref: ./paths/addon-data.yml#/addonPersonalData
   /profile/addon-data/settings:
     $ref: ./paths/addon-data.yml#/addonSettings
   /admin/recipe-proposals:
@@ -251,8 +253,6 @@ paths:
     $ref: ./paths/addon-data.yml#/adminRecipeProposalApply
   /admin/recipe-proposals/{gameVersion}/{recipeId}/dismiss:
     $ref: ./paths/addon-data.yml#/adminRecipeProposalDismiss
-  /profile/addon-contributions:
-    $ref: ./paths/addon-data.yml#/addonContributions
   /admin/addon-contributors:
     $ref: ./paths/addon-data.yml#/adminAddonContributors
   /admin/addon-contributors/{contributorId}/block:

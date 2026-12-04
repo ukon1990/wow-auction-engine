@@ -82,11 +82,11 @@ class SaleStatsIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
-    fun `withdrawing contributions refreshes the community values`() {
+    fun `blocking a contributor refreshes the community values`() {
         players.forEach { sell(it, sold = 1, unsold = 1) }
         stats().andExpect(jsonPath("$.source").value("community"))
 
-        mvcDelete("/api/profile/addon-contributions", players[0]).andExpect(status().isNoContent)
+        mvcPost("/api/admin/addon-contributors/${jdbcTemplate.queryForObject("SELECT id FROM addon_collector WHERE owner_subject = ?", Long::class.java, players[0].subject)}/block", actor = admin).andExpect(status().isNoContent)
 
         stats().andExpect(jsonPath("$.source").value("none")).andExpect(jsonPath("$.community.players").value(2))
     }

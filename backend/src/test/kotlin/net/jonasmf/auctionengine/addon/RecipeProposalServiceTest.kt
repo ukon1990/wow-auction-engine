@@ -127,11 +127,11 @@ class RecipeProposalServiceTest : MVCIntegrationTest() {
     }
 
     @Test
-    fun `withdrawing removes the contributor's recipes`() {
+    fun `blocking removes the contributor's recipes`() {
         catalogue()
         upload(recipe(skill = 60))
 
-        mvcDelete("/api/profile/addon-contributions").andExpect(status().isNoContent)
+        mvcPost("/api/admin/addon-contributors/${int("SELECT MIN(id) FROM addon_collector")}/block", actor = admin).andExpect(status().isNoContent)
 
         assertThat(int("SELECT COUNT(*) FROM contrib_recipe")).isZero()
         assertThat(service.list("retail")).isEmpty()

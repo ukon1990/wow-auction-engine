@@ -225,23 +225,6 @@ class AddonContributionRepository(
         }
     }
 
-    /** The owner's newest complete contributing import of the game version, other than [excludedId]. */
-    fun newestCompleteImport(
-        subject: String,
-        gameVersionId: Int,
-        excludedId: Long,
-    ): Long? =
-        jdbcTemplate.queryForObject(
-            """
-            SELECT MAX(id) FROM addon_import
-            WHERE owner_subject = ? AND game_version_id = ? AND $COMPLETE_CONTRIBUTING AND id <> ?
-            """.trimIndent(),
-            Long::class.javaObjectType,
-            subject,
-            gameVersionId,
-            excludedId,
-        )
-
     /** Moves the rows of the owner's other complete contributing imports of the game version to [toId]. */
     fun moveRows(
         subject: String,
@@ -268,6 +251,16 @@ class AddonContributionRepository(
                 subject,
             )
         }
+
+    /**
+     * Unlinks [subject]'s collectors from the account: [owner] replaces the account (one value for all of them, so
+     * player counts stay right) and a random hash the addon's collectorID, so the next upload starts a new collector.
+     * Blocked collectors stay as they are, so a block still holds.
+     */
+    fun unlinkCollectors(
+        subject: String,
+        owner: String,
+    ) = jdbcTemplate.update("UPDATE addon_collector SET owner_subject = ?, hash = SHA2(UUID(), 256) WHERE owner_subject = ? AND NOT blocked", owner, subject)
 
     fun collectorOwner(collectorId: Long): String? =
         jdbcTemplate

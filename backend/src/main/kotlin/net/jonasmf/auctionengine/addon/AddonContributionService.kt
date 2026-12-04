@@ -26,7 +26,7 @@ private const val MAX_DUNGEON_NPCS = 200_000
 /** Mobs of one NPC met or looted per dungeon run at most; a row without runs has none. */
 private const val MAX_MOBS_PER_RUN = 500L
 
-/** The shared part of an upload: storing it, withdrawing it and the admin's contributor list and block. */
+/** The shared part of an upload: storing it and the admin's contributor list and block. */
 @Service
 class AddonContributionService(
     private val importRepository: AddonImportRepository,
@@ -92,12 +92,6 @@ class AddonContributionService(
         return rows.mapNotNull { row ->
             houseIdOf(row)?.let { listOf(it, row.itemId, row.price, row.quantity, row.seenAt) }
         }
-    }
-
-    @Transactional
-    fun withdraw(subject: String) {
-        saleStats.refreshingOwner(subject) { repository.deleteRows(subject) }
-        log.info("Withdrew addon contributions")
     }
 
     fun contributors(): List<AddonContributor> = repository.contributors()

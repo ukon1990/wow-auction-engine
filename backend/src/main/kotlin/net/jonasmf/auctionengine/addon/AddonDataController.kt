@@ -55,8 +55,8 @@ class AddonDataController(
         return ResponseEntity.noContent().build()
     }
 
-    override suspend fun withdrawAddonContributions(): ResponseEntity<Unit> {
-        contribution.withdraw(requireSubject())
+    override suspend fun deleteAddonPersonalData(): ResponseEntity<Unit> {
+        service.deleteAll(requireSubject())
         return ResponseEntity.noContent().build()
     }
 

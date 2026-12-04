@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException
 import java.security.MessageDigest
+import java.util.UUID
 
 @Service
 class AddonImportService(
@@ -91,8 +92,9 @@ class AddonImportService(
     }
 
     /**
-     * A readable personal import hands its ledger and salvage events to the newest other one first, a complete
-     * contributing import its shared rows; the last one takes them along.
+     * Deletes the import's private data; a readable personal import first hands its ledger and salvage events to the
+     * newest other one. A finished contributing import stays, unlinked, as the owner of what it contributed; an
+     * unfinished upload goes with what it added (its sales never reached the community statistics).
      */
     @Transactional
     fun delete(
@@ -101,22 +103,30 @@ class AddonImportService(
     ) {
         val import = repository.find(subject, id) ?: notFound()
         val gameVersionId = requireNotNull(GameVersion.fromCode(import.gameVersion.value)).id
-        if (import.status != AddonImport.Status.UPLOADING) {
-            if (import.personal) {
-                repository
-                    .newestReadablePersonalImport(subject, gameVersionId, excludedId = id)
-                    ?.let { repository.moveEvents(subject, gameVersionId, it) }
-            }
-            if (import.contribute) {
-                contributions
-                    .newestCompleteImport(subject, gameVersionId, excludedId = id)
-                    ?.let { contributions.moveRows(subject, gameVersionId, it) }
-            }
+        if (import.personal && import.status != AddonImport.Status.UPLOADING) {
+            repository
+                .newestReadablePersonalImport(subject, gameVersionId, excludedId = id)
+                ?.let { repository.moveEvents(subject, gameVersionId, it) }
         }
-        // Deleting the last contributing import deletes its sales with it.
-        val deleted = if (import.contribute) saleStats.refreshingOwner(subject) { repository.delete(subject, id) } else repository.delete(subject, id)
-        if (!deleted) notFound()
+        repository.deletePrivateRows(subject, id)
+        if (repository.detach(subject, anonymousOwner(), id) == 0) repository.delete(subject, id)
         log.info("Deleted addon import {}", id)
+    }
+
+    /**
+     * Deletes all of [subject]'s private addon data for every game version: the private rows of every import, the
+     * import history and the addon data settings. Contributed rows stay; their imports and collectors are unlinked
+     * from the account under one random owner.
+     */
+    @Transactional
+    fun deleteAll(subject: String) {
+        val owner = anonymousOwner()
+        repository.deletePrivateRows(subject)
+        repository.detach(subject, owner)
+        repository.delete(subject)
+        contributions.unlinkCollectors(subject, owner)
+        repository.deleteSettings(subject)
+        log.info("Deleted all addon personal data")
     }
 
     private fun validate(
@@ -131,6 +141,9 @@ class AddonImportService(
 }
 
 private const val FOREIGN_COLLECTOR = "This addon data is already contributed from another account"
+
+/** Stands in for the account on rows that stay after their owner deleted their personal data. */
+private fun anonymousOwner() = "anonymous:${UUID.randomUUID()}"
 
 private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 

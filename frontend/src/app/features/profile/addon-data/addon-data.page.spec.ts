@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 
 import { AddonDataApiService, AddonImport, AddonImportRequest } from '@api/generated';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import {
   GAME_VERSION_ERRORS,
@@ -71,16 +72,17 @@ async function setup(imports: AddonImport[] = []) {
     ),
     putAddonImportPersonal: vi.fn(() => of(undefined)),
     putAddonImportContribution: vi.fn(() => of(undefined)),
-    withdrawAddonContributions: vi.fn(() => of(undefined)),
     completeAddonImport: vi.fn<(id: number) => Observable<AddonImport>>(() => of(addonImport())),
     deleteAddonImport: vi.fn(() => of(undefined)),
     getAddonSettings: vi.fn(() => of({ preferOwnSaleRates: true })),
     putAddonSettings: vi.fn((settings: { preferOwnSaleRates: boolean }) => of(settings)),
   };
+  const confirm = vi.fn<ConfirmDialogService['confirm']>(() => Promise.resolve(true));
   TestBed.configureTestingModule({
     imports: [AddonDataPage],
     providers: [
       provideRouter([]),
+      { provide: ConfirmDialogService, useValue: { confirm } },
       { provide: AddonDataApiService, useValue: api },
       { provide: RealmSelectionService, useValue: { selected: signal({ region: 'us' }) } },
     ],
@@ -101,7 +103,7 @@ async function setup(imports: AddonImport[] = []) {
         candidate.textContent?.includes(name) ||
         candidate.getAttribute('aria-label')?.includes(name),
     )!;
-  return { api, fixture, element, show, button };
+  return { api, confirm, fixture, element, show, button };
 }
 
 describe('AddonDataPage', () => {
@@ -281,22 +283,30 @@ describe('AddonDataPage', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('blocked');
   });
 
-  it('deletes an import from the history after confirmation', async () => {
-    const { api, element, button, fixture } = await setup([
+  it('deletes an import from the history only after the destructive confirm', async () => {
+    const { api, confirm, element, button, fixture } = await setup([
       addonImport(),
       addonImport({ id: 8, status: 'replaced' }),
     ]);
     expect(element.textContent).toContain('Replaced');
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    confirm.mockResolvedValueOnce(false);
 
     button('Delete').click();
     await fixture.whenStable();
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }));
     expect(api.deleteAddonImport).not.toHaveBeenCalled();
 
     button('Delete').click();
     await fixture.whenStable();
     expect(api.deleteAddonImport).toHaveBeenCalledWith(7);
     expect(element.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
+
+  it('has no withdraw and links to the profile for deleting all personal data', async () => {
+    const { element } = await setup();
+
+    expect(element.textContent).not.toContain('Withdraw');
+    expect(element.querySelector('a[href="/profile"]')?.textContent).toContain('your profile');
   });
 
   it('cannot contribute without a collector id and explains a collector id of another account', async () => {
@@ -323,19 +333,6 @@ describe('AddonDataPage', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'belongs to another account',
     );
-  });
-
-  it('withdraws all contributions after confirmation', async () => {
-    const { api, button, fixture } = await setup();
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-
-    button('Withdraw all contributions').click();
-    await fixture.whenStable();
-    expect(api.withdrawAddonContributions).not.toHaveBeenCalled();
-
-    button('Withdraw all contributions').click();
-    await fixture.whenStable();
-    expect(api.withdrawAddonContributions).toHaveBeenCalledOnce();
   });
 
   it('explains refused folders', () => {

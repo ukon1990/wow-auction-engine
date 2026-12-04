@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import {
@@ -16,6 +17,7 @@ import {
   AddonImport,
   AddonImportRequest,
 } from '@api/generated';
+import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { ToastService } from '@core/services/toast.service';
 import { foreverHouseOptions, gameVersionOptions } from '@core/utils/forever-realm';
@@ -52,6 +54,7 @@ const REGIONS = Object.values(AddonImportRequest.RegionEnum);
     LocaleDatePipe,
     NgTemplateOutlet,
     AddonDataFrameComponent,
+    RouterLink,
     SelectInputComponent,
   ],
   templateUrl: './addon-data.page.html',
@@ -62,6 +65,7 @@ export class AddonDataPage {
   private readonly api = inject(AddonDataApiService);
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly files = signal<readonly File[]>([]);
   protected readonly upload = signal<TradewrightUpload | null>(null);
@@ -107,7 +111,6 @@ export class AddonDataPage {
   /** Contributing needs the collector id the addon creates on its first login. */
   protected readonly canContribute = computed(() => !!this.upload()?.collectorId);
   protected readonly contributes = computed(() => this.contribute() && this.canContribute());
-  protected readonly withdrawing = signal(false);
   protected readonly houseOptions = foreverHouseOptions();
   protected readonly chosenHouse = signal('');
   /** The Forever house the scans come from when every character shares one; else the player chooses. */
@@ -241,9 +244,11 @@ export class AddonDataPage {
   }
 
   protected async deleteImport(addonImport: AddonImport): Promise<void> {
-    const confirmed = window.confirm(
-      $localize`:@@addonData.history.deleteConfirm:Delete this import? Its private data is removed. Your contributions stay until you withdraw them or delete your last import.`,
-    );
+    const confirmed = await this.confirmDialog.confirm({
+      message: $localize`:@@addonData.history.deleteConfirm:Delete this import? Its characters, inventory, ledger and sales, income and salvage log are removed. Anonymous game data you contributed stays. This cannot be undone.`,
+      confirmLabel: $localize`:@@addonData.history.delete:Delete`,
+      destructive: true,
+    });
     if (!confirmed) return;
     try {
       await firstValueFrom(this.api.deleteAddonImport(addonImport.id));
@@ -252,26 +257,6 @@ export class AddonDataPage {
       this.historyError.set(
         $localize`:@@addonData.history.deleteError:The import could not be deleted. Try again.`,
       );
-    }
-  }
-
-  protected async withdrawContributions(): Promise<void> {
-    const confirmed = window.confirm(
-      $localize`:@@addonData.contributions.withdrawConfirm:Withdraw everything you contributed? Your private data stays.`,
-    );
-    if (!confirmed || this.withdrawing()) return;
-    this.withdrawing.set(true);
-    try {
-      await firstValueFrom(this.api.withdrawAddonContributions());
-      this.toast.success(
-        $localize`:@@addonData.contributions.withdrawn:Your contributions were withdrawn.`,
-      );
-    } catch {
-      this.toast.error(
-        $localize`:@@addonData.contributions.withdrawError:Your contributions could not be withdrawn. Try again.`,
-      );
-    } finally {
-      this.withdrawing.set(false);
     }
   }
 

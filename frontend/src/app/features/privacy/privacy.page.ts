@@ -112,6 +112,11 @@ import { PageFrameComponent } from '@ui';
             Analytics notes are deleted after 13 months. If you have an account, your email address
             and saved professions stay until you delete the account.
           </p>
+          <p i18n="@@privacy.keep.addon">
+            Private data you upload from the Tradewright addon stays until you delete it on your
+            profile. Anonymous game data you chose to contribute stays after that, no longer linked
+            to you.
+          </p>
         </section>
 
         <section class="grid gap-3" aria-labelledby="privacy-choices">

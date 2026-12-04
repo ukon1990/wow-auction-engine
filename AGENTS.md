@@ -71,7 +71,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   ([`docs/game-maps.md`](docs/game-maps.md#farming-routes)).
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
-- **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.
+- **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard;
+  "Your data" deletes all personal addon data (see Addon data).
 - **Addon data** (`/profile/addon-data`): signed-in users upload their Tradewright SavedVariables folder; the browser
   parses it in a web worker (`utilities/process/tradewright-upload.ts`) and sends normalized JSON to
   `/profile/addon-imports`. Each upload has a private part (only the owner sees it) and an opt-in anonymous
@@ -83,7 +84,11 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   sale rates) prefer the current patch and say which patches they use (`dataBuild`, shown as a patch chip by `shared/data-build`), and "players" counts accounts,
   not addon installs ([`docs/game-maps.md`](docs/game-maps.md)).
   The salvage log (disenchants, mills, prospects) is stored privately too: it feeds the owner's destroy values and
-  the item summary's `salvage` history.
+  the item summary's `salvage` history. Deleting an import removes only its private data; contributions are never
+  withdrawn by users (only an admin block removes them). Profile's "Your data" section has "Delete all my personal
+  data" (`DELETE /profile/addon-data`, confirm dialog): every game version's characters, holdings, ledger, income,
+  salvage log, import history and addon settings go, and the kept contributions get a random owner, unlinked from
+  the account.
 - **Privacy** (`/privacy`): public notice for the cookieless analytics and the essential cookies; linked from realm
   select.
 - **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees,dashboards,addon-contributors}`):

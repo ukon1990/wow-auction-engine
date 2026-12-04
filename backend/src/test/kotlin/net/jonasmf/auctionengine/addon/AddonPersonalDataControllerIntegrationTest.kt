@@ -17,6 +17,8 @@ private const val EU_COMMODITY = -2
 private const val FOREVER_PVP_HORDE = 2_000_113
 private const val CRAFTER = "Crafter-ArgentDawn"
 private const val PIGMENT = 39151
+private val PRIVATE_TABLES =
+    listOf("addon_character", "addon_holding", "addon_warband_holding", "addon_ledger_event", "addon_income", "addon_salvage_event", "addon_salvage_result")
 
 class AddonPersonalDataControllerIntegrationTest : MVCIntegrationTest() {
     @Autowired
@@ -34,6 +36,7 @@ class AddonPersonalDataControllerIntegrationTest : MVCIntegrationTest() {
         listOf("inventory", "ledger", "profit", "items/100").forEach {
             mvcGet("$data/$it?gameVersion=retail", actor = null).andExpect(status().isUnauthorized)
         }
+        mvcDelete(data, actor = null).andExpect(status().isUnauthorized)
     }
 
     @Test
@@ -263,23 +266,40 @@ class AddonPersonalDataControllerIntegrationTest : MVCIntegrationTest() {
     }
 
     @Test
-    fun `deleting the only import deletes its personal rows and events`() {
-        val id =
-            uploadComplete(
-                section(
-                    holdings = listOf(holding(CRAFTER, 100 to 1)),
-                    warband = listOf(100 to 1),
-                    ledger = listOf(event("sell", itemId = 100)),
-                    income = listOf(income("auction", gain = 1, spend = 0)),
-                    salvage = listOf(salvage()),
-                ),
-            )
+    fun `deleting the only import deletes its personal rows and events, and a contributing one stays unlinked`() {
+        listOf(false, true).forEach { contribute ->
+            val id = uploadComplete(everything(), contribute = contribute)
 
-        mvcDelete("$imports/$id").andExpect(status().isNoContent)
+            mvcDelete("$imports/$id").andExpect(status().isNoContent)
 
-        listOf("addon_holding", "addon_warband_holding", "addon_ledger_event", "addon_income", "addon_salvage_event", "addon_salvage_result").forEach {
-            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $it", Int::class.java)).describedAs(it).isZero()
+            PRIVATE_TABLES.forEach { assertThat(rows(it)).describedAs(it).isZero() }
+            mvcGet(imports).andExpect(jsonPath("$", hasSize<Any>(0)))
         }
+        assertThat(jdbcTemplate.queryForList("SELECT owner_subject FROM addon_import WHERE NOT personal", String::class.java))
+            .singleElement()
+            .matches { it!!.startsWith("anonymous:") }
+    }
+
+    @Test
+    fun `deleting all personal data removes every private row and setting of the caller only, for every game version`() {
+        uploadComplete(everything(), actor = otherUser)
+        val others = PRIVATE_TABLES.associateWith { rows(it) }
+        uploadComplete(everything())
+        uploadComplete(everything(), contribute = true)
+        uploadComplete(everything(), gameVersion = "forever")
+        listOf(user, otherUser).forEach { mvcPut("$data/settings", mapOf("preferOwnSaleRates" to false), it).andExpect(status().isOk) }
+
+        mvcDelete(data).andExpect(status().isNoContent)
+        mvcDelete(data, admin).andExpect(status().isNoContent)
+
+        assertThat(PRIVATE_TABLES.associateWith { rows(it) }).isEqualTo(others)
+        mvcGet(imports).andExpect(jsonPath("$", hasSize<Any>(0)))
+        mvcGet(imports, otherUser).andExpect(jsonPath("$", hasSize<Any>(1)))
+        mvcGet("$data/settings").andExpect(jsonPath("$.preferOwnSaleRates").value(true))
+        mvcGet("$data/settings", otherUser).andExpect(jsonPath("$.preferOwnSaleRates").value(false))
+        val owners = jdbcTemplate.queryForList("SELECT owner_subject FROM addon_import ORDER BY id", String::class.java)
+        assertThat(owners).hasSize(2).startsWith(otherUser.subject)
+        assertThat(owners[1]).startsWith("anonymous:")
     }
 
     @Test
@@ -324,10 +344,22 @@ class AddonPersonalDataControllerIntegrationTest : MVCIntegrationTest() {
         listOf(otherUser, admin).forEach { mvcGet("$data/items/2449?gameVersion=retail", it).andExpect(jsonPath("$.salvage", hasSize<Any>(0))) }
     }
 
+    private fun rows(table: String) = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!
+
+    private fun everything() =
+        section(
+            holdings = listOf(holding(CRAFTER, 100 to 1)),
+            warband = listOf(100 to 1),
+            ledger = listOf(event("sell", itemId = 100)),
+            income = listOf(income("auction", gain = 1, spend = 0)),
+            salvage = listOf(salvage()),
+        )
+
     private fun createImport(
         gameVersion: String = "retail",
         personal: Boolean = true,
         actor: Actor = user,
+        contribute: Boolean = !personal,
     ): Long {
         val character = mapOf("name" to "Crafter", "realm" to "ArgentDawn", "faction" to "horde")
         val upload =
@@ -337,7 +369,7 @@ class AddonPersonalDataControllerIntegrationTest : MVCIntegrationTest() {
                 "addonVersion" to "1.2.0",
                 "formats" to mapOf("personal" to 1),
                 "personal" to personal,
-                "contribute" to !personal,
+                "contribute" to contribute,
                 "characters" to listOf(if (gameVersion == "forever") character + ("foreverRuleset" to "pvp") else character),
             )
         mvcPost(imports, upload, actor).andExpect(status().isCreated)
@@ -348,8 +380,9 @@ class AddonPersonalDataControllerIntegrationTest : MVCIntegrationTest() {
         section: Map<String, Any>,
         gameVersion: String = "retail",
         actor: Actor = user,
+        contribute: Boolean = false,
     ): Long {
-        val id = createImport(gameVersion, actor = actor)
+        val id = createImport(gameVersion, actor = actor, contribute = contribute)
         mvcPut("$imports/$id/personal", section, actor).andExpect(status().isNoContent)
         mvcPost("$imports/$id/complete", actor = actor).andExpect(status().isOk)
         return id

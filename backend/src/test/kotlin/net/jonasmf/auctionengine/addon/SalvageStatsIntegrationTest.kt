@@ -177,12 +177,12 @@ class SalvageStatsIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
-    fun `withdrawing contributions and the nightly run refresh the yields`() {
+    fun `blocking a contributor and the nightly run refresh the yields`() {
         contribute(players[0], yieldOf("m:$HERB", casts = 1, inputs = 5, single = 1, Triple(PIGMENT, 5, 1)))
         contribute(players[1], yieldOf("m:$HERB", casts = 1, inputs = 5, single = 1, Triple(PIGMENT, 15, 1)))
         assertThat(stat("m:$HERB", PIGMENT)).containsEntry("players", 2)
 
-        mvcDelete("/api/profile/addon-contributions", players[0]).andExpect(status().isNoContent)
+        mvcPost("/api/admin/addon-contributors/${jdbcTemplate.queryForObject("SELECT id FROM addon_collector WHERE owner_subject = ?", Long::class.java, players[0].subject)}/block", actor = admin).andExpect(status().isNoContent)
 
         assertThat(stat("m:$HERB", PIGMENT)).containsEntry("players", 1).containsEntry("per_input", 3.0)
         jdbcTemplate.update("DELETE FROM contrib_salvage_stat")

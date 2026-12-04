@@ -38,7 +38,7 @@ nine herbs per cast. `chance` is the share of single casts that gave the result.
 collector, epoch and addon key) and their results (`contrib_salvage_item`), summed per group over every collector;
 `players` counts the accounts. Per group only records of current-patch epochs count when they have at least 20 casts,
 else all records; `build_scope` and `build` say which (the shared patch rule, see docs/game-maps.md). Contributed Forever disenchant keys get expansion 0 and their item level band. A
-contribution, withdrawal, import deletion or contributor block recomputes the groups that owner touched, before and
+contribution or contributor block recomputes the groups that owner touched, before and
 after the change (`SaleStatsService.refreshingOwner`); it reads without locks and then replaces those rows, so it does
 not hold up other uploads, but may miss one committed at the same moment until the nightly full refresh
 (`SaleStatsSchedule`). A refresh of some groups reads only their raw keys (`idx_contrib_salvage_key`). Left out, so

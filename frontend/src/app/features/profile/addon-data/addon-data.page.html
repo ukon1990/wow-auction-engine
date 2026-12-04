@@ -238,8 +238,8 @@
               NPC factions you report show which faction you play.
             </span>
             <span id="addon-contribute-anonymous" i18n="@@addonData.contribute.anonymous">
-              Other players see totals, never who you are. You can withdraw everything you
-              contributed.
+              Other players see totals, never who you are. What you contribute stays when you delete
+              your personal data, and is then no longer linked to you.
             </span>
             @if (!canContribute()) {
               <span
@@ -392,32 +392,16 @@
             </tbody>
           </table>
         </div>
-        <p class="text-xs text-on-surface-variant" i18n="@@addonData.history.deleteHint">
-          Deleting an import removes its private data. Your contributions stay until you withdraw
-          them or delete your last import.
-        </p>
       } @else if (!historyError()) {
         <p class="text-sm text-on-surface-variant" i18n="@@addonData.history.empty">
           No imports yet.
         </p>
       }
-      <div class="grid gap-2 border-t border-white/10 pt-3">
-        <h3 class="font-semibold" i18n="@@addonData.contributions.title">Your contributions</h3>
-        <p class="text-sm text-on-surface-variant" i18n="@@addonData.contributions.hint">
-          Withdrawing removes all game data you contributed from every upload. Your private data
-          stays.
-        </p>
-        <button
-          type="button"
-          class="min-h-11 justify-self-start rounded-md border border-white/10 px-3 font-semibold text-error focus:outline-none focus:ring-2 focus:ring-primary-container disabled:opacity-60"
-          [disabled]="withdrawing()"
-          [attr.aria-busy]="withdrawing()"
-          (click)="withdrawContributions()"
-          i18n="@@addonData.contributions.withdraw"
-        >
-          Withdraw all contributions
-        </button>
-      </div>
+      <p class="text-xs text-on-surface-variant" i18n="@@addonData.history.deleteHint">
+        Deleting an import removes its private data; anonymous game data you contributed stays. To
+        delete all your personal data at once, which also unlinks your contributions from you, go to
+        <a class="text-primary underline" routerLink="/profile">your profile</a>.
+      </p>
     </section>
   </div>
 </app-addon-data-frame>
