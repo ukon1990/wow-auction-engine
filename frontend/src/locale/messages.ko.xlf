@@ -7684,9 +7684,8 @@
       <trans-unit id="world.routes.onTheWayLabel" datatype="html"><source><x id="name" equiv-text="targetName(target)"/> (on the way)</source><target><x id="name" equiv-text="targetName(target)"/> (가는 길에)</target></trans-unit>
       <trans-unit id="world.routes.onTheWayNote" datatype="html"><source> On the way: not counted in this route. </source><target> 가는 길에: 이 경로에는 포함되지 않습니다. </target></trans-unit>
       <trans-unit id="world.routes.drops" datatype="html"><source> Expected loot </source><target> 예상 전리품 </target></trans-unit>
-      <trans-unit id="world.routes.column.perLap" datatype="html"><source> Per lap </source><target> 한 바퀴당 </target></trans-unit>
+      <trans-unit id="world.routes.dropAmounts" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source><target>전리품당 <x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> · 한 바퀴당 <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/></target></trans-unit>
       <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> 전리품당 가치 </target></trans-unit>
-      <trans-unit id="world.routes.column.way" datatype="html"><source>Way</source><target>획득 방법</target></trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>상자</target></trans-unit>
     </body>
   </file>

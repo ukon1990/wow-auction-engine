@@ -105,32 +105,17 @@
               </th>
               <th
                 class="px-2 py-1 text-right"
-                appSortHeader="perLoot"
-                i18n="@@itemSources.column.perLoot"
-              >
-                Per loot
-              </th>
-              <th
-                class="px-2 py-1 text-right"
-                appSortHeader="perLap"
-                i18n="@@world.routes.column.perLap"
-              >
-                Per lap
-              </th>
-              <th
-                class="px-2 py-1 text-right"
                 appSortHeader="value"
                 i18n="@@world.routes.column.valuePerLoot"
               >
                 Value per loot
               </th>
-              <th class="px-2 py-1" appSortHeader="way" i18n="@@world.routes.column.way">Way</th>
             </tr>
           </thead>
           <tbody>
             @for (drop of dropTable.rows(); track drop.itemId) {
               <tr class="border-b border-white/5">
-                <td class="px-2 py-1">
+                <td class="px-2 py-1 [&_span]:whitespace-normal">
                   <app-item-link
                     [itemId]="drop.itemId"
                     [name]="drop.name ?? '#' + drop.itemId"
@@ -138,27 +123,25 @@
                     [iconUrl]="drop.mediaUrl"
                     [showIcon]="true"
                     size="small"
-                  />
+                  >
+                    <span class="text-xs text-outline">
+                      {{ wayLabels[drop.way] }} ·
+                      <ng-container i18n="@@world.routes.dropAmounts"
+                        >{{ drop.amountPerLoot | number: '1.0-3' }} per loot ·
+                        {{ drop.amountPerLoot * route.kills | number: '1.0-1' }} per
+                        lap</ng-container
+                      >
+                    </span>
+                  </app-item-link>
                 </td>
                 <td class="px-2 py-1 text-right tabular-nums">
                   {{ drop.chance | percent: '1.0-1' }}
-                </td>
-                <td class="px-2 py-1 text-right tabular-nums">
-                  {{ drop.amountPerLoot | number: '1.0-2' }}
-                </td>
-                <td class="px-2 py-1 text-right tabular-nums">
-                  {{ drop.amountPerLoot * route.kills | number: '1.0-1' }}
                 </td>
                 <td class="px-2 py-1 text-right">
                   <ee-currency-amount
                     class="inline-flex justify-end"
                     [amount]="drop.valuePerLoot | copperToCurrency"
                   />
-                </td>
-                <td class="px-2 py-1">
-                  <span class="rounded border border-white/10 px-1 text-on-surface-variant">{{
-                    wayLabels[drop.way]
-                  }}</span>
                 </td>
               </tr>
             }

@@ -63,10 +63,7 @@ export class WorldRoutesComponent {
   protected readonly dropColumns: SortColumns<RouteDrop> = {
     item: (drop) => drop.name ?? `#${drop.itemId}`,
     chance: (drop) => drop.chance,
-    perLoot: (drop) => drop.amountPerLoot,
-    perLap: (drop) => drop.amountPerLoot,
     value: (drop) => drop.valuePerLoot,
-    way: (drop) => WAY_LABELS[drop.way],
   };
   protected readonly goals: readonly { id: RouteGoal; label: string }[] = [
     { id: 'gold', label: $localize`:@@world.routes.goal.gold:Gold` },

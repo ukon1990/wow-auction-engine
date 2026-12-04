@@ -275,8 +275,10 @@ describe('World farming routes', () => {
     expect(text(element.querySelector('#route-drops-title')!)).toBe('Expected loot');
     const rows = () => [...table.querySelectorAll('tbody tr')].map(text);
     // Per lap: 1.5 per loot × 12 kills per lap.
-    expect(rows()[0]).toMatch(/^#2770 ?100% ?1\.5 ?18 ?9 ?s? ?Mining$/);
-    expect(rows()[1]).toMatch(/^Linen Cloth ?25% ?0\.5 ?6 ?1 ?s? ?20 ?c? ?Kill$/);
+    expect(rows()[0]).toMatch(/^#2770 ?Mining · 1\.5 per loot · 18 per lap ?100% ?9 ?s?$/);
+    expect(rows()[1]).toMatch(
+      /^Linen Cloth ?Kill · 0\.5 per loot · 6 per lap ?25% ?1 ?s? ?20 ?c?$/,
+    );
 
     table.querySelector<HTMLButtonElement>('th[aria-sort="descending"] button')!.click();
     await harness.fixture.whenStable();

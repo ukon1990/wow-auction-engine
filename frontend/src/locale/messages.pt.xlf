@@ -7684,9 +7684,8 @@
       <trans-unit id="world.routes.onTheWayLabel" datatype="html"><source><x id="name" equiv-text="targetName(target)"/> (on the way)</source><target><x id="name" equiv-text="targetName(target)"/> (no caminho)</target></trans-unit>
       <trans-unit id="world.routes.onTheWayNote" datatype="html"><source> On the way: not counted in this route. </source><target> No caminho: não conta nesta rota. </target></trans-unit>
       <trans-unit id="world.routes.drops" datatype="html"><source> Expected loot </source><target> Saque esperado </target></trans-unit>
-      <trans-unit id="world.routes.column.perLap" datatype="html"><source> Per lap </source><target> Por volta </target></trans-unit>
+      <trans-unit id="world.routes.dropAmounts" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source><target><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> por saque · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> por volta</target></trans-unit>
       <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> Valor por saque </target></trans-unit>
-      <trans-unit id="world.routes.column.way" datatype="html"><source>Way</source><target>Via</target></trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>Baú</target></trans-unit>
     </body>
   </file>

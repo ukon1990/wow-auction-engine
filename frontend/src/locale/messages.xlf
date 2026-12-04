@@ -10951,8 +10951,8 @@
           <context context-type="linenumber">84,86</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="world.routes.column.perLap" datatype="html">
-        <source> Per lap </source>
+      <trans-unit id="world.routes.dropAmounts" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
           <context context-type="linenumber">113,119</context>
@@ -10963,13 +10963,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
           <context context-type="linenumber">120,126</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="world.routes.column.way" datatype="html">
-        <source>Way</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
-          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html">
