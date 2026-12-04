@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { forkJoin, map, of } from 'rxjs';
@@ -24,6 +25,7 @@ import {
 @Component({
   selector: 'app-admin-analytics-detail',
   imports: [
+    DatePipe,
     AdminCopyTextComponent,
     AdminModalComponent,
     AdminPagedTableComponent,
@@ -63,7 +65,7 @@ import {
             <dd class="ee-data">{{ row.page }}</dd>
             <dt class="ee-label text-outline">Seen</dt>
             <dd class="ee-data">
-              {{ row.count }} times by {{ row.visitors }} visitors, last {{ row.lastSeen }} UTC
+              {{ row.count }} times by {{ row.visitors }} visitors, last {{ row.lastSeen }}
             </dd>
             <dt class="ee-label text-outline">Correlation id</dt>
             <dd class="min-w-0"><app-admin-copy-text [text]="row.correlationId" /></dd>
@@ -125,7 +127,7 @@ import {
                   [class.text-primary]="line.level === 'WARN'"
                   >{{ line.level }}</span
                 >
-                <span class="ee-data text-outline">{{ line.loggedAt.slice(11, 23) }}</span>
+                <span class="ee-data text-outline">{{ line.loggedAt | date: 'HH:mm:ss.SSS' }}</span>
                 <span class="ee-data truncate text-on-surface-variant" [title]="line.logger">{{
                   line.logger
                 }}</span>
@@ -169,7 +171,7 @@ export class AdminAnalyticsDetailComponent {
   });
 
   protected readonly title = computed(() =>
-    this.minute() ? `Minute ${this.minute()!.minute} UTC` : 'Error details',
+    this.minute() ? `Minute ${this.minute()!.minute}` : 'Error details',
   );
   protected readonly jobs = computed(() =>
     (this.minute()?.jobs ?? '')

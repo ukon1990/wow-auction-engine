@@ -36,6 +36,15 @@
         />
         Visitors in the mini monitor
       </label>
+      <label class="ee-label flex items-center gap-2 text-on-surface">
+        <input
+          type="checkbox"
+          class="h-4 w-4 rounded border-white/20 bg-surface-container text-primary accent-primary"
+          [checked]="excludeAdmins()"
+          (change)="excludeAdmins.set($any($event.target).checked)"
+        />
+        Hide admins
+      </label>
       <ee-pill-toggle
         label="Time range"
         [options]="ranges"
@@ -395,7 +404,7 @@
 
   <p class="text-xs text-outline">
     Bots are not counted. Browsers that send Global Privacy Control count as page views only,
-    without visitor, country or device. Times are UTC. Countries:
+    without visitor, country or device. Times are in your time zone. Countries:
     <a class="underline" href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY
     4.0).
   </p>

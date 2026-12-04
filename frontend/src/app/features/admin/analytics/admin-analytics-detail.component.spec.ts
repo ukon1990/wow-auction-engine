@@ -59,7 +59,9 @@ describe('AdminAnalyticsDetailComponent', () => {
     expect(getAdminRequestLog).toHaveBeenCalledWith('abc');
     const text: string = document.body.textContent ?? '';
     expect(text).toContain('IllegalStateException: boom');
-    expect(text).toContain('07:28:15.123');
+    const logged = new Date('2026-12-04T07:28:15.123Z');
+    const pad = (value: number) => String(value).padStart(2, '0');
+    expect(text).toContain(`${pad(logged.getHours())}:${pad(logged.getMinutes())}:15.123`);
     const rows = [...document.querySelectorAll('[role="listitem"]')].map((row) => row.textContent);
     expect(rows[0]).toContain('http get /auctions');
     expect(rows[0]).toContain('200.0 ms');

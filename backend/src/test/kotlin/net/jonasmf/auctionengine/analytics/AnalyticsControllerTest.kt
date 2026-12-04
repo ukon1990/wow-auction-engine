@@ -160,6 +160,19 @@ class AnalyticsControllerTest : MVCIntegrationTest() {
     }
 
     @Test
+    fun `report leaves out admins' own events when asked`() {
+        send(pageView("/:region/:realm/auctions"), user)
+        send(pageView("/admin/status"), admin, ip = "198.51.100.9")
+
+        mvcGet("/api/admin/analytics?range=24h&excludeAdmins=true", admin)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.kpis.pageViews").value(1))
+            .andExpect(jsonPath("$.breakdowns.pages.length()").value(1))
+            .andExpect(jsonPath("$.breakdowns.roles[0].key").value("user"))
+        mvcGet("/api/admin/analytics?range=24h", admin).andExpect(jsonPath("$.kpis.pageViews").value(2))
+    }
+
+    @Test
     fun `report aggregates visitors, pages, vitals, round trips and server load`() {
         send(pageView("/:region/:realm/auctions"), user)
         send(pageView("/:region/:realm/auctions"), ip = "198.51.100.9")
@@ -188,6 +201,8 @@ class AnalyticsControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.breakdowns.roles.length()").value(2))
             .andExpect(jsonPath("$.breakdowns.features[0].key").value("item_opened"))
             .andExpect(jsonPath("$.breakdowns.items[0].key").value("19019|"))
+            .andExpect(jsonPath("$.breakdowns.items[0].lastSeen").exists())
+            .andExpect(jsonPath("$.breakdowns.features[0].lastSeen").exists())
             .andExpect(jsonPath("$.breakdowns.realms[0].key").value("eu|retail|draenor"))
             .andExpect(jsonPath("$.vitals[0].name").value("LCP"))
             .andExpect(jsonPath("$.vitals[0].good").value(1))

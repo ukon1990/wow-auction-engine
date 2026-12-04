@@ -39,6 +39,7 @@ export interface FeatureRow {
   readonly count: number;
   readonly visitors: number;
   readonly signedIn: number;
+  readonly lastUsed: string;
 }
 export interface ItemRow {
   readonly itemId: number;
@@ -48,6 +49,7 @@ export interface ItemRow {
   readonly gameVersion: string;
   readonly opened: number;
   readonly visitors: number;
+  readonly lastViewed: string;
 }
 export interface MinuteRow {
   /** The minute as sent by the server, for the drilldown request. */
@@ -200,6 +202,7 @@ export const featureColumns = () => {
       meta: right(),
       cell: (cell) => percent(cell.getValue()),
     }),
+    helper.accessor('lastUsed', { header: 'Last used', meta: right('minmax(9rem, 1fr)') }),
   ] as ColumnDef<FeatureRow, unknown>[];
 };
 
@@ -223,6 +226,7 @@ export const itemColumns = () => {
       meta: right(),
       cell: (cell) => count(cell.getValue()),
     }),
+    helper.accessor('lastViewed', { header: 'Last viewed', meta: right('minmax(9rem, 1fr)') }),
   ] as ColumnDef<ItemRow, unknown>[];
 };
 

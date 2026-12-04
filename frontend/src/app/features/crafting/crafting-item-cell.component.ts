@@ -72,8 +72,8 @@ export class CraftingItemCellComponent {
 
   protected recipeSubtext(): string | null {
     const row = this.row();
-    const itemName = row.craftedItemName.trim();
-    const recipeName = row.recipeName.trim();
+    const itemName = (row.craftedItemName ?? '').trim();
+    const recipeName = (row.recipeName ?? '').trim();
     const rank = row.recipeRank;
     const rankLabel =
       rank == null ? null : $localize`:@@admin.recipes.form.rankNumber:Rank ${rank}:INTERPOLATION:`;

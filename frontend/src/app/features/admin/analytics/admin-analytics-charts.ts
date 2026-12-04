@@ -130,7 +130,16 @@ export function gameVersionOptions(
       title: { text: 'Share of visitors (%)', style: { color: 'var(--color-outline)' } },
       labels: { style: { color: 'var(--color-outline)' } },
     },
-    plotOptions: { column: { stacking: 'percent', borderWidth: 0 } },
+    plotOptions: {
+      column: {
+        stacking: 'percent',
+        borderWidth: 0,
+        // Sparse series would otherwise size their columns from their own few points, down to hairlines.
+        pointRange: bucket === 'hour' ? 3_600_000 : 86_400_000,
+        groupPadding: 0.05,
+        pointPadding: 0,
+      },
+    },
     series: keys.map((key) => ({
       type: 'column',
       name: GAME_VERSION_LABELS[key] ?? key,

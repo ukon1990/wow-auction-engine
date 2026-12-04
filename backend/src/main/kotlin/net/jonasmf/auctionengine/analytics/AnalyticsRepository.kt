@@ -14,6 +14,7 @@ data class CountRow(
     val visitors: Long,
     val signedIn: Long,
     val value: Double?,
+    val lastSeen: LocalDateTime? = null,
 )
 
 data class KpiRow(
@@ -85,13 +86,20 @@ private val POOR_SQL = VITAL_THRESHOLDS.entries.joinToString(" ", "CASE name ", 
 /** `region.type` is the [Region] ordinal; its API code is what the browser sends as `wowRegion`. */
 private val REGION_CODE = Region.entries.joinToString(" ", "CASE rg.type ", " END") { "WHEN ${it.ordinal} THEN '${it.code}'" }
 private const val VISITORS = "COUNT(DISTINCT DATE(occurred_at), visitor_hash)"
-private const val WINDOW = "occurred_at >= :from AND occurred_at < :to"
 
 @Repository
 class AnalyticsRepository(
     private val jdbcTemplate: JdbcTemplate,
     private val jdbcClient: JdbcClient,
+    private val excludeAdmins: Boolean = false,
 ) {
+    /** The time range of a report, without admins' own events when [excludeAdmins]. */
+    private val window =
+        "occurred_at >= :from AND occurred_at < :to" + if (excludeAdmins) " AND role <> 'admin'" else ""
+
+    /** The same queries without events of signed-in admins. */
+    fun withoutAdmins() = AnalyticsRepository(jdbcTemplate, jdbcClient, excludeAdmins = true)
+
     fun insert(rows: List<AnalyticsRow>) {
         if (rows.isEmpty()) return
         jdbcTemplate.batchUpdate(
@@ -125,7 +133,7 @@ class AnalyticsRepository(
                            AS signed_in,
                        SUM(CASE WHEN type = 'engagement' THEN value END) / NULLIF(SUM(type = 'pageview'), 0)
                            AS engaged
-                FROM analytics_event WHERE $WINDOW
+                FROM analytics_event WHERE $window
                 """.trimIndent(),
             ).param("from", from)
             .param("to", to)
@@ -158,7 +166,7 @@ class AnalyticsRepository(
             .sql(
                 """
                 SELECT ${bucket.of("occurred_at")} AS b, $key AS k, $VISITORS, COALESCE(SUM(type = 'pageview'), 0)
-                FROM analytics_event WHERE $WINDOW AND type = 'pageview'
+                FROM analytics_event WHERE $window AND type = 'pageview'
                 GROUP BY b, k ORDER BY b
                 """.trimIndent(),
             ).param("from", from)
@@ -179,15 +187,18 @@ class AnalyticsRepository(
         jdbcClient
             .sql(
                 """
-                SELECT COALESCE($keySql, '') AS k, COUNT(*), $VISITORS, COALESCE(SUM(role <> 'anonymous'), 0), AVG(value)
-                FROM analytics_event WHERE $WINDOW AND type = :type $extraWhere
+                SELECT COALESCE($keySql, '') AS k, COUNT(*), $VISITORS, COALESCE(SUM(role <> 'anonymous'), 0), AVG(value),
+                    MAX(occurred_at)
+                FROM analytics_event WHERE $window AND type = :type $extraWhere
                 GROUP BY k ORDER BY 3 DESC, 2 DESC LIMIT :limit
                 """.trimIndent(),
             ).param("from", from)
             .param("to", to)
             .param("type", type)
             .param("limit", limit)
-            .query { rs, _ -> CountRow(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.nullableDouble(5)) }
+            .query { rs, _ ->
+                CountRow(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.nullableDouble(5), rs.getTimestamp(6)?.toLocalDateTime())
+            }
             .list()
 
     /** The first page view of each visitor and day. */
@@ -203,7 +214,7 @@ class AnalyticsRepository(
                 FROM (SELECT name, role,
                              ROW_NUMBER() OVER (PARTITION BY DATE(occurred_at), visitor_hash ORDER BY occurred_at, id) AS rn
                       FROM analytics_event
-                      WHERE $WINDOW AND type = 'pageview' AND visitor_hash IS NOT NULL) first_views
+                      WHERE $window AND type = 'pageview' AND visitor_hash IS NOT NULL) first_views
                 WHERE rn = 1 GROUP BY name ORDER BY 2 DESC LIMIT :limit
                 """.trimIndent(),
             ).param("from", from)
@@ -225,7 +236,7 @@ class AnalyticsRepository(
                 SELECT DISTINCT k, COUNT(*) OVER (PARTITION BY k),
                        PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY value) OVER (PARTITION BY k)
                 FROM (SELECT COALESCE($keySql, '') AS k, value FROM analytics_event
-                      WHERE $WINDOW AND type = :type AND value IS NOT NULL) v
+                      WHERE $window AND type = :type AND value IS NOT NULL) v
                 """.trimIndent(),
             ).param("from", from)
             .param("to", to)
@@ -245,7 +256,7 @@ class AnalyticsRepository(
                 """
                 SELECT $route AS r, name, COUNT(*),
                        SUM(value <= $GOOD_SQL), SUM(value > $GOOD_SQL AND value <= $POOR_SQL), SUM(value > $POOR_SQL)
-                FROM analytics_event WHERE $WINDOW AND type = 'vital'
+                FROM analytics_event WHERE $window AND type = 'vital'
                 GROUP BY r, name
                 """.trimIndent(),
             ).param("from", from)
@@ -265,7 +276,7 @@ class AnalyticsRepository(
                 """
                 SELECT name, route, COUNT(*), $VISITORS, MAX(occurred_at),
                        SUBSTRING_INDEX(GROUP_CONCAT(correlation_id ORDER BY occurred_at DESC), ',', 1)
-                FROM analytics_event WHERE $WINDOW AND type = 'error'
+                FROM analytics_event WHERE $window AND type = 'error'
                 GROUP BY name, route ORDER BY 3 DESC LIMIT :limit
                 """.trimIndent(),
             ).param("from", from)

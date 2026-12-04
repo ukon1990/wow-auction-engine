@@ -39,8 +39,10 @@ class AnalyticsController(
     }
 
     @PreAuthorize("hasAuthority('admin')")
-    override suspend fun getAdminAnalyticsReport(range: String): ResponseEntity<AdminAnalyticsReport> =
-        ResponseEntity.ok(reports.report(range))
+    override suspend fun getAdminAnalyticsReport(
+        range: String,
+        excludeAdmins: Boolean,
+    ): ResponseEntity<AdminAnalyticsReport> = ResponseEntity.ok(reports.report(range, excludeAdmins))
 
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun getAdminAnalyticsSummary(): ResponseEntity<AdminAnalyticsSummary> =

@@ -33,6 +33,13 @@ getReport:
                     type: string
                     enum: [24h, 7d, 30d, 90d]
                     default: 30d
+            -   name: excludeAdmins
+                in: query
+                required: false
+                description: Leaves out events of signed-in admins.
+                schema:
+                    type: boolean
+                    default: false
         responses:
             "200":
                 description: Analytics report

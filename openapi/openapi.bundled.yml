@@ -409,6 +409,13 @@ paths:
               - 30d
               - 90d
             default: 30d
+        - name: excludeAdmins
+          in: query
+          required: false
+          description: Leaves out events of signed-in admins.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Analytics report
@@ -5742,6 +5749,10 @@ components:
         detail:
           type: string
           description: Extra detail for the key, such as an item's quality.
+        lastSeen:
+          type: string
+          format: date-time
+          description: Latest event for the key, in UTC.
         iconUrl:
           type: string
           description: Icon of the item, for item rows.

@@ -37,7 +37,11 @@ class AnalyticsReportService(
     private val server: ServerMetricsRepository,
     private val clock: Clock,
 ) {
-    fun report(range: String): AdminAnalyticsReport {
+    fun report(
+        range: String,
+        excludeAdmins: Boolean = false,
+    ): AdminAnalyticsReport {
+        val events = if (excludeAdmins) events.withoutAdmins() else events
         val length = RANGES[range] ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown range: $range")
         val to = LocalDateTime.now(clock)
         val from = to.minus(length)
@@ -52,11 +56,11 @@ class AnalyticsReportService(
             liveVisitors = events.liveVisitors(to.minus(LIVE_WINDOW)),
             traffic = events.series(from, to, bucket).map { it.toPoint(null) },
             gameVersions = events.series(from, to, bucket, "game_version").map { it.toPoint(it.key) },
-            breakdowns = breakdowns(from, to),
-            vitals = vitals(from, to, byRoute = false),
-            pageVitals = vitals(from, to, byRoute = true),
-            responseTimes = responseTimes(from, to, bucket),
-            apiRoutes = apiRoutes(from, to),
+            breakdowns = breakdowns(events, from, to),
+            vitals = vitals(events, from, to, byRoute = false),
+            pageVitals = vitals(events, from, to, byRoute = true),
+            responseTimes = responseTimes(events, from, to, bucket),
+            apiRoutes = apiRoutes(events, from, to),
             errors =
                 events.errors(from, to, TOP).map {
                     AdminAnalyticsError(
@@ -90,6 +94,7 @@ class AnalyticsReportService(
     }
 
     private fun breakdowns(
+        events: AnalyticsRepository,
         from: LocalDateTime,
         to: LocalDateTime,
     ): AdminAnalyticsBreakdowns {
@@ -109,7 +114,7 @@ class AnalyticsReportService(
             referrerPaths = pageviews("CONCAT(referrer_host, '|', referrer_path)", where = "AND referrer_path IS NOT NULL"),
             countries = pageviews("country"),
             regions = pageviews("wow_region"),
-            realms = realms(pageviews(REALM_KEY, where = "AND realm IS NOT NULL")),
+            realms = realms(events, pageviews(REALM_KEY, where = "AND realm IS NOT NULL")),
             gameVersions = pageviews("game_version"),
             roles = pageviews("role"),
             devices = pageviews("device"),
@@ -119,7 +124,7 @@ class AnalyticsReportService(
             connections = pageviews("connection"),
             locales = pageviews("locale"),
             features = events.countBy(from, to, "name", "event", TOP).map { it.toCount() },
-            items = items(from, to),
+            items = items(events, from, to),
             roundTripByCountry =
                 roundTrips.sortedByDescending { it.count }.take(TOP).map {
                     AdminAnalyticsCount(it.key, it.count, 0, 0, it.p75.roundToLong())
@@ -128,7 +133,10 @@ class AnalyticsReportService(
     }
 
     /** Adds the realm's name as `label` and its auction house as `detail`; keys are `region|gameVersion|slug`. */
-    private fun realms(rows: List<AdminAnalyticsCount>): List<AdminAnalyticsCount> {
+    private fun realms(
+        events: AnalyticsRepository,
+        rows: List<AdminAnalyticsCount>,
+    ): List<AdminAnalyticsCount> {
         val names = events.realmNames(rows.map { it.key.substringAfterLast('|') }.toSet())
         return rows.map { row ->
             val (region, _, slug) = row.key.split('|')
@@ -138,6 +146,7 @@ class AnalyticsReportService(
     }
 
     private fun items(
+        events: AnalyticsRepository,
         from: LocalDateTime,
         to: LocalDateTime,
     ): List<AdminAnalyticsCount> {
@@ -156,6 +165,7 @@ class AnalyticsReportService(
     }
 
     private fun vitals(
+        events: AnalyticsRepository,
         from: LocalDateTime,
         to: LocalDateTime,
         byRoute: Boolean,
@@ -172,6 +182,7 @@ class AnalyticsReportService(
     }
 
     private fun responseTimes(
+        events: AnalyticsRepository,
         from: LocalDateTime,
         to: LocalDateTime,
         bucket: Bucket,
@@ -192,11 +203,12 @@ class AnalyticsReportService(
     /** API routes of the hour around [at]: server route timings are kept per hour. */
     fun routesAround(at: LocalDateTime): List<AdminAnalyticsApiRoute> {
         val hour = at.truncatedTo(java.time.temporal.ChronoUnit.HOURS)
-        return apiRoutes(hour, hour.plusHours(1))
+        return apiRoutes(events, hour, hour.plusHours(1))
     }
 
     /** Joins server route patterns and browser paths on their shape, with every path variable written `{id}`. */
     private fun apiRoutes(
+        events: AnalyticsRepository,
         from: LocalDateTime,
         to: LocalDateTime,
     ): List<AdminAnalyticsApiRoute> {
@@ -237,4 +249,5 @@ private fun KpiRow.toKpis() = AdminAnalyticsKpis(visitors, pageViews, signedInVi
 
 private fun SeriesRow.toPoint(key: String?) = AdminAnalyticsPoint(bucket.atOffset(ZoneOffset.UTC), visitors, pageViews, key)
 
-private fun CountRow.toCount() = AdminAnalyticsCount(key, count, visitors, signedIn, value?.roundToLong())
+private fun CountRow.toCount() =
+    AdminAnalyticsCount(key, count, visitors, signedIn, value?.roundToLong(), lastSeen = lastSeen?.atOffset(ZoneOffset.UTC))

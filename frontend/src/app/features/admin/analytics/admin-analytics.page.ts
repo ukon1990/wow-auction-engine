@@ -142,7 +142,12 @@ function percentOf(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
 }
 
-const minute = (at: string) => at.slice(0, 16).replace('T', ' ');
+/** `YYYY-MM-DD HH:mm` in the browser's time zone, like the rest of the admin UI. */
+const minute = (at: string) => {
+  const date = new Date(at);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
 
 function delta(current: number, previous: number): { text: string; tone: StatCardTone } {
   if (previous === 0) return { text: 'No data for the previous period', tone: 'default' };
@@ -184,6 +189,12 @@ export class AdminAnalyticsPage {
     { id: '90d', label: '90 days' },
   ];
   protected readonly range = signal<Range>('30d');
+  /** Leaves out signed-in admins' own visits and events. */
+  protected readonly excludeAdmins = signal(false);
+  private readonly query = computed(() => ({
+    range: this.range(),
+    excludeAdmins: this.excludeAdmins(),
+  }));
   protected readonly tab = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => (params.get('tab') === 'experience' ? 'experience' : 'overview')),
@@ -196,11 +207,11 @@ export class AdminAnalyticsPage {
 
   /**
    * Loads the report for the range, then again every [REFRESH_MS] while the tab is visible or when asked. A failed
-   * refresh keeps the last report on screen; only a range change shows the loader.
+   * refresh keeps the last report on screen; only a range or admin filter change shows the loader.
    */
   private readonly state = toSignal(
-    toObservable(this.range).pipe(
-      switchMap((range) =>
+    toObservable(this.query).pipe(
+      switchMap(({ range, excludeAdmins }) =>
         merge(
           timer(REFRESH_MS, REFRESH_MS).pipe(
             filter(() => this.document.visibilityState !== 'hidden'),
@@ -209,7 +220,7 @@ export class AdminAnalyticsPage {
         ).pipe(
           startWith(undefined),
           exhaustMap(() =>
-            this.api.getAdminAnalyticsReport(range).pipe(
+            this.api.getAdminAnalyticsReport(range, excludeAdmins).pipe(
               map((report): ReportState => ({
                 report,
                 loading: false,
@@ -380,6 +391,7 @@ export class AdminAnalyticsPage {
       count: row.count,
       visitors: row.visitors,
       signedIn: percentOf(row.signedIn, row.count),
+      lastUsed: row.lastSeen ? minute(row.lastSeen) : '–',
     })),
   );
 
@@ -394,6 +406,7 @@ export class AdminAnalyticsPage {
         gameVersion: GAME_VERSION_LABELS[version || 'retail'] ?? version,
         opened: row.count,
         visitors: row.visitors,
+        lastViewed: row.lastSeen ? minute(row.lastSeen) : '–',
       };
     }),
   );

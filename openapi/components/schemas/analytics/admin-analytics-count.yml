@@ -23,6 +23,10 @@ properties:
     detail:
         type: string
         description: Extra detail for the key, such as an item's quality.
+    lastSeen:
+        type: string
+        format: date-time
+        description: Latest event for the key, in UTC.
     iconUrl:
         type: string
         description: Icon of the item, for item rows.
