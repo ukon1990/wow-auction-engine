@@ -135,6 +135,8 @@ data class ZonePlaceRow(
     val pickpocketCoin: Long?,
     /** The patch rule of the main loot (kills or opening). */
     val dataBuild: DataBuild?,
+    /** Only sightings at this spot (where players stood when the NPC came into view), no loot place. */
+    val seen: Boolean,
 )
 
 data class ZoneTotals(
@@ -214,7 +216,7 @@ class WorldRepository(
             SELECT p.*, s.name, s.items_sold, s.trains, s.kills, s.gather_kills, s.coin, s.items_dropped, s.pickpockets, s.pickpocket_coin,
                    s.build_scope, s.build
             FROM p JOIN s ON s.kind = p.kind AND s.ref_id = p.ref_id
-            ORDER BY p.kind, p.ref_id, p.x, p.y
+            ORDER BY p.kind, p.ref_id, p.seen, p.x, p.y
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "mapId" to mapId),
         ) { rs, _ ->
@@ -234,6 +236,7 @@ class WorldRepository(
                 pickpockets = rs.getInt("pickpockets"),
                 pickpocketCoin = rs.getLong("pickpocket_coin").takeUnless { rs.wasNull() },
                 dataBuild = rs.dataBuild(),
+                seen = rs.getBoolean("seen"),
             )
         }
 
@@ -503,19 +506,19 @@ class WorldRepository(
     fun places(query: WorldSourceQuery): List<AddonPlace> =
         jdbc.query(
             """
-            SELECT DISTINCT map_id, x, y FROM contrib_place WHERE game_version_id = :gameVersionId AND kind = :kind AND ref_id = :id
-            ORDER BY map_id, x, y LIMIT $MAX_SOURCE_PLACES
+            SELECT map_id, x, y, MIN(seen) AS seen FROM contrib_place WHERE game_version_id = :gameVersionId AND kind = :kind AND ref_id = :id
+            GROUP BY map_id, x, y ORDER BY MIN(seen), map_id, x, y LIMIT $MAX_SOURCE_PLACES
             """.trimIndent(),
             query.params,
-        ) { rs, _ -> AddonPlace(rs.getInt("map_id"), rs.getDouble("x"), rs.getDouble("y")) }
+        ) { rs, _ -> AddonPlace(rs.getInt("map_id"), rs.getDouble("x"), rs.getDouble("y"), rs.getBoolean("seen")) }
 }
 
-/** CTE `p`: the map's first [MAX_ZONE_PLACES] places, with the accounts that saw each. */
+/** CTE `p`: the map's first [MAX_ZONE_PLACES] places (loot places first, `seen` when only sighted), with the accounts that saw each. */
 private const val CAPPED_PLACES = """p AS (
-    SELECT cp.kind, cp.ref_id, cp.x, cp.y, COUNT(DISTINCT ac.owner_subject) AS players
+    SELECT cp.kind, cp.ref_id, cp.x, cp.y, MIN(cp.seen) AS seen, COUNT(DISTINCT ac.owner_subject) AS players
     FROM contrib_place cp JOIN addon_collector ac ON ac.id = cp.collector_id
     WHERE cp.game_version_id = :gameVersionId AND cp.map_id = :mapId
-    GROUP BY cp.kind, cp.ref_id, cp.x, cp.y ORDER BY cp.kind, cp.ref_id, cp.x, cp.y LIMIT $MAX_ZONE_PLACES
+    GROUP BY cp.kind, cp.ref_id, cp.x, cp.y ORDER BY MIN(cp.seen), cp.kind, cp.ref_id, cp.x, cp.y LIMIT $MAX_ZONE_PLACES
 )"""
 
 /** Loot kinds of each place kind, as rows `(kind, source_kind)`. */
@@ -575,13 +578,7 @@ data class WorldSourceQuery(
     val house: PriceHouse?,
 ) {
     val params: Map<String, Any?>
-        get() =
-            mapOf(
-                "id" to id,
-                "gameVersionId" to gameVersionId,
-                "kind" to kind.place,
-                "lootKinds" to kind.lootKinds,
-            ) + house.params()
+        get() = mapOf("id" to id, "gameVersionId" to gameVersionId, "kind" to kind.place, "lootKinds" to kind.lootKinds) + house.params()
 }
 
 data class LootItemRow(

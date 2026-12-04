@@ -8,6 +8,7 @@ properties:
   role: { type: string, enum: [vendor, trainer, mob, node], description: 'Vendor if it sells items, trainer if it trains, node for objects, else mob.' }
   x: { type: number, format: double }
   y: { type: number, format: double }
+  seen: { type: boolean, description: 'A sighting only (where a player stood when the NPC came into view), so the NPC is somewhere near; not looted there.' }
   itemsSold: { type: integer, format: int32 }
   kills: { type: integer, format: int32, description: Kills or loots seen. }
   itemsDropped: { type: integer, format: int32 }

@@ -114,8 +114,9 @@ class AddonContributionRepository(
         fun places(
             kind: String,
             refId: Int,
-            places: List<AddonPlace>,
-        ) = places.map { listOf(kind, refId, it.mapId, it.x, it.y) }
+            places: List<AddonPlace>?,
+            seen: Boolean = false,
+        ) = places.orEmpty().map { listOf(kind, refId, it.mapId, it.x, it.y, seen) }
         with(section) {
             upsert(
                 "contrib_npc",
@@ -127,8 +128,8 @@ class AddonContributionRepository(
             upsert("contrib_object", "object_id, name", objects.map { listOf(it.objectId, it.name) }, known("name"))
             upsert(
                 "contrib_place",
-                "kind, ref_id, map_id, x, y",
-                npcs.flatMap { places("npc", it.npcId, it.places) } +
+                "kind, ref_id, map_id, x, y, seen",
+                npcs.flatMap { places("npc", it.npcId, it.places) + places("npc", it.npcId, it.seenPlaces, seen = true) } +
                     objects.flatMap { places("object", it.objectId, it.places) },
             )
             upsert(

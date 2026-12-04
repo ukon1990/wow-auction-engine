@@ -261,7 +261,7 @@ class ItemSourceRepository(
         return jdbc.query(
             """
             SELECT DISTINCT kind, ref_id, map_id, x, y FROM contrib_place
-            WHERE game_version_id = :gameVersionId
+            WHERE game_version_id = :gameVersionId AND NOT seen
               AND ((kind = 'npc' AND ref_id IN (:npcIds)) OR (kind = 'object' AND ref_id IN (:objectIds)))
             ORDER BY kind, ref_id, map_id, x, y LIMIT $MAX_PLACES
             """.trimIndent(),

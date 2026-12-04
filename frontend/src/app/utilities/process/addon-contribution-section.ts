@@ -120,6 +120,7 @@ export function contributionSection(
         ...text('faction', npc['faction'], 16),
         ...npcFacts(npc, list(sources['profiles']), list(sources['texts'])),
         places: places(npc['places']),
+        ...(npc['seenPlaces'] ? { seenPlaces: places(npc['seenPlaces']) } : {}),
       }))
       .slice(0, LIMITS.rows),
     objects: ids(sources['objects'])

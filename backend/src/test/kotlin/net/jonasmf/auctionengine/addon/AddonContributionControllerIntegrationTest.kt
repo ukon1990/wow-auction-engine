@@ -34,7 +34,8 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
         val id = upload(section())
 
         TABLES.forEach { assertThat(rows(it)).describedAs(it).isPositive() }
-        assertThat(rows("contrib_place")).isEqualTo(2)
+        assertThat(rows("contrib_place")).describedAs("a sighting on a loot place is kept too").isEqualTo(4)
+        assertThat(int("SELECT COUNT(*) FROM contrib_place WHERE seen AND kind = 'npc'")).isEqualTo(2)
         assertThat(rows("contrib_sale")).describedAs("identical sales are kept").isEqualTo(2)
         assertThat(int("SELECT JSON_EXTRACT(counts, '$.sales') FROM addon_import WHERE id = $id")).isEqualTo(2)
     }
@@ -273,9 +274,10 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
         scans: Map<String, Any> = mapOf("foreverHouse" to "normal-alliance", "rows" to listOf(scan())),
     ): Map<String, Any> {
         val places = listOf(mapOf("mapId" to 2112, "x" to 0.4512, "y" to 0.3001))
+        val seen = places + mapOf("mapId" to 2112, "x" to 0.5, "y" to 0.5)
         val sale = mapOf("ts" to 1_700_000_000_000, "itemId" to 100, "kind" to "sell", "quantity" to 1)
         return mapOf(
-            "npcs" to listOf(mapOf("npcId" to 7, "name" to "Vendor", "faction" to "neutral", "places" to places)),
+            "npcs" to listOf(mapOf("npcId" to 7, "name" to "Vendor", "faction" to "neutral", "places" to places, "seenPlaces" to seen)),
             "objects" to listOf(mapOf("objectId" to 7, "name" to "Ore vein", "places" to places)),
             "vendorItems" to
                 listOf(mapOf("npcId" to 7, "itemId" to 100, "price" to price, "seenAt" to vendorSeenAt)),

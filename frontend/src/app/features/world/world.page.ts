@@ -664,6 +664,7 @@ export class WorldPage {
       size: pinSize(place.kills ?? 0, most),
       portraitUrl: place.portraitUrl,
       target: `${place.kind}:${place.refId}`,
+      seen: place.seen,
       label: [
         placeName(place),
         WORLD_ROLE_LABELS[place.role],

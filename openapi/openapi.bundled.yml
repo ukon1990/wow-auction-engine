@@ -10471,6 +10471,9 @@ components:
         'y':
           type: number
           format: double
+        seen:
+          type: boolean
+          description: A sighting only (where a player stood when the NPC came into view), so the NPC is somewhere near; not looted there.
         itemsSold:
           type: integer
           format: int32
@@ -10684,6 +10687,9 @@ components:
           format: double
           minimum: 0
           maximum: 1
+        seen:
+          type: boolean
+          description: 'Responses only: a sighting (where a player stood when the NPC came into view), not where it was looted.'
     world-source:
       type: object
       description: An NPC or object with everything players saw it do.
@@ -11872,6 +11878,12 @@ components:
                 maxItems: 500
                 items:
                   $ref: '#/components/schemas/addon-place'
+              seenPlaces:
+                type: array
+                maxItems: 500
+                items:
+                  $ref: '#/components/schemas/addon-place'
+                description: Where the player stood when the NPC came into view, away from its loot places (approximate). Older uploads leave it out.
         objects:
           type: array
           maxItems: 50000

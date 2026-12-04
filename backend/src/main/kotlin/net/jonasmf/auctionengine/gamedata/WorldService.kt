@@ -151,6 +151,7 @@ class WorldService(
                     worthWithProfessions = split?.get(it.kind to it.refId)?.with(applied),
                     facts = if (it.kind == WorldSourceKind.NPC) facts[it.refId] else null,
                     dataBuild = it.dataBuild,
+                    seen = it.seen,
                 )
             }
         return WorldZonePlaces(

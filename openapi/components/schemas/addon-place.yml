@@ -5,3 +5,4 @@ properties:
   mapId: { type: integer, format: int32, minimum: 1, description: uiMapID the addon saved. }
   x: { type: number, format: double, minimum: 0, maximum: 1 }
   y: { type: number, format: double, minimum: 0, maximum: 1 }
+  seen: { type: boolean, description: 'Responses only: a sighting (where a player stood when the NPC came into view), not where it was looted.' }

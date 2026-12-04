@@ -7490,6 +7490,7 @@
       <trans-unit id="world.column.service" datatype="html"><source>Recipe or rank</source><target>Receita ou grau</target></trans-unit>
       <trans-unit id="world.where" datatype="html"><source> Where </source><target>Onde</target></trans-unit>
       <trans-unit id="world.sourceNone" datatype="html"><source>No one has shared what this does yet.</source><target>Ninguém compartilhou ainda o que isto faz.</target></trans-unit>
+      <trans-unit id="world.seenNear" datatype="html"><source>Seen near here</source><target>Visto perto daqui</target></trans-unit>
       <trans-unit id="world.npc.eyebrow" datatype="html"><source>NPC · players&apos; Tradewright data</source><target>NPC · dados do Tradewright de jogadores</target></trans-unit>
       <trans-unit id="world.object.eyebrow" datatype="html"><source>Object · players&apos; Tradewright data</source><target>Objeto · dados do Tradewright de jogadores</target></trans-unit>
       <trans-unit id="world.eyebrowCommunity" datatype="html"><source>Community data</source><target>Dados da comunidade</target></trans-unit>

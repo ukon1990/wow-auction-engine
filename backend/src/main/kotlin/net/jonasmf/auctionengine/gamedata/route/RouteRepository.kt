@@ -55,7 +55,7 @@ data class RouteItemRow(
 /** CTE `r`: the NPCs and objects with places on the map, and the patch rule of their loot (fishing aside). */
 private val MAP_SOURCES =
     """
-    r AS (SELECT DISTINCT kind, ref_id FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId),
+    r AS (SELECT DISTINCT kind, ref_id FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId AND NOT seen),
     k AS (SELECT * FROM ($LOOT_KINDS) k0 WHERE source_kind <> 'fishing'),
     ${lootScopeCte("SELECT k.source_kind, r.ref_id AS source_id FROM r JOIN k ON k.kind = r.kind")}
     """.trimIndent()
@@ -82,7 +82,7 @@ class RouteRepository(
             WITH p AS (
                 SELECT cp.kind, cp.ref_id, cp.x, cp.y, COUNT(DISTINCT ac.owner_subject) AS players
                 FROM contrib_place cp JOIN addon_collector ac ON ac.id = cp.collector_id
-                WHERE cp.game_version_id = :gameVersionId AND cp.map_id = :mapId
+                WHERE cp.game_version_id = :gameVersionId AND cp.map_id = :mapId AND NOT cp.seen
                 GROUP BY cp.kind, cp.ref_id, cp.x, cp.y
             ),
             n AS (
@@ -165,7 +165,7 @@ class RouteRepository(
             FROM (SELECT DISTINCT li.source_kind, li.source_id FROM contrib_loot_item li ${countedLootJoins("li")}
                   WHERE li.game_version_id = :gameVersionId AND li.item_id = :itemId AND li.source_kind <> 'fishing' AND ${countedLootSql("li")}) s
             JOIN contrib_place p ON p.game_version_id = :gameVersionId AND p.kind = IF(s.source_kind = 'object', 'object', 'npc')
-                AND p.ref_id = s.source_id
+                AND p.ref_id = s.source_id AND NOT p.seen
             ORDER BY p.map_id
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "itemId" to itemId),

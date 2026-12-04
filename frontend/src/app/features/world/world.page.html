@@ -553,6 +553,9 @@
 
 <ng-template #placeTip let-pin>
   @if (rowsByKey().get(pin.key); as row) {
+    @if (pin.seen) {
+      <p class="mb-1 text-xs text-outline" i18n="@@world.seenNear">Seen near here</p>
+    }
     <app-place-tip [target]="row.place" [row]="row" />
   } @else if (routeStop(pin.key); as stop) {
     <app-route-stop [stop]="stop.stop" [number]="stop.number" />
@@ -563,6 +566,9 @@
 
 <ng-template #placeCard>
   @if (selectedRow(); as row) {
+    @if (row.place.seen) {
+      <p class="mb-1 text-xs text-outline" i18n="@@world.seenNear">Seen near here</p>
+    }
     <app-place-tip [target]="row.place" [row]="row" [link]="row.link" />
     @if (spawns(); as spawns) {
       <!-- prettier-ignore -->

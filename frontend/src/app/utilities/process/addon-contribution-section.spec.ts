@@ -195,6 +195,10 @@ describe('contributionSection', () => {
                 [2393, 0.495, 0.661],
                 [2393, 1.5, 0.2],
               ],
+              seenPlaces: [
+                [2393, 0.4, 0.6],
+                [0, 0.4, 0.6],
+              ],
             },
             'name:Una': { name: 'Una', places: [[1, 0.1, 0.1]] },
           },
@@ -224,6 +228,7 @@ describe('contributionSection', () => {
         name: 'Merchant Maku',
         faction: 'Alliance',
         places: [{ mapId: 2393, x: 0.495, y: 0.661 }],
+        seenPlaces: [{ mapId: 2393, x: 0.4, y: 0.6 }],
       },
     ]);
     expect(section.objects).toEqual([

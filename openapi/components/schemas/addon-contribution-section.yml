@@ -16,6 +16,7 @@ properties:
         faction: { type: string, maxLength: 16, description: "Faction of the players who saw it, not the NPC's own." }
         facts: { $ref: "../../openapi.yml#/components/schemas/NpcFacts" }
         places: { type: array, maxItems: 500, items: { $ref: "./addon-place.yml" } }
+        seenPlaces: { type: array, maxItems: 500, items: { $ref: "./addon-place.yml" }, description: 'Where the player stood when the NPC came into view, away from its loot places (approximate). Older uploads leave it out.' }
   objects:
     type: array
     maxItems: 50000

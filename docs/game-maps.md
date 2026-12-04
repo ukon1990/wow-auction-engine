@@ -11,6 +11,14 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   hands the account's imports and collectors to one random `anonymous:<uuid>` owner (and a random collector hash),
   so player counts stay right and nothing links them to the account.
 - Places keep the addon's `{ uiMapID, x, y }` (0..1 on that map).
+- Sightings (V52, `contrib_place.seen`): the upload also sends each NPC's `seenPlaces`
+  (`TradewrightSourcesDB.npcs[id].seenPlaces`: where the player stood when the NPC's nameplate came into view; the
+  addon skips spots near a known loot place), stored as places with `seen` set (in the key, so a spot can be both).
+  They are approximate: the NPC was within nameplate range of the spot, not on it. Zone places and NPC/object pages
+  return `seen: true` per spot (a spot both looted and sighted counts as looted; loot places come first under the
+  place caps); atlas counts, bubbles, kind filters and spawn areas include them, and the World map draws them as
+  lighter dashed "Seen near here" pins. Farming routes and item sources ("Where to get it") use loot places only, like
+  the addon's `RouteLogic`.
 - NPC facts (V42, `contrib_npc` columns, `NpcFacts` in the spec): the browser reads each NPC's level range, its
   profile (`TradewrightSourcesDB.profiles[]` with texts from `texts[]`: title, classification, creature type id or
   text, family text, race, skinning kind, packed reaction `alliance * 10 + horde` turned into hostile/neutral/friendly)

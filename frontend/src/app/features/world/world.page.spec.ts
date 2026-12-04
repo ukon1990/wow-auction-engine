@@ -598,6 +598,21 @@ describe('WorldPage', () => {
     expect(rows.join()).not.toContain('Patch 1.60.1');
   });
 
+  it('marks an NPC only seen near a spot on its pin and card', async () => {
+    api.getWorldZonePlaces.mockReturnValueOnce(
+      of({ ...redridge, places: [place({ refId: 9, name: 'Lurker', seen: true })] }),
+    );
+    const { harness } = await render();
+    await viewAround(harness, 0.525, 0.425);
+    const flat = mapPicture(harness);
+
+    const [lurker] = flat.pins();
+    expect(lurker).toEqual(expect.objectContaining({ seen: true }));
+    flat.selectedKey.set(lurker.key);
+    await harness.fixture.whenStable();
+    expect(pinCard(flat).textContent).toContain('Seen near here');
+  });
+
   it('shows the summary, facts and sightings of a pin in its card, the name linked', async () => {
     const { harness } = await render();
     await viewAround(harness, 0.525, 0.425);

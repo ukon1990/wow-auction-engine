@@ -31,6 +31,7 @@ import {
   objectName,
   PLACE_KIND_COLORS,
   type PlaceKind,
+  SEEN_NEAR_LABEL,
 } from '@shared/map-picture/map.helpers';
 import { SORT_TABLE, type SortColumns } from '@shared/sort-table/sort-table';
 import {
@@ -166,7 +167,12 @@ export class WorldSourcePage {
       x: place.x,
       y: place.y,
       size: 14,
-      label: `${this.name()}, ${formatCoordinates(place.x, place.y)}`,
+      seen: place.seen,
+      label: [
+        this.name(),
+        formatCoordinates(place.x, place.y),
+        ...(place.seen ? [SEEN_NEAR_LABEL] : []),
+      ].join(', '),
     })),
   );
 

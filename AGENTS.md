@@ -50,7 +50,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   contributed places (cities, caves, floors and dungeons nested), a keyboard combobox search over NPCs, objects,
   zones, items and dungeons (an item, `?item=`, narrows pins and list to the places that drop or sell it), one flat
   pan-and-zoom map of every world (continent minimap tiles over the world map art, count bubbles far out, pins and
-  dungeon entrances close up, NPC pins as round portraits where Blizzard has one, kind filters; pin tooltips and cards show NPC facts (title, level, classification,
+  dungeon entrances close up, NPC pins as round portraits where Blizzard has one, NPCs only sighted (addon
+  `seenPlaces`) as lighter dashed "Seen near here" pins, kind filters; pin tooltips and cards show NPC facts (title, level, classification,
   type, reactions to both factions), worth per kill with its coin/vendor/auction split and kills, players and most
   seen at once; the zone under the view's centre is the current one, `?zone=`; clicking a pin highlights that NPC's or object's other spawns and outlines close groups ("spawn areas"), with its card beside the pin outside the map), dungeons
   and caves as their own map with floor buttons and "Back to <zone>", and a place list led by worth per kill/loot
@@ -76,7 +77,7 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - **Addon data** (`/profile/addon-data`): signed-in users upload their Tradewright SavedVariables folder; the browser
   parses it in a web worker (`utilities/process/tradewright-upload.ts`) and sends normalized JSON to
   `/profile/addon-imports`. Each upload has a private part (only the owner sees it) and an opt-in anonymous
-  contribution (it also sends dungeon runs and names); Forever characters need a ruleset per realm (asked only when the files lack or disagree on it), and
+  contribution (it also sends dungeon runs and names, and NPC sightings, `seenPlaces`); Forever characters need a ruleset per realm (asked only when the files lack or disagree on it), and
   Forever scans go to the auction house in their key (AuctionDB format 5) or a chosen one. Imports are kept per game version. Tabs
   `/profile/addon-data/{inventory,sales,profit}` (Retail/Forever via `gameVersion` query param) show holdings valued
   at current prices, the sales ledger and income/profit; item detail shows a private "Your stock and sales" block.

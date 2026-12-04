@@ -398,7 +398,9 @@ export class MapPictureComponent {
     const group = lib.layerGroup(
       this.visiblePins().map((pin) => {
         const at = toLatLng(pin.x, pin.y, size);
-        const state = !target ? '' : pin.target === target ? ' tw-map-match' : ' tw-map-faded';
+        const state =
+          (!target ? '' : pin.target === target ? ' tw-map-match' : ' tw-map-faded') +
+          (pin.seen ? ' tw-map-seen' : '');
         const layer = (
           pin.portraitUrl || pin.order != null
             ? lib.marker(at, { icon: this.markerIcon(lib, pin, state), keyboard: false })

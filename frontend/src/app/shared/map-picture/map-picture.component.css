@@ -133,6 +133,19 @@ app-map-picture .tw-map-marker.tw-map-match {
   outline-offset: 1px;
 }
 
+/* A sighting ("seen near here"): only roughly where the NPC is, so lighter with a dashed ring. */
+app-map-picture .tw-map-pin.tw-map-seen {
+  stroke: var(--color-on-surface);
+  stroke-dasharray: 3 2;
+  fill-opacity: 0.35;
+}
+
+app-map-picture .tw-map-marker.tw-map-seen {
+  border-radius: 9999px;
+  outline: 2px dashed var(--color-on-surface);
+  opacity: 0.6;
+}
+
 app-map-picture .tw-map-faded {
   opacity: 0.3;
 }

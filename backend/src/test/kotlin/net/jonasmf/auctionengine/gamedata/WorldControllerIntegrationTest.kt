@@ -30,6 +30,7 @@ private const val POTION = 19019
 private const val HIDE = 100
 private const val HIDE_VENDOR_PRICE = 30
 private const val OTHER_MOB = 5
+private const val LURKER = 4
 private const val HOUSE = "region=eu&realmSlug=argent-dawn"
 
 class WorldControllerIntegrationTest : ContributionMvcTest() {
@@ -124,6 +125,25 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.places[?(@.refId == $MOB)].players", contains(2)))
             .andExpect(jsonPath("$.places[?(@.refId == $VEIN)].role", contains("node")))
             .andExpect(jsonPath("$.places[?(@.refId == $VEIN)].kills", contains(6)))
+    }
+
+    @Test
+    fun `sightings are seen places on the zone, the atlas and the npc page, but no route stops`() {
+        seedWorthPrices()
+        upload(farms())
+        val seen = { npcId: Int, x: Double -> mapOf("npcId" to npcId, "places" to emptyList<Any>(), "seenPlaces" to listOf(mapOf("mapId" to ZONE, "x" to x, "y" to 0.5))) }
+        upload(contribution("npcs" to listOf(seen(MOB, 0.5), seen(LURKER, 0.6))))
+
+        mvcGet("/api/world/retail/zones/$ZONE/places", actor = null)
+            .andExpect(jsonPath("$.places[?(@.refId == $MOB)].seen", contains(false, false, true)))
+            .andExpect(jsonPath("$.places[?(@.refId == $LURKER)].seen", contains(true)))
+        mvcGet("/api/world/retail/atlas", actor = null)
+            .andExpect(jsonPath("$.maps[?(@.id == $ZONE)].places", contains(4)))
+            .andExpect(jsonPath("$.maps[?(@.id == $ZONE)].placesByKind.mob", contains(4)))
+        mvcGet("/api/world/retail/npc/$MOB", actor = null).andExpect(jsonPath("$.places[*].seen", contains(false, false, true)))
+        mvcGet("/api/world/retail/routes?$HOUSE&professions=", actor = null)
+            .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+            .andExpect(jsonPath("$.routes[0].stops", hasSize<Any>(2)))
     }
 
     @Test

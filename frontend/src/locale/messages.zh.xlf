@@ -7490,6 +7490,7 @@
       <trans-unit id="world.column.service" datatype="html"><source>Recipe or rank</source><target>配方或等级</target></trans-unit>
       <trans-unit id="world.where" datatype="html"><source> Where </source><target>位置</target></trans-unit>
       <trans-unit id="world.sourceNone" datatype="html"><source>No one has shared what this does yet.</source><target>还没有人分享它的数据。</target></trans-unit>
+      <trans-unit id="world.seenNear" datatype="html"><source>Seen near here</source><target>在此附近出现过</target></trans-unit>
       <trans-unit id="world.npc.eyebrow" datatype="html"><source>NPC · players&apos; Tradewright data</source><target>NPC · 玩家的 Tradewright 数据</target></trans-unit>
       <trans-unit id="world.object.eyebrow" datatype="html"><source>Object · players&apos; Tradewright data</source><target>物体 · 玩家的 Tradewright 数据</target></trans-unit>
       <trans-unit id="world.eyebrowCommunity" datatype="html"><source>Community data</source><target>社区数据</target></trans-unit>

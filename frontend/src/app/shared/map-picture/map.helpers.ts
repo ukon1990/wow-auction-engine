@@ -10,6 +10,9 @@ export const PLACE_KIND_LABELS: Record<PlaceKind, string> = {
   trainer: $localize`:@@itemMap.kind.trainer:Trainers`,
 };
 
+/** A sighting's note: players saw the NPC from there, so it is only somewhere near. */
+export const SEEN_NEAR_LABEL = $localize`:@@world.seenNear:Seen near here`;
+
 export const PLACE_KIND_COLORS: Record<PlaceKind, string> = {
   node: 'bg-tertiary',
   mob: 'bg-error',
@@ -31,6 +34,8 @@ export interface MapPin {
   readonly order?: number;
   /** The NPC or object it is a spot of: selecting a pin rings the pins of its target and fades the others. */
   readonly target?: string;
+  /** Only a sighting (see [SEEN_NEAR_LABEL]): drawn lighter with a dashed ring. */
+  readonly seen?: boolean;
 }
 
 /** An outline around close spots of the selected target, in its kind's colour. */

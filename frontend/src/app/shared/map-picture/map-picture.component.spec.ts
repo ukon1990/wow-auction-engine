@@ -224,6 +224,20 @@ describe('MapPictureComponent', () => {
     expect(icon.iconSize).toEqual([28, 28]);
   });
 
+  it('draws a sighting lighter, as a circle or a portrait', async () => {
+    const { lib } = await render(zone, [
+      pin({ seen: true }),
+      pin({ key: 'b', kind: 'mob', seen: true, portraitUrl: 'https://s3/npc/8.jpg' }),
+    ]);
+
+    expect(lib.circleMarker).toHaveBeenCalledWith(
+      [-64, 64],
+      expect.objectContaining({ className: 'tw-map-pin tw-map-pin--node tw-map-seen' }),
+    );
+    const [[icon]] = lib.divIcon.mock.calls as unknown as [[{ className: string }]];
+    expect(icon.className).toBe('tw-map-marker tw-map-seen');
+  });
+
   it('hides the pins of a kind when its chip is turned off, not while the chips are off', async () => {
     const { fixture, element, lib } = await render(zone, [
       pin({}),
