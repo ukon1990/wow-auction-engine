@@ -21,17 +21,28 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
 - Patches (V47, #149): the upload sends the game build of each epoch (`epochBuilds` from
   `TradewrightSourcesDB.epochBuilds[epoch]`, an index into `builds[] = { build, version }`), stored per collector and
   epoch in `contrib_epoch_build`; epochs of older uploads have an unknown build. The current patch of a game version is
-  the version (major.minor.patch) of the newest build number contributed for it: no outside source is needed, and it
-  moves as soon as one player uploads from a new patch (a bogus build is an admin block away). Community statistics
+  the version (major.minor.patch) of the newest build number contributed for it that is not newer than the live build
+  wago.tools lists for the product (`wow`, `wowf`; read hourly in the background by `GameMapCatalog.refreshLiveBuilds`
+  into `LIVE_BUILDS`, never on request threads). So one player's upload moves it to a new patch, but PTR, beta or
+  bogus builds cannot: they are dropped at import and ignored if already stored. While the live build is unknown
+  (MoP Classic, or wago.tools unreachable since start) the newest contributed build counts. Community statistics
   follow one rule (`addon/ContribBuildScope.kt`): per group (a loot source, a salvage key or group, an item's sales)
   only current-patch data is used when it alone meets the minimum sample (20 kills or loots of the source, 20 salvage
-  casts, `wae.addon.min-sale-players` posting accounts for sale rates), else all data. Responses carry `dataBuild`
+  casts, `wae.addon.min-sale-players` posting accounts for sale rates), else all data. Gathering a corpse follows the
+  rule of the NPC's kills, so gathered items and the kills they are divided by (value per kill with a profession) come
+  from the same patches. A group is `current` when the rule chose current data or all of its rows (for sales: every
+  sale, not every account) are current. Zone kill and node-loot totals sum the scoped places. Responses carry `dataBuild`
   `{scope: current|mixed|olderOnly, build}` (`build` the current patch, for `olderOnly` the newest older one if known;
   absent while no build is known): drop tables, value per kill and place cards (`WorldSource`, `WorldPlace`), item
   sources (`droppedBy`, `salvage`), destroy yields and community sale stats. Sales have no epoch, so a sale counts as
   current from the first upload of the current patch (`contrib_epoch_build.created_at`). Stored statistics
   (`contrib_salvage_stat`, `contrib_sale_stat`) follow a new patch at their next refresh (the owner's upload or the
-  nightly run). Vendor, trainer and place facts are newest-wins facts, not samples, and are not scoped.
+  nightly run); until then they read as `olderOnly` once their stored patch is no longer the current one. Vendor,
+  trainer and place facts are newest-wins facts, not samples, and are not scoped. The frontend chip
+  (`shared/data-build`) shows "Patch X" for `current`, "Includes older patches" for `mixed` (the reason as tooltip
+  and screen-reader text), a gold warning "Only from an older patch (X)" for `olderOnly` (compact rows show only this
+  one), and nothing without a `build` (all data predates uploads with builds). The sale-rate chip shows only when the
+  community values are the ones shown.
 
 ## Map pictures (`gamedata/map/`)
 

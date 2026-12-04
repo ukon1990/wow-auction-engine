@@ -327,6 +327,31 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
+    fun `gathering follows the patch rule of the kills it is divided by`() {
+        seedWorthPrices()
+        val builds = listOf(mapOf("epoch" to 1, "build" to 70000, "version" to "1.59.0"), mapOf("epoch" to 2, "build" to 71139, "version" to "1.60.1"))
+        upload(
+            contribution(
+                "npcs" to listOf(mapOf("npcId" to MOB, "name" to "Mob", "places" to listOf(mapOf("mapId" to ZONE, "x" to 0.3, "y" to 0.5)))),
+                "loot" to
+                    listOf(
+                        loot("kill", MOB, 20, emptyList()),
+                        loot("gather", MOB, 20, listOf(hides(20, 40))),
+                        loot("kill", MOB, 20, emptyList(), epoch = 2),
+                        loot("gather", MOB, 2, listOf(hides(2, 2)), epoch = 2),
+                    ),
+                "epochBuilds" to builds,
+            ),
+        )
+
+        // The current patch has 20 kills, enough alone: its 2 hides × 30 over its 20 kills, nothing from 1.59.0.
+        mvcGet("/api/world/retail/npc/$MOB?$HOUSE", actor = null).andExpect(jsonPath("$.worthByProfession.skinning").value(3))
+        mvcGet("/api/world/retail/zones/$ZONE/places?$HOUSE", actor = null)
+            .andExpect(jsonPath("$.kills").value(20))
+            .andExpect(jsonPath("$.places[?(@.refId == $MOB)].worthByProfession.skinning", contains(3)))
+    }
+
+    @Test
     fun `a copied gather record adds nothing to skinning, a mixed one what was gathered beyond the kill loot`() {
         seedWorthPrices()
         upload(
@@ -476,7 +501,8 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         id: Int,
         opened: Int,
         items: List<Map<String, Int>>,
-    ) = mapOf("epoch" to 1, "sourceKind" to kind, "sourceId" to id, "opened" to opened, "items" to items)
+        epoch: Int = 1,
+    ) = mapOf("epoch" to epoch, "sourceKind" to kind, "sourceId" to id, "opened" to opened, "items" to items)
 
     /**
      * On the zone: a vendor selling hides, a trainer, a mob killed 4 times and skinned once; a vein opened 3 times

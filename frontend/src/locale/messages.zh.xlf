@@ -7424,7 +7424,6 @@
       <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>来自玩家贡献的销售数据</target></trans-unit>
       <trans-unit id="dataBuild.prefix" datatype="html"><source>Data: </source><target>数据：</target></trans-unit>
       <trans-unit id="dataBuild.olderOnly" datatype="html"><source>Only from an older patch (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</source><target>仅来自旧版本补丁（<x id="INTERPOLATION" equiv-text="{{ build }}"/>）</target></trans-unit>
-      <trans-unit id="dataBuild.olderOnlyUnknown" datatype="html"><source>Only from older patches</source><target>仅来自旧版本补丁</target></trans-unit>
       <trans-unit id="dataBuild.mixedHint" datatype="html"><source>Not enough data from patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> yet, so older patches are included</source><target>补丁 <x id="INTERPOLATION" equiv-text="{{ build }}"/> 的数据尚不足，因此包含了旧版本补丁</target></trans-unit>
       <trans-unit id="dataBuild.mixed" datatype="html"><source>Includes older patches</source><target>包含旧版本补丁</target></trans-unit>
       <trans-unit id="dataBuild.current" datatype="html"><source>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></source><target>补丁 <x id="INTERPOLATION" equiv-text="{{ build }}"/></target></trans-unit>

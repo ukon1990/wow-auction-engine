@@ -234,7 +234,7 @@ class WorldRepository(
             )
         }
 
-    /** Accounts that saw places on the map; kills of its NPCs and loots of its objects. */
+    /** Accounts that saw places on the map; kills of its NPCs and loots of its objects, under their patch rule like places. */
     fun zoneTotals(
         gameVersionId: Int,
         mapId: Int,
@@ -242,12 +242,13 @@ class WorldRepository(
         jdbc
             .query(
             """
+            WITH p AS (SELECT kind, ref_id FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId),
+            ${lootScopeCte(PLACE_SOURCES)}
             SELECT (SELECT COUNT(DISTINCT ac.owner_subject) FROM contrib_place cp JOIN addon_collector ac ON ac.id = cp.collector_id
                     WHERE cp.game_version_id = :gameVersionId AND cp.map_id = :mapId) AS players,
                    COALESCE(SUM(IF(ls.source_kind = 'kill', ls.opened, 0)), 0) AS kills,
                    COALESCE(SUM(IF(ls.source_kind = 'object', ls.opened, 0)), 0) AS node_loots
-            FROM (SELECT DISTINCT kind, ref_id FROM contrib_place WHERE game_version_id = :gameVersionId AND map_id = :mapId) r
-            JOIN contrib_loot_source ls ON $MAIN_LOOT
+            FROM (SELECT DISTINCT kind, ref_id FROM p) r JOIN contrib_loot_source ls ON $MAIN_LOOT ${lootScopeJoins("ls")} WHERE $IN_SCOPE
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "mapId" to mapId),
         ) { rs, _ -> ZoneTotals(rs.getInt("players"), rs.getInt("kills"), rs.getInt("node_loots")) }

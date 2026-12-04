@@ -66,19 +66,21 @@ internal fun countedSourceSql(ls: String): String = "($ls.source_kind <> 'gather
 
 /**
  * CTE `loot_scope`: the patch rule ([buildScopeColumns]) per counted loot source of [sources] (a SELECT of
- * `source_kind, source_id`), its kills or loots being the sample.
+ * `source_kind, source_id`), its kills or loots being the sample. Gathering a corpse follows its kills' rule, so gather
+ * results and the kills they are divided by ([LootTotal.gatherKills]) come from the same patches.
  */
 internal fun lootScopeCte(sources: String): String =
     """
     loot_scope AS (
-        SELECT ls.source_kind, ls.source_id,
+        SELECT s.source_kind, s.source_id,
             ${buildScopeColumns(currentSum("ls.opened", "ls"), "SUM(ls.opened)", MIN_CURRENT_SAMPLE, newestVersionSql("ls"))}
         FROM (SELECT DISTINCT * FROM ($sources) s0) s
-        JOIN contrib_loot_source ls ON ls.game_version_id = :gameVersionId AND ls.source_kind = s.source_kind AND ls.source_id = s.source_id
+        JOIN contrib_loot_source ls ON ls.game_version_id = :gameVersionId
+            AND ls.source_kind = IF(s.source_kind = 'gather', 'kill', s.source_kind) AND ls.source_id = s.source_id
         ${epochBuildJoin("ls")}
         ${currentVersionJoin(":gameVersionId")}
         WHERE ${countedSourceSql("ls")}
-        GROUP BY ls.source_kind, ls.source_id
+        GROUP BY s.source_kind, s.source_id
     )
     """.trimIndent()
 

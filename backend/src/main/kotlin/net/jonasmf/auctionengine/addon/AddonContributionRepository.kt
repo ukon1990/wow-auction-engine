@@ -178,7 +178,7 @@ class AddonContributionRepository(
             upsert(
                 "contrib_epoch_build",
                 "epoch, build, version",
-                epochBuilds.orEmpty().map { listOf(it.epoch, it.build, it.version) },
+                epochBuilds.orEmpty().filter { it.build <= (LIVE_BUILDS[gameVersionId] ?: it.build) }.map { listOf(it.epoch, it.build, it.version) },
                 "build = VALUES(build), version = VALUES(version)",
             )
             upsert(

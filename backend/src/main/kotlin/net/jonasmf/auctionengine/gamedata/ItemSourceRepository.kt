@@ -131,8 +131,9 @@ class ItemSourceRepository(
             ) g
             JOIN (
                 SELECT ls.source_kind, ls.source_id, SUM(ls.opened) AS opened, COUNT(DISTINCT ac.owner_subject) AS players, i.build_scope, i.build
-                FROM loot_scope i
-                JOIN contrib_loot_source ls ON ls.game_version_id = :gameVersionId AND ls.source_kind = i.source_kind AND ls.source_id = i.source_id
+                FROM ($ITEM_SOURCES) i0
+                JOIN contrib_loot_source ls ON ls.game_version_id = :gameVersionId AND ls.source_kind = i0.source_kind AND ls.source_id = i0.source_id
+                LEFT JOIN loot_scope i ON i.source_kind = ls.source_kind AND i.source_id = ls.source_id
                 ${epochBuildJoin("ls")} JOIN addon_collector ac ON ac.id = ls.collector_id
                 WHERE ${countedSourceSql("ls")} AND ${inScopeSql("i", "ls")}
                 GROUP BY ls.source_kind, ls.source_id, i.build_scope, i.build

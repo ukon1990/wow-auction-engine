@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.addon.currentVersionJoin
+import net.jonasmf.auctionengine.addon.storedScopeSql
 import net.jonasmf.auctionengine.constant.GameVersion
 import java.sql.ResultSet
 
@@ -57,9 +59,9 @@ internal class DestroyValueSql(
                         WHEN y.source = 'community' AND y.casts >= $DESTROY_MIN_CASTS THEN 2
                         WHEN y.source = 'researched' THEN 3 WHEN y.source = 'community' THEN 4 ELSE 5 END AS pick
                 FROM (
-                    SELECT yield_key AS group_key, 'community' AS source, result_item_id, per_input, chance, casts, inputs, players,
-                        build_scope, build
-                    FROM contrib_salvage_stat WHERE game_version_id = $gv
+                    SELECT s.yield_key AS group_key, 'community' AS source, s.result_item_id, s.per_input, s.chance, s.casts, s.inputs,
+                        s.players, ${storedScopeSql("s")}, s.build
+                    FROM contrib_salvage_stat s ${currentVersionJoin("$gv")} WHERE s.game_version_id = $gv
                     UNION ALL
                     SELECT yield_key, 'researched', result_item_id, per_input, chance, NULL, NULL, NULL, NULL, NULL
                     FROM salvage_researched WHERE game_version_id = $gv

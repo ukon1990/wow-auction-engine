@@ -1,12 +1,15 @@
 package net.jonasmf.auctionengine.gamedata.map
 
+import net.jonasmf.auctionengine.addon.LIVE_BUILDS
 import net.jonasmf.auctionengine.constant.GameVersion
 import org.slf4j.LoggerFactory
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 private val TABLES_TTL: Duration = Duration.ofHours(6)
 private val RETRY_AFTER_FAILURE: Duration = Duration.ofMinutes(5)
@@ -82,6 +85,14 @@ class GameMapCatalog(
         val wdt = tables.wdtFileIds[mapId] ?: return emptyMap()
         return files.files(tables.build, listOf(wdt))[wdt]?.let(::minimapTiles).orEmpty().also { minimaps[key] = it }
     }
+
+    /** Keeps [LIVE_BUILDS], the cap of the current contributed patch, fresh without network calls on request threads. */
+    @Scheduled(initialDelay = 1, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
+    fun refreshLiveBuilds() =
+        PRODUCTS.forEach { (version, product) ->
+            runCatching { LIVE_BUILDS[version.id] = files.latestBuild(product).substringAfterLast('.').toInt() }
+                .onFailure { log.warn("Could not read the live {} build: {}", version.code, it.message) }
+        }
 
     private fun needsLoad(
         version: GameVersion,

@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.gamedata.ContributionMvcTest
 import net.jonasmf.auctionengine.gamedata.contribution
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -22,6 +23,9 @@ private val CURRENT = 71139 to "1.60.1"
 class ContribBuildScopeIntegrationTest : ContributionMvcTest() {
     @Autowired
     private lateinit var saleStats: SaleStatsService
+
+    @AfterEach
+    fun forgetLiveBuilds() = LIVE_BUILDS.clear()
 
     private fun build(
         epoch: Int,
@@ -163,6 +167,40 @@ class ContribBuildScopeIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.community.saleRate").value(1.0))
             .andExpect(jsonPath("$.community.players").value(3))
             .andExpect(jsonPath("$.community.dataBuild.scope").value("current"))
+    }
+
+    @Test
+    fun `builds newer than the live build, from PTR clients or bogus uploads, do not move the current patch`() {
+        upload(mobs(listOf(kills(1, opened = 5, held = 1)), listOf(build(1, CURRENT))))
+        upload(mobs(listOf(kills(1, opened = 5, held = 1)), listOf(build(1, Int.MAX_VALUE to "9.9.9"))), otherUser, "other-collector")
+        LIVE_BUILDS[1] = CURRENT.first
+        upload(mobs(listOf(kills(2, opened = 5, held = 1)), listOf(build(2, 71200 to "1.61.0"))), otherUser, "other-collector")
+
+        // Newer than live: dropped at import, ignored when already stored.
+        assertThat(jdbcTemplate.queryForList("SELECT version FROM contrib_epoch_build", String::class.java)).contains("9.9.9").doesNotContain("1.61.0")
+        source()
+            .andExpect(jsonPath("$.dataBuild.scope").value("mixed"))
+            .andExpect(jsonPath("$.dataBuild.build").value("1.60.1"))
+    }
+
+    @Test
+    fun `one account's older and newer sales are mixed, and a stored statistic is older once the patch moves on`() {
+        val sales =
+            listOf(3600L, 600L).mapIndexed { seq, ago ->
+                mapOf("ts" to Instant.now().minusSeconds(ago).toEpochMilli() + seq, "itemId" to ITEM, "kind" to "sell", "quantity" to 1, "unitCopper" to 100)
+            }
+        upload(contribution("sales" to sales, "epochBuilds" to listOf(build(1, CURRENT))), gameVersion = "forever")
+        jdbcTemplate.update("UPDATE contrib_epoch_build SET created_at = NOW() - INTERVAL 30 MINUTE")
+        saleStats.refreshAll()
+        val stats = { mvcGet("/api/items/$ITEM/sale-stats?gameVersion=forever&region=eu", actor = null).andExpect(status().isOk) }
+
+        stats().andExpect(jsonPath("$.community.dataBuild.scope").value("mixed"))
+
+        upload(contribution("epochBuilds" to listOf(build(1, 72000 to "1.61.0"))), otherUser, "other-collector", "forever")
+
+        stats()
+            .andExpect(jsonPath("$.community.dataBuild.scope").value("olderOnly"))
+            .andExpect(jsonPath("$.community.dataBuild.build").value("1.60.1"))
     }
 
     @Test

@@ -87,6 +87,15 @@ class RecipeProposalServiceTest : MVCIntegrationTest() {
     }
 
     @Test
+    fun `two addon installs of one account count as one player`() {
+        catalogue()
+        upload(recipe(skill = 60))
+        upload(recipe(skill = 60), collectorId = "second-install")
+
+        assertThat(service.list("retail").single().players).isEqualTo(1)
+    }
+
+    @Test
     fun `applying writes an override for that game version only and keeps output quantities`() {
         catalogue()
         catalogue(gameVersionId = 2)
@@ -165,6 +174,7 @@ class RecipeProposalServiceTest : MVCIntegrationTest() {
     private fun upload(
         vararg recipes: Map<String, Any>,
         actor: Actor = user,
+        collectorId: String = "collector-${actor.subject}",
     ) {
         val request =
             mapOf(
@@ -174,7 +184,7 @@ class RecipeProposalServiceTest : MVCIntegrationTest() {
                 "formats" to mapOf("contribute" to 1),
                 "personal" to false,
                 "contribute" to true,
-                "collectorId" to "collector-${actor.subject}",
+                "collectorId" to collectorId,
                 "characters" to emptyList<Any>(),
             )
         mvcPost(imports, request, actor).andExpect(status().isCreated)

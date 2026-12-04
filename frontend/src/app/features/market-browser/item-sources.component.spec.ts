@@ -132,7 +132,7 @@ describe('ItemSourcesComponent', () => {
               casts: 40,
               amount: 30,
               players: 1,
-              dataBuild: { scope: 'olderOnly', build: null },
+              dataBuild: { scope: 'olderOnly', build: '1.59.2' },
             },
           ],
         }),
@@ -143,7 +143,7 @@ describe('ItemSourcesComponent', () => {
     expect(text).toContain('Rare armor, item level 580');
     expect(text).toContain('0.75');
     expect(text).toContain('40 casts');
-    expect(text).toContain('Only from older patches');
+    expect(text).toContain('Only from an older patch (1.59.2)');
   });
 
   it('links the salvaged item with its icon', async () => {

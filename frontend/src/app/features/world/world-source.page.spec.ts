@@ -60,7 +60,7 @@ describe('WorldSourcePage', () => {
               sourceKind: 'kill',
               opened: 400,
               coin: 92_400,
-              dataBuild: { scope: 'olderOnly', build: null },
+              dataBuild: { scope: 'olderOnly', build: '1.59.2' },
               valuePerLoot: { coin: 231, vendor: 50, auction: 10_123, total: 10_404 },
               items: [
                 {
@@ -104,7 +104,7 @@ describe('WorldSourcePage', () => {
     expect(headings).toEqual(['Drops', 'Skinning and gathering', 'Where']);
     expect(text).toContain('400 kills');
     expect(text).toContain('Patch 1.60.1');
-    expect(text).toContain('Only from older patches');
+    expect(text).toContain('Only from an older patch (1.59.2)');
     expect(text).toContain('Value per kill 1g 4s 4c');
     expect(text).toContain('(coin 2s 31c · vendor 50c · auction 1g 1s 23c)');
     expect(text).toContain('37.5%');

@@ -89,7 +89,7 @@ class SaleStatsRepository(
                 WHERE s.game_version_id = $gameVersionId AND s.ts_ms >= ? ${itemFilter("s.item_id", itemIds)}
             ),
             sc AS (
-                SELECT r.item_id, ${buildScopeColumns("COUNT(DISTINCT IF(r.cur, r.owner_subject, NULL))", "COUNT(DISTINCT r.owner_subject)", minPlayers)}
+                SELECT r.item_id, ${buildScopeColumns("COUNT(DISTINCT IF(r.cur, r.owner_subject, NULL))", "COUNT(DISTINCT r.owner_subject)", minPlayers, allCurrent = "MIN(r.cur) = 1")}
                 FROM r CROSS JOIN pv cv GROUP BY r.item_id
             )
             SELECT r.item_id,
@@ -136,7 +136,8 @@ class SaleStatsRepository(
     ): ItemSaleStatsCommunity? =
         jdbcTemplate
             .query(
-                "SELECT sale_rate, avg_sale_price, players, posts, build_scope, build FROM contrib_sale_stat WHERE game_version_id = ? AND item_id = ?",
+                "SELECT s.sale_rate, s.avg_sale_price, s.players, s.posts, ${storedScopeSql("s")}, s.build FROM contrib_sale_stat s " +
+                    "${currentVersionJoin("$gameVersionId")} WHERE s.game_version_id = ? AND s.item_id = ?",
                 { rs, _ ->
                     ItemSaleStatsCommunity(
                         players = rs.getInt("players"),

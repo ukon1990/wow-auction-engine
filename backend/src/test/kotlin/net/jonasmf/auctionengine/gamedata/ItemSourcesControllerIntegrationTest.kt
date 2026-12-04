@@ -101,6 +101,19 @@ class ItemSourcesControllerIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
+    fun `two addon installs of one account count as one player`() {
+        upload(section(), collectorId = "install-1")
+        upload(section(), collectorId = "install-2")
+
+        mvcGet("$sources?gameVersion=retail", actor = null)
+            .andExpect(jsonPath("$.contributors").value(1))
+            .andExpect(jsonPath("$.soldBy[0].players").value(1))
+            .andExpect(jsonPath("$.taughtBy[?(@.kind == 'recipeItem')].players", contains(1)))
+            .andExpect(jsonPath("$.droppedBy[?(@.sourceKind == 'kill')].players", contains(1)))
+            .andExpect(jsonPath("$.salvage[0].players").value(1))
+    }
+
+    @Test
     fun `unsupported game versions are rejected`() {
         mvcGet("$sources?gameVersion=classic", actor = null).andExpect(status().isBadRequest)
         mvcGet("/api/maps/classic?ids=1", actor = null).andExpect(status().isBadRequest)

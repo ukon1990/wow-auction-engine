@@ -7424,7 +7424,6 @@
       <trans-unit id="saleRate.communityHint" datatype="html"><source>From players&apos; contributed sales</source><target>Das vendas compartilhadas pelos jogadores</target></trans-unit>
       <trans-unit id="dataBuild.prefix" datatype="html"><source>Data: </source><target>Dados: </target></trans-unit>
       <trans-unit id="dataBuild.olderOnly" datatype="html"><source>Only from an older patch (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</source><target>Apenas de um patch anterior (<x id="INTERPOLATION" equiv-text="{{ build }}"/>)</target></trans-unit>
-      <trans-unit id="dataBuild.olderOnlyUnknown" datatype="html"><source>Only from older patches</source><target>Apenas de patches anteriores</target></trans-unit>
       <trans-unit id="dataBuild.mixedHint" datatype="html"><source>Not enough data from patch <x id="INTERPOLATION" equiv-text="{{ build }}"/> yet, so older patches are included</source><target>Ainda não há dados suficientes do patch <x id="INTERPOLATION" equiv-text="{{ build }}"/>, por isso patches anteriores são incluídos</target></trans-unit>
       <trans-unit id="dataBuild.mixed" datatype="html"><source>Includes older patches</source><target>Inclui patches anteriores</target></trans-unit>
       <trans-unit id="dataBuild.current" datatype="html"><source>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></source><target>Patch <x id="INTERPOLATION" equiv-text="{{ build }}"/></target></trans-unit>

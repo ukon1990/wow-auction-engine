@@ -69,6 +69,7 @@ const SOURCE_LABELS: Record<ItemSaleStats.SourceEnum, string> = {
                 =1 {1 post, 30 days}
                 other {{{ stats.community!.posts | number }} posts, 30 days}
               }</ng-container>
+              <app-data-build class="ml-1" [dataBuild]="stats.community!.dataBuild" />
             } @else {
               <ng-container i18n="@@saleStats.belowMinimum">{stats.minPlayers, plural,
                 =1 {From {{ stats.community?.players ?? 0 | number }} of 1 player needed.}
@@ -86,7 +87,6 @@ const SOURCE_LABELS: Record<ItemSaleStats.SourceEnum, string> = {
               ·
               <app-curseforge-link />
             }
-            <app-data-build class="ml-1" [dataBuild]="stats.community?.dataBuild" />
           </p>
         }
       </ee-item-stat-card>

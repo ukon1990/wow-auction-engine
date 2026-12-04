@@ -34,7 +34,7 @@ describe('ItemSaleStatsComponent', () => {
       saleRate: 0.54,
       avgSalePrice: 108_000,
       own: { saleRate: 0.54, avgSalePrice: 108_000, posts: 96 },
-      community,
+      community: { ...community, dataBuild: { scope: 'olderOnly', build: '1.59.0' } },
       minPlayers: 3,
     });
 
@@ -44,6 +44,8 @@ describe('ItemSaleStatsComponent', () => {
     expect(text).toContain('Your 96 posts, 30 days.');
     expect(text).toContain('Community: 68% (7 players)');
     expect(text).toContain('Avg. sale price · Yours');
+    // The patch chip describes community values only.
+    expect(text).not.toContain('older patch');
   });
 
   it('labels community values with their basis', async () => {

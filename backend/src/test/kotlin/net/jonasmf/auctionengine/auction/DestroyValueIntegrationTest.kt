@@ -172,6 +172,7 @@ class DestroyValueIntegrationTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.itemLevelMin").value(1))
             .andExpect(jsonPath("$.itemLevelMax").value(5))
             .andExpect(jsonPath("$.yields[0].source").value("researched"))
+            .andExpect(jsonPath("$.yields[0].dataBuild").doesNotExist())
             .andExpect(jsonPath("$.yields[0].trusted").value(true))
             .andExpect(jsonPath("$.yields[0].results[0].chance").value(1.0))
     }
@@ -204,10 +205,15 @@ class DestroyValueIntegrationTest : MVCIntegrationTest() {
     @Test
     fun `item detail shows the owner's yields first and the community's beside them, to the owner only`() {
         communityMill()
+        jdbcTemplate.update("UPDATE contrib_salvage_stat SET build_scope = 'olderOnly', build = '1.59.0'")
         uploadSalvageLog(casts = 20, inputs = 100, listOf(PIGMENT to 30))
 
         mvcGet("/api/items/$HERB/destroy?$REALM", user)
             .andExpect(jsonPath("$.action").value("mill"))
+            // Only community yields have a patch rule.
+            .andExpect(jsonPath("$.yields[0].dataBuild").doesNotExist())
+            .andExpect(jsonPath("$.yields[1].dataBuild.scope").value("olderOnly"))
+            .andExpect(jsonPath("$.yields[1].dataBuild.build").value("1.59.0"))
             .andExpect(jsonPath("$.yields[*].source", contains("own", "community")))
             .andExpect(jsonPath("$.yields[0].inputsPerCast").value(5.0))
             .andExpect(jsonPath("$.yields[0].players").value(1))
