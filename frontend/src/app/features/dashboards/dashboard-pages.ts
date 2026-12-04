@@ -5,7 +5,9 @@ import { Dashboard, Realm } from '@api/generated';
 
 /** Router link to the dashboards page of `realm`, plus extra segments. */
 export function dashboardsLink(realm: Realm | null, ...segments: (string | number)[]): string[] {
-  return realm ? ['/', realm.region, realm.slug, 'dashboards', ...segments.map(String)] : ['/'];
+  return realm
+    ? ['/', realm.region, realm.slug, 'dashboards', ...segments.map(String)]
+    : ['/realms'];
 }
 
 /** The editor link for viewers who may change the dashboard: their own ones, and defaults for admins. */

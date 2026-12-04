@@ -347,6 +347,19 @@
           }
         ]
       }
+    },
+    {
+      "id": "recent-realms",
+      "summary": "Recent realms, auto-open last realm and quick realm switcher",
+      "match": {
+        "title": ["recent realms", "quick switcher"]
+      },
+      "implementedWhen": {
+        "all": [
+          { "grep": { "pattern": "wae\\.recentRealms", "paths": ["frontend/src/app"] } },
+          { "grep": { "pattern": "path: .realms.", "paths": ["frontend/src/app/app.routes.ts"] } }
+        ]
+      }
     }
   ]
 }

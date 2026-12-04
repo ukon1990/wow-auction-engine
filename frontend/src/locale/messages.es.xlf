@@ -6987,6 +6987,12 @@
           <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="realmPicker.welcomeBack" datatype="html"><source>Welcome back, traveler</source><target>Bienvenido de nuevo, viajero</target></trans-unit>
+      <trans-unit id="realmPicker.recentRealms" datatype="html"><source> Recent realms </source><target> Reinos recientes </target></trans-unit>
+      <trans-unit id="realmPicker.clearRecent" datatype="html"><source> Clear list </source><target> Borrar lista </target></trans-unit>
+      <trans-unit id="realmPicker.removeRecent" datatype="html"><source>Remove <x id="name" equiv-text="name"/> from recent realms</source><target>Quitar <x id="name" equiv-text="name"/> de los reinos recientes</target></trans-unit>
+      <trans-unit id="saleStats.source.estimate" datatype="html"><source>Estimate</source><target>Estimación</target></trans-unit>
+      <trans-unit id="realmSwitcher.chooseAnother" datatype="html"><source>Choose another realm…</source><target>Elegir otro reino…</target></trans-unit>
       <trans-unit id="realmPicker.title" datatype="html"><source>Welcome, traveler</source><target>Bienvenido, viajero</target>
         
         <context-group purpose="location">

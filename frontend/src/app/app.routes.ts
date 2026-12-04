@@ -3,6 +3,7 @@ import type { SymbolIconName } from '@ui';
 
 import { craftingAvailableGuard } from '@core/guards/crafting-available.guard';
 import { realmSelectedGuard } from '@core/guards/realm-selected.guard';
+import { lastRealmRedirectGuard } from '@core/guards/last-realm-redirect.guard';
 import {
   legacyAuctionItemRedirectGuard,
   legacyCraftingItemRedirectGuard,
@@ -43,6 +44,12 @@ export const routes: TitledRoutes = [
   {
     path: '',
     pathMatch: 'full',
+    title: $localize`:@@route.selectRealm:Choose a realm`,
+    canActivate: [lastRealmRedirectGuard],
+    children: [],
+  },
+  {
+    path: 'realms',
     title: $localize`:@@route.selectRealm:Choose a realm`,
     loadComponent: () =>
       import('./features/select-realm/select-realm.page').then((module) => module.SelectRealmPage),
@@ -290,7 +297,8 @@ export const routes: TitledRoutes = [
       },
       {
         path: '',
-        redirectTo: 'auctions',
+        // A function, not 'auctions': the SSR server pre-resolves string redirects and leaves `:realm` unfilled.
+        redirectTo: () => 'auctions',
         pathMatch: 'full',
       },
       {

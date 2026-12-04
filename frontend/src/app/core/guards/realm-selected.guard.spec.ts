@@ -101,11 +101,11 @@ describe('realmSelectedGuard', () => {
     );
   });
 
-  it('redirects to / when getRealm fails', async () => {
+  it('redirects to /realms when getRealm fails', async () => {
     const { router } = setup({
       getRealm: () => throwError(() => new Error('network')),
     });
-    const expected = router.createUrlTree(['/']);
+    const expected = router.createUrlTree(['/realms']);
 
     const result = await runGuard(createSnapshot({ region: 'eu', realm: 'ghost' }));
 
@@ -121,9 +121,9 @@ describe('realmSelectedGuard', () => {
     expect(result).toEqual(expected);
   });
 
-  it('redirects to / when neither URL params nor a stored selection are present', async () => {
+  it('redirects to /realms when neither URL params nor a stored selection are present', async () => {
     const { router } = setup({});
-    const expected = router.createUrlTree(['/']);
+    const expected = router.createUrlTree(['/realms']);
 
     const result = await runGuard(createSnapshot({}));
 

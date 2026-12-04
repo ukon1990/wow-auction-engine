@@ -6987,6 +6987,12 @@
           <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="realmPicker.welcomeBack" datatype="html"><source>Welcome back, traveler</source><target>欢迎回来，旅行者</target></trans-unit>
+      <trans-unit id="realmPicker.recentRealms" datatype="html"><source> Recent realms </source><target> 最近的服务器 </target></trans-unit>
+      <trans-unit id="realmPicker.clearRecent" datatype="html"><source> Clear list </source><target> 清空列表 </target></trans-unit>
+      <trans-unit id="realmPicker.removeRecent" datatype="html"><source>Remove <x id="name" equiv-text="name"/> from recent realms</source><target>从最近的服务器中移除 <x id="name" equiv-text="name"/></target></trans-unit>
+      <trans-unit id="saleStats.source.estimate" datatype="html"><source>Estimate</source><target>估算</target></trans-unit>
+      <trans-unit id="realmSwitcher.chooseAnother" datatype="html"><source>Choose another realm…</source><target>选择其他服务器…</target></trans-unit>
       <trans-unit id="realmPicker.title" datatype="html"><source>Welcome, traveler</source><target>欢迎，旅行者</target>
         
         <context-group purpose="location">

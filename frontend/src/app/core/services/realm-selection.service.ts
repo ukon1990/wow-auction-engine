@@ -5,10 +5,16 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom, fromEvent, interval, merge } from 'rxjs';
 
 import { Realm, RealmApiService, RealmDetail } from '@api/generated';
-import { foreverSiblingSlug, isForeverRealm } from '@core/utils/forever-realm';
+import { foreverSiblingSlug, isClassicRealm, isForeverRealm } from '@core/utils/forever-realm';
 
 const STORAGE_KEY = 'wae.selectedRealm';
 const FACTION_STORAGE_KEY = 'wae.preferredFaction';
+const RECENT_STORAGE_KEY = 'wae.recentRealms';
+const MAX_RECENT = 8;
+const VALID_SLUG = /^[a-z0-9-]+$/i;
+
+/** Sections MoP Classic lacks (`craftingAvailableGuard`); switching there opens its auctions. */
+const CLASSIC_HIDDEN_SECTION = /^\/(crafting|world)(\/|$)/;
 
 /** Matches `/:region/:slug` at the start of the URL (region = Blizzard API code). */
 const REALM_PATH = /^\/(us|eu|kr|tw)\/([^/]+)/i;
@@ -25,6 +31,10 @@ const MARKET_DATA_POLL_MS = 5 * 60_000;
 interface PersistedSelection {
   readonly region: Realm.RegionEnum;
   readonly slug: string;
+}
+
+interface PersistedRecent extends PersistedSelection {
+  readonly name: string;
 }
 
 function composeMarketDataVersion(detail: RealmDetail): string {
@@ -59,6 +69,9 @@ export class RealmSelectionService {
   private readonly marketDataVersionSignal = signal<string | null>(null);
   /** When set, market browser may serve cached search/filter responses for this snapshot. */
   readonly marketDataVersion = this.marketDataVersionSignal.asReadonly();
+  private readonly recentSignal = signal<readonly Realm[]>([]);
+  /** Recently used realms, newest first (at most 8), kept in this browser. */
+  readonly recent = this.recentSignal.asReadonly();
   private catalogPromise: Promise<readonly Realm[]> | null = null;
   private inflightHydrate: Promise<boolean> | null = null;
   private inflightHydrateKey: string | null = null;
@@ -68,6 +81,7 @@ export class RealmSelectionService {
     if (stored) {
       this.selectedSignal.set(this.placeholderRealm(stored.region, stored.slug));
     }
+    this.recentSignal.set(this.readStoredRecent() ?? (stored ? [this.selectedSignal()!] : []));
     const storedFaction = this.readStorage(FACTION_STORAGE_KEY);
     if (Object.values(Realm.FactionEnum).some((faction) => faction === storedFaction)) {
       this.preferredFactionSignal.set(storedFaction as Realm.FactionEnum);
@@ -115,6 +129,9 @@ export class RealmSelectionService {
             this.selectedSignal.set(null);
           }
         }
+        this.setRecent(
+          this.recentSignal().flatMap((realm) => this.findIn(list, realm.region, realm.slug) ?? []),
+        );
         return list;
       });
     }
@@ -152,6 +169,7 @@ export class RealmSelectionService {
         this.commodityDetails.set(detail.commodity);
         this.auctionHouseDetails.set(detail.auctionHouse);
         this.persistSelection({ region: detail.realm.region, slug: detail.realm.slug });
+        this.addRecent(detail.realm);
         this.marketDataVersionSignal.set(composeMarketDataVersion(detail));
         return true;
       })
@@ -193,7 +211,47 @@ export class RealmSelectionService {
     this.selectedSignal.set(realm);
     if (realm.faction) this.setPreferredFaction(realm.faction);
     this.persistSelection({ region: realm.region, slug: realm.slug });
+    this.addRecent(realm);
     this.marketDataVersionSignal.set(null);
+  }
+
+  /** Removes [realm] from the recent realms. */
+  forget(realm: Realm): void {
+    this.setRecent(this.recentSignal().filter((entry) => !this.sameRealm(entry, realm)));
+  }
+
+  clearRecent(): void {
+    this.setRecent([]);
+  }
+
+  /**
+   * Opens [realm] on the current section (path after `/:region/:realm`), without the old realm's query params.
+   * Crafting and World fall back to auctions on MoP Classic.
+   */
+  switchTo(realm: Realm): Promise<boolean> {
+    let section = this.currentSection().split(/[?#]/)[0];
+    if (realm.gameVersion !== this.selectedSignal()?.gameVersion) {
+      // Ids of items, NPCs and dashboards differ between game versions.
+      section = section
+        .replace(/^\/item\/.*/, '/auctions')
+        .replace(/^\/(world|dashboards)\/.+/, '/$1');
+    }
+    if (isClassicRealm(realm) && CLASSIC_HIDDEN_SECTION.test(section)) section = '/auctions';
+    this.select(realm);
+    return this.router.navigateByUrl(`/${realm.region}/${realm.slug}${section || '/dashboards'}`);
+  }
+
+  isSelected(realm: Realm): boolean {
+    const current = this.selectedSignal();
+    return !!current && this.sameRealm(current, realm);
+  }
+
+  /** The URL after the selected realm's `/:region/:realm`, query included; empty off realm pages. */
+  private currentSection(): string {
+    const realm = this.selectedSignal();
+    const url = this.router.url;
+    const prefix = realm ? `/${realm.region}/${realm.slug}`.toLowerCase() : null;
+    return prefix && url.toLowerCase().startsWith(prefix) ? url.slice(prefix.length) : '';
   }
 
   setPreferredFaction(faction: Realm.FactionEnum): void {
@@ -207,11 +265,7 @@ export class RealmSelectionService {
     if (!realm || !isForeverRealm(realm) || realm.faction === faction)
       return Promise.resolve(false);
     this.setPreferredFaction(faction);
-    const current = `/${realm.region}/${realm.slug}`;
-    const url = this.router.url;
-    const target = url.toLowerCase().startsWith(current)
-      ? `/${realm.region}/${foreverSiblingSlug(realm, faction)}${url.slice(current.length)}`
-      : `/${realm.region}/${foreverSiblingSlug(realm, faction)}`;
+    const target = `/${realm.region}/${foreverSiblingSlug(realm, faction)}${this.currentSection()}`;
     return this.router.navigateByUrl(target);
   }
 
@@ -250,6 +304,48 @@ export class RealmSelectionService {
           realm.slug.toLowerCase() === normalizedSlug,
       ) ?? null
     );
+  }
+
+  private sameRealm(left: Realm, right: Realm): boolean {
+    return left.region === right.region && left.slug.toLowerCase() === right.slug.toLowerCase();
+  }
+
+  private addRecent(realm: Realm): void {
+    this.setRecent([
+      realm,
+      ...this.recentSignal().filter((entry) => !this.sameRealm(entry, realm)),
+    ]);
+  }
+
+  private setRecent(list: readonly Realm[]): void {
+    const recent = list.slice(0, MAX_RECENT);
+    this.recentSignal.set(recent);
+    const stored = recent.map(({ region, slug, name }): PersistedRecent => ({
+      region,
+      slug,
+      name,
+    }));
+    this.writeStorage(RECENT_STORAGE_KEY, JSON.stringify(stored));
+  }
+
+  /** Null when nothing was saved yet (or storage is unavailable), so the old single selection can seed the list. */
+  private readStoredRecent(): Realm[] | null {
+    const raw = this.readStorage(RECENT_STORAGE_KEY);
+    if (raw === null) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .flatMap((entry: Partial<PersistedRecent>) => {
+          const region = typeof entry?.region === 'string' ? toRegionEnum(entry.region) : null;
+          if (!region || typeof entry.slug !== 'string' || !VALID_SLUG.test(entry.slug)) return [];
+          const realm = this.placeholderRealm(region, entry.slug);
+          return [{ ...realm, name: typeof entry.name === 'string' ? entry.name : realm.name }];
+        })
+        .slice(0, MAX_RECENT);
+    } catch {
+      return [];
+    }
   }
 
   private readStoredSelection(): PersistedSelection | null {

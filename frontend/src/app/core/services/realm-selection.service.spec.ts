@@ -291,4 +291,110 @@ describe('RealmSelectionService', () => {
     expect(await service.switchFaction('horde')).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  describe('recent realms', () => {
+    afterEach(() => vitest.restoreAllMocks());
+    const slugs = (service: RealmSelectionService) => service.recent().map((realm) => realm.slug);
+    const classicRealm: Realm = { ...otherRealm, slug: 'classic-everlook', gameVersion: 'classic' };
+
+    it('keeps the newest first, without duplicates, at most 8, across reloads', () => {
+      const service = createService({});
+      for (let index = 0; index < 10; index++)
+        service.select({ ...realmFixture, slug: `r${index}` });
+      service.select({ ...realmFixture, slug: 'r5' });
+
+      expect(slugs(service)).toEqual(['r5', 'r9', 'r8', 'r7', 'r6', 'r4', 'r3', 'r2']);
+      expect(slugs(createService({}))).toEqual(slugs(service));
+    });
+
+    it('copies the old single selection in once', () => {
+      localStorage.setItem(
+        'wae.selectedRealm',
+        JSON.stringify({ region: 'eu', slug: 'stormrage' }),
+      );
+
+      expect(slugs(createService({}))).toEqual(['stormrage']);
+    });
+
+    it('ignores bad JSON and invalid entries', () => {
+      localStorage.setItem('wae.recentRealms', '{nope');
+      expect(slugs(createService({}))).toEqual([]);
+
+      localStorage.setItem(
+        'wae.recentRealms',
+        JSON.stringify([{ region: 'xx', slug: 'a' }, { region: 'us', slug: 'illidan' }, null]),
+      );
+      expect(slugs(createService({}))).toEqual(['illidan']);
+    });
+
+    it('drops realms the catalogue no longer has', async () => {
+      localStorage.setItem(
+        'wae.recentRealms',
+        JSON.stringify([
+          { region: 'eu', slug: 'gone' },
+          { region: 'us', slug: 'illidan' },
+        ]),
+      );
+      const service = createService({ listRealms: () => of([otherRealm]) });
+
+      await service.ensureCatalogLoaded();
+
+      expect(service.recent()).toEqual([otherRealm]);
+    });
+
+    it('forgets one realm or all of them', () => {
+      const service = createService({});
+      service.select(otherRealm);
+      service.select(realmFixture);
+
+      service.forget(realmFixture);
+      expect(slugs(service)).toEqual(['illidan']);
+      service.clearRecent();
+      expect(slugs(createService({}))).toEqual([]);
+    });
+
+    it('works without storage', () => {
+      vitest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('disabled');
+      });
+      vitest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('disabled');
+      });
+      const service = createService({});
+      expect(service.recent()).toEqual([]);
+
+      service.select(realmFixture);
+      expect(slugs(service)).toEqual(['stormrage']);
+    });
+
+    it.each([
+      ['/eu/stormrage/item/42?scope=realm', otherRealm, '/us/illidan/item/42'],
+      ['/eu/stormrage/crafting?q=x', classicRealm, '/us/classic-everlook/auctions'],
+      ['/eu/stormrage/world/npc/7', classicRealm, '/us/classic-everlook/auctions'],
+      ['/eu/stormrage/item/42', classicRealm, '/us/classic-everlook/auctions'],
+      ['/eu/stormrage/dashboards/9', classicRealm, '/us/classic-everlook/dashboards'],
+      ['/login', otherRealm, '/us/illidan/dashboards'],
+    ])('switches from %s to the matching section', async (url, target, expected) => {
+      const service = createService({});
+      const router = TestBed.inject(Router);
+      service.select(realmFixture);
+      vitest.spyOn(router, 'url', 'get').mockReturnValue(url);
+      const navigate = vitest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+      await service.switchTo(target);
+
+      expect(navigate).toHaveBeenCalledWith(expected);
+    });
+
+    it('drops stored entries with unsafe slugs', () => {
+      localStorage.setItem(
+        'wae.recentRealms',
+        JSON.stringify([
+          { region: 'eu', slug: '../admin?x=1' },
+          { region: 'us', slug: 'illidan' },
+        ]),
+      );
+      expect(slugs(createService({}))).toEqual(['illidan']);
+    });
+  });
 });

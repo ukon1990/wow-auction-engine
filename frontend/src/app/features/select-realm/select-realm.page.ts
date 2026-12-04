@@ -34,7 +34,7 @@ import {
 })
 export class SelectRealmPage {
   private readonly auth = inject(AuthService);
-  private readonly selection = inject(RealmSelectionService);
+  protected readonly selection = inject(RealmSelectionService);
   private readonly analytics = inject(AnalyticsService);
   private readonly platformId = inject(PLATFORM_ID);
 
@@ -43,6 +43,7 @@ export class SelectRealmPage {
   protected readonly error = signal<string | null>(null);
   protected readonly realmSkeletonRows = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
+  protected readonly recentName = realmDisplayName;
   protected readonly showSignIn = computed(() => this.auth.loaded() && !this.auth.user());
   protected readonly displayName = realmListName;
   protected readonly factionNote = realmFactionNote;
@@ -132,7 +133,8 @@ export class SelectRealmPage {
     this.analytics.track('realm_selected');
   }
 
-  protected trackByKey(_: number, realm: Realm): string {
-    return `${realm.region}:${realm.slug}`;
+  protected removeLabel(realm: Realm): string {
+    const name = realmDisplayName(realm);
+    return $localize`:@@realmPicker.removeRecent:Remove ${name}:name: from recent realms`;
   }
 }

@@ -12,7 +12,12 @@ reference for agents. Frontend conventions: [`frontend/AGENTS.md`](frontend/AGEN
 
 Feature areas. This list is also the coverage checklist for the manual-testing skills.
 
-- **Realm select** (`/`): pick region and realm; a Retail/MoP Classic/Forever toggle switches game version.
+- **Realm select** (`/realms`): pick region and realm; a Retail/MoP Classic/Forever toggle switches game version.
+  `/` opens the last realm's dashboards in the browser (`lastRealmRedirectGuard`; blank on the server), else
+  `/realms`. Up to 8 recent realms (`wae.recentRealms`, any game version) show as removable cards above the picker
+  ("Welcome back, traveler", "Clear list"); the header realm name is a menu of them (the mobile drawer has a
+  collapsed realm row) with "Choose another realm…"; switching keeps the section and drops query params (Crafting
+  and World fall back to Auctions on MoP Classic).
   MoP Classic realms are `/:region/classic-<slug>` (header "MoP Classic · Realm", no Crafting); WoW
   Forever auction houses are `/:region/forever-<ruleset>-<faction>` (header "Forever · Ruleset" plus a faction badge
   whose menu, and the mobile drawer, switch to the same page on the ruleset's Alliance, Horde or Blackwater house; no

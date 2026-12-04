@@ -75,15 +75,15 @@ describe('App', () => {
       expect(header).not.toContain('Updated');
     });
 
-    it('shows the selected realm as a link to the realm picker', () => {
+    it('shows the selected realm as the realm switcher menu', () => {
       selectStoredRealm();
       const fixture = TestBed.createComponent(App);
       fixture.detectChanges();
 
-      const realmLink = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('header a'),
-      ).find((link) => link.textContent?.includes('Change realm'));
-      expect(realmLink?.getAttribute('href')).toBe('/');
+      const trigger = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('header button'),
+      ).find((button) => button.textContent?.includes('Change realm'));
+      expect(trigger?.getAttribute('aria-haspopup')).toBe('menu');
     });
 
     it('hides the last-modified line when no times are known', () => {

@@ -178,7 +178,7 @@ export class WorldSourcePage {
 
   protected readonly worldLink = computed(() => {
     const realm = this.realm();
-    return realm ? ['/', realm.region, realm.slug, 'world'] : ['/'];
+    return realm ? ['/', realm.region, realm.slug, 'world'] : ['/realms'];
   });
 
   protected readonly coordinates = formatCoordinates;

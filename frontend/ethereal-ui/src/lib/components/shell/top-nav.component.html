@@ -30,17 +30,19 @@
         <div class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2">
           @if (showRealm()) {
             <div #realmRow class="flex min-w-0 items-center gap-1.5 sm:shrink-0">
-              <a
-                routerLink="/"
-                class="min-w-0 truncate rounded-sm text-sm font-semibold leading-5 text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:shrink-0 sm:text-xs sm:leading-4"
-                title="Change realm"
-                i18n-title="@@topNav.changeRealm"
-              >
-                <span class="sr-only" i18n="@@topNav.changeRealmCurrent"
-                  >Change realm, current realm:</span
+              <ng-content select="[eeRealmSwitcher]">
+                <a
+                  routerLink="/realms"
+                  class="min-w-0 truncate rounded-sm text-sm font-semibold leading-5 text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:shrink-0 sm:text-xs sm:leading-4"
+                  title="Change realm"
+                  i18n-title="@@topNav.changeRealm"
                 >
-                {{ character().realm }}
-              </a>
+                  <span class="sr-only" i18n="@@topNav.changeRealmCurrent"
+                    >Change realm, current realm:</span
+                  >
+                  {{ character().realm }}
+                </a>
+              </ng-content>
               <ng-content select="[eeRealmAddon]" />
             </div>
           }
@@ -147,14 +149,18 @@
       Menu
     </div>
     @if (showRealm()) {
-      <a
-        routerLink="/"
-        class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-sm text-on-surface transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-container"
-        (click)="onMobileLinkSelected()"
-      >
-        <span class="min-w-0 truncate">{{ character().realm }}</span>
-        <span class="shrink-0 ee-label text-primary" i18n="@@topNav.changeRealm">Change realm</span>
-      </a>
+      <ng-content select="[eeDrawerRealmSwitcher]">
+        <a
+          routerLink="/realms"
+          class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-sm text-on-surface transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-container"
+          (click)="onMobileLinkSelected()"
+        >
+          <span class="min-w-0 truncate">{{ character().realm }}</span>
+          <span class="shrink-0 ee-label text-primary" i18n="@@topNav.changeRealm"
+            >Change realm</span
+          >
+        </a>
+      </ng-content>
       <ng-content select="[eeDrawerRealmAddon]" />
     }
     @if (items().length) {

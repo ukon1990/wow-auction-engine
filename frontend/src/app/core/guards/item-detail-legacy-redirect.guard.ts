@@ -22,7 +22,7 @@ export const legacyAuctionItemRedirectGuard: CanActivateFn = (route) => {
   const itemId = route.paramMap.get('itemId');
   const realm = realmFromRoute(route);
   if (!itemId || !realm) {
-    return router.parseUrl('/');
+    return router.parseUrl('/realms');
   }
   return router.createUrlTree(['/', realm.region, realm.realm, 'item', itemId], {
     queryParams: route.queryParams,
@@ -35,7 +35,7 @@ export const legacyCraftingItemRedirectGuard: CanActivateFn = (route) => {
   const recipeId = route.paramMap.get('recipeId');
   const realm = realmFromRoute(route);
   if (!itemId || !realm) {
-    return router.parseUrl('/');
+    return router.parseUrl('/realms');
   }
   return router.createUrlTree(['/', realm.region, realm.realm, 'item', itemId], {
     queryParams: {

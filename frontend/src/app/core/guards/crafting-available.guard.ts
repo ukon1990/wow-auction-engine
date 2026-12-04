@@ -12,5 +12,7 @@ export const craftingAvailableGuard: CanActivateFn = () => {
   const selected = inject(RealmSelectionService).selected();
   const router = inject(Router);
   if (hasCrafting(selected)) return true;
-  return router.createUrlTree(selected ? ['/', selected.region, selected.slug, 'auctions'] : ['/']);
+  return router.createUrlTree(
+    selected ? ['/', selected.region, selected.slug, 'auctions'] : ['/realms'],
+  );
 };

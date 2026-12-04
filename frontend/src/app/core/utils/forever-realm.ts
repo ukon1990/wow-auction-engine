@@ -58,6 +58,11 @@ export function realmHeaderName(realm: Realm): string {
   return $localize`:@@realm.foreverRulesetLabel:Forever · ${ruleset}:ruleset:`;
 }
 
+/** Header realm label, "Stormrage-EU". */
+export function realmHeaderLabel(realm: Realm): string {
+  return `${realmHeaderName(realm)}-${realm.region.toUpperCase()}`;
+}
+
 export const factionOptions = (): { readonly id: Realm.FactionEnum; readonly label: string }[] =>
   Object.values(Realm.FactionEnum).map((id) => ({ id, label: factionLabel(id) }));
 

@@ -44,7 +44,7 @@ import {
         [eeSkeleton]="loading()"
       >
         <a
-          routerLink="/"
+          routerLink="/realms"
           class="rounded-sm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           >{{ regionRealm().regionLabel }}</a
         >

@@ -20,14 +20,14 @@ export const realmSelectedGuard: CanActivateFn = async (route): Promise<boolean 
   if (region && slug) {
     if (!isPlatformBrowser(platformId)) {
       if (!isApiRegionCode(region)) {
-        return router.createUrlTree(['/']);
+        return router.createUrlTree(['/realms']);
       }
       selection.selectPlaceholderFromUrl(region, slug);
       return true;
     }
     const ok = await selection.hydrateSelectedFromApi(region, slug);
     if (ok) return true;
-    return router.createUrlTree(['/']);
+    return router.createUrlTree(['/realms']);
   }
 
   const stored = selection.selected();
@@ -35,5 +35,5 @@ export const realmSelectedGuard: CanActivateFn = async (route): Promise<boolean 
     return router.createUrlTree(['/', stored.region, stored.slug]);
   }
 
-  return router.createUrlTree(['/']);
+  return router.createUrlTree(['/realms']);
 };

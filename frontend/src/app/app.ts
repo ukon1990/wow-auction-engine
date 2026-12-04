@@ -12,8 +12,9 @@ import { CharacterSummary, EE_FORMAT_LOCALE, formatLocaleDate, TopNavComponent }
 
 import { AuthService } from '@core/services/auth.service';
 import { MenuService } from '@core/services/menu.service';
+import { RealmSwitcherComponent } from '@core/components/realm-switcher/realm-switcher.component';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { realmHeaderName } from '@core/utils/forever-realm';
+import { realmHeaderLabel } from '@core/utils/forever-realm';
 import { LocaleService } from '@core/services/locale.service';
 import { AppLocale, isAppLocale } from '@core/services/locale-support';
 import { ToastRegion } from '@core/components/toast-region/toast-region';
@@ -39,6 +40,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
     ItemDetailModalHostComponent,
     AdminMonitorWidgetComponent,
     FactionSwitcherComponent,
+    RealmSwitcherComponent,
   ],
   template: `
     <div class="flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
@@ -68,7 +70,14 @@ const FALLBACK_CHARACTER: CharacterSummary = {
         (navSelected)="onPrimaryNavSelected($event)"
         (localeSelected)="onLocaleSelected($event)"
       >
+        <app-realm-switcher eeRealmSwitcher />
         <app-faction-switcher eeRealmAddon />
+        <app-realm-switcher
+          eeDrawerRealmSwitcher
+          variant="toggle"
+          [drawerOpen]="mobileNavOpen()"
+          (switched)="mobileNavOpen.set(false)"
+        />
         <app-faction-switcher
           eeDrawerRealmAddon
           variant="toggle"
@@ -130,7 +139,7 @@ export class App {
     if (!realm) return FALLBACK_CHARACTER;
     return {
       ...FALLBACK_CHARACTER,
-      realm: `${realmHeaderName(realm)}-${realm.region.toUpperCase()}`,
+      realm: realmHeaderLabel(realm),
     };
   });
 
