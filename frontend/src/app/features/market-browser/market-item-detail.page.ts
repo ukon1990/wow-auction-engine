@@ -38,20 +38,20 @@ import {
       titleId="item-codex-title"
     >
       <nav
-        class="ee-label mb-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-outline select-text"
+        class="ee-label mb-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-outline select-text phone:mb-1"
         aria-label="Breadcrumb"
         i18n-aria-label="@@itemDetail.breadcrumb"
         [eeSkeleton]="loading()"
       >
         <a
           routerLink="/realms"
-          class="rounded-sm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          class="rounded-sm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 phone:inline-flex phone:min-h-11 phone:items-center"
           >{{ regionRealm().regionLabel }}</a
         >
         <span aria-hidden="true">/</span>
         <a
           [routerLink]="['/', regionRealm().region, regionRealm().realm]"
-          class="rounded-sm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          class="rounded-sm hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 phone:inline-flex phone:min-h-11 phone:items-center"
           >{{ regionRealm().realmLabel }}</a
         >
         <span aria-hidden="true">/</span>

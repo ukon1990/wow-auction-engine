@@ -42,7 +42,7 @@ import {
           <input
             cdkMonitorElementFocus
             type="checkbox"
-            class="mt-0.5 h-4 w-4 rounded border-white/20 bg-surface text-primary accent-primary"
+            class="mt-0.5 h-4 w-4 rounded border-white/20 bg-surface text-primary accent-primary phone:h-5 phone:w-5"
             [id]="fieldId"
             [attr.aria-invalid]="ariaInvalid()"
             [attr.aria-describedby]="describedBy()"

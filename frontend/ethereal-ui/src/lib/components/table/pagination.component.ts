@@ -40,7 +40,7 @@ type PaginationItem =
       <div class="flex min-w-0 items-center justify-end gap-1 overflow-hidden">
         <button
           type="button"
-          class="rounded p-1 transition hover:text-primary enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded p-1 transition hover:text-primary phone:grid phone:h-11 phone:w-11 phone:place-items-center enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="First page"
           [disabled]="!canGoPrevious()"
           (click)="goToFirstPage()"
@@ -49,7 +49,7 @@ type PaginationItem =
         </button>
         <button
           type="button"
-          class="rounded p-1 transition hover:text-primary enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded p-1 transition hover:text-primary phone:grid phone:h-11 phone:w-11 phone:place-items-center enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Previous page"
           [disabled]="!canGoPrevious()"
           (click)="goToPreviousPage()"
@@ -79,7 +79,7 @@ type PaginationItem =
         </div>
         <button
           type="button"
-          class="rounded p-1 transition hover:text-primary enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded p-1 transition hover:text-primary phone:grid phone:h-11 phone:w-11 phone:place-items-center enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Next page"
           [disabled]="!canGoNext()"
           (click)="goToNextPage()"
@@ -88,7 +88,7 @@ type PaginationItem =
         </button>
         <button
           type="button"
-          class="rounded p-1 transition hover:text-primary enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+          class="rounded p-1 transition hover:text-primary phone:grid phone:h-11 phone:w-11 phone:place-items-center enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Last page"
           [disabled]="!canGoNext()"
           (click)="goToLastPage()"

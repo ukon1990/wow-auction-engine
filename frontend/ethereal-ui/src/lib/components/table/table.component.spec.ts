@@ -149,6 +149,34 @@ class CardTableHostComponent {
   }
 }
 
+@Component({
+  imports: [TableComponent],
+  template: `
+    <ee-table
+      [canLoadMore]="true"
+      [cardView]="true"
+      [columns]="columns"
+      [data]="rows"
+      [paginationState]="paginationState"
+      [showFooter]="true"
+      [showPagination]="true"
+      loadMoreLabel="Load 10 more"
+      (loadMore)="loadMoreCount = loadMoreCount + 1"
+    />
+  `,
+})
+class LoadMoreTableHostComponent {
+  readonly columns = columns;
+  readonly rows = unsortedRows;
+  readonly paginationState: PaginationState = {
+    page: 0,
+    pageSize: 10,
+    totalItems: 42,
+    totalPages: 5,
+  };
+  loadMoreCount = 0;
+}
+
 describe('TableComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -157,6 +185,7 @@ describe('TableComponent', () => {
         ManualSortingTableHostComponent,
         PaginatedTableHostComponent,
         CardTableHostComponent,
+        LoadMoreTableHostComponent,
       ],
     }).compileComponents();
   });
@@ -247,6 +276,21 @@ describe('TableComponent', () => {
       [{ id: 'quantity', desc: false }],
       [{ id: 'quantity', desc: true }],
     ]);
+  });
+
+  it('shows a Load more button instead of the paginator in card view when more rows can load', () => {
+    const fixture = TestBed.createComponent(LoadMoreTableHostComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const button = [...element.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent?.trim() === 'Load 10 more',
+    );
+
+    button?.click();
+
+    expect(fixture.componentInstance.loadMoreCount).toBe(1);
+    expect(element.textContent).toContain('10 / 42');
+    expect(element.querySelector('[aria-label="Next page"]')).toBeNull();
   });
 
   it('keeps pagination in mobile card mode', () => {

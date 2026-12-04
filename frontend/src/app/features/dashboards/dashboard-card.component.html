@@ -16,7 +16,11 @@
       </span>
     }
     <h2 class="min-w-0 flex-1 ee-section-heading text-on-surface" [id]="headingId()">
-      <a class="no-underline hover:text-primary" [routerLink]="link()">{{ dashboard().title }}</a>
+      <a
+        class="no-underline hover:text-primary phone:inline-flex phone:min-h-11 phone:items-center"
+        [routerLink]="link()"
+        >{{ dashboard().title }}</a
+      >
     </h2>
     <ee-dropdown
       class="relative"
@@ -173,7 +177,10 @@
   }
   @if ((total() ?? 0) > previewRows) {
     @let count = totalText();
-    <a class="self-start text-sm text-primary underline" [routerLink]="link()">
+    <a
+      class="self-start text-sm text-primary underline phone:inline-flex phone:min-h-11 phone:items-center"
+      [routerLink]="link()"
+    >
       <ng-container i18n="@@dashboard.card.showAll">Show all {{ count }}</ng-container>
     </a>
   }

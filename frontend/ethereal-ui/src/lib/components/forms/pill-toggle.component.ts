@@ -134,7 +134,7 @@ export class PillToggleComponent implements ControlValueAccessor, FormValueContr
 
   protected optionClass(optionId: string): string {
     const base =
-      'rounded px-3 py-1.5 ee-label transition disabled:cursor-not-allowed disabled:opacity-50';
+      'rounded px-3 py-1.5 ee-label transition phone:min-h-11 disabled:cursor-not-allowed disabled:opacity-50';
     return optionId === this.value()
       ? `${base} bg-primary text-on-primary ee-arcane-glow`
       : `${base} text-on-surface-variant hover:bg-white/5 hover:text-on-surface`;
@@ -146,7 +146,7 @@ export class PillToggleComponent implements ControlValueAccessor, FormValueContr
 
   protected groupClass(): string {
     const border = this.ariaInvalid() ? 'border-error' : 'border-white/5';
-    return `inline-flex rounded-lg border ${border} bg-surface-container-highest p-1`;
+    return `inline-flex max-w-full flex-wrap rounded-lg border ${border} bg-surface-container-highest p-1`;
   }
 
   protected onBlur(): void {

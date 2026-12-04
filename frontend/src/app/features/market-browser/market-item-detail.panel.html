@@ -74,17 +74,19 @@
     <!-- Jump links to the sections that have data -->
     @if (!contentLoading()) {
       <nav
-        class="sticky top-0 z-10 flex flex-wrap gap-2 rounded-full border border-white/10 bg-surface-container/90 p-2 backdrop-blur"
+        class="sticky top-0 z-10 flex flex-wrap gap-2 rounded-full border border-white/10 bg-surface-container/90 p-2 backdrop-blur phone:-mx-1 phone:gap-0 phone:rounded-none phone:border-x-0 phone:border-t-0 phone:bg-surface phone:p-0 phone:backdrop-blur-none"
+        [class.phone:top-16]="linkMode() === 'page'"
         aria-label="Sections"
         i18n-aria-label="@@itemDetail.sections"
       >
         @for (section of sections(); track section.id) {
           <button
             type="button"
-            class="rounded-full px-3 py-1.5 ee-label text-on-surface-variant transition hover:bg-white/5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            class="rounded-full px-3 py-1.5 ee-label text-on-surface-variant transition hover:bg-white/5 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 phone:min-h-12 phone:flex-1 phone:rounded-none phone:px-2"
             (click)="scrollToSection(section.id)"
           >
-            {{ section.label }}
+            <span class="phone:hidden">{{ section.label }}</span>
+            <span class="hidden phone:inline">{{ section.short ?? section.label }}</span>
           </button>
         }
       </nav>
@@ -93,9 +95,10 @@
     <!-- Overview -->
     <section
       [id]="sectionIdPrefix + '-overview'"
-      class="grid scroll-mt-20 gap-4 @md:grid-cols-2 @5xl:grid-cols-3"
+      class="grid scroll-mt-32 grid-cols-2 gap-3 @md:scroll-mt-20 @md:gap-4 @5xl:grid-cols-3"
     >
       <ee-item-stat-card
+        class="col-span-2 @md:col-span-1"
         [eeSkeleton]="contentLoading()"
         i18n-label="@@itemDetail.lowestPrice"
         label="Lowest price"
@@ -161,6 +164,7 @@
         />
       } @else if (mostProfitableUse(); as use) {
         <ee-item-stat-card
+          class="col-span-2 @md:col-span-1"
           i18n-label="@@itemDetail.mostProfitableUse"
           label="Most profitable use"
           icon="show_chart"
@@ -539,8 +543,51 @@
             Could not load the recipes that use this item.
           </p>
         } @else {
+          <!-- Narrow: one row per recipe (name, profession, profit); the table needs ~42rem. -->
+          <ul
+            class="flex flex-col divide-y divide-white/5 @2xl:hidden"
+            [eeSkeleton]="usedIn() === null"
+          >
+            @for (row of usedInRows(); track row.rowId) {
+              <li class="flex min-h-14 items-center gap-3 py-2">
+                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <app-item-link
+                    [itemId]="row.craftedItemId"
+                    [name]="row.craftedItemName"
+                    [iconUrl]="row.iconUrl"
+                    [quality]="row.quality"
+                    [showIcon]="true"
+                    [recipeId]="row.recipeId"
+                    [buyoutCopper]="row.outputPriceCopper"
+                    [linkMode]="reagentLinkMode()"
+                  />
+                  <span class="text-xs text-on-surface-variant">
+                    {{ row.professionName }}
+                    @if (row.recipeRank; as rank) {
+                      ·
+                      <ng-container i18n="@@admin.recipes.form.rankNumber"
+                        >Rank {{ rank }}</ng-container
+                      >
+                    }
+                  </span>
+                </div>
+                <div
+                  class="flex shrink-0 flex-col items-end gap-0.5 ee-data tabular-nums"
+                  [class.text-tertiary-container]="(row.profitCopper ?? 0) >= 0"
+                  [class.text-error]="(row.profitCopper ?? 0) < 0"
+                >
+                  <ee-currency-amount [amount]="row.profitCopper | copperToCurrency" />
+                  <span class="text-xs text-outline" i18n="@@crafting.column.profit">Profit</span>
+                </div>
+              </li>
+            } @empty {
+              <li class="py-3 ee-data text-outline" i18n="@@itemDetail.usedInEmpty">
+                None of the recipes that use this item have a crafted item on the market.
+              </li>
+            }
+          </ul>
           <div
-            class="overflow-x-auto rounded-lg border border-white/10"
+            class="hidden overflow-x-auto rounded-lg border border-white/10 @2xl:block"
             [eeSkeleton]="usedIn() === null"
           >
             <table class="w-full border-collapse ee-data text-left text-on-surface">

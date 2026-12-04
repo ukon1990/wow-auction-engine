@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@angular/cdk/a11y-prebuilt.css';
 
+/* Phones and narrow tablets: the same 899 px cut-off as the card view of the market and crafting tables. */
+@custom-variant phone (@media (width < 900px));
+
 /* Fieldsets default to their content's min width, which pushes forms past a phone screen. */
 fieldset {
   min-inline-size: 0;
@@ -103,6 +106,13 @@ fieldset {
     flex-direction: column;
   }
 
+  /* On phones the document scrolls (so the browser bar can hide); pages grow with their content. */
+  @media (width < 900px) {
+    app-root router-outlet + * {
+      flex-basis: auto;
+    }
+  }
+
   body {
     margin: 0;
     color: #ebe1d1;
@@ -116,6 +126,15 @@ fieldset {
   :focus-visible {
     outline: 2px solid #ffd773;
     outline-offset: 3px;
+  }
+}
+
+/* Unlayered so it beats the text-sm utilities: iOS zooms in on focus for text under 16 px. */
+@media (width < 900px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
   }
 }
 

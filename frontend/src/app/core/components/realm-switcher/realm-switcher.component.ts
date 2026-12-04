@@ -49,7 +49,7 @@ import { realmDisplayName, realmHeaderLabel } from '@core/utils/forever-realm';
     @if (variant() === 'menu') {
       <button
         type="button"
-        class="inline-flex min-w-0 items-center gap-0.5 rounded-sm text-sm font-semibold leading-5 text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container sm:text-xs sm:leading-4"
+        class="inline-flex min-w-0 items-center gap-0.5 rounded-sm text-sm font-semibold leading-5 text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container phone:min-h-11 phone:text-base sm:text-xs sm:leading-4"
         [cdkMenuTriggerFor]="menu"
       >
         <span class="sr-only" i18n="@@topNav.changeRealmCurrent">Change realm, current realm:</span>
@@ -59,8 +59,15 @@ import { realmDisplayName, realmHeaderLabel } from '@core/utils/forever-realm';
       <ng-template #menu>
         <div
           cdkMenu
-          class="mt-1 w-72 rounded-arcane border border-white/10 bg-surface-container-high p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
+          class="mt-1 w-72 rounded-arcane border border-white/10 bg-surface-container-high p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)] phone:w-[min(24rem,calc(100vw-1.5rem))]"
         >
+          @if (freshness()) {
+            <p
+              class="mb-1 rounded-md bg-surface-container-lowest px-2.5 py-2 text-xs leading-5 text-on-surface-variant sm:hidden"
+            >
+              {{ freshness() }}
+            </p>
+          }
           @for (realm of selection.recent(); track realm.region + ':' + realm.slug) {
             <button
               type="button"
@@ -136,6 +143,8 @@ export class RealmSwitcherComponent {
   private readonly analytics = inject(AnalyticsService);
 
   readonly variant = input<'menu' | 'toggle'>('menu');
+  /** How old the realm's data is; shown at the top of the menu on phones, where the header has only a badge. */
+  readonly freshness = input('');
   /** Whether the drawer holding the `toggle` variant is open; closing it collapses the list. */
   readonly drawerOpen = input(true);
   /** After a realm or "Choose another realm" was picked, so a drawer can close. */

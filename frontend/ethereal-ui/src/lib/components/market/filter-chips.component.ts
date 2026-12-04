@@ -51,7 +51,7 @@ export function activeFilterChips(sections: readonly FilterSection[]): FilterChi
           <li>
             <button
               type="button"
-              class="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 py-1 pl-3 pr-2 text-xs text-on-surface transition hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary/60"
+              class="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 py-1 pl-3 pr-2 text-xs phone:min-h-11 phone:text-sm text-on-surface transition hover:bg-primary/20 focus-visible:ring-2 focus-visible:ring-primary/60"
               [attr.aria-label]="removeLabel(chip.label)"
               (click)="remove(chip)"
             >
@@ -63,7 +63,7 @@ export function activeFilterChips(sections: readonly FilterSection[]): FilterChi
         <li>
           <button
             type="button"
-            class="rounded px-2 py-1 ee-label text-outline transition hover:text-on-surface"
+            class="rounded px-2 py-1 ee-label text-outline transition hover:text-on-surface phone:min-h-11"
             (click)="reset.emit()"
           >
             <ng-container i18n="@@filters.reset">Reset Filters</ng-container>

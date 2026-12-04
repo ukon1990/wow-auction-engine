@@ -27,7 +27,7 @@ export class CraftingItemService extends BaseSearchService<
   CraftingBrowserQueryState
 > {
   readonly currentRows = computed(() => {
-    const page = this.pageData();
+    const page = this.displayedPage();
     if (!page?.items) return [];
     return page.items.map(toCraftingRow);
   });

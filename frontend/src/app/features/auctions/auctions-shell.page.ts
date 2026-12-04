@@ -4,7 +4,8 @@ import { RouterOutlet } from '@angular/router';
 @Component({
   selector: 'app-auctions-shell',
   host: {
-    class: 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+    class:
+      'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden phone:flex-auto phone:overflow-visible',
   },
   imports: [RouterOutlet],
   template: ` <router-outlet /> `,

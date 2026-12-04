@@ -29,7 +29,7 @@ export type FilterOptionChanged = {
           </h2>
           <button
             type="button"
-            class="inline-flex h-8 w-8 items-center justify-center rounded text-outline transition hover:bg-white/5 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary/60"
+            class="inline-flex h-11 w-11 items-center justify-center rounded text-outline transition hover:bg-white/5 hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary/60"
             aria-label="Close filters"
             i18n-aria-label="@@filters.close"
             (click)="closed.emit()"
@@ -45,10 +45,10 @@ export type FilterOptionChanged = {
               <h3 [class]="sectionLabelClass(section)">{{ section.label }}</h3>
             }
             @if (section.type === 'range') {
-              <div class="grid w-40 shrink-0 grid-cols-2 gap-2">
+              <div class="grid w-40 shrink-0 grid-cols-2 gap-2 phone:w-52">
                 <input
                   type="number"
-                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-1.5 text-sm text-on-surface"
+                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-1.5 text-sm text-on-surface phone:h-12"
                   placeholder="Min"
                   i18n-placeholder="@@filters.min"
                   [value]="section.selectedMin ?? ''"
@@ -64,7 +64,7 @@ export type FilterOptionChanged = {
                 />
                 <input
                   type="number"
-                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-1.5 text-sm text-on-surface"
+                  class="min-w-0 rounded border border-white/10 bg-surface px-2 py-1.5 text-sm text-on-surface phone:h-12"
                   placeholder="Max"
                   i18n-placeholder="@@filters.max"
                   [value]="section.selectedMax ?? ''"
@@ -82,7 +82,7 @@ export type FilterOptionChanged = {
             } @else {
               @if (section.type === 'select') {
                 <select
-                  class="w-full rounded-lg border border-white/10 bg-surface-container-highest px-3 py-2 font-inter text-sm text-on-surface transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  class="w-full rounded-lg border border-white/10 bg-surface-container-highest px-3 py-2 phone:h-12 font-inter text-sm text-on-surface transition focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   [attr.aria-label]="section.label"
                   [value]="selectedOptionId(section)"
                   (change)="
@@ -97,10 +97,10 @@ export type FilterOptionChanged = {
               } @else {
                 <div class="flex flex-col gap-2">
                   @for (option of section.options; track option.id) {
-                    <label class="flex cursor-pointer items-center gap-3">
+                    <label class="flex cursor-pointer items-center gap-3 phone:min-h-11">
                       <input
                         type="checkbox"
-                        class="h-4 w-4 rounded border-white/20 bg-surface text-primary accent-primary"
+                        class="h-4 w-4 rounded border-white/20 bg-surface text-primary accent-primary phone:h-5 phone:w-5"
                         [checked]="option.selected"
                         (change)="optionToggled.emit(option.id)"
                       />
@@ -120,14 +120,29 @@ export type FilterOptionChanged = {
         }
       </div>
       @if (!bare()) {
-        <div class="mt-auto border-t border-white/10 bg-surface-container-low p-inner-padding">
+        <div
+          class="mt-auto flex gap-2 border-t border-white/10 bg-surface-container-low p-inner-padding"
+        >
           <button
             type="button"
-            class="w-full rounded border border-white/10 bg-surface py-2 ee-label text-outline transition hover:bg-surface-container-high hover:text-on-surface"
+            class="rounded border border-white/10 bg-surface py-2 ee-label text-outline transition hover:bg-surface-container-high hover:text-on-surface"
+            [class.w-full]="!applyLabel()"
+            [class.h-12]="!!applyLabel()"
+            [class.shrink-0]="!!applyLabel()"
+            [class.px-4]="!!applyLabel()"
             (click)="reset.emit()"
           >
             <ng-container i18n="@@filters.reset">Reset Filters</ng-container>
           </button>
+          @if (applyLabel()) {
+            <button
+              type="button"
+              class="h-12 min-w-0 flex-1 rounded bg-primary px-4 font-inter text-[15px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-primary/60"
+              (click)="closed.emit()"
+            >
+              {{ applyLabel() }}
+            </button>
+          }
         </div>
       }
     </aside>
@@ -136,6 +151,8 @@ export type FilterOptionChanged = {
 })
 export class FilterPanelComponent {
   readonly sections = input.required<readonly FilterSection[]>();
+  /** A primary button beside reset that closes the panel ("Show 1,284 items"); none when empty. */
+  readonly applyLabel = input('');
   readonly panelClass = input('ee-glass flex w-72 shrink-0 flex-col overflow-hidden rounded-lg');
   /** Only the filter controls: no heading, close button or reset footer (for dropdowns). */
   readonly bare = input(false, { transform: booleanAttribute });

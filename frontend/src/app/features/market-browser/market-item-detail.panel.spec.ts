@@ -76,7 +76,12 @@ describe('MarketItemDetailPanelComponent', () => {
 
     expect(loadUsedIn).toHaveBeenCalledWith('eu', 'stormrage', 19019);
     expect(text).toContain('Used in · 1');
+    expect(text).toContain('Used in 1');
     expect(text).toContain('Phial of Truesight');
+    // Narrow panels list the recipes as rows instead of the wide table.
+    expect(element.querySelector('[id$="-used-in"] ul li')?.textContent).toContain(
+      'Phial of Truesight',
+    );
   });
 
   it('links the destroy section with its casts when the item has destroy yields', async () => {
@@ -91,7 +96,8 @@ describe('MarketItemDetailPanelComponent', () => {
     const link = [...element.querySelectorAll('nav button')].find((button) =>
       button.textContent?.includes('Destroy'),
     );
-    expect(link?.textContent?.trim()).toBe('Destroy · casts: 412');
+    // The first label is the full one; phones show the short one, the same text when there is none.
+    expect(link?.querySelector('span')?.textContent?.trim()).toBe('Destroy · casts: 412');
     expect(element.querySelector('[id$="-destroy"]')?.textContent).toContain('Milling Mycobloom');
   });
 

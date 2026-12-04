@@ -46,7 +46,7 @@ const PAGE_PADDING = 48;
 @Component({
   selector: 'app-market-browser-page',
   host: {
-    class: 'flex min-h-0 flex-1 overflow-hidden',
+    class: 'flex min-h-0 flex-1 overflow-hidden phone:flex-auto phone:overflow-visible',
   },
   imports: [FilterLayoutComponent, PageFrameComponent, TableComponent],
   templateUrl: 'market-browser.page.html',
@@ -102,6 +102,9 @@ export class MarketBrowserPage {
   readonly pageSize = computed(() => this.auctionService.pageData()?.page?.pageSize ?? 25);
   readonly paginationState = this.auctionService.paginationState;
   readonly isLoading = this.auctionService.isLoading;
+  readonly loadingMore = this.auctionService.loadingMore;
+  readonly canLoadMore = this.auctionService.canLoadMore;
+  readonly loadMoreLabel = $localize`:@@market.loadMore:Load 25 more`;
   readonly loadingPaginationSummary = $localize`:@@market.loadingItems:Loading market items...`;
   readonly emptyPaginationSummary = $localize`:@@market.pagination.empty:No market items available.`;
   private readonly route = inject(ActivatedRoute);
@@ -156,6 +159,10 @@ export class MarketBrowserPage {
 
   protected onFiltersReset(): void {
     this.auctionService.resetFilters();
+  }
+
+  protected onLoadMore(): void {
+    this.auctionService.loadMore();
   }
 
   protected onPageChange(page: number): void {

@@ -1,13 +1,13 @@
 <header
   #header
-  class="sticky top-0 z-50 flex h-16 w-full items-center justify-between gap-2 border-b border-white/10 bg-slate-950/80 px-3 shadow-[0_4px_20px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:px-6"
+  class="sticky top-0 z-50 flex h-16 w-full items-center justify-between gap-2 border-b border-white/10 bg-slate-950/80 px-3 phone:bg-surface-container-lowest phone:backdrop-blur-none shadow-[0_4px_20px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:px-6"
 >
   <div #leftCluster class="flex min-w-0 flex-1 items-center gap-3 md:gap-8">
     @if (useMobileNavigation()) {
       <button
         #menuButton
         type="button"
-        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 text-primary transition hover:bg-white/5"
+        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 text-primary transition hover:bg-white/5"
         [attr.aria-expanded]="mobileDrawerOpen()"
         aria-controls="ee-side-nav-drawer"
         aria-label="Open navigation menu"
@@ -44,11 +44,22 @@
                 </a>
               </ng-content>
               <ng-content select="[eeRealmAddon]" />
+              @if (subTextShort()) {
+                <span
+                  class="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-surface-container px-2 ee-data text-xs text-on-surface-variant sm:hidden"
+                  [title]="subTextTitle() || subText()"
+                >
+                  <span aria-hidden="true" class="h-2 w-2 rounded-full bg-[#7fd6a3]"></span>
+                  <span class="sr-only">{{ subText() }}</span>
+                  <span aria-hidden="true">{{ subTextShort() }}</span>
+                </span>
+              }
             </div>
           }
           @if (subText()) {
             <small
               [title]="subTextTitle() || subText()"
+              [class.max-sm:hidden]="!!subTextShort()"
               class="min-w-0 truncate text-[0.7rem] font-medium leading-4 tracking-normal text-on-surface-variant sm:text-xs"
             >
               {{ subText() }}

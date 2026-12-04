@@ -49,6 +49,8 @@ interface CacheEntry<DataType> {
 type SearchSource<PageType> = Observable<PageType> | (() => Observable<PageType>);
 
 const SEARCH_DEBOUNCE_MS = 200;
+/** The largest page the query mappers accept; "Load more" stops there and the paginator takes over. */
+const MAX_LOAD_MORE_PAGE_SIZE = 200;
 
 @Injectable({
   providedIn: 'root',
@@ -78,6 +80,28 @@ export abstract class BaseSearchService<
     const key = this.getCacheKey(query);
     const cachedValue = this.cache().get(key);
     return cachedValue?.data;
+  });
+  /** The page shown before a "Load more", kept on screen (by its target's cache key) while the bigger page loads. */
+  private readonly loadMoreFrom = signal<{ key: string; data: PageType } | undefined>(undefined);
+  /** The page to show: the current one, or the one before a "Load more" while it loads. */
+  readonly displayedPage = computed(() => {
+    const page = this.pageData();
+    if (page) return page;
+    const query = this.queryParams();
+    const from = this.loadMoreFrom();
+    return query && from && from.key === this.getCacheKey(query) ? from.data : undefined;
+  });
+  /** True while a "Load more" request runs: the list keeps its rows instead of showing skeletons. */
+  readonly loadingMore = computed(
+    () => this.isLoading() && !this.pageData() && !!this.displayedPage(),
+  );
+  readonly canLoadMore = computed(() => {
+    const page = this.pageData()?.page;
+    if (!page) return false;
+    const shown = (page.page + 1) * page.pageSize;
+    return (
+      shown < page.totalItems && shown + this.defaultQueryParams.pageSize <= MAX_LOAD_MORE_PAGE_SIZE
+    );
   });
   readonly paginationState = computed(() => {
     const pageData = this.pageData();
@@ -237,6 +261,17 @@ export abstract class BaseSearchService<
 
   public resetFilters(): void {
     this.queryService.navigateWithState(this.defaultQueryParams);
+  }
+
+  /** Shows the next rows below the current ones: page 0 with a bigger page size, so earlier rows stay. */
+  public loadMore(): void {
+    const data = this.pageData();
+    if (!data || !this.canLoadMore()) return;
+    const state = this.currentQueryState();
+    const pageSize = (state.page + 1) * state.pageSize + this.defaultQueryParams.pageSize;
+    const next = { ...state, page: 0, pageSize };
+    this.loadMoreFrom.set({ key: this.getCacheKey(next), data });
+    this.navigateQueryState(next);
   }
 
   public goToPreviousPage(): void {

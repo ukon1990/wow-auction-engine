@@ -304,6 +304,40 @@ describe('BaseService', () => {
     expect(service.isLoading()).toBe(false);
   });
 
+  it('loads more rows as page zero holding the rows so far plus one page', () => {
+    queryParams.set({ page: 1, pageSize: 25 });
+    cachePage({ page: 1, pageSize: 25, totalItems: 100, totalPages: 4 });
+
+    service.loadMore();
+
+    expect(navigateWithState).toHaveBeenCalledWith({ page: 0, pageSize: 75 });
+  });
+
+  it('keeps showing the current rows while the bigger page loads', () => {
+    queryParams.set({ page: 0, pageSize: 25 });
+    cachePage({ page: 0, pageSize: 25, totalItems: 100, totalPages: 4 });
+    service.loadMore();
+
+    queryParams.set({ page: 0, pageSize: 50 });
+    service.isLoading.set(true);
+
+    expect(service.displayedPage()?.page.pageSize).toBe(25);
+    expect(service.loadingMore()).toBe(true);
+  });
+
+  it('does not offer more rows past the last one or the largest page size', () => {
+    queryParams.set({ page: 0, pageSize: 25 });
+    cachePage({ page: 0, pageSize: 25, totalItems: 20, totalPages: 1 });
+    expect(service.canLoadMore()).toBe(false);
+
+    queryParams.set({ page: 0, pageSize: 190 });
+    cachePage({ page: 0, pageSize: 190, totalItems: 1000, totalPages: 6 });
+    expect(service.canLoadMore()).toBe(false);
+
+    service.loadMore();
+    expect(navigateWithState).not.toHaveBeenCalled();
+  });
+
   function cachePage(page: SearchPageBase['page']): void {
     service.seedPage({ page: page.page, pageSize: page.pageSize }, { page });
   }

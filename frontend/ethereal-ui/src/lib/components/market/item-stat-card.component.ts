@@ -15,11 +15,13 @@ export type StatCardTone = 'default' | 'primary' | 'good' | 'bad';
         <ee-symbol-icon class="text-base" [name]="icon()" />
         {{ label() }}
       </span>
-      <div class="mt-3 flex items-baseline gap-2">
+      <div class="mt-2 flex flex-wrap items-baseline gap-2 @3xs:mt-3">
         @if (currency()) {
           <ee-currency-amount [amount]="currency()!" [emphasis]="tone() === 'primary'" />
         } @else {
-          <span class="font-space-mono text-3xl font-bold text-on-surface">{{ value() }}</span>
+          <span class="font-space-mono text-xl font-bold text-on-surface @3xs:text-3xl">{{
+            value()
+          }}</span>
           @if (unit()) {
             <span class="ee-data text-outline">{{ unit() }}</span>
           }
@@ -45,7 +47,8 @@ export class ItemStatCardComponent {
   protected cardClass(): string {
     const emphasis =
       this.tone() === 'primary' ? 'border-primary/30 shadow-[0_0_10px_rgba(236,185,19,0.1)]' : '';
-    return `ee-glass rounded-lg p-inner-padding ${emphasis}`;
+    // A container, so a half-width tile on a phone gets smaller numbers (@3xs is 16rem).
+    return `@container ee-glass h-full min-w-0 rounded-lg p-3 @3xs:p-inner-padding ${emphasis}`;
   }
 
   protected captionClass(): string {
@@ -55,6 +58,6 @@ export class ItemStatCardComponent {
       good: 'text-tertiary-container',
       bad: 'text-error',
     };
-    return `mt-2 ee-data ${toneClasses[this.tone()]}`;
+    return `mt-2 ee-data break-words ${toneClasses[this.tone()]}`;
   }
 }

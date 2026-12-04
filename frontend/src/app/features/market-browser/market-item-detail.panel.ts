@@ -55,6 +55,7 @@ import {
   PriceSourceLegendComponent,
 } from '@shared/price-source/price-source.component';
 import { FactionComparisonComponent } from './faction-comparison.component';
+import { itemDetailSections } from './item-detail-sections';
 import { ItemSaleStatsComponent } from './item-sale-stats.component';
 import { destroySection, injectItemDestroy, ItemDestroyComponent } from './item-destroy.component';
 import { ItemSourcesComponent } from './item-sources.component';
@@ -238,37 +239,13 @@ export class MarketItemDetailPanelComponent {
     })),
   );
 
-  protected readonly sections = computed(() => {
-    const detail = this.detail();
-    const sections = [
-      { id: 'overview', label: $localize`:@@itemDetail.section.overview:Overview` },
-      ...(detail?.factionComparison?.length
-        ? [{ id: 'factions', label: $localize`:@@itemDetail.section.factions:Across factions` }]
-        : []),
-      { id: 'history', label: $localize`:@@itemDetail.section.history:Price history` },
-    ];
-    if (detail?.craftings.length) {
-      const count = detail.craftings.length;
-      sections.push({
-        id: 'crafting',
-        label: $localize`:@@itemDetail.section.crafting:Crafting · ${count}:count:`,
-      });
-    }
-    sections.push(...destroySection(this.itemDestroy.data()));
-    if (detail?.reagentInRecipeCount) {
-      const count = detail.reagentInRecipeCount;
-      sections.push({
-        id: 'used-in',
-        label: $localize`:@@itemDetail.section.usedIn:Used in · ${count}:count:`,
-      });
-    }
-    const listings = detail?.currentListings.length ?? 0;
-    sections.push({
-      id: 'listings',
-      label: $localize`:@@itemDetail.section.listings:Listings · ${listings}:count:`,
-    });
-    return [...sections, ...itemSourceSections(this.sources())];
-  });
+  protected readonly sections = computed(() =>
+    itemDetailSections(
+      this.detail(),
+      destroySection(this.itemDestroy.data()),
+      itemSourceSections(this.sources()),
+    ),
+  );
 
   private readonly dailyPoints = computed<readonly AuctionMarketItemDetailPoint[]>(() => {
     const detail = this.detail();

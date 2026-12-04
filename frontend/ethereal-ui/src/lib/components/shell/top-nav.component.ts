@@ -24,6 +24,8 @@ import { TopNavItemComponent } from './top-nav-item.component';
 
 @Component({
   selector: 'ee-top-nav',
+  // On phones the document scrolls, so the host (not just the header inside it) has to stick.
+  host: { class: 'phone:sticky phone:top-0 phone:z-50' },
   imports: [
     BetaBadgeComponent,
     NgTemplateOutlet,
@@ -66,6 +68,8 @@ export class TopNavComponent implements OnDestroy {
   readonly subText = input<string>('');
   /** Tooltip of the sub text; defaults to the sub text itself (it may be truncated). */
   readonly subTextTitle = input<string>('');
+  /** A short form of the sub text ("37 min"), shown as a badge on phones in place of the sub text. */
+  readonly subTextShort = input<string>('');
 
   protected readonly navActiveMatchOptions = NAV_ACTIVE_MATCH_OPTIONS;
   protected readonly openDropdownId = signal<string | null>(null);

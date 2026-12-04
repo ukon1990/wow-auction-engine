@@ -22,7 +22,7 @@ export class AuctionItemService extends BaseSearchService<
   MarketBrowserQueryState
 > {
   readonly currentRows = computed(() => {
-    const page = this.pageData();
+    const page = this.displayedPage();
     if (!page) return [];
     return page.items.map(toMarketRow);
   });

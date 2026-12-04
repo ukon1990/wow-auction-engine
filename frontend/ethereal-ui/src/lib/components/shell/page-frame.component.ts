@@ -9,7 +9,7 @@ export type PageFrameBodyLayout = 'scroll' | 'fill';
   selector: 'ee-page-frame',
   imports: [SkeletonDirective],
   host: {
-    class: 'flex min-h-0 min-w-0 flex-1 flex-col',
+    class: 'flex min-h-0 min-w-0 flex-1 flex-col phone:flex-auto',
   },
   template: `
     <main id="page-main" [class]="mainClass()" tabindex="-1">
@@ -67,15 +67,17 @@ export class PageFrameComponent {
   protected readonly mainClass = computed(() => {
     const base =
       'relative flex min-h-0 min-w-0 flex-1 flex-col scroll-mt-20 outline-none focus:outline-none p-container-padding';
+    // On phones the document scrolls instead, and clip (not hidden) keeps sticky children tied to the viewport.
+    const phone = 'phone:flex-auto phone:overflow-x-clip phone:overflow-y-visible';
     return this.bodyLayout() === 'fill'
-      ? `${base} overflow-x-hidden overflow-y-hidden`
-      : `${base} overflow-x-hidden overflow-y-auto overscroll-y-contain`;
+      ? `${base} overflow-x-hidden overflow-y-hidden ${phone}`
+      : `${base} overflow-x-hidden overflow-y-auto overscroll-y-contain ${phone}`;
   });
 
   protected readonly innerClass = computed(() => {
     const base = 'mx-auto flex w-full flex-col gap-element-gap';
     return this.bodyLayout() === 'fill'
-      ? `${base} h-full min-h-0 flex-1`
+      ? `${base} h-full min-h-0 flex-1 phone:h-auto phone:flex-auto`
       : `${base} max-w-[1500px] min-h-min pb-8 sm:pb-10`;
   });
 }

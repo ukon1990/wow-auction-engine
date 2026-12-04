@@ -42,7 +42,7 @@ const CARD_VIEW_MAX_WIDTH = 899;
 @Component({
   selector: 'app-crafting-browser-page',
   host: {
-    class: 'flex min-h-0 flex-1 overflow-hidden',
+    class: 'flex min-h-0 flex-1 overflow-hidden phone:flex-auto phone:overflow-visible',
   },
   imports: [FilterLayoutComponent, PageFrameComponent, TableComponent],
   templateUrl: './crafting-browser.page.html',
@@ -96,6 +96,9 @@ export class CraftingBrowserPage {
   readonly pageSize = computed(() => this.craftingService.pageData()?.page?.pageSize ?? 25);
   readonly paginationState = this.craftingService.paginationState;
   readonly isLoading = this.craftingService.isLoading;
+  readonly loadingMore = this.craftingService.loadingMore;
+  readonly canLoadMore = this.craftingService.canLoadMore;
+  readonly loadMoreLabel = $localize`:@@crafting.loadMore:Load 25 more`;
   protected readonly loadingPaginationSummary = $localize`:@@crafting.loadingRecipes:Loading recipes...`;
   protected readonly emptyPaginationSummary = $localize`:@@crafting.pagination.empty:No recipes available.`;
   private readonly destroyRef = inject(DestroyRef);
@@ -149,6 +152,10 @@ export class CraftingBrowserPage {
 
   protected onFiltersReset(): void {
     this.craftingService.resetFilters();
+  }
+
+  protected onLoadMore(): void {
+    this.craftingService.loadMore();
   }
 
   protected onPageChange(page: number): void {

@@ -7,7 +7,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, map, pairwise, tap } from 'rxjs';
 import { CharacterSummary, EE_FORMAT_LOCALE, formatLocaleDate, TopNavComponent } from '@ui';
 
 import { AuthService } from '@core/services/auth.service';
@@ -43,7 +45,9 @@ const FALLBACK_CHARACTER: CharacterSummary = {
     RealmSwitcherComponent,
   ],
   template: `
-    <div class="flex h-dvh flex-col overflow-hidden bg-background text-on-surface">
+    <div
+      class="flex h-dvh flex-col overflow-hidden bg-background text-on-surface phone:h-auto phone:min-h-dvh phone:overflow-visible"
+    >
       <app-toast-region />
       <app-item-detail-modal-host />
       <app-admin-monitor-widget />
@@ -66,11 +70,12 @@ const FALLBACK_CHARACTER: CharacterSummary = {
         [mobileDrawerOpen]="mobileNavOpen()"
         [subText]="lastModifiedSubText()"
         [subTextTitle]="lastModifiedTitle()"
+        [subTextShort]="lastModifiedShort()"
         (toggleMobileDrawer)="toggleMobileNav()"
         (navSelected)="onPrimaryNavSelected($event)"
         (localeSelected)="onLocaleSelected($event)"
       >
-        <app-realm-switcher eeRealmSwitcher />
+        <app-realm-switcher eeRealmSwitcher [freshness]="lastModifiedSubText()" />
         <app-faction-switcher eeRealmAddon />
         <app-realm-switcher
           eeDrawerRealmSwitcher
@@ -84,7 +89,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
           (switched)="mobileNavOpen.set(false)"
         />
       </ee-top-nav>
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col phone:flex-auto">
         <router-outlet />
       </div>
     </div>
@@ -118,6 +123,20 @@ export class App {
     return $localize`:@@app.lastModified.realmAndCommoditiesAge:Auctions ${realm}:realmAge: · Commodities ${commodities}:commoditiesAge:`;
   });
 
+  /** The newest data's age, short ("37 min"), for the phone header badge. */
+  protected readonly lastModifiedShort = computed(() => {
+    if (!this.hasSelectedRealm()) return '';
+    const times = [this.auctionHouseDetails()?.lastModified, this.commodityDetails()?.lastModified]
+      .map((value) => (value ? Date.parse(value) : NaN))
+      .filter((time) => Number.isFinite(time));
+    if (!times.length) return '';
+    const minutes = Math.max(0, Math.round((this.now() - Math.max(...times)) / 60_000));
+    if (minutes < 60) return $localize`:@@app.lastModified.shortMinutes:${minutes}:minutes: min`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) return $localize`:@@app.lastModified.shortHours:${hours}:hours: h`;
+    return $localize`:@@app.lastModified.shortDays:${Math.round(hours / 24)}:days: d`;
+  });
+
   /** The exact times, as the sub text's tooltip. */
   protected readonly lastModifiedTitle = computed(() => {
     const realm = this.formatLastModified(this.auctionHouseDetails()?.lastModified);
@@ -132,6 +151,29 @@ export class App {
       const timer = setInterval(() => this.now.set(Date.now()), 60_000);
       this.destroyRef.onDestroy(() => clearInterval(timer));
     });
+    this.scrollToTopOnNewPage();
+  }
+
+  /**
+   * On phones the document scrolls, so a new page (another path; not a query change from filters or
+   * "Load more") starts at the top. Back and forward keep the browser's own scroll restoration.
+   */
+  private scrollToTopOnNewPage(): void {
+    const router = inject(Router);
+    let fromHistory = false;
+    router.events
+      .pipe(
+        tap((event) => {
+          if (event instanceof NavigationStart)
+            fromHistory = event.navigationTrigger === 'popstate';
+        }),
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+        pairwise(),
+        filter(([previous, next]) => previous !== next && !fromHistory),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => window.scrollTo(0, 0));
   }
 
   protected readonly character = computed<CharacterSummary>(() => {

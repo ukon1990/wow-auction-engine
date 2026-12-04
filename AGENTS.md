@@ -31,7 +31,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   sign-in prompts; crafting dashboards say "Doesn't work on MoP Classic" there. Admin is always the last nav item.
 - **Auctions / market browser** (`/:region/:realm/auctions`): searchable, filterable item table with query params,
   24h price and quantity changes, filter dropdowns beside the search with active-filter chips, compact cards below
-  900 px. Sale rate and sold per day come from TSM where it has the item, else from an estimate over the house's
+  900 px (the page scrolls, "Load more" ends the list, filters open as a bottom sheet). Sale rate and sold per day
+  come from TSM where it has the item, else from an estimate over the house's
   own snapshots ([`docs/auction-snapshot-storage.md`](docs/auction-snapshot-storage.md)); crafting and item detail
   too. On Forever houses an "Other factions" column shows the ruleset's other houses and the cross-faction gap, with
   a "Cross-faction" filter (`factionDeal=buy|sell`) and sort (`factionGap`). Retail and Forever rows carry the destroy

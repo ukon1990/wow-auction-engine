@@ -7720,6 +7720,76 @@
       <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> Masmorras que os jogadores fizeram, com valor por execução › </target></trans-unit>
       <trans-unit id="world.dungeon.estimate" datatype="html"><source>Estimate</source><target>Estimativa</target></trans-unit>
       <trans-unit id="world.dungeon.estimateHint" datatype="html"><source>Estimate: drop rate per kill × mobs observed per run, assuming you do this on every one</source><target>Estimativa: taxa de saque por abate × inimigos observados por execução, supondo que você faça isso em cada um</target></trans-unit>
+      <trans-unit id="market.loadMore" datatype="html">
+        <source>Load 25 more</source><target>Carregar mais 25</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-browser.page.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="crafting.loadMore" datatype="html">
+        <source>Load 25 more</source><target>Carregar mais 25</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/crafting/crafting-browser.page.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="filters.showResults" datatype="html">
+        <source>Show <x id="count" equiv-text="items"/> items</source><target>Mostrar <x id="count" equiv-text="items"/> itens</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/filter-layout/filter-layout.component.ts</context>
+          <context context-type="linenumber">147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.lastModified.shortMinutes" datatype="html">
+        <source><x id="minutes" equiv-text="minutes"/> min</source><target><x id="minutes" equiv-text="minutes"/> min</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.lastModified.shortHours" datatype="html">
+        <source><x id="hours" equiv-text="hours"/> h</source><target><x id="hours" equiv-text="hours"/> h</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="app.lastModified.shortDays" datatype="html">
+        <source><x id="days" equiv-text="Math.round(hours / 24)"/> d</source><target><x id="days" equiv-text="Math.round(hours / 24)"/> d</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.factionsShort" datatype="html">
+        <source>Factions</source><target>Facções</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
+          <context context-type="linenumber">253</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.historyShort" datatype="html">
+        <source>History</source><target>Histórico</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
+          <context context-type="linenumber">260</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.listingsShort" datatype="html">
+        <source>Listings <x id="count" equiv-text="listings"/></source><target>Anúncios <x id="count" equiv-text="listings"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
+          <context context-type="linenumber">283</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="itemDetail.section.usedInShort" datatype="html">
+        <source>Used in <x id="count" equiv-text="count"/></source><target>Usado em <x id="count" equiv-text="count"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/market-browser/market-item-detail.panel.ts</context>
+          <context context-type="linenumber">276</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

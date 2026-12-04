@@ -132,6 +132,23 @@ The layout follows a **Fixed-Width Split-Pane model** designed for 1440px displa
 
 Spacing is governed by a 4px baseline, but defaults to 16px (1rem) for most internal component padding and 24px (1.5rem) for major layout gaps.
 
+### Phones (below 900px)
+
+Below 900px (the `phone:` Tailwind variant in `src/styles.css`, the same cut-off as the card view of the market and
+crafting tables) the layout changes:
+
+- **The document scrolls**, not `<main>`: the browser bar can hide and the position survives Back. The header,
+  the search/filter row and the item detail section tabs are `sticky`, so nothing in their parent chain may have
+  `overflow: hidden` there (use `phone:overflow-visible`; `overflow-x: clip` where sideways overflow must be cut).
+- **No inner scroll boxes for lists:** cards grow with the page and a "Load more" button (`ee-load-more`) ends the
+  list instead of the paginator.
+- **Nothing scrolls sideways:** chip and toggle rows wrap; tab bars share one row; wide tables become row lists
+  (item detail "Used in" below a 42rem container).
+- **Text fields are 16px** (global rule in `styles.css`), so iOS does not zoom in on focus.
+- **Tap targets are at least 44×44px** (`phone:min-h-11` and friends). Inline text links are the exception.
+- **Filters open as a bottom sheet** with "Reset filters" and a primary "Show N items" button.
+- **Header:** the realm name plus a short data-age badge ("37 min"); the full ages are at the top of the realm menu.
+
 ## Elevation & Depth
 
 Hierarchy is established through **transparency and glow** rather than traditional drop shadows:

@@ -21,6 +21,8 @@ import {
 import type { Cell, Column, Header, Row, SortingState, Table } from '@tanstack/table-core';
 
 import { SymbolIconComponent, SymbolIconName } from '../primitives/symbol-icon.component';
+import { LoadMoreComponent } from './load-more.component';
+import { tableCardClass, tableScrollAreaClass, tableSkeletonBarClass } from './table-classes';
 import { PaginationComponent, PaginationState } from './pagination.component';
 
 const DEFAULT_CONTENT_MIN_WIDTH_CLASS = 'min-w-0 w-full';
@@ -54,15 +56,17 @@ export interface MobileSortOption {
     FlexRenderDirective,
     NgTemplateOutlet,
     ScrollingModule,
+    LoadMoreComponent,
     PaginationComponent,
     SymbolIconComponent,
   ],
   template: `
     <section
       class="ee-glass flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg"
+      [class.phone:flex-auto]="cardView()"
       [attr.aria-label]="sectionAriaLabel()"
     >
-      <div class="min-h-0 flex-1 overflow-x-auto">
+      <div class="min-h-0 flex-1 overflow-x-auto" [class.phone:flex-auto]="cardView()">
         <div class="flex h-full min-w-0 flex-col" [class]="contentMinWidthClass()">
           @if (cardView()) {
             @if (mobileSortOptions().length > 0) {
@@ -73,7 +77,7 @@ export interface MobileSortOption {
                 <label class="min-w-0 flex-1">
                   <span class="sr-only">Sort column</span>
                   <select
-                    class="w-full rounded border border-white/10 bg-surface-container px-3 py-2 ee-label text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50"
+                    class="h-11 w-full rounded border border-white/10 bg-surface-container px-3 ee-label text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50"
                     [disabled]="loading()"
                     [value]="currentSortColumnId()"
                     (change)="onMobileSortColumnChange($event)"
@@ -87,7 +91,7 @@ export interface MobileSortOption {
                 </label>
                 <button
                   type="button"
-                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-white/10 bg-surface-container-high text-on-surface transition hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50"
+                  class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-white/10 bg-surface-container-high text-on-surface transition hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50"
                   [attr.aria-label]="mobileSortDirectionLabel()"
                   [disabled]="loading()"
                   (click)="toggleMobileSortDirection()"
@@ -353,7 +357,15 @@ export interface MobileSortOption {
         <footer
           class="flex w-full items-center border-t border-white/10 bg-surface-container-high px-3 py-2 ee-data text-outline sm:p-4"
         >
-          @if (showPagination()) {
+          @if (cardView() && canLoadMore()) {
+            <ee-load-more
+              [label]="loadMoreLabel()"
+              [loading]="loading()"
+              [loadingLabel]="loadingPaginationSummary()"
+              [pageState]="paginationState()"
+              (loadMore)="loadMore.emit()"
+            />
+          } @else if (showPagination()) {
             <ee-pagination
               class="w-full"
               [emptySummary]="emptyPaginationSummary()"
@@ -411,6 +423,9 @@ export class TableComponent<TData extends RowData> {
 
   readonly rowClick = output<TData>();
   readonly pageChange = output<number>();
+  readonly canLoadMore = input(false, { transform: booleanAttribute }); // card view: replaces the paginator
+  readonly loadMoreLabel = input('Load more');
+  readonly loadMore = output<void>();
   readonly sortingChange = output<SortingState>();
   private readonly coreRowModel = getCoreRowModel<TData>();
   private readonly sortedRowModel = getSortedRowModel<TData>();
@@ -461,9 +476,7 @@ export class TableComponent<TData extends RowData> {
     () => this.loading() && this.skeletonRowCount() > 0 && this.skeletonRowClass() !== '',
   );
 
-  protected skeletonRowIndices(): number[] {
-    return Array.from({ length: this.skeletonRowCount() }, (_, index) => index);
-  }
+  protected readonly skeletonRowIndices = () => [...Array(this.skeletonRowCount()).keys()];
 
   protected skeletonColumnMetas(): ReadonlyArray<{ align?: 'left' | 'right' } | undefined> {
     return this.table
@@ -473,10 +486,7 @@ export class TableComponent<TData extends RowData> {
       );
   }
 
-  protected skeletonBarWidthClass(index: number): string {
-    return index === 0 ? 'w-full' : 'w-full max-w-[5rem]';
-  }
-
+  protected readonly skeletonBarWidthClass = tableSkeletonBarClass;
   /** Compact cards: the name gets its own line on narrow cards, the first value goes below it. */
   protected readonly compactNameClass = 'min-w-0 basis-full @xs:basis-0 @xs:flex-1';
 
@@ -485,12 +495,7 @@ export class TableComponent<TData extends RowData> {
   }
 
   protected scrollAreaClass(): string {
-    if (!this.cardView()) {
-      return 'min-h-0 flex-1 overflow-y-auto divide-y divide-white/5 [scrollbar-gutter:stable]';
-    }
-    return this.compactCards()
-      ? 'min-h-0 flex-1 overflow-y-auto grid content-start gap-2 p-2 sm:grid-cols-2'
-      : 'min-h-0 flex-1 overflow-y-auto space-y-3 p-3';
+    return tableScrollAreaClass(this.cardView(), this.compactCards());
   }
 
   /** The primary cells and the first metric: the card's top line. */
@@ -503,14 +508,8 @@ export class TableComponent<TData extends RowData> {
   }
 
   protected cardRowClass(row: TData): string {
-    const selected = this.bodyRowClass(row).includes('border-l-2')
-      ? 'border-l-2 border-primary bg-primary/10'
-      : '';
-    const interactive = this.clickableRows()
-      ? 'w-full cursor-pointer text-left transition hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary/60'
-      : '';
-    const padding = this.compactCards() ? '@container p-3' : 'p-4';
-    return `block min-w-0 rounded-lg border border-white/10 bg-surface-container/70 ${padding} ${interactive} ${selected}`;
+    const selected = this.bodyRowClass(row).includes('border-l-2');
+    return tableCardClass(selected, this.clickableRows(), this.compactCards());
   }
 
   protected cardPrimaryCells(row: Row<TData>): Cell<TData, unknown>[] {
