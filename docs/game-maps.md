@@ -328,6 +328,9 @@ within an epoch like loot tallies, names as the client gave them (no locale).
 - Patch rule: a dungeon's runs are its sample (at least 5 current-patch runs); seen and looted follow the runs' epochs.
   Value per kill keeps each mob's own loot rule.
 - World search returns `dungeons` by name; an NPC page lists the `dungeons` it was met or looted in.
+- Frontend: the World page's "Dungeons" tab (`?list=dungeons`, `world-dungeons.component.ts`) and the dungeon page
+  (`world/dungeon/:instanceId`, `world-dungeon.page.ts`); uploads send both sections from
+  `utilities/process/addon-contribution-section.ts`.
 
 ## Decisions
 

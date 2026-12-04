@@ -28,9 +28,50 @@ describe('contributionSection', () => {
       loot: [],
       yields: [],
       epochBuilds: [],
+      dungeons: [],
+      instances: [],
       sales: [],
       recipes: [],
     });
+  });
+
+  it('sends dungeon runs per epoch with mobs met or looted, and the named instances', () => {
+    const { dungeons, instances } = contributionSection(
+      sections({
+        sources: {
+          dungeons: [
+            {
+              '1209': {
+                runs: 3.7,
+                seen: { '1001': 9, '1002': 4 },
+                looted: { '1001': 8, '1003': 2 },
+              },
+              'name:x': { runs: 1 },
+            },
+            { '1210': { runs: 1 } },
+          ],
+          instances: { '1209': 'The Rookery', '1210': 'x'.repeat(200), '1211': 7, '1212': '' },
+        },
+      }),
+    );
+
+    expect(dungeons).toEqual([
+      {
+        epoch: 1,
+        instanceId: 1209,
+        runs: 3,
+        npcs: [
+          { npcId: 1001, seen: 9, looted: 8 },
+          { npcId: 1002, seen: 4, looted: 0 },
+          { npcId: 1003, seen: 0, looted: 2 },
+        ],
+      },
+      { epoch: 2, instanceId: 1210, runs: 1, npcs: [] },
+    ]);
+    expect(instances).toEqual([
+      { instanceId: 1209, name: 'The Rookery' },
+      { instanceId: 1210, name: 'x'.repeat(128) },
+    ]);
   });
 
   it('never sends the salvage log or its character', () => {

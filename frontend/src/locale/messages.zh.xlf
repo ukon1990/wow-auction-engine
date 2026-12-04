@@ -7687,6 +7687,35 @@
       <trans-unit id="world.routes.dropAmounts" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source><target>每次拾取 <x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> · 每圈 <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/></target></trans-unit>
       <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> 每次拾取价值 </target></trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>宝箱</target></trans-unit>
+      <trans-unit id="route.worldDungeon" datatype="html"><source>Dungeon</source><target>地下城</target></trans-unit>
+      <trans-unit id="world.dungeon.none" datatype="html"><source> No one has shared runs of this dungeon yet. </source><target> 还没有人分享过此地下城的通关记录。 </target></trans-unit>
+      <trans-unit id="world.dungeon.runs" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 run} other {<x id="INTERPOLATION"/> runs}}</source><target>{VAR_PLURAL, plural, =1 {1 次通关} other {<x id="INTERPOLATION"/> 次通关}}</target></trans-unit>
+      <trans-unit id="world.dungeons.mobsPerRun" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> mobs per run</source><target>每次 <x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> 个怪物</target></trans-unit>
+      <trans-unit id="world.dungeons.levels" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></source><target>等级 <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></target></trans-unit>
+      <trans-unit id="world.dungeons.column.valuePerRun" datatype="html"><source>Value per run</source><target>每次价值</target></trans-unit>
+      <trans-unit id="world.dungeon.note" datatype="html"><source> Values are based on data players submit with the Tradewright addon: what the mobs they looted per run are worth with your professions. Runs vary between players, groups and routes. </source><target> 数值基于玩家通过 Tradewright 插件提交的数据：他们每次通关拾取的怪物在你的专业下的价值。不同玩家、队伍和路线的通关情况各不相同。 </target></trans-unit>
+      <trans-unit id="world.dungeon.mobs" datatype="html"><source> Mobs </source><target> 怪物 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.seen" datatype="html"><source> Met per run </source><target> 每次遇到 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.looted" datatype="html"><source> Looted per run </source><target> 每次拾取 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.valuePerKill" datatype="html"><source> Value per kill </source><target> 每次击杀价值 </target></trans-unit>
+      <trans-unit id="world.dungeon.drops" datatype="html"><source> Drops per run </source><target> 每次掉落 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.way" datatype="html"><source>Way</source><target>方式</target></trans-unit>
+      <trans-unit id="world.dungeon.column.perRun" datatype="html"><source> Per run </source><target> 每次 </target></trans-unit>
+      <trans-unit id="world.dungeon.noDrops" datatype="html"><source> No loot was shared for its mobs yet. </source><target> 尚未有人分享其怪物的掉落。 </target></trans-unit>
+      <trans-unit id="world.dungeon.way.gather" datatype="html"><source>Gather</source><target>采集</target></trans-unit>
+      <trans-unit id="world.dungeon.eyebrow" datatype="html"><source>Dungeon · players&apos; Tradewright data</source><target>地下城 · 玩家的 Tradewright 数据</target></trans-unit>
+      <trans-unit id="world.dungeons.search" datatype="html"><source>Search dungeons</source><target>搜索地下城</target></trans-unit>
+      <trans-unit id="world.dungeons.loading" datatype="html"><source> Loading dungeons… </source><target> 正在加载地下城… </target></trans-unit>
+      <trans-unit id="world.dungeons.error" datatype="html"><source> Dungeons could not be loaded. Try again later. </source><target> 无法加载地下城。请稍后再试。 </target></trans-unit>
+      <trans-unit id="world.dungeons.title" datatype="html"><source>Dungeons</source><target>地下城</target></trans-unit>
+      <trans-unit id="world.dungeons.column.dungeon" datatype="html"><source> Dungeon </source><target> 地下城 </target></trans-unit>
+      <trans-unit id="world.dungeons.column.runs" datatype="html"><source> Runs </source><target> 通关次数 </target></trans-unit>
+      <trans-unit id="world.dungeons.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 player} other {<x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {1 名玩家} other {<x id="INTERPOLATION"/> 名玩家}}</target></trans-unit>
+      <trans-unit id="world.dungeons.none" datatype="html"><source> No one has shared dungeon runs for this game version yet. </source><target> 还没有人分享此游戏版本的地下城通关记录。 </target></trans-unit>
+      <trans-unit id="world.dungeons.note" datatype="html"><source> Based on submitted data: value per run is what the mobs players looted per run are worth with your professions. Runs vary between players. </source><target> 基于提交的数据：每次价值是玩家每次通关拾取的怪物在你的专业下的价值。不同玩家的通关情况各不相同。 </target></trans-unit>
+      <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>出现于</target></trans-unit>
+      <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>副本 #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> 玩家通关过的地下城及每次价值 › </target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -7687,6 +7687,35 @@
       <trans-unit id="world.routes.dropAmounts" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source><target>전리품당 <x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> · 한 바퀴당 <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/></target></trans-unit>
       <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> 전리품당 가치 </target></trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>상자</target></trans-unit>
+      <trans-unit id="route.worldDungeon" datatype="html"><source>Dungeon</source><target>던전</target></trans-unit>
+      <trans-unit id="world.dungeon.none" datatype="html"><source> No one has shared runs of this dungeon yet. </source><target> 아직 이 던전의 공략 기록을 공유한 사람이 없습니다. </target></trans-unit>
+      <trans-unit id="world.dungeon.runs" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 run} other {<x id="INTERPOLATION"/> runs}}</source><target>{VAR_PLURAL, plural, =1 {1회} other {<x id="INTERPOLATION"/>회}}</target></trans-unit>
+      <trans-unit id="world.dungeons.mobsPerRun" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> mobs per run</source><target>회당 몬스터 <x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/></target></trans-unit>
+      <trans-unit id="world.dungeons.levels" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></source><target>레벨 <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></target></trans-unit>
+      <trans-unit id="world.dungeons.column.valuePerRun" datatype="html"><source>Value per run</source><target>회당 가치</target></trans-unit>
+      <trans-unit id="world.dungeon.note" datatype="html"><source> Values are based on data players submit with the Tradewright addon: what the mobs they looted per run are worth with your professions. Runs vary between players, groups and routes. </source><target> 값은 플레이어가 Tradewright 애드온으로 제출한 데이터를 기반으로 합니다: 회당 전리품을 획득한 몬스터가 내 전문 기술로 얼마의 가치가 있는지입니다. 공략은 플레이어, 파티, 경로에 따라 다릅니다. </target></trans-unit>
+      <trans-unit id="world.dungeon.mobs" datatype="html"><source> Mobs </source><target> 몬스터 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.seen" datatype="html"><source> Met per run </source><target> 회당 조우 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.looted" datatype="html"><source> Looted per run </source><target> 회당 획득 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.valuePerKill" datatype="html"><source> Value per kill </source><target> 처치당 가치 </target></trans-unit>
+      <trans-unit id="world.dungeon.drops" datatype="html"><source> Drops per run </source><target> 회당 전리품 </target></trans-unit>
+      <trans-unit id="world.dungeon.column.way" datatype="html"><source>Way</source><target>방법</target></trans-unit>
+      <trans-unit id="world.dungeon.column.perRun" datatype="html"><source> Per run </source><target> 회당 </target></trans-unit>
+      <trans-unit id="world.dungeon.noDrops" datatype="html"><source> No loot was shared for its mobs yet. </source><target> 아직 이 던전 몬스터의 전리품이 공유되지 않았습니다. </target></trans-unit>
+      <trans-unit id="world.dungeon.way.gather" datatype="html"><source>Gather</source><target>채집</target></trans-unit>
+      <trans-unit id="world.dungeon.eyebrow" datatype="html"><source>Dungeon · players&apos; Tradewright data</source><target>던전 · 플레이어 Tradewright 데이터</target></trans-unit>
+      <trans-unit id="world.dungeons.search" datatype="html"><source>Search dungeons</source><target>던전 검색</target></trans-unit>
+      <trans-unit id="world.dungeons.loading" datatype="html"><source> Loading dungeons… </source><target> 던전 불러오는 중… </target></trans-unit>
+      <trans-unit id="world.dungeons.error" datatype="html"><source> Dungeons could not be loaded. Try again later. </source><target> 던전을 불러올 수 없습니다. 나중에 다시 시도하세요. </target></trans-unit>
+      <trans-unit id="world.dungeons.title" datatype="html"><source>Dungeons</source><target>던전</target></trans-unit>
+      <trans-unit id="world.dungeons.column.dungeon" datatype="html"><source> Dungeon </source><target> 던전 </target></trans-unit>
+      <trans-unit id="world.dungeons.column.runs" datatype="html"><source> Runs </source><target> 공략 </target></trans-unit>
+      <trans-unit id="world.dungeons.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 player} other {<x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {플레이어 1명} other {플레이어 <x id="INTERPOLATION"/>명}}</target></trans-unit>
+      <trans-unit id="world.dungeons.none" datatype="html"><source> No one has shared dungeon runs for this game version yet. </source><target> 아직 이 게임 버전의 던전 공략 기록을 공유한 사람이 없습니다. </target></trans-unit>
+      <trans-unit id="world.dungeons.note" datatype="html"><source> Based on submitted data: value per run is what the mobs players looted per run are worth with your professions. Runs vary between players. </source><target> 제출된 데이터 기준: 회당 가치는 플레이어가 회당 전리품을 획득한 몬스터가 내 전문 기술로 얼마의 가치가 있는지입니다. 공략은 플레이어마다 다릅니다. </target></trans-unit>
+      <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>발견 장소</target></trans-unit>
+      <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>인스턴스 #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> 플레이어가 공략한 던전과 회당 가치 › </target></trans-unit>
     </body>
   </file>
 </xliff>

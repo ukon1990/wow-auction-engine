@@ -28,7 +28,8 @@
       @let objectsStart = results.npcs.length;
       @let zonesStart = objectsStart + results.objects.length;
       @let itemsStart = zonesStart + results.zones.length;
-      @if (itemsStart + results.items.length) {
+      @let dungeonsStart = itemsStart + results.items.length;
+      @if (dungeonsStart + (results.dungeons?.length ?? 0)) {
         <div
           id="world-search-results"
           class="absolute inset-x-0 top-full z-20 mt-1 flex max-h-96 flex-col gap-1 overflow-y-auto rounded-lg border border-white/10 bg-surface-container-highest p-2 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
@@ -151,6 +152,29 @@
               }
             </div>
           }
+          @if (results.dungeons?.length) {
+            <div role="group" aria-labelledby="world-search-dungeons">
+              <div
+                id="world-search-dungeons"
+                class="ee-label px-2 pt-1 text-outline"
+                aria-hidden="true"
+                i18n="@@world.dungeons.title"
+              >
+                Dungeons
+              </div>
+              @for (dungeon of results.dungeons; track dungeon.instanceId; let index = $index) {
+                <div
+                  role="option"
+                  [id]="'world-search-option-' + (dungeonsStart + index)"
+                  [attr.aria-selected]="activeOption() === dungeonsStart + index"
+                  class="flex cursor-pointer justify-between gap-2 rounded px-2 py-2 text-sm hover:bg-white/5 aria-selected:bg-white/10 aria-selected:ring-1 aria-selected:ring-primary/60"
+                  (click)="pickOption(dungeonsStart + index)"
+                >
+                  {{ dungeonName(dungeon.instanceId, dungeon.name) }}
+                </div>
+              }
+            </div>
+          }
         </div>
       } @else {
         <p
@@ -184,6 +208,14 @@
       No one has shared places for this game version yet.
     </p>
   } @else if (loaded()) {
+    <button
+      type="button"
+      class="self-start rounded text-sm font-semibold text-primary underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      (click)="showList('dungeons', true)"
+      i18n="@@world.dungeons.open"
+    >
+      Dungeons players ran, with value per run ›
+    </button>
     @if (item(); as item) {
       <div
         class="flex flex-wrap items-center gap-2 self-start rounded-full border border-primary/40 bg-surface-container py-1 pl-3 pr-1 text-sm text-on-surface"
@@ -389,7 +421,8 @@
               class="flex max-h-[60vh] min-w-0 flex-[1_1_24rem] flex-col gap-2 md:max-h-[calc(60vh+6rem)]"
             >
               <div
-                class="flex flex-wrap gap-2 text-xs"
+                id="world-lists"
+                class="flex scroll-mt-4 flex-wrap gap-2 text-xs"
                 role="group"
                 aria-label="List"
                 i18n-aria-label="@@world.listMode"
@@ -397,10 +430,10 @@
                 <button
                   type="button"
                   class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                  [class.border-primary]="!routesOpen()"
-                  [class.text-primary]="!routesOpen()"
-                  [attr.aria-pressed]="!routesOpen()"
-                  (click)="routesOpen.set(false); selectRoute(null)"
+                  [class.border-primary]="!routesOpen() && !dungeonsOpen()"
+                  [class.text-primary]="!routesOpen() && !dungeonsOpen()"
+                  [attr.aria-pressed]="!routesOpen() && !dungeonsOpen()"
+                  (click)="showList('places')"
                   i18n="@@world.listPlaces"
                 >
                   Places
@@ -408,16 +441,29 @@
                 <button
                   type="button"
                   class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                  [class.border-primary]="routesOpen()"
-                  [class.text-primary]="routesOpen()"
-                  [attr.aria-pressed]="routesOpen()"
-                  (click)="routesOpen.set(true)"
+                  [class.border-primary]="routesOpen() && !dungeonsOpen()"
+                  [class.text-primary]="routesOpen() && !dungeonsOpen()"
+                  [attr.aria-pressed]="routesOpen() && !dungeonsOpen()"
+                  (click)="showList('routes')"
                   i18n="@@world.routes.title"
                 >
                   Farming routes
                 </button>
+                <button
+                  type="button"
+                  class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  [class.border-primary]="dungeonsOpen()"
+                  [class.text-primary]="dungeonsOpen()"
+                  [attr.aria-pressed]="dungeonsOpen()"
+                  (click)="showList('dungeons')"
+                  i18n="@@world.dungeons.title"
+                >
+                  Dungeons
+                </button>
               </div>
-              @if (routesOpen()) {
+              @if (dungeonsOpen()) {
+                <app-world-dungeons class="min-h-0 flex-1 overflow-y-auto" />
+              } @else if (routesOpen()) {
                 <app-world-routes
                   class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
                   [state]="routes"

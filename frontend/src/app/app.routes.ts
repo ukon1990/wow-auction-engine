@@ -394,6 +394,13 @@ export const routes: TitledRoutes = [
           import('./features/world/world-source.page').then((module) => module.WorldSourcePage),
       },
       {
+        path: 'world/dungeon/:instanceId',
+        title: $localize`:@@route.worldDungeon:Dungeon`,
+        canActivate: [craftingAvailableGuard],
+        loadComponent: () =>
+          import('./features/world/world-dungeon.page').then((module) => module.WorldDungeonPage),
+      },
+      {
         path: 'world/object/:id',
         title: $localize`:@@route.worldObject:Object`,
         canActivate: [craftingAvailableGuard],

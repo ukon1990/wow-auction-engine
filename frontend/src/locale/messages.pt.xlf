@@ -7687,6 +7687,35 @@
       <trans-unit id="world.routes.dropAmounts" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source><target><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> por saque · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> por volta</target></trans-unit>
       <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> Valor por saque </target></trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>Baú</target></trans-unit>
+      <trans-unit id="route.worldDungeon" datatype="html"><source>Dungeon</source><target>Masmorra</target></trans-unit>
+      <trans-unit id="world.dungeon.none" datatype="html"><source> No one has shared runs of this dungeon yet. </source><target> Ninguém compartilhou execuções desta masmorra ainda. </target></trans-unit>
+      <trans-unit id="world.dungeon.runs" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 run} other {<x id="INTERPOLATION"/> runs}}</source><target>{VAR_PLURAL, plural, =1 {1 execução} other {<x id="INTERPOLATION"/> execuções}}</target></trans-unit>
+      <trans-unit id="world.dungeons.mobsPerRun" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> mobs per run</source><target><x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> inimigos por execução</target></trans-unit>
+      <trans-unit id="world.dungeons.levels" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></source><target>Nível <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></target></trans-unit>
+      <trans-unit id="world.dungeons.column.valuePerRun" datatype="html"><source>Value per run</source><target>Valor por execução</target></trans-unit>
+      <trans-unit id="world.dungeon.note" datatype="html"><source> Values are based on data players submit with the Tradewright addon: what the mobs they looted per run are worth with your professions. Runs vary between players, groups and routes. </source><target> Os valores se baseiam em dados que os jogadores enviam com o addon Tradewright: quanto valem, com suas profissões, os inimigos que eles saquearam por execução. As execuções variam entre jogadores, grupos e rotas. </target></trans-unit>
+      <trans-unit id="world.dungeon.mobs" datatype="html"><source> Mobs </source><target> Inimigos </target></trans-unit>
+      <trans-unit id="world.dungeon.column.seen" datatype="html"><source> Met per run </source><target> Encontrados por execução </target></trans-unit>
+      <trans-unit id="world.dungeon.column.looted" datatype="html"><source> Looted per run </source><target> Saqueados por execução </target></trans-unit>
+      <trans-unit id="world.dungeon.column.valuePerKill" datatype="html"><source> Value per kill </source><target> Valor por abate </target></trans-unit>
+      <trans-unit id="world.dungeon.drops" datatype="html"><source> Drops per run </source><target> Saque por execução </target></trans-unit>
+      <trans-unit id="world.dungeon.column.way" datatype="html"><source>Way</source><target>Forma</target></trans-unit>
+      <trans-unit id="world.dungeon.column.perRun" datatype="html"><source> Per run </source><target> Por execução </target></trans-unit>
+      <trans-unit id="world.dungeon.noDrops" datatype="html"><source> No loot was shared for its mobs yet. </source><target> Ainda não foi compartilhado saque dos seus inimigos. </target></trans-unit>
+      <trans-unit id="world.dungeon.way.gather" datatype="html"><source>Gather</source><target>Coleta</target></trans-unit>
+      <trans-unit id="world.dungeon.eyebrow" datatype="html"><source>Dungeon · players&apos; Tradewright data</source><target>Masmorra · dados do Tradewright de jogadores</target></trans-unit>
+      <trans-unit id="world.dungeons.search" datatype="html"><source>Search dungeons</source><target>Buscar masmorras</target></trans-unit>
+      <trans-unit id="world.dungeons.loading" datatype="html"><source> Loading dungeons… </source><target> Carregando masmorras… </target></trans-unit>
+      <trans-unit id="world.dungeons.error" datatype="html"><source> Dungeons could not be loaded. Try again later. </source><target> Não foi possível carregar as masmorras. Tente novamente mais tarde. </target></trans-unit>
+      <trans-unit id="world.dungeons.title" datatype="html"><source>Dungeons</source><target>Masmorras</target></trans-unit>
+      <trans-unit id="world.dungeons.column.dungeon" datatype="html"><source> Dungeon </source><target> Masmorra </target></trans-unit>
+      <trans-unit id="world.dungeons.column.runs" datatype="html"><source> Runs </source><target> Execuções </target></trans-unit>
+      <trans-unit id="world.dungeons.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 player} other {<x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {1 jogador} other {<x id="INTERPOLATION"/> jogadores}}</target></trans-unit>
+      <trans-unit id="world.dungeons.none" datatype="html"><source> No one has shared dungeon runs for this game version yet. </source><target> Ninguém compartilhou execuções de masmorras para esta versão do jogo ainda. </target></trans-unit>
+      <trans-unit id="world.dungeons.note" datatype="html"><source> Based on submitted data: value per run is what the mobs players looted per run are worth with your professions. Runs vary between players. </source><target> Com base em dados enviados: o valor por execução é quanto valem, com suas profissões, os inimigos que os jogadores saquearam por execução. As execuções variam entre jogadores. </target></trans-unit>
+      <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>Visto em</target></trans-unit>
+      <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>Instância #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> Masmorras que os jogadores fizeram, com valor por execução › </target></trans-unit>
     </body>
   </file>
 </xliff>

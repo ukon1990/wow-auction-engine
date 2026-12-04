@@ -43,7 +43,7 @@ import {
 import { NpcFactsComponent } from './npc-facts.component';
 import { ProfessionPickerComponent } from './profession-picker.component';
 import { professionParts, WorldProfessionsService } from './world-professions';
-import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
+import { dungeonName, injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** What players saw one NPC or object do: drops per way of looting, wares, training, and where it stands. */
 @Component({
@@ -175,6 +175,7 @@ export class WorldSourcePage {
 
   protected readonly coordinates = formatCoordinates;
   protected readonly roleLabels = WORLD_ROLE_LABELS;
+  protected readonly dungeonName = dungeonName;
   protected readonly kindColors = PLACE_KIND_COLORS;
   protected readonly npcEyebrow = $localize`:@@world.npc.eyebrow:NPC · players' Tradewright data`;
   protected readonly objectEyebrow = $localize`:@@world.object.eyebrow:Object · players' Tradewright data`;

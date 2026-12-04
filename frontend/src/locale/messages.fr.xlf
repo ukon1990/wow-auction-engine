@@ -7687,6 +7687,35 @@
       <trans-unit id="world.routes.dropAmounts" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> per loot · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> per lap</source><target><x id="INTERPOLATION" equiv-text="{{ drop.amountPerLoot | number: &apos;1.0-3&apos; }}"/> par butin · <x id="INTERPOLATION_1" equiv-text="{{ drop.amountPerLoot * route.kills | number: &apos;1.0-1&apos; }}"/> par tour</target></trans-unit>
       <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> Valeur par butin </target></trans-unit>
       <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>Coffre</target></trans-unit>
+      <trans-unit id="route.worldDungeon" datatype="html"><source>Dungeon</source><target>Donjon</target></trans-unit>
+      <trans-unit id="world.dungeon.none" datatype="html"><source> No one has shared runs of this dungeon yet. </source><target> Personne n&apos;a encore partagé de passages dans ce donjon. </target></trans-unit>
+      <trans-unit id="world.dungeon.runs" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 run} other {<x id="INTERPOLATION"/> runs}}</source><target>{VAR_PLURAL, plural, =1 {1 passage} other {<x id="INTERPOLATION"/> passages}}</target></trans-unit>
+      <trans-unit id="world.dungeons.mobsPerRun" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> mobs per run</source><target><x id="INTERPOLATION" equiv-text="{{ dungeon.mobsPerRun | number: &apos;1.0-1&apos; }}"/> monstres par passage</target></trans-unit>
+      <trans-unit id="world.dungeons.levels" datatype="html"><source>Level <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></source><target>Niveau <x id="INTERPOLATION" equiv-text="{{ levels(dungeon) }}"/></target></trans-unit>
+      <trans-unit id="world.dungeons.column.valuePerRun" datatype="html"><source>Value per run</source><target>Valeur par passage</target></trans-unit>
+      <trans-unit id="world.dungeon.note" datatype="html"><source> Values are based on data players submit with the Tradewright addon: what the mobs they looted per run are worth with your professions. Runs vary between players, groups and routes. </source><target> Les valeurs reposent sur les données envoyées par les joueurs avec l&apos;addon Tradewright : ce que valent, avec vos métiers, les monstres qu&apos;ils ont fouillés par passage. Les passages varient selon les joueurs, les groupes et les itinéraires. </target></trans-unit>
+      <trans-unit id="world.dungeon.mobs" datatype="html"><source> Mobs </source><target> Monstres </target></trans-unit>
+      <trans-unit id="world.dungeon.column.seen" datatype="html"><source> Met per run </source><target> Rencontrés par passage </target></trans-unit>
+      <trans-unit id="world.dungeon.column.looted" datatype="html"><source> Looted per run </source><target> Fouillés par passage </target></trans-unit>
+      <trans-unit id="world.dungeon.column.valuePerKill" datatype="html"><source> Value per kill </source><target> Valeur par victime </target></trans-unit>
+      <trans-unit id="world.dungeon.drops" datatype="html"><source> Drops per run </source><target> Butin par passage </target></trans-unit>
+      <trans-unit id="world.dungeon.column.way" datatype="html"><source>Way</source><target>Mode</target></trans-unit>
+      <trans-unit id="world.dungeon.column.perRun" datatype="html"><source> Per run </source><target> Par passage </target></trans-unit>
+      <trans-unit id="world.dungeon.noDrops" datatype="html"><source> No loot was shared for its mobs yet. </source><target> Aucun butin n&apos;a encore été partagé pour ses monstres. </target></trans-unit>
+      <trans-unit id="world.dungeon.way.gather" datatype="html"><source>Gather</source><target>Collecte</target></trans-unit>
+      <trans-unit id="world.dungeon.eyebrow" datatype="html"><source>Dungeon · players&apos; Tradewright data</source><target>Donjon · données Tradewright des joueurs</target></trans-unit>
+      <trans-unit id="world.dungeons.search" datatype="html"><source>Search dungeons</source><target>Rechercher des donjons</target></trans-unit>
+      <trans-unit id="world.dungeons.loading" datatype="html"><source> Loading dungeons… </source><target> Chargement des donjons… </target></trans-unit>
+      <trans-unit id="world.dungeons.error" datatype="html"><source> Dungeons could not be loaded. Try again later. </source><target> Impossible de charger les donjons. Réessayez plus tard. </target></trans-unit>
+      <trans-unit id="world.dungeons.title" datatype="html"><source>Dungeons</source><target>Donjons</target></trans-unit>
+      <trans-unit id="world.dungeons.column.dungeon" datatype="html"><source> Dungeon </source><target> Donjon </target></trans-unit>
+      <trans-unit id="world.dungeons.column.runs" datatype="html"><source> Runs </source><target> Passages </target></trans-unit>
+      <trans-unit id="world.dungeons.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 player} other {<x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {1 joueur} other {<x id="INTERPOLATION"/> joueurs}}</target></trans-unit>
+      <trans-unit id="world.dungeons.none" datatype="html"><source> No one has shared dungeon runs for this game version yet. </source><target> Personne n&apos;a encore partagé de passages en donjon pour cette version du jeu. </target></trans-unit>
+      <trans-unit id="world.dungeons.note" datatype="html"><source> Based on submitted data: value per run is what the mobs players looted per run are worth with your professions. Runs vary between players. </source><target> D&apos;après les données envoyées : la valeur par passage est ce que valent, avec vos métiers, les monstres fouillés par les joueurs à chaque passage. Les passages varient selon les joueurs. </target></trans-unit>
+      <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>Vu dans</target></trans-unit>
+      <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>Instance #<x id="id" equiv-text="id"/></target></trans-unit>
+      <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> Donjons parcourus par les joueurs, avec la valeur par passage › </target></trans-unit>
     </body>
   </file>
 </xliff>

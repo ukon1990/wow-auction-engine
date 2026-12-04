@@ -1,0 +1,271 @@
+<ee-page-frame [title]="name()" [eyebrow]="eyebrow" [loading]="!detail() && !resource.error()">
+  <a
+    class="text-sm text-primary underline"
+    [routerLink]="worldLink()"
+    [queryParams]="{ list: 'dungeons' }"
+    i18n="@@world.back"
+    >‹ World</a
+  >
+
+  @if (notFound()) {
+    <p
+      class="rounded-lg border border-white/10 bg-surface-container-high p-6 text-on-surface-variant"
+      i18n="@@world.dungeon.none"
+    >
+      No one has shared runs of this dungeon yet.
+    </p>
+  } @else if (resource.error()) {
+    <p
+      class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+      role="alert"
+      i18n="@@world.loadError"
+    >
+      This page could not be loaded. Try again later.
+    </p>
+  } @else if (detail(); as data) {
+    @let dungeon = data.dungeon;
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <p class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+        <!-- prettier-ignore -->
+        <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@world.dungeon.runs">{dungeon.runs, plural, =1 {1 run} other {{{ dungeon.runs | number }} runs} }</span>
+        <!-- prettier-ignore -->
+        <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@itemSources.contributors">{dungeon.players, plural, =1 {From 1 player} other {From {{ dungeon.players | number }} players} }</span>
+        <span
+          class="rounded-full border border-white/10 px-3 py-1"
+          i18n="@@world.dungeons.mobsPerRun"
+          >{{ dungeon.mobsPerRun | number: '1.0-1' }} mobs per run</span
+        >
+        @if (dungeon.levelMin != null) {
+          <span class="rounded-full border border-white/10 px-3 py-1" i18n="@@world.dungeons.levels"
+            >Level {{ levels(dungeon) }}</span
+          >
+        }
+        <app-data-build [dataBuild]="dungeon.dataBuild" />
+      </p>
+      @if (dungeon.valuePerRun != null) {
+        <div class="flex items-start gap-2">
+          <span class="ee-label pt-1 text-outline" i18n="@@world.dungeons.column.valuePerRun"
+            >Value per run</span
+          >
+          <app-worth-split
+            [total]="dungeon.valuePerRun"
+            [worth]="dungeon.worthByProfession"
+            [professions]="data.professions"
+          />
+        </div>
+      }
+    </div>
+    <app-profession-picker [applied]="data.professions" />
+    <p class="max-w-3xl text-sm text-on-surface-variant" i18n="@@world.dungeon.note">
+      Values are based on data players submit with the Tradewright addon: what the mobs they looted
+      per run are worth with your professions. Runs vary between players, groups and routes.
+    </p>
+
+    <section
+      class="ee-glass flex flex-col gap-3 rounded-lg p-inner-padding"
+      aria-labelledby="dungeon-mobs-title"
+    >
+      <h2
+        id="dungeon-mobs-title"
+        class="ee-section-heading text-on-surface"
+        i18n="@@world.dungeon.mobs"
+      >
+        Mobs
+      </h2>
+      <div class="overflow-x-auto rounded-lg border border-white/10">
+        <table
+          class="w-full border-collapse text-left text-sm text-on-surface"
+          aria-labelledby="dungeon-mobs-title"
+          [appSortTable]="data.mobs"
+          [sortColumns]="mobColumns"
+          sortBy="perRun"
+          #mobTable="sortTable"
+        >
+          <thead>
+            <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+              <th class="px-3 py-2" appSortHeader="name" i18n="@@world.role.mob">Mob</th>
+              <th
+                class="px-3 py-2 text-right"
+                appSortHeader="seen"
+                i18n="@@world.dungeon.column.seen"
+              >
+                Met per run
+              </th>
+              <th
+                class="px-3 py-2 text-right"
+                appSortHeader="looted"
+                i18n="@@world.dungeon.column.looted"
+              >
+                Looted per run
+              </th>
+              <th
+                class="px-3 py-2 text-right"
+                appSortHeader="perKill"
+                i18n="@@world.dungeon.column.valuePerKill"
+              >
+                Value per kill
+              </th>
+              <th
+                class="px-3 py-2 text-right"
+                appSortHeader="perRun"
+                i18n="@@world.dungeons.column.valuePerRun"
+              >
+                Value per run
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (mob of mobTable.rows(); track mob.npcId) {
+              <tr class="border-b border-white/5">
+                <td class="px-3 py-2">
+                  <div class="flex items-center gap-2">
+                    @if (mob.portraitUrl) {
+                      <img
+                        class="size-8 shrink-0 rounded-full bg-surface-container object-cover"
+                        [src]="mob.portraitUrl"
+                        alt=""
+                        loading="lazy"
+                      />
+                    }
+                    <div class="min-w-0">
+                      <a
+                        class="font-semibold underline"
+                        [routerLink]="['../../npc', mob.npcId]"
+                        [appTemplateTooltip]="mobTip"
+                        [appTemplateTooltipContext]="{ $implicit: mob }"
+                        >{{ npcName(mob.npcId, mob.name) }}</a
+                      >
+                      <app-npc-facts class="block text-xs" [facts]="mob.facts" />
+                    </div>
+                  </div>
+                </td>
+                <td class="ee-data px-3 py-2 text-right">
+                  {{ mob.seenPerRun == null ? '—' : (mob.seenPerRun | number: '1.0-1') }}
+                </td>
+                <td class="ee-data px-3 py-2 text-right">
+                  {{ mob.lootedPerRun | number: '1.0-1' }}
+                </td>
+                <td class="px-3 py-2 text-right">
+                  @if (mob.valuePerKill != null) {
+                    <ee-currency-amount
+                      class="inline-flex justify-end"
+                      [amount]="mob.valuePerKill | copperToCurrency"
+                    />
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="px-3 py-2 text-right">
+                  @if (mob.valuePerRun != null) {
+                    <ee-currency-amount
+                      class="inline-flex justify-end"
+                      [amount]="mob.valuePerRun | copperToCurrency"
+                      [emphasis]="true"
+                    />
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section
+      class="ee-glass flex flex-col gap-3 rounded-lg p-inner-padding"
+      aria-labelledby="dungeon-drops-title"
+    >
+      <h2
+        id="dungeon-drops-title"
+        class="ee-section-heading text-on-surface"
+        i18n="@@world.dungeon.drops"
+      >
+        Drops per run
+      </h2>
+      @if (data.drops.length) {
+        <div class="overflow-x-auto rounded-lg border border-white/10">
+          <table
+            class="w-full border-collapse text-left text-sm text-on-surface"
+            aria-labelledby="dungeon-drops-title"
+            [appSortTable]="data.drops"
+            [sortColumns]="dropColumns"
+            sortBy="value"
+            #dropTable="sortTable"
+          >
+            <thead>
+              <tr class="border-b border-white/10 bg-surface-container-high ee-label text-outline">
+                <th class="px-3 py-2" appSortHeader="item" i18n="@@world.column.item">Item</th>
+                <th class="px-3 py-2" appSortHeader="way" i18n="@@world.dungeon.column.way">Way</th>
+                <th
+                  class="px-3 py-2 text-right"
+                  appSortHeader="perRun"
+                  i18n="@@world.dungeon.column.perRun"
+                >
+                  Per run
+                </th>
+                <th
+                  class="px-3 py-2 text-right"
+                  appSortHeader="value"
+                  i18n="@@world.dungeons.column.valuePerRun"
+                >
+                  Value per run
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (drop of dropTable.rows(); track drop.itemId + drop.sourceKind) {
+                <tr class="border-b border-white/5">
+                  <td class="px-3 py-2 [&_span]:whitespace-normal">
+                    <app-item-link
+                      [itemId]="drop.itemId"
+                      [name]="drop.name ?? '#' + drop.itemId"
+                      [quality]="quality(drop.quality ?? undefined)"
+                      [iconUrl]="drop.mediaUrl"
+                      [showIcon]="true"
+                      size="small"
+                    />
+                  </td>
+                  <td class="px-3 py-2 text-on-surface-variant">
+                    {{ wayLabels[drop.sourceKind] }}
+                  </td>
+                  <td class="ee-data px-3 py-2 text-right">{{ drop.perRun | number: '1.0-2' }}</td>
+                  <td class="px-3 py-2 text-right">
+                    @if (drop.valuePerRun != null) {
+                      <ee-currency-amount
+                        class="inline-flex justify-end"
+                        [amount]="drop.valuePerRun | copperToCurrency"
+                      />
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-sm text-on-surface-variant" i18n="@@world.dungeon.noDrops">
+          No loot was shared for its mobs yet.
+        </p>
+      }
+    </section>
+  }
+
+  <p class="rounded-lg bg-surface-container-lowest px-3 py-2 text-sm text-on-surface-variant">
+    <ng-container i18n="@@itemSources.invite"
+      >Have Tradewright?
+      <a class="font-semibold text-primary underline" routerLink="/profile/addon-data"
+        >Contribute your addon data</a
+      ></ng-container
+    >
+    ·
+    <app-curseforge-link />
+  </p>
+</ee-page-frame>
+
+<ng-template #mobTip let-mob>
+  <app-place-tip [target]="{ kind: 'npc', refId: mob.npcId, name: mob.name }" />
+</ng-template>

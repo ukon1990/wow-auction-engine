@@ -1,4 +1,4 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,8 +63,9 @@ import {
   targetName,
   wayTargetOf,
 } from './world-routes';
+import { WorldDungeonsComponent } from './world-dungeons.component';
 import { WorldRoutesComponent } from './world-routes.component';
-import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
+import { dungeonName, injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** One NPC or object on a map: its first place, how many places, and its page. */
 interface WorldRow {
@@ -114,6 +115,7 @@ const placeName = (place: WorldPlace) =>
     RouteStopComponent,
     RouterLink,
     TemplateTooltipDirective,
+    WorldDungeonsComponent,
     WorldRoutesComponent,
   ],
   templateUrl: './world.page.html',
@@ -124,6 +126,7 @@ export class WorldPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   private readonly query = injectWorldQuery();
   private readonly professions = inject(WorldProfessionsService);
   protected readonly gameVersion = this.query.gameVersion;
@@ -279,6 +282,8 @@ export class WorldPage {
     source: this.routeMapId,
     computation: (mapId, previous) => !!mapId || (previous?.value ?? false),
   });
+  /** The `list=dungeons` query param: the dungeons players ran show instead of the place list. */
+  protected readonly dungeonsOpen = computed(() => this.queryParams()?.get('list') === 'dungeons');
   protected readonly routes = injectWorldRoutes(this.itemId, this.routeMapId, this.routesOpen);
   /** The selected route's numbered stops, loop and the box around them, on the flat map (`atlas`) or its own map. */
   private readonly routeLayer = computed(() => {
@@ -356,7 +361,7 @@ export class WorldPage {
   );
   /** The results list is open: after typing or arrowing down, until Escape, a pick or leaving the field. */
   protected readonly searchOpen = signal(false);
-  /** What picking each result does, in list order (NPCs, objects, zones, items), for the arrow keys. */
+  /** What picking each result does, in list order (NPCs, objects, zones, items, dungeons), for the arrow keys. */
   private readonly searchOptions = computed(() => {
     const results = this.searchResults();
     const open = (link: readonly (string | number)[]) => () =>
@@ -367,6 +372,7 @@ export class WorldPage {
           ...results.objects.map((object) => open(['object', object.objectId])),
           ...results.zones.map((zone) => () => this.selectZone(zone.mapId)),
           ...results.items.map((item) => () => this.selectItem(item.itemId)),
+          ...(results.dungeons ?? []).map((dungeon) => open(['dungeon', dungeon.instanceId])),
         ]
       : [];
   });
@@ -399,6 +405,7 @@ export class WorldPage {
     qualityToneClasses(toQuality(quality ?? undefined)).split(' ')[0];
 
   protected readonly roleLabels = WORLD_ROLE_LABELS;
+  protected readonly dungeonName = dungeonName;
   protected readonly copper = formatCopperCurrency;
   protected readonly searchLabel = $localize`:@@world.search.label:Search NPCs, objects, zones and items`;
 
@@ -492,6 +499,22 @@ export class WorldPage {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { item },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Shows the place list, the farming routes or the dungeons, scrolled to when asked; only routes keep a drawn route. */
+  protected showList(list: 'places' | 'routes' | 'dungeons', scroll = false): void {
+    if (scroll)
+      this.document.getElementById('world-lists')?.scrollIntoView?.({ behavior: 'smooth' });
+    this.routesOpen.set(list === 'routes');
+    if (list !== 'routes') this.selectedKey.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        list: list === 'dungeons' ? list : null,
+        ...(list === 'routes' ? {} : { route: null }),
+      },
       queryParamsHandling: 'merge',
     });
   }

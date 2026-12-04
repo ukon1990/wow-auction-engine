@@ -48,15 +48,18 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.
 - **World** (`/:region/:realm/world`, Retail and Forever; hidden for MoP Classic like Crafting): zones with players'
   contributed places (cities, caves, floors and dungeons nested), a keyboard combobox search over NPCs, objects,
-  zones and items (an item, `?item=`, narrows pins and list to the places that drop or sell it), one flat
+  zones, items and dungeons (an item, `?item=`, narrows pins and list to the places that drop or sell it), one flat
   pan-and-zoom map of every world (continent minimap tiles over the world map art, count bubbles far out, pins and
   dungeon entrances close up, NPC pins as round portraits where Blizzard has one, kind filters; pin tooltips and cards show NPC facts (title, level, classification,
   type, reactions to both factions), worth per kill with its coin/vendor/auction split and kills, players and most
   seen at once; the zone under the view's centre is the current one, `?zone=`), dungeons
   and caves as their own map with floor buttons and "Back to <zone>", and a place list led by worth per kill/loot
-  (AH / Vendor / Coin tags), sortable by value. NPC and object pages
+  (AH / Vendor / Coin tags), sortable by value. A "Dungeons" tab beside "Places" and "Farming routes"
+  (`?list=dungeons`, also opened from a link under the intro) lists the dungeons players ran with runs, players, mobs
+  and value per run, searchable and sortable; dungeon pages (`world/dungeon/:instanceId`, also from the search) show
+  its mobs and combined drops per run. NPC and object pages
   (`world/npc/:id`, `world/object/:id`) show drops per way of looting with server-computed value per kill/loot on the
-  selected house, wares, training and a small "Where" map. Contribute notes link the addon on CurseForge. A
+  selected house, wares, training, the dungeons an NPC was seen in and a small "Where" map. Contribute notes link the addon on CurseForge. A
   "Your professions" picker (World page and NPC/object pages; Skinning, Herbalism, Mining, Enchanting, Pickpocket)
   adds what they bring to each kill: places and pages show worth with your professions ("Base …" plus "+ Skinning
   …", "+ Disenchant …"), and "Best value" sorts by it. The choice is saved to the account when signed in (one for

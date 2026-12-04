@@ -1,5 +1,6 @@
 import {
   AddonContributionSection,
+  AddonContributionSectionDungeonsInnerNpcsInner,
   AddonContributionSectionLootInner,
   AddonContributionSectionSalesInner,
   AddonContributionSectionScansRowsInner,
@@ -30,6 +31,9 @@ const LIMITS = {
   lootItems: 500,
   yieldItems: 200,
   epochBuilds: 10_000,
+  dungeons: 20_000,
+  dungeonNpcs: 1000,
+  instances: 5000,
 };
 const MAX_NAME = 128;
 const LOOT_KINDS: Readonly<Record<string, AddonContributionSectionLootInner.SourceKindEnum>> = {
@@ -156,6 +160,21 @@ export function contributionSection(
       )
       .slice(0, LIMITS.yields),
     epochBuilds: epochBuilds(sources),
+    dungeons: epochs(sources['dungeons'])
+      .flatMap(([epoch, dungeons]) =>
+        ids(dungeons).map(([instanceId, run]) => ({
+          epoch,
+          instanceId,
+          runs: whole(run['runs']),
+          npcs: dungeonNpcs(table(run['seen']), table(run['looted'])),
+        })),
+      )
+      .slice(0, LIMITS.dungeons),
+    instances: ids(sources['instances'], true)
+      .flatMap(([instanceId, name]) =>
+        typeof name === 'string' && name ? [{ instanceId, name: name.slice(0, MAX_NAME) }] : [],
+      )
+      .slice(0, LIMITS.instances),
     sales: sections.ledgerEvents
       .flatMap((event): AddonContributionSectionSalesInner[] => {
         const kind = SALE_KINDS[String(event['kind'])];
@@ -361,6 +380,17 @@ function yieldRow(epoch: number, key: string, record: LuaTable): Section['yields
       }))
       .slice(0, LIMITS.yieldItems),
   };
+}
+
+/** Mobs met and looted in a dungeon's runs, keyed by NPC id. */
+function dungeonNpcs(
+  seen: LuaTable,
+  looted: LuaTable,
+): AddonContributionSectionDungeonsInnerNpcsInner[] {
+  const npcIds = new Set([...ids(seen, true), ...ids(looted, true)].map(([npcId]) => npcId));
+  return [...npcIds]
+    .map((npcId) => ({ npcId, seen: whole(seen[npcId]), looted: whole(looted[npcId]) }))
+    .slice(0, LIMITS.dungeonNpcs);
 }
 
 /** The game build of each epoch: `epochBuilds[epoch]` is the 1-based index of `{ build, version }` in `builds`. */

@@ -4,6 +4,7 @@ import { computed, inject, PLATFORM_ID } from '@angular/core';
 import { LocaleService } from '@core/services/locale.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { gameVersionOf } from '@core/utils/forever-realm';
+import type { WorldDungeon } from '@api/generated';
 import type { PlaceKind } from '@shared/map-picture/map.helpers';
 
 export const WORLD_ROLE_LABELS: Record<PlaceKind, string> = {
@@ -41,3 +42,10 @@ export function injectWorldQuery() {
     ),
   };
 }
+
+export const dungeonName = (id: number, name?: string | null): string =>
+  name || $localize`:@@world.dungeon.fallback:Instance #${id}:id:`;
+
+/** A dungeon's level range from its mobs: "10" or "10–12". */
+export const levelRange = ({ levelMin, levelMax }: Pick<WorldDungeon, 'levelMin' | 'levelMax'>) =>
+  levelMax != null && levelMax !== levelMin ? `${levelMin}–${levelMax}` : `${levelMin ?? '?'}`;

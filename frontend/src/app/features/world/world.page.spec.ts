@@ -11,6 +11,7 @@ import {
   type ItemSources,
   type WorldAtlas,
   type WorldAtlasMap,
+  type WorldDungeons,
   type WorldPlace,
   type WorldSearch,
   type WorldSource,
@@ -162,6 +163,21 @@ const api = {
       objects: [],
       zones: [{ mapId: 49, name: 'Redridge', type: 'zone', places: 3, hasPicture: true }],
       items: [{ itemId: 858, name: 'Lesser Healing Potion', quality: 'COMMON', places: 2 }],
+    }),
+  ),
+  listWorldDungeons: vi.fn((): Observable<WorldDungeons> =>
+    of({
+      professions: [],
+      dungeons: [
+        {
+          instanceId: 1209,
+          name: 'The Rookery',
+          runs: 6,
+          players: 2,
+          mobsPerRun: 41,
+          valuePerRun: 52_000,
+        },
+      ],
     }),
   ),
   getItemSources: vi.fn((): Observable<ItemSources> =>
@@ -590,6 +606,15 @@ describe('WorldPage', () => {
 
   it('searches after two characters and groups the results', async () => {
     const { harness, element } = await render();
+    api.searchWorld.mockReturnValueOnce(
+      of({
+        npcs: [{ npcId: 7, name: 'Redridge Mystic', role: 'mob', mapName: 'Redridge' }],
+        objects: [],
+        zones: [{ mapId: 49, name: 'Redridge', type: 'zone', places: 3, hasPicture: true }],
+        items: [{ itemId: 858, name: 'Lesser Healing Potion', quality: 'COMMON', places: 2 }],
+        dungeons: [{ instanceId: 1209, name: 'The Rookery' }],
+      }),
+    );
     const input = element.querySelector<HTMLInputElement>('#world-search')!;
 
     input.value = 'r';
@@ -610,13 +635,38 @@ describe('WorldPage', () => {
       [...results.querySelectorAll('[role="group"]')].map((group) =>
         element.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent?.trim(),
       ),
-    ).toEqual(['NPCs', 'Zones', 'Items']);
-    expect(results.querySelectorAll('[role="option"]')).toHaveLength(3);
+    ).toEqual(['NPCs', 'Zones', 'Items', 'Dungeons']);
+    expect(results.querySelectorAll('[role="option"]')).toHaveLength(4);
     expect(results.textContent).toContain('Lesser Healing Potion');
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     results.querySelector<HTMLElement>('[role="option"]')!.click();
     expect(navigate).toHaveBeenCalledWith(['npc', 7], expect.anything());
+    results.querySelectorAll<HTMLElement>('[role="option"]')[3]!.click();
+    expect(navigate).toHaveBeenCalledWith(['dungeon', 1209], expect.anything());
+  });
+
+  it('lists the dungeons players ran in a tab kept in the address', async () => {
+    const { harness, element } = await render();
+    const tab = [...element.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Dungeons',
+    )!;
+
+    tab.click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toContain('list=dungeons');
+    expect(tab.getAttribute('aria-pressed')).toBe('true');
+    expect(api.listWorldDungeons).toHaveBeenCalledWith(
+      'forever',
+      undefined,
+      'eu',
+      'forever',
+      undefined,
+    );
+    expect(element.querySelector('a[href$="/world/dungeon/1209"]')?.textContent).toBe(
+      'The Rookery',
+    );
   });
 
   it('moves through the results across groups with the keyboard, picks with Enter and closes with Escape', async () => {

@@ -224,4 +224,14 @@ describe('WorldSourcePage', () => {
     );
     expect(element.textContent).not.toContain('No one has shared');
   });
+
+  it('links the dungeons the NPC was seen in', async () => {
+    const { element } = await render(
+      of(source({ dungeons: [{ instanceId: 1209, name: 'The Rookery' }, { instanceId: 1210 }] })),
+    );
+    const links = [...element.querySelectorAll('nav[aria-labelledby="seen-in-title"] a')];
+
+    expect(links.map((link) => link.textContent)).toEqual(['The Rookery', 'Instance #1210']);
+    expect(links[0]!.getAttribute('href')).toBe('/world/dungeon/1209');
+  });
 });
