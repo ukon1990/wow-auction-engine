@@ -74,7 +74,7 @@ class RequestCorrelationAsyncIntegrationTest {
             .containsEntry(CLIENT_SESSION_ID_MDC_KEY, clientSessionId)
         assertThat(outboundRequest.get().headers().getFirst(CORRELATION_ID_HEADER)).isEqualTo(correlationId)
         assertThat(outboundRequest.get().headers().getFirst(CLIENT_SESSION_ID_HEADER)).isEqualTo(clientSessionId)
-        assertThat(MDC.getCopyOfContextMap()).isNull()
+        assertThat(MDC.getCopyOfContextMap()).isNullOrEmpty()
     }
 
     private fun asyncMockMvc(

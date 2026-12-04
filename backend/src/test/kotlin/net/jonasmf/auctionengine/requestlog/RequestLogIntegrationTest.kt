@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.requestlog
 import net.jonasmf.auctionengine.config.MVCIntegrationTest
 import net.jonasmf.auctionengine.interceptor.CORRELATION_ID_MDC_KEY
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
@@ -18,6 +19,10 @@ class RequestLogIntegrationTest : MVCIntegrationTest() {
     @Autowired private lateinit var repository: RequestLogRepository
 
     private val log = LoggerFactory.getLogger("test.request")
+
+    // Every Spring context a test run starts resets Logback, which drops the appender of this (cached) context.
+    @BeforeEach
+    fun attachAppender() = capture.attach()
 
     private fun request(
         status: Int,
