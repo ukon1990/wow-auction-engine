@@ -2,6 +2,8 @@ package net.jonasmf.auctionengine.requestlog
 
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.LoggerContext
+import ch.qos.logback.classic.spi.LoggerContextListener
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.spi.ThrowableProxyUtil
 import ch.qos.logback.core.AppenderBase
@@ -38,7 +40,8 @@ class RequestLogCapture(
     private val repository: RequestLogRepository,
     private val clock: Clock,
     private val traces: TraceCapture,
-) : AppenderBase<ILoggingEvent>() {
+) : AppenderBase<ILoggingEvent>(),
+    LoggerContextListener {
     private class Buffer(
         val startedAt: Instant,
     ) {
@@ -52,16 +55,40 @@ class RequestLogCapture(
     private val kept = ConcurrentLinkedQueue<RequestLogLine>()
     private val keptSize = AtomicInteger()
 
+    @Volatile private var attached = false
+
     @PostConstruct
     fun attach() {
         name = "request-log"
-        context = (LoggerFactory.getILoggerFactory() as ch.qos.logback.classic.LoggerContext)
+        context = LoggerFactory.getILoggerFactory() as LoggerContext
+        start()
+        (LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as Logger).addAppender(this)
+        (context as LoggerContext).addListener(this)
+        attached = true
+    }
+
+    // Logging re-initialisation (another Spring context starting) resets Logback and drops this appender.
+    override fun isResetResistant() = true
+
+    override fun onReset(context: LoggerContext) {
+        if (!attached) return
         start()
         (LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as Logger).addAppender(this)
     }
 
+    override fun onStart(context: LoggerContext) = Unit
+
+    override fun onStop(context: LoggerContext) = Unit
+
+    override fun onLevelChange(
+        logger: Logger,
+        level: Level,
+    ) = Unit
+
     @PreDestroy
     fun detach() {
+        attached = false
+        (context as LoggerContext).removeListener(this)
         (LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as Logger).detachAppender(this)
         stop()
     }

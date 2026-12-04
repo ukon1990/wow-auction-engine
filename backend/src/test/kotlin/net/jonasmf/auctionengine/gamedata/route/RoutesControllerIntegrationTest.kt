@@ -45,7 +45,7 @@ class RoutesControllerIntegrationTest : ContributionMvcTest() {
     private fun npc(
         id: Int,
         vararg places: Pair<Int, Double>,
-    ) = mapOf("npcId" to id, "name" to "Npc $id", "places" to places.map { (mapId, x) -> mapOf("mapId" to mapId, "x" to x, "y" to 0.5) })
+    ) = mapOf("npcId" to id, "name" to "Npc $id", "places" to places.map { (mapId, posX) -> mapOf("mapId" to mapId, "x" to posX, "y" to 0.5) })
 
     private fun obj(
         id: Int,

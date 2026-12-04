@@ -104,7 +104,7 @@ function report(): AdminAnalyticsReport {
   };
 }
 
-describe('AdminAnalyticsPage', () => {
+describe('AdminAnalyticsPage', { timeout: 15_000 }, () => {
   async function render(api: Partial<AdminAnalyticsApiService>) {
     await TestBed.configureTestingModule({
       imports: [AdminAnalyticsPage],

@@ -131,7 +131,7 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     fun `sightings are seen places on the zone, the atlas and the npc page, but no route stops`() {
         seedWorthPrices()
         upload(farms())
-        val seen = { npcId: Int, x: Double -> mapOf("npcId" to npcId, "places" to emptyList<Any>(), "seenPlaces" to listOf(mapOf("mapId" to ZONE, "x" to x, "y" to 0.5))) }
+        val seen = { npcId: Int, posX: Double -> mapOf("npcId" to npcId, "places" to emptyList<Any>(), "seenPlaces" to listOf(mapOf("mapId" to ZONE, "x" to posX, "y" to 0.5))) }
         upload(contribution("npcs" to listOf(seen(MOB, 0.5), seen(LURKER, 0.6))))
 
         mvcGet("/api/world/retail/zones/$ZONE/places", actor = null)
@@ -518,7 +518,7 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     fun `per hour is only an estimate, so a map of many cheap spots ranks below the richer loot`() {
         seedWorthPrices()
         // Ten imp spots 107 yards apart: 950 copper a lap under the respawn, 11400 an hour against the cave's 7200.
-        upload(farms(impSpots = listOf(0.1, 0.3, 0.5, 0.7, 0.9).flatMap { x -> listOf(x to 0.2, x to 0.8) }))
+        upload(farms(impSpots = listOf(0.1, 0.3, 0.5, 0.7, 0.9).flatMap { posX -> listOf(posX to 0.2, posX to 0.8) }))
 
         mvcGet("/api/world/retail/routes?$HOUSE&professions=skinning", actor = null)
             .andExpect(jsonPath("$.routes[*].mapId", contains(CAVE, ZONE)))
@@ -682,7 +682,7 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
                         "npcId" to MOB,
                         "name" to "Imp",
                         "facts" to mapOf("levelMin" to level, "levelMax" to level),
-                        "places" to impSpots.map { (x, y) -> mapOf("mapId" to ZONE, "x" to x, "y" to y) },
+                        "places" to impSpots.map { (posX, posY) -> mapOf("mapId" to ZONE, "x" to posX, "y" to posY) },
                     ),
                     mapOf("npcId" to OTHER_MOB, "name" to "Wolf", "places" to listOf(mapOf("mapId" to CAVE, "x" to 0.5, "y" to 0.5))),
                 ),
