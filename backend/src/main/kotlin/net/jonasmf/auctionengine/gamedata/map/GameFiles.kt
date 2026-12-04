@@ -9,16 +9,19 @@ import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.util.retry.Retry
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicLong
 
 private const val WAGO = "https://wago.tools"
 private const val MAX_IN_MEMORY_BYTES = 32 * 1024 * 1024
 private const val PARALLEL_DOWNLOADS = 2
 private val TIMEOUT: Duration = Duration.ofMinutes(15)
 
-/** wago.tools answers 429 with `Retry-After: 9` beyond about 20 quick requests; waiting is all it takes. */
-private const val MAX_RETRIES = 5L
-private val FIRST_RETRY_DELAY: Duration = Duration.ofSeconds(10)
-private val MAX_RETRY_DELAY: Duration = Duration.ofMinutes(1)
+/**
+ * wago.tools answers 429 with `Retry-After: 9` beyond about 20 quick requests; waiting is all it takes. The limit is
+ * shared by every request (both map builders), so a 429 pauses all of them, not only the one that got it.
+ */
+private const val MAX_RETRIES = 20L
+private val DEFAULT_RETRY_AFTER: Duration = Duration.ofSeconds(10)
 
 /** The game's own client tables and files, per build. */
 interface GameFiles {
@@ -49,6 +52,9 @@ class WagoGameFiles : GameFiles {
             .codecs { it.defaultCodecs().maxInMemorySize(MAX_IN_MEMORY_BYTES) }
             .filter(correlationHeadersFilter())
             .build()
+
+    /** Epoch millis until which no request is sent, set by the latest 429. */
+    private val pausedUntil = AtomicLong()
 
     override fun latestBuild(product: String): String {
         val builds =
@@ -98,7 +104,18 @@ class WagoGameFiles : GameFiles {
             .collectMap({ it.first }, { it.second })
             .block(TIMEOUT)
             .orEmpty()
-}
 
-private fun <T : Any> Mono<T>.whenThrottled(): Mono<T> =
-    retryWhen(Retry.backoff(MAX_RETRIES, FIRST_RETRY_DELAY).maxBackoff(MAX_RETRY_DELAY).filter { it is WebClientResponseException.TooManyRequests })
+    /** Waits out a pause before each attempt; a 429 starts a pause of its `Retry-After` for every request, then retries. */
+    private fun <T : Any> Mono<T>.whenThrottled(): Mono<T> =
+        Mono
+            .defer {
+                val wait = pausedUntil.get() - System.currentTimeMillis()
+                if (wait > 0) Mono.delay(Duration.ofMillis(wait)).then(this) else this
+            }.doOnError(WebClientResponseException.TooManyRequests::class.java) { pause(it) }
+            .retryWhen(Retry.max(MAX_RETRIES).filter { it is WebClientResponseException.TooManyRequests })
+
+    private fun pause(throttled: WebClientResponseException) {
+        val retryAfter = throttled.headers.getFirst("Retry-After")?.toLongOrNull()?.let(Duration::ofSeconds) ?: DEFAULT_RETRY_AFTER
+        pausedUntil.accumulateAndGet(System.currentTimeMillis() + retryAfter.toMillis(), ::maxOf)
+    }
+}

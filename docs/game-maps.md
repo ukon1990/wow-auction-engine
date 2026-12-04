@@ -75,7 +75,8 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
 - Two single-thread workers, each deduplicated per map with a bounded queue: one for large maps (continents, 15–40
   minutes each because wago.tools rate-limits the thousands of texture downloads) and one for everything else, so
   zones and dungeons never wait behind a continent. Builds log progress every 1000 tiles.
-- wago.tools rate-limits (HTTP 429 with `Retry-After`); requests retry up to 5 times with backoff, two downloads at a
+- wago.tools rate-limits (HTTP 429 with `Retry-After`); a 429 pauses every wago.tools request (both builders) for its
+  `Retry-After`, then the request retries, up to 20 times; two downloads at a
   time. A failure leaves the stored tiles for the next try.
 - Client tables stay in memory for 6 hours per game version; after a failed load the older tables stay in use and the
   next try waits 5 minutes. An optional table (floors, map links, dungeon journal) whose columns changed is logged and
