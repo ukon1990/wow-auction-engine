@@ -46,4 +46,18 @@ class RouteRatingTest {
 
         assertThat(ranked.map { it.first.first }).containsExactly(3, 7, 12)
     }
+
+    @Test
+    fun `route drops are weighted by each target's loots, the way from the best chance, most valuable first`() {
+        val mob = TargetWorth(30, 0, drops = mapOf(1 to TargetDrop(1.0, 0.25, 100, "kill"), 2 to TargetDrop(0.5, 0.5, 10, "kill")))
+        val node = TargetWorth(10, 0, drops = mapOf(1 to TargetDrop(3.0, 1.0, 300, "mining"), 3 to TargetDrop(1.0, 1.0, 40, "chest")))
+
+        assertThat(routeDrops(listOf(mob, node))).containsExactly(
+            1 to TargetDrop(1.5, 0.4375, 150, "mining"),
+            3 to TargetDrop(0.25, 0.25, 10, "chest"),
+            2 to TargetDrop(0.375, 0.375, 8, "kill"),
+        )
+        assertThat(routeDrops((1..40).map { TargetWorth(1, 0, drops = mapOf(it to TargetDrop(1.0, 1.0, 5, "kill"))) }).map { it.first })
+            .containsExactlyElementsOf((1..MAX_DROPS).toList())
+    }
 }

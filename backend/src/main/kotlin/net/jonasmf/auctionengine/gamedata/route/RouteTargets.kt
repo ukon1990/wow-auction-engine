@@ -2,6 +2,8 @@ package net.jonasmf.auctionengine.gamedata.route
 
 import net.jonasmf.auctionengine.gamedata.ZoneLootRow
 import net.jonasmf.auctionengine.gamedata.lootWorth
+import net.jonasmf.auctionengine.gamedata.round
+import net.jonasmf.auctionengine.gamedata.value
 import net.jonasmf.auctionengine.generated.model.WorldProfession
 
 // Which loot of a target counts and what it is worth, as the Tradewright addon's `RouteLogic` (Targets, SourceCounts,
@@ -65,19 +67,36 @@ fun targetWorth(
             tally.opened > 0 && sourceCounts(tally.sourceKind, if (tally.sourceKind in GATHERED_KINDS) gatheringProfession(tally.items) else null, professions)
         }
     if (parts.isEmpty()) return null
-    val wanted =
-        itemId?.let { id ->
-            parts.mapNotNull { part ->
-                part.items.filter { it.itemId == id }.takeIf { it.isNotEmpty() }?.let { rows ->
-                    rows.sumOf { it.item.amount }.toDouble() / part.opened to rows.sumOf { it.held }.toDouble() / part.opened
-                }
-            }
-        }.orEmpty()
+    val drops = targetDrops(parts)
     return TargetWorth(
         loots = parts.maxOf { it.opened },
         perLoot = parts.sumOf { it.perLoot() },
-        wantedPerLoot = wanted.sumOf { it.first },
-        share = wanted.maxOfOrNull { it.second } ?: 0.0,
+        wantedPerLoot = itemId?.let { drops[it]?.amountPerLoot } ?: 0.0,
+        share = itemId?.let { drops[it]?.chance } ?: 0.0,
         kinds = parts.map { it.sourceKind }.toSet(),
+        drops = drops,
     )
+}
+
+/**
+ * `RouteLogic.TargetDrops` and `WantedPerLoot` per item over the counting [parts]: amount per loot added up, the largest
+ * share of loots that held it, `SourceWorth`'s value added up, and `wayOfGetting` from the part with the largest share
+ * (a gathered or opened part gives the target's gathering profession, else chest).
+ */
+private fun targetDrops(parts: List<SourceTally>): Map<Int, TargetDrop> {
+    val gathering = parts.filter { it.sourceKind in GATHERED_KINDS }.firstNotNullOfOrNull { gatheringProfession(it.items) }
+    return parts
+        .flatMap { part -> part.items.map { part to it } }
+        .groupBy { (_, row) -> row.itemId }
+        .mapValues { (_, rows) ->
+            val perLoot = { (part, row): Pair<SourceTally, ZoneLootRow> -> row.item.amount.toDouble() / part.opened }
+            val share = { (part, row): Pair<SourceTally, ZoneLootRow> -> row.held.toDouble() / part.opened }
+            val way = rows.maxBy(share).first.sourceKind
+            TargetDrop(
+                amountPerLoot = rows.sumOf(perLoot),
+                chance = rows.maxOf(share),
+                valuePerLoot = rows.sumOf { round(perLoot(it) * (it.second.item.price.value()?.copper ?: 0.0)) },
+                way = if (way in GATHERED_KINDS) gathering?.value ?: "chest" else way,
+            )
+        }
 }

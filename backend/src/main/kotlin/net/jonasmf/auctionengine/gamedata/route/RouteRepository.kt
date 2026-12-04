@@ -18,6 +18,8 @@ import net.jonasmf.auctionengine.gamedata.lootScopeJoins
 import net.jonasmf.auctionengine.gamedata.params
 import net.jonasmf.auctionengine.gamedata.pricesCte
 import net.jonasmf.auctionengine.generated.model.DataBuild
+import net.jonasmf.auctionengine.repository.itemColumns
+import net.jonasmf.auctionengine.repository.itemJoin
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
@@ -41,6 +43,13 @@ data class RouteTallyRow(
     val opened: Int,
     val coin: Long?,
     val dataBuild: DataBuild?,
+)
+
+/** An item's name, quality and icon in the request's locale. */
+data class RouteItemRow(
+    val name: String?,
+    val quality: String?,
+    val mediaUrl: String?,
 )
 
 /** CTE `r`: the NPCs and objects with places on the map, and the patch rule of their loot (fishing aside). */
@@ -161,4 +170,21 @@ class RouteRepository(
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "itemId" to itemId),
         ) { rs, _ -> rs.getInt("map_id") }
+
+    /** [itemIds]' names in the [locale] column, qualities and icons. */
+    fun items(
+        gameVersionId: Int,
+        itemIds: Collection<Int>,
+        locale: String,
+    ): Map<Int, RouteItemRow> =
+        if (itemIds.isEmpty()) {
+            emptyMap()
+        } else {
+            jdbc
+                .query(
+                    "SELECT k.item_id, ${itemColumns(locale)} FROM (SELECT DISTINCT id AS item_id FROM v_item WHERE id IN (:itemIds)) k ${itemJoin("k.item_id", gameVersionId)}",
+                    mapOf("itemIds" to itemIds),
+                ) { rs, _ -> rs.getInt("item_id") to RouteItemRow(rs.getString("item_name"), rs.getString("item_quality"), rs.getString("item_media_url")) }
+                .toMap()
+        }
 }

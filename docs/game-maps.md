@@ -275,6 +275,11 @@ Which targets count, what they are worth per loot, and how routes are rated and 
   `perLoot` among routes that are not `fewLoots`, else `ok`. Sorted by rating (good, ok, fewLoots), then `perLoot`,
   then map id (the addon leaves ties to table order). `dataBuild` is the oldest patch rule among the targets; `players`
   the most accounts behind any one spot.
+- **Expected loot** (`drops`, the addon's `TargetDrops`): per item of the counting targets (not on the way), a
+  target's amount per loot and value per loot are its tallies' `SourceWorth` figures added up, its chance the largest
+  held ÷ opened, its way that of the tally with the largest share (`wayOfGetting`: kill, pickpocket, the gathering
+  profession or chest); the route weights them by loots like the figures. Most valuable first, then item id, at most
+  30 (`MAX_DROPS`). The World panel lists them under the stops with per lap = amount per loot × kills per lap.
 
 What the website adds to the addon's routes:
 

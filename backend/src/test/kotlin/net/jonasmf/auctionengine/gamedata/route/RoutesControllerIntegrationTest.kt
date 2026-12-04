@@ -79,6 +79,10 @@ class RoutesControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE, CAVE)))
             .andExpect(jsonPath("$.routes[*].perLoot", contains(300, 60)))
             .andExpect(jsonPath("$.routes[*].loots", contains(20, 25)))
+            .andExpect(jsonPath("$.routes[0].drops[*].itemId", contains(HIDE)))
+            .andExpect(jsonPath("$.routes[0].drops[0].name").value("Hide"))
+            .andExpect(jsonPath("$.routes[0].drops[0].way").value("skinning"))
+            .andExpect(jsonPath("$.routes[0].drops[0].valuePerLoot").value(300))
         mvcGet("$ROUTES&professions=", actor = null).andExpect(jsonPath("$.routes", hasSize<Any>(0)))
     }
 

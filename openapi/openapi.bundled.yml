@@ -10744,6 +10744,7 @@ components:
               - rating
               - stops
               - onTheWay
+              - drops
             properties:
               mapId:
                 type: integer
@@ -10916,6 +10917,54 @@ components:
                           'y':
                             type: number
                             format: double
+              drops:
+                type: array
+                maxItems: 30
+                description: Expected loot of one loot on the route (the addon's TargetDrops over the counting targets, not onTheWay), each target's figures weighted by its loots like perLoot. Most valuable first, then by item id.
+                items:
+                  type: object
+                  required:
+                    - itemId
+                    - amountPerLoot
+                    - chance
+                    - valuePerLoot
+                    - way
+                  properties:
+                    itemId:
+                      type: integer
+                      format: int32
+                    name:
+                      type: string
+                      nullable: true
+                    quality:
+                      type: string
+                      nullable: true
+                    mediaUrl:
+                      type: string
+                      nullable: true
+                      description: Item icon URL.
+                    amountPerLoot:
+                      type: number
+                      format: double
+                      description: Items per loot (a target's is the sum over its counting sources of amount ÷ opened).
+                    chance:
+                      type: number
+                      format: double
+                      description: Share of loots that held it (a target's is the largest of its counting sources, held ÷ opened).
+                    valuePerLoot:
+                      type: integer
+                      format: int64
+                      description: 'Copper it adds to one loot: a source''s is round(amount ÷ opened × the item''s value), as SourceWorth.'
+                    way:
+                      type: string
+                      enum:
+                        - kill
+                        - pickpocket
+                        - skinning
+                        - mining
+                        - herbalism
+                        - chest
+                      description: 'How it is got, from the source with the largest share (the addon''s wayOfGetting): a gathered or opened source gives its gathering profession, else chest.'
     game-map:
       type: object
       description: One in-game map (zone, city, cave, floor or dungeon), as the game's UiMap table defines it.

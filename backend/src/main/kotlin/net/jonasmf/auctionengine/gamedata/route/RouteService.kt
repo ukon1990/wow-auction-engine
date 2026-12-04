@@ -16,6 +16,7 @@ import net.jonasmf.auctionengine.generated.model.WorldRoutes
 import net.jonasmf.auctionengine.generated.model.WorldRoutesAssumptions
 import net.jonasmf.auctionengine.generated.model.WorldRoutesRoutesInner
 import net.jonasmf.auctionengine.generated.model.WorldRoutesRoutesInner.Rating
+import net.jonasmf.auctionengine.generated.model.WorldRoutesRoutesInnerDropsInner
 import net.jonasmf.auctionengine.generated.model.WorldRoutesRoutesInnerOnTheWayInner
 import net.jonasmf.auctionengine.generated.model.WorldRoutesRoutesInnerOnTheWayInnerSpotsInner
 import net.jonasmf.auctionengine.generated.model.WorldRoutesRoutesInnerStopsInner
@@ -90,6 +91,7 @@ private class MapRoute(
     val onTheWay: Map<SourceKey, TargetWorth>,
 ) {
     val figures = routeFigures(targets.values)
+    val drops = routeDrops(targets.values)
 }
 
 /** The addon's target key (`npc:12`), its tie-break after worth. */
@@ -163,11 +165,12 @@ class RouteService(
         val names = maps.maps(gameVersion, rated.map { it.first.mapId }, locale).associate { it.id to it.name }
         val npcIds = rated.flatMap { (route) -> (route.targets.keys + route.onTheWay.keys).filter { it.first == WorldSourceKind.NPC }.map { it.second } }
         val portraitUrls = portraits.urls(key.gameVersionId, npcIds)
+        val items = repository.items(key.gameVersionId, rated.flatMap { (route) -> route.drops.map { it.first } }.distinct(), key.locale)
         return WorldRoutes(
             goal = if (key.itemId == null) WorldRoutes.Goal.GOLD else WorldRoutes.Goal.ITEM,
             professions = key.professions,
             assumptions = WorldRoutesAssumptions(PACE.respawnSeconds, PACE.speedYardsPerSecond, SECONDS_PER_KILL, SECONDS_PER_GATHER),
-            routes = rated.map { (route, rating) -> route.toModel(rating, names[route.mapId] ?: route.mapId.toString(), portraitUrls, key.itemId != null) },
+            routes = rated.map { (route, rating) -> route.toModel(rating, names[route.mapId] ?: route.mapId.toString(), portraitUrls, items, key.itemId != null) },
             itemId = key.itemId,
         )
     }
@@ -229,6 +232,7 @@ private fun MapRoute.toModel(
     rating: Rating,
     mapName: String,
     portraitUrls: Map<Int, String>,
+    items: Map<Int, RouteItemRow>,
     item: Boolean,
 ): WorldRoutesRoutesInner {
     val places = targets.keys.flatMap { sources.getValue(it).spots }
@@ -279,6 +283,19 @@ private fun MapRoute.toModel(
                     spots = sources.getValue(source).spots.map { WorldRoutesRoutesInnerOnTheWayInnerSpotsInner(it.x, it.y) },
                     name = name(source),
                     portraitUrl = portrait(source),
+                )
+            },
+        drops =
+            drops.map { (itemId, drop) ->
+                WorldRoutesRoutesInnerDropsInner(
+                    itemId = itemId,
+                    amountPerLoot = drop.amountPerLoot,
+                    chance = drop.chance,
+                    valuePerLoot = drop.valuePerLoot,
+                    way = WorldRoutesRoutesInnerDropsInner.Way.forValue(drop.way),
+                    name = items[itemId]?.name,
+                    quality = items[itemId]?.quality,
+                    mediaUrl = items[itemId]?.mediaUrl,
                 )
             },
         dataBuild = targets.keys.mapNotNull { sources.getValue(it).dataBuild }.maxByOrNull { it.scope.ordinal },

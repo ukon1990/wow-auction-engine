@@ -84,7 +84,7 @@ class RouteTargetsTest {
         val gather = tally("gather", 5, item(LEATHER, 5, 10, 30, SKINNING))
         val pocket = tally("pickpocket", 3, coin = 30)
 
-        assertThat(targetWorth(listOf(gather), listOf(SKINNING), null)).isEqualTo(TargetWorth(5, 60, kinds = setOf("gather")))
+        assertThat(targetWorth(listOf(gather), listOf(SKINNING), null)!!.copy(drops = emptyMap())).isEqualTo(TargetWorth(5, 60, kinds = setOf("gather")))
         assertThat(targetWorth(listOf(pocket), listOf(PICKPOCKET), null)).isEqualTo(TargetWorth(3, 10, kinds = setOf("pickpocket")))
         assertThat(targetWorth(listOf(pocket), emptyList(), null)).isNull()
         assertThat(targetWorth(listOf(tally("kill", 0)), emptyList(), null)).isNull()
@@ -97,5 +97,20 @@ class RouteTargetsTest {
 
         assertThat(worth.wantedPerLoot).isCloseTo(2.4, within(1e-9))
         assertThat(worth.share).isEqualTo(1.0)
+    }
+
+    @Test
+    fun `drops add up amount and value per loot over the tallies, chance and way come from the largest share`() {
+        val drops =
+            targetWorth(
+                listOf(tally("kill", 10, item(LEATHER, 2, 4, 30), item(CLOTH, 5, 5, 3)), tally("gather", 5, item(LEATHER, 5, 10, 30, SKINNING))),
+                listOf(SKINNING),
+                null,
+            )!!.drops
+
+        // Leather: 4/10 + 10/5 per loot, round(0.4 × 30) + round(2 × 30) copper; every gather held it.
+        assertThat(drops[LEATHER]).isEqualTo(TargetDrop(2.4, 1.0, 72, "skinning"))
+        assertThat(drops[CLOTH]).isEqualTo(TargetDrop(0.5, 0.5, 2, "kill"))
+        assertThat(targetWorth(listOf(tally("object", 4, item(CLOTH, 1, 2, 10))), emptyList(), null)!!.drops[CLOTH]!!.way).isEqualTo("chest")
     }
 }
