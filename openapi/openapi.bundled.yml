@@ -8417,6 +8417,28 @@ components:
           type: number
           format: double
           nullable: true
+        depositLoss:
+          type: integer
+          format: int64
+          description: 'Expected auction deposit loss per craft, copper, already subtracted from the profit: depositPerUnit × crafted quantity × (1 − saleRate) ÷ saleRate (the Tradewright addon''s rule; 0.5 without a sale rate); 0 without a known deposit.'
+        depositPerUnit:
+          type: number
+          format: double
+          nullable: true
+          description: Median auction deposit per unit of the crafted item that players paid (contributed addon data), copper. Null when unknown.
+        saleRate:
+          type: number
+          format: double
+          nullable: true
+          description: 'Sale rate of the crafted item used for depositLoss, as on the crafting rows: own, community, TSM, else the estimate from the house''s own snapshots.'
+        saleRateSource:
+          type: string
+          enum:
+            - own
+            - tsm
+            - community
+          nullable: true
+          description: 'Where saleRate comes from: own, community or TSM. Null for the estimate from the house''s own snapshots.'
     auction-market-item-detail-response:
       type: object
       required:
@@ -8765,6 +8787,15 @@ components:
           type: integer
           format: int64
           nullable: true
+        depositLoss:
+          type: integer
+          format: int64
+          description: 'Expected auction deposit loss per craft, copper, already subtracted from the profit: depositPerUnit × crafted quantity × (1 − saleRate) ÷ saleRate (the Tradewright addon''s rule; 0.5 without a sale rate); 0 without a known deposit.'
+        depositPerUnit:
+          type: number
+          format: double
+          nullable: true
+          description: Median auction deposit per unit of the crafted item that players paid (contributed addon data), copper. Null when unknown.
         roiPercent:
           type: number
           format: double
@@ -12312,6 +12343,27 @@ components:
                     type: integer
                     format: int64
                     description: Unix seconds.
+        itemDeposits:
+          type: array
+          maxItems: 100000
+          description: The auction deposit per unit the player last paid per item (TradewrightAuctionDB.auction.itemDepositPerUnit). Older uploads leave it out.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - itemId
+              - deposit
+            properties:
+              itemId:
+                type: integer
+                format: int32
+                minimum: 1
+              deposit:
+                type: number
+                format: double
+                minimum: 0
+                maximum: 1000000000
+                description: Copper per unit; may be fractional for stacks.
         recipes:
           type: array
           maxItems: 20000

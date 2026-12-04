@@ -31,6 +31,7 @@ describe('contributionSection', () => {
       dungeons: [],
       instances: [],
       sales: [],
+      itemDeposits: [],
       recipes: [],
     });
   });
@@ -400,6 +401,17 @@ describe('contributionSection', () => {
 
     expect(section.sales).toEqual([
       { ts: 1795158000000, itemId: 5635, kind: 'cancel', quantity: 2, unitCopper: 95 },
+    ]);
+  });
+
+  it('sends the deposit per unit of each item and drops invalid ones', () => {
+    const section = contributionSection(
+      sections({ itemDeposits: { '5': 1.5, '6': 0, '7': 'x', '8': 2e9, abc: 3, '9': 40 } }),
+    );
+
+    expect(section.itemDeposits).toEqual([
+      { itemId: 5, deposit: 1.5 },
+      { itemId: 9, deposit: 40 },
     ]);
   });
 

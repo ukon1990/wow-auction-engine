@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 
+import { DepositLossComponent } from '@shared/deposit-loss/deposit-loss.component';
 import { PriceCellComponent } from '@shared/price-cell/price-cell.component';
 import { copperToCurrencyAmount, CurrencyAmountComponent } from '@ui';
 
@@ -9,7 +10,7 @@ import type { CraftingTableRow } from './crafting-browser.models';
 
 @Component({
   selector: 'app-crafting-currency-cell',
-  imports: [CurrencyAmountComponent, PriceCellComponent],
+  imports: [CurrencyAmountComponent, DepositLossComponent, PriceCellComponent],
   template: `
     @if (copper(); as value) {
       @if (columnId() === 'outputPrice') {
@@ -26,6 +27,13 @@ import type { CraftingTableRow } from './crafting-browser.models';
               >Reagent price sources:</span
             >&ngsp;{{ summary }}</span
           >
+        }
+        @if (columnId() === 'profit') {
+          <app-deposit-loss
+            class="flex flex-wrap gap-x-1 text-xs text-outline"
+            [loss]="row().depositLoss"
+            [source]="row().saleRateSource"
+          />
         }
       }
     } @else {

@@ -7790,6 +7790,8 @@
           <context context-type="linenumber">276</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="crafting.depositLoss" datatype="html"><source>Deposit loss (expected)</source><target>Perdita del deposito (prevista)</target></trans-unit>
+      <trans-unit id="crafting.depositLossHint" datatype="html"><source>Deposit × unsold postings per sale, from the sale rate</source><target>Deposito × aste invendute per vendita, dal tasso di vendita</target></trans-unit>
     </body>
   </file>
 </xliff>

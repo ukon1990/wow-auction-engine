@@ -7790,6 +7790,8 @@
           <context context-type="linenumber">276</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="crafting.depositLoss" datatype="html"><source>Deposit loss (expected)</source><target>보증금 손실 (예상)</target></trans-unit>
+      <trans-unit id="crafting.depositLossHint" datatype="html"><source>Deposit × unsold postings per sale, from the sale rate</source><target>보증금 × 판매당 판매되지 않은 경매 수, 판매율 기준</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -80,6 +80,11 @@ data class AuctionItemCraftingRow(
     val outputUnitPrice: Long?,
     val profit: Long?,
     val roiPercent: Double?,
+    /** Set once the expected deposit loss at [saleRate] is in [profit]. */
+    val depositLoss: Long? = null,
+    val depositPerUnit: Double? = null,
+    val saleRate: Double? = null,
+    val saleRateSource: String? = null,
 )
 
 data class AuctionItemCraftingReagentRow(

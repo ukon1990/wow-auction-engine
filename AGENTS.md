@@ -48,7 +48,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   player's own first). Wowhead links and tooltips follow the realm's game version.
 - **Crafting** (`/:region/:realm/crafting`): recipe costs and profit from current prices (AH, else players' recent
   scans, else contributed vendor prices; a cheaper vendor price wins; an AH price is capped at 3× the item's usual
-  price when only absurd listings are left, and so is the crafted item's price), most profitable first;
+  price when only absurd listings are left, and so is the crafted item's price), minus the expected auction deposit
+  loss (players' median deposit × (1 − sale rate) ÷ sale rate, the row's sale rate, 0.5 without one; the addon's
+  rule, [`docs/game-maps.md`](docs/game-maps.md#auction-deposits-in-crafting-profit)), most profitable first;
   same filter layout and cards as the auctions, including the destroy value and "destroy profit" (value − material
   cost). Hidden for MoP Classic
   (`craftingAvailableGuard`): Blizzard has no Classic profession data.
@@ -90,7 +92,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   Contributions carry the game build of each epoch; community statistics (drop rates, value per kill, salvage yields,
   sale rates) prefer the current patch and say which patches they use (`dataBuild`, shown as a patch chip by `shared/data-build`), and "players" counts accounts,
   not addon installs ([`docs/game-maps.md`](docs/game-maps.md)).
-  The salvage log (disenchants, mills, prospects) is stored privately too: it feeds the owner's destroy values and
+  The contribution also carries the auction deposit per unit per item (`itemDepositPerUnit`, `contrib_item_deposit`)
+  for crafting profit. The salvage log (disenchants, mills, prospects) is stored privately too: it feeds the owner's destroy values and
   the item summary's `salvage` history. Deleting an import removes only its private data; contributions are never
   withdrawn by users (only an admin block removes them). Profile's "Your data" section has "Delete all my personal
   data" (`DELETE /profile/addon-data`, confirm dialog): every game version's characters, holdings, ledger, income,

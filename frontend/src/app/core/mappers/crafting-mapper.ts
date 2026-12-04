@@ -52,6 +52,7 @@ function craftingPrices(row: CraftingMarketSearchRow, outputPrice: number | null
     reagentCostCopper: toOptionalFiniteNumber(row.reagentCostCopper) ?? null,
     reagentPriceSummary: priceSourceSummary(row.reagentPriceSources),
     profitCopper: toOptionalFiniteNumber(row.profitCopper) ?? null,
+    depositLoss: row.depositLoss,
     minBuyoutCopper: outputPrice,
   };
 }

@@ -35,6 +35,11 @@ import net.jonasmf.auctionengine.auction.repository.AuctionItemCraftingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemCurrentListingRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemHeaderRow
 import net.jonasmf.auctionengine.auction.repository.AuctionItemSnapshotRow
+import net.jonasmf.auctionengine.auction.repository.DepositLossRepository
+import net.jonasmf.auctionengine.addon.SaleStatsService
+import net.jonasmf.auctionengine.auction.repository.expectedDepositLoss
+import net.jonasmf.auctionengine.generated.model.ItemSaleStats
+import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.auction.repository.FactionPriceRepository
 import net.jonasmf.auctionengine.auction.repository.itemTradedInHouse
 import net.jonasmf.auctionengine.auction.repository.loadItemHeader
@@ -93,6 +98,8 @@ class AuctionItemDetailService(
     private val auctionContextService: AuctionContextService,
     private val detailRepository: AuctionItemDetailRepository,
     private val factionPriceRepository: FactionPriceRepository,
+    private val depositLossRepository: DepositLossRepository,
+    private val saleStats: SaleStatsService,
 ) {
     @Observed(name = "item.detail")
     fun itemDetail(
@@ -167,7 +174,7 @@ class AuctionItemDetailService(
                 regionalMetricsRedundant = redundant,
             )
 
-        val craftingRows = repositoryRows.craftingRows
+        val craftingRows = repositoryRows.craftingRows.withDepositLoss(context, itemId, header.saleRate)
         val reagentRows = repositoryRows.reagentRows
         val craftingDtos = craftingRows.map { it.toCraftingDetailDto(reagentRows[it.recipeId].orEmpty()) }
         val craftingDto = craftingRows.firstOrNull()?.toCraftingDto()
@@ -477,6 +484,39 @@ class AuctionItemDetailService(
         )
     }
 
+    /**
+     * Subtracts the expected deposit loss (see DepositLossSql.kt) from each recipe's profit, as the crafting search does,
+     * at the item's sale rate as the crafting rows resolve it: own, community, TSM, else [estimate] (the snapshot one).
+     */
+    private fun List<AuctionItemCraftingRow>.withDepositLoss(
+        context: AuctionContext,
+        itemId: Int,
+        estimate: Double?,
+    ): List<AuctionItemCraftingRow> {
+        if (isEmpty()) return this
+        val stats =
+            if (context.hasContributedSales) {
+                saleStats.itemSaleStats(itemId, context.gameVersion.code, context.region.name, authenticatedSubject())
+            } else {
+                null
+            }
+        val source = stats?.source?.takeIf { stats.saleRate != null && it != ItemSaleStats.Source.NONE }?.value
+        val saleRate = if (source != null) stats?.saleRate else estimate
+        val depositPerUnit = depositLossRepository.depositPerUnit(context.gameVersion, itemId)
+        return map { row ->
+            val loss = expectedDepositLoss(depositPerUnit, row.craftedQuantity, saleRate)
+            val profit = row.profit?.minus(loss)
+            row.copy(
+                profit = profit,
+                roiPercent = profit?.let { net -> row.reagentCost?.takeIf { it > 0 }?.let { 100.0 * net / it } },
+                depositLoss = loss,
+                depositPerUnit = depositPerUnit,
+                saleRate = saleRate,
+                saleRateSource = source,
+            )
+        }
+    }
+
     private fun AuctionItemCraftingRow.toCraftingDetailDto(reagents: List<AuctionItemCraftingReagentRow>): AuctionMarketItemCraftingDetail =
         AuctionMarketItemCraftingDetail(
             recipeId = recipeId,
@@ -491,6 +531,10 @@ class AuctionItemDetailService(
             buyout = outputUnitPrice,
             profit = profit,
             roiPercent = roiPercent,
+            depositLoss = depositLoss,
+            depositPerUnit = depositPerUnit,
+            saleRate = saleRate,
+            saleRateSource = saleRateSource?.let(AuctionMarketItemCraftingDetail.SaleRateSource::forValue),
         )
 
     private fun AuctionItemCraftingReagentRow.toReagentDto(): AuctionMarketItemCraftingReagent =

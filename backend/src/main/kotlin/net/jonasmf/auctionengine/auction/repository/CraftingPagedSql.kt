@@ -20,7 +20,8 @@ internal fun buildCraftingPagedSql(
             wrapped.item_name, wrapped.item_media_url, wrapped.quality_id, wrapped.quality_type, wrapped.quality_name,
             wrapped.item_class_id, wrapped.item_class_name, wrapped.item_subclass_id, wrapped.item_subclass_name,
             wrapped.sale_rate, wrapped.sale_rate_source, wrapped.sold_per_day, wrapped.destroy_action, wrapped.destroy_value,
-            wrapped.destroy_margin, wrapped.destroy_source, wrapped.destroy_casts, wrapped.total_items
+            wrapped.destroy_margin, wrapped.destroy_source, wrapped.destroy_casts, wrapped.total_items,
+            wrapped.deposit_per_unit, wrapped.deposit_loss
         FROM (
             SELECT
                 c.recipe_id, c.crafted_item_id, c.bonus_key, c.modifier_key, c.pet_species_id, c.crafted_quantity,
@@ -35,7 +36,8 @@ internal fun buildCraftingPagedSql(
                 c.item_name, c.item_media_url, c.quality_id, c.quality_type, c.quality_name,
                 c.item_class_id, c.item_class_name, c.item_subclass_id, c.item_subclass_name,
                 c.sale_rate, c.sale_rate_source, c.sold_per_day, c.destroy_action, c.destroy_value, c.destroy_margin,
-                c.destroy_source, c.destroy_casts, COUNT(*) OVER () AS total_items
+                c.destroy_source, c.destroy_casts, COUNT(*) OVER () AS total_items,
+                c.deposit_per_unit, c.deposit_loss
             FROM computed c
             $whereSql
         ) wrapped

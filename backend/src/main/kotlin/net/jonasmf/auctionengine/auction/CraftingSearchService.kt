@@ -240,6 +240,8 @@ class CraftingSearchService(
                         outputListingAgeHours = row.outputListingAgeHours,
                         outputNotSelling = row.outputNotSelling,
                         profitCopper = row.profitCopper,
+                        depositLoss = row.depositLoss,
+                        depositPerUnit = row.depositPerUnit,
                         roiPercent = row.roiPercent,
                         outputPriceChangePercent = row.outputPriceChangePercent,
                         profitChangePercent = row.profitChangePercent,

@@ -24,6 +24,8 @@ export interface CraftingTableRow extends DestroyFields {
   /** "2 AH · 1 vendor" when a reagent price is not from the auction house; null otherwise. */
   readonly reagentPriceSummary?: string | null;
   readonly profitCopper: number | null;
+  /** Expected auction deposit loss per craft at the sale rate, copper, already taken off profitCopper. */
+  readonly depositLoss?: number;
   readonly roiPercent: number | null;
   readonly outputPriceChangePercent: number | null;
   readonly listingQuantity: number | null;

@@ -36,6 +36,7 @@ const LIMITS = {
   /** The server's cap on mob rows over all dungeon runs. */
   dungeonNpcsTotal: 200_000,
   instances: 5000,
+  itemDeposits: 100_000,
 };
 const MAX_NAME = 128;
 const LOOT_KINDS: Readonly<Record<string, AddonContributionSectionLootInner.SourceKindEnum>> = {
@@ -73,6 +74,8 @@ const REACTIONS: readonly (NpcReaction | undefined)[] = [
   ] as const),
 ];
 const MAX_LEVEL = 255;
+/** The schema's `maximum` of a deposit, copper. */
+const MAX_DEPOSIT = 1_000_000_000;
 const MAX_SEEN = 1000;
 const MAX_KIND = 64;
 const MAX_YIELD_KEY = 48;
@@ -200,6 +203,12 @@ export function contributionSection(
         ];
       })
       .slice(-LIMITS.sales),
+    itemDeposits: ids(sections.itemDeposits, true)
+      .flatMap(([itemId, deposit]) => {
+        const value = number(deposit);
+        return value > 0 && value <= MAX_DEPOSIT ? [{ itemId, deposit: value }] : [];
+      })
+      .slice(0, LIMITS.itemDeposits),
     recipes: recipes(sections.professionsByCharacter),
   };
 }

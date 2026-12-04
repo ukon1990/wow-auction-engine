@@ -87,6 +87,15 @@ properties:
     type: integer
     format: int64
     nullable: true
+  depositLoss:
+    type: integer
+    format: int64
+    description: "Expected auction deposit loss per craft, copper, already subtracted from the profit: depositPerUnit × crafted quantity × (1 − saleRate) ÷ saleRate (the Tradewright addon's rule; 0.5 without a sale rate); 0 without a known deposit."
+  depositPerUnit:
+    type: number
+    format: double
+    nullable: true
+    description: Median auction deposit per unit of the crafted item that players paid (contributed addon data), copper. Null when unknown.
   roiPercent:
     type: number
     format: double

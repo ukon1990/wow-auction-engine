@@ -54,7 +54,7 @@ TradewrightSourcesDB = {
 
 const auction = (formatVersion = 4) => `TradewrightAuctionDB = {
   formatVersion = ${formatVersion},
-  auction = { snapshot = { items = { ["3:1:5"] = { p = 10 } } }, indexes = { a = 1 }, rules = {} },
+  auction = { snapshot = { items = { ["3:1:5"] = { p = 10 } } }, itemDepositPerUnit = { ["5"] = 1.5 }, indexes = { a = 1 }, rules = {} },
 }`;
 
 function file(name: string, text: string) {
@@ -118,6 +118,7 @@ describe('Tradewright upload', () => {
       ['Tradewright_AuctionData.lua', 4],
     ]);
     expect(result.sections.scans).toEqual({ items: { '3:1:5': { p: 10 } } });
+    expect(result.sections.itemDeposits).toEqual({ '5': 1.5 });
   });
 
   it('strips buyer names, item names, GUIDs, settings and the current dungeon run', () => {

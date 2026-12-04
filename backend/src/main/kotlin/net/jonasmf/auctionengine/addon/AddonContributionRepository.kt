@@ -15,7 +15,7 @@ internal val CONTRIB_TABLES =
         "contrib_npc", "contrib_object", "contrib_place", "contrib_vendor_item", "contrib_trainer",
         "contrib_recipe_item", "contrib_loot_source", "contrib_loot_item", "contrib_salvage",
         "contrib_salvage_item", "contrib_sale", "contrib_auction_price", "contrib_recipe", "contrib_epoch_build",
-        "contrib_dungeon_run", "contrib_dungeon_npc", "contrib_instance",
+        "contrib_dungeon_run", "contrib_dungeon_npc", "contrib_instance", "contrib_item_deposit",
     )
 
 private const val HASH_PREFIX = 12
@@ -199,6 +199,7 @@ class AddonContributionRepository(
                 },
             )
             upsert("contrib_auction_price", "house_id, item_id, price, quantity, seen_at", scanRows, newest("price", "quantity"))
+            upsert("contrib_item_deposit", "item_id, deposit", itemDeposits.orEmpty().map { listOf(it.itemId, it.deposit) }, "deposit = VALUES(deposit)")
             val seenAt = Instant.now().epochSecond
             upsert(
                 "contrib_recipe",
@@ -219,6 +220,7 @@ class AddonContributionRepository(
                     "dungeons" to dungeons.orEmpty().size,
                     "sales" to sales.size,
                     "scans" to scanRows.size,
+                    "itemDeposits" to itemDeposits.orEmpty().size,
                     "recipes" to recipes.orEmpty().size,
                 )
             jdbcTemplate.mergeImportCounts(importId, counts)

@@ -395,3 +395,16 @@ When a house is nearly sold out and only absurd listings are left, the AH price 
 average prices of the last 7 days (`auction_stats_daily`). Both are primary-key lookups per item. Without a usual price
 the AH price stays as it is. A capped price keeps its "AH" chip with a "capped" hint (`priceCapped` on the item detail
 reagents and the destroy results); destroy values use the same chain.
+
+## Auction deposits in crafting profit
+
+Crafting profit (search rows, sort, filters and the item detail's Crafting section) subtracts the expected auction
+deposit loss per craft, the Tradewright addon's `FlipLogic.ExpectedDepositLoss` (`DepositLossSql.kt`) at the item's
+sale rate: deposit per unit × crafted quantity × (1 − sale rate) ÷ sale rate, i.e. the deposit times the unsold
+postings per sale. The sale rate is the one the crafting row already shows (own, community, TSM, else the estimate
+from the house's snapshots; on item detail the same order via the item's sale stats); at most 1, and 0.5 when the
+item has none or it is 0. The deposit per unit is the median over contributors of `contrib_item_deposit` (the addon's
+`TradewrightAuctionDB.auction.itemDepositPerUnit`, recorded when the player posts with their chosen duration; newest
+upload per collector wins, per game version, no house). Without a known deposit the loss is 0. Rows return
+`depositLoss` and `depositPerUnit` next to `saleRate` and `saleRateSource`. Destroy profit and the profit history
+chart are unchanged.

@@ -10,7 +10,7 @@ Index of project documentation. Agents start at [`../AGENTS.md`](../AGENTS.md); 
 - [WoW Classic API reference](wow-classic-api.md): MoP Classic namespaces, retail-shaped auctions, commodity house, no professions, expansion ranges
 - [WoW Forever API reference](wow-forever-api.md): namespaces, ruleset and house ids, synthetic house ids, catalogue keys, retail-only areas, rollout
 - [Destroy value](destroy-value.md): disenchant, mill and prospect yields per group, sources, thresholds, SQL and endpoints
-- [Game maps and contributed item sources](game-maps.md): contrib tables, map pictures from wago.tools, minimap vs map art
+- [Game maps and contributed item sources](game-maps.md): contrib tables, map pictures from wago.tools, minimap vs map art, contributed prices and auction deposits in crafting
 - [Flyway reset/bootstrap runbook](flyway-reset-bootstrap-runbook.md)
 - [Admin performance and database monitoring](admin-monitoring.md): server-side sampling, request and SQL timing,
   database storage view, mini monitor

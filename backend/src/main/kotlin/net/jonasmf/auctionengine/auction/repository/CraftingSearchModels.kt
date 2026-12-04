@@ -70,6 +70,9 @@ data class CraftingSqlRow(
     val outputNotSelling: Boolean = false,
     val reagentCost: Long?,
     val profitCopper: Long?,
+    /** Expected deposit loss per craft at [saleRate], already in [profitCopper]; see [depositLossSql]. */
+    val depositLoss: Long = 0,
+    val depositPerUnit: Double? = null,
     val roiPercent: Double?,
     val outputPriceChangePercent: Double?,
     val profitChangePercent: Double?,

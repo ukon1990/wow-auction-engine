@@ -51,7 +51,11 @@ const RULESETS: Readonly<Record<number, string>> = {
 
 /** Only these parts are converted; settings, indexes, caches and names of other players are never read. */
 const KEEP: Keep = {
-  TradewrightAuctionDB: { formatVersion: true, addonVersion: true, auction: { snapshot: true } },
+  TradewrightAuctionDB: {
+    formatVersion: true,
+    addonVersion: true,
+    auction: { snapshot: true, itemDepositPerUnit: true },
+  },
   TradewrightInventoryDB: {
     formatVersion: true,
     addonVersion: true,
@@ -142,6 +146,8 @@ export type TradewrightSections = Readonly<{
   walletHistory: LuaTable;
   sources: LuaTable | null;
   scans: LuaTable | null;
+  /** Auction deposit per unit by item id (`TradewrightAuctionDB.auction.itemDepositPerUnit`). */
+  itemDeposits?: LuaTable;
   professionsByCharacter: LuaTable;
 }>;
 
@@ -219,6 +225,7 @@ export function buildTradewrightUpload(
     walletHistory: table(inventory['walletHistory']),
     sources: sourcesDb,
     scans: (table(saved['TradewrightAuctionDB']?.['auction'])['snapshot'] as LuaTable) ?? null,
+    itemDeposits: table(table(saved['TradewrightAuctionDB']?.['auction'])['itemDepositPerUnit']),
     professionsByCharacter: Object.fromEntries(
       Object.entries(professionCharacters).map(([key, character]) => [
         key,

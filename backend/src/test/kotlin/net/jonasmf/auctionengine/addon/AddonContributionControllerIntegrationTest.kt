@@ -312,6 +312,7 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
             "instances" to listOf(mapOf("instanceId" to 189, "name" to "Scarlet Monastery")),
             "sales" to listOf(sale, sale),
             "scans" to scans,
+            "itemDeposits" to listOf(mapOf("itemId" to 100, "deposit" to 1.5)),
             "recipes" to
                 listOf(
                     mapOf(

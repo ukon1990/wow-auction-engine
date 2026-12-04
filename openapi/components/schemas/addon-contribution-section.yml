@@ -197,6 +197,17 @@ properties:
             price: { type: integer, format: int64, minimum: 1, description: Lowest unit buyout seen, copper. }
             quantity: { type: integer, format: int32, minimum: 0 }
             seenAt: { type: integer, format: int64, description: Unix seconds. }
+  itemDeposits:
+    type: array
+    maxItems: 100000
+    description: The auction deposit per unit the player last paid per item (TradewrightAuctionDB.auction.itemDepositPerUnit). Older uploads leave it out.
+    items:
+      type: object
+      additionalProperties: false
+      required: [itemId, deposit]
+      properties:
+        itemId: { type: integer, format: int32, minimum: 1 }
+        deposit: { type: number, format: double, minimum: 0, maximum: 1000000000, description: Copper per unit; may be fractional for stacks. }
   recipes:
     type: array
     maxItems: 20000

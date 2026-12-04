@@ -7790,6 +7790,8 @@
           <context context-type="linenumber">276</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="crafting.depositLoss" datatype="html"><source>Deposit loss (expected)</source><target>Потеря залога (ожидаемая)</target></trans-unit>
+      <trans-unit id="crafting.depositLossHint" datatype="html"><source>Deposit × unsold postings per sale, from the sale rate</source><target>Залог × непроданные лоты на одну продажу, по частоте продаж</target></trans-unit>
     </body>
   </file>
 </xliff>

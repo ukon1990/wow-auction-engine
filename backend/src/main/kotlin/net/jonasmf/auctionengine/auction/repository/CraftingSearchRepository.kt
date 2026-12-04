@@ -145,7 +145,7 @@ class CraftingSearchRepository(
                     LEFT JOIN locale reci_l ON reci_l.id = reci.name_id
             ),
             crafted_current AS (
-                SELECT listed.*
+                SELECT listed.*, ${depositPerUnitSql(request.gameVersion, "listed.crafted_item_id")} AS deposit_per_unit
                 FROM (
                     SELECT
                         rd.*,
@@ -219,13 +219,8 @@ class CraftingSearchRepository(
                     rrc.ah_reagents,
                     rrc.scan_reagents,
                     rrc.vendor_reagents,
-                    (cc.output_unit_price * cc.crafted_quantity - rrc.reagent_cost) AS profit_copper,
-                    CASE
-                        WHEN cc.output_unit_price IS NULL
-                            OR rrc.reagent_cost IS NULL
-                            OR rrc.reagent_cost <= 0 THEN NULL
-                        ELSE ((cc.output_unit_price * cc.crafted_quantity - rrc.reagent_cost) / rrc.reagent_cost) * 100.0
-                    END AS roi_percent,
+                    cc.deposit_per_unit,
+                    (cc.output_unit_price * cc.crafted_quantity - rrc.reagent_cost) AS gross_profit,
                     CASE
                         WHEN cc.output_unit_price IS NULL
                             OR cc.prev_unit_price IS NULL
@@ -236,7 +231,7 @@ class CraftingSearchRepository(
                         WHEN cc.prev_unit_price IS NULL
                             OR rrc.reagent_cost IS NULL THEN NULL
                         ELSE (cc.prev_unit_price * cc.crafted_quantity - rrc.reagent_cost)
-                    END AS prev_profit_copper,
+                    END AS prev_gross_profit,
                     cc.recipe_name,
                     cc.recipe_media_url,
                     cc.recipe_rank,
@@ -272,6 +267,15 @@ class CraftingSearchRepository(
                     ${saleStatJoin(request.gameVersion, "cc.crafted_item_id", request.ownSaleSubject)}
                     ${destroy.join("cc.crafted_item_id")}
             ),
+            -- Profit after the expected deposit loss at the row's sale rate (DepositLossSql.kt).
+            net AS (
+                SELECT b.*, ${depositLossSql("b.deposit_per_unit * b.crafted_quantity", "b.sale_rate")} AS deposit_loss FROM base b
+            ),
+            profits AS (
+                SELECT n.*, n.gross_profit - n.deposit_loss AS profit_copper, n.prev_gross_profit - n.deposit_loss AS prev_profit_copper,
+                    IF(n.reagent_cost > 0, (n.gross_profit - n.deposit_loss) / n.reagent_cost * 100.0, NULL) AS roi_percent
+                FROM net n
+            ),
             computed AS (
                 SELECT
                     b.*,
@@ -279,7 +283,7 @@ class CraftingSearchRepository(
                         WHEN b.prev_profit_copper IS NULL OR b.profit_copper IS NULL OR b.prev_profit_copper = 0 THEN NULL
                         ELSE ((b.profit_copper - b.prev_profit_copper) / b.prev_profit_copper) * 100.0
                     END AS profit_change_percent
-                FROM base b
+                FROM profits b
             )
             """.trimIndent()
     }

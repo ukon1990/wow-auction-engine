@@ -49,6 +49,7 @@ import { toQuality } from '@core/utils/filter';
 import { getWowheadPageUrl } from '@core/utils/wowhead-tooltip-url';
 import type { CraftingTableRow } from '@features/crafting/crafting-browser.models';
 import { AddonItemSummaryComponent } from '@features/profile/addon-data/addon-item-summary.component';
+import { DepositLossComponent } from '@shared/deposit-loss/deposit-loss.component';
 import { ItemLinkComponent, type ItemLinkMode } from '@shared/item-link/item-link.component';
 import {
   PriceSourceComponent,
@@ -97,6 +98,7 @@ let nextPanelId = 0;
   // Layout follows the panel's own width, so it also fits the narrow pane beside a table.
   host: { class: '@container block' },
   imports: [
+    DepositLossComponent,
     FactionComparisonComponent,
     AddonItemSummaryComponent,
     ChartPanelComponent,
@@ -224,10 +226,8 @@ export class MarketItemDetailPanelComponent {
 
   protected readonly selectedCrafting = computed<AuctionMarketItemCraftingDetail | null>(() => {
     const craftings = this.detail()?.craftings ?? [];
-    if (!craftings.length) return null;
-    return (
-      craftings.find((crafting) => crafting.recipeId === this.selectedRecipeId()) ?? craftings[0]
-    );
+    const selected = craftings.find(({ recipeId }) => recipeId === this.selectedRecipeId());
+    return selected ?? craftings[0] ?? null;
   });
 
   protected readonly recipeOptions = computed<readonly PillToggleOption[]>(() =>

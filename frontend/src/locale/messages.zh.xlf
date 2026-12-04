@@ -7790,6 +7790,8 @@
           <context context-type="linenumber">276</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="crafting.depositLoss" datatype="html"><source>Deposit loss (expected)</source><target>保证金损失（预期）</target></trans-unit>
+      <trans-unit id="crafting.depositLossHint" datatype="html"><source>Deposit × unsold postings per sale, from the sale rate</source><target>保证金 × 每次售出的未售出拍卖数，按销售率计算</target></trans-unit>
     </body>
   </file>
 </xliff>
