@@ -39,7 +39,7 @@ enum class WorldSourceKind(
     OBJECT("object", "contrib_object", "object_id", listOf("object", "fishing")),
     ;
 
-    fun nameSql(id: String): String = nameOf(table, idColumn, id)
+    fun nameSql(id: String): String = if (this == NPC) npcNameOf(id) else nameOf(table, idColumn, id)
 }
 
 /** The houses an item is priced on: a realm or Forever house, its commodity house and TSM's region (retail only). */
@@ -302,8 +302,8 @@ class WorldRepository(
             SELECT g.*, ${npcActivity("g.ref_id", if (kind == WorldSourceKind.NPC) "TRUE" else "FALSE")}, ${mainMap(kind, "g.ref_id")}
             FROM (
                 SELECT m.ref_id, ${kind.nameSql("m.ref_id")} AS name
-                FROM (SELECT DISTINCT ${kind.idColumn} AS ref_id FROM ${kind.table}
-                      WHERE game_version_id = :gameVersionId AND name LIKE :like ESCAPE '!') m
+                FROM (SELECT DISTINCT ${kind.idColumn} AS ref_id FROM ${kind.table} WHERE game_version_id = :gameVersionId AND name LIKE :like ESCAPE '!'
+                      ${if (kind == WorldSourceKind.NPC) "UNION $WOWHEAD_NPC_SEARCH" else ""}) m
                 ORDER BY name, m.ref_id LIMIT $SEARCH_LIMIT
             ) g
             ORDER BY g.name, g.ref_id

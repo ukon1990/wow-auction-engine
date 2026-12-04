@@ -34,6 +34,9 @@ wae:
         zones-cache: PT0S
         routes-cache: PT0S
         dungeons-cache: PT0S
+        npc-names:
+            enabled: false
+            request-interval: PT0S
     s3:
         buckets:
             northamerica:

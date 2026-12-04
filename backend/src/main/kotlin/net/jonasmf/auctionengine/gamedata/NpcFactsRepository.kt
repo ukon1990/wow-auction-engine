@@ -32,10 +32,12 @@ class NpcFactsRepository(
             jdbc
                 .query(
                     """
-                    SELECT npc_id, MIN(level_min) AS level_min, MAX(level_max) AS level_max, MAX(seen_at_once) AS seen_at_once,
-                           MAX(seen_in_window) AS seen_in_window, $NEWEST_FACTS
-                    FROM contrib_npc WHERE game_version_id = :gameVersionId AND npc_id IN (:ids)
-                    GROUP BY npc_id
+                    SELECT f.*, w.level_min AS wowhead_level_min, w.level_max AS wowhead_level_max, w.classification AS wowhead_classification
+                    FROM (SELECT npc_id, MIN(level_min) AS level_min, MAX(level_max) AS level_max, MAX(seen_at_once) AS seen_at_once,
+                                 MAX(seen_in_window) AS seen_in_window, $NEWEST_FACTS
+                          FROM contrib_npc WHERE game_version_id = :gameVersionId AND npc_id IN (:ids)
+                          GROUP BY npc_id) f
+                    LEFT JOIN wowhead_npc w ON w.game_version_id = :gameVersionId AND w.npc_id = f.npc_id AND w.locale = 'en'
                     """.trimIndent(),
                     mapOf("gameVersionId" to gameVersionId, "ids" to npcIds.distinct()),
                 ) { rs, _ -> rs.getInt("npc_id") to rs.npcFacts() }
@@ -44,13 +46,15 @@ class NpcFactsRepository(
         }
 }
 
+/** Without contributed levels (units are hidden inside instances) Wowhead's levels and classification stand in. */
 private fun ResultSet.npcFacts(): NpcFacts {
     fun int(column: String) = getInt(column).takeUnless { wasNull() }
+    val source = if (int("level_min") == null && int("level_max") == null) "wowhead_" else ""
     return NpcFacts(
         title = getString("title"),
-        levelMin = int("level_min"),
-        levelMax = int("level_max"),
-        classification = getString("classification")?.let { NpcFacts.Classification.forValue(it) },
+        levelMin = int("${source}level_min"),
+        levelMax = int("${source}level_max"),
+        classification = (getString("classification") ?: getString("${source}classification"))?.let { NpcFacts.Classification.forValue(it) },
         creatureTypeId = int("creature_type_id"),
         creatureType = getString("creature_type"),
         family = getString("family"),

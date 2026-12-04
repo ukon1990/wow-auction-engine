@@ -32,7 +32,15 @@ internal fun nameOf(
     id: String,
 ) = "(SELECT n.name FROM $table n WHERE n.game_version_id = :gameVersionId AND n.$idColumn = $id AND n.name IS NOT NULL ORDER BY n.import_id DESC LIMIT 1)"
 
-private val NPC_NAME = nameOf("contrib_npc", "npc_id", "g.npc_id")
+/** The contributed name of NPC `$id`, else the one Wowhead gave (`wowhead/WowheadNpcLookup.kt`). */
+internal fun npcNameOf(id: String) =
+    "COALESCE(${nameOf("contrib_npc", "npc_id", id)}, (SELECT w.name FROM wowhead_npc w WHERE w.game_version_id = :gameVersionId AND w.npc_id = $id AND w.locale = 'en'))"
+
+/** Contributed NPCs without a contributed name that Wowhead named like `:like` (world search). */
+internal const val WOWHEAD_NPC_SEARCH =
+    "SELECT npc_id FROM wowhead_npc WHERE game_version_id = :gameVersionId AND locale = 'en' AND name LIKE :like ESCAPE '!'"
+
+private val NPC_NAME = npcNameOf("g.npc_id")
 
 /** Trainer rows teaching a service named like the item, in English or the request's locale. */
 private const val TRAINER_MATCH =
@@ -121,7 +129,7 @@ class ItemSourceRepository(
             """
             WITH ${lootScopeCte(ITEM_SOURCES)}
             SELECT g.*, s.opened, s.players, s.build_scope, s.build,
-                   CASE WHEN g.source_kind IN ('kill', 'pickpocket', 'gather') THEN ${nameOf("contrib_npc", "npc_id", "g.source_id")}
+                   CASE WHEN g.source_kind IN ('kill', 'pickpocket', 'gather') THEN ${npcNameOf("g.source_id")}
                         WHEN g.source_kind = 'object' THEN ${nameOf("contrib_object", "object_id", "g.source_id")}
                    END AS source_name
             FROM (

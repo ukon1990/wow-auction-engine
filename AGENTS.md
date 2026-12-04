@@ -139,6 +139,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   `WAE_ANALYTICS_TRACE_RETENTION`, `WAE_ANALYTICS_TRACE_MAX_ROWS`, `WAE_ANALYTICS_TRACE_SLOW_MS`,
   `WAE_ANALYTICS_TRACE_SAMPLE_RATE`, `WAE_TRACING_ENABLED`, `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
   `WAE_ANALYTICS_GEOIP_DATABASE` (backend).
+- `WAE_WOWHEAD_NPC_NAMES_ENABLED` (backend, default true): hourly Wowhead lookup of names, levels and
+  classification of contributed NPCs the addon could not name (dungeon mobs); outbound HTTPS to
+  `nether.wowhead.com`, 1 request a second ([`docs/game-maps.md`](docs/game-maps.md)).
 - Pages need synced data: the first Blizzard sync starts about 30 s after backend start and needs
   `BLIZZARD_CLIENT_ID`/`BLIZZARD_CLIENT_SECRET`.
 

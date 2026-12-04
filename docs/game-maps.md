@@ -15,6 +15,18 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   other facts take the newest upload's value; on read (`gamedata/NpcFactsRepository.kt`) the widest level range, the
   largest counts and per fact the newest import's value win. Family ids without a name are not sent. `contrib_npc.faction`
   is the faction of the players who saw the NPC, not the NPC's own, and is not shown.
+- NPC names come from the addon (`contrib_npc.name`, newest import's non-null one). Inside instances the game client
+  hides unit names and facts, so dungeon mobs arrive without them. An hourly background job
+  (`gamedata/wowhead/WowheadNpcLookup.kt`, V50 `wowhead_npc`) looks up contributed NPCs without a contributed name on
+  Wowhead's tooltip endpoint (`nether.wowhead.com/tooltip/npc/<id>?dataEnv=1` for retail, `/forever/tooltip/...` for
+  Forever, `/mop-classic/...&dataEnv=15` for MoP Classic, English only, the sections the frontend links), one request
+  a second and at most 200 a run, retrying 429 and 5xx with backoff. It stores the name, level range and
+  classification (elite, rare, rare elite; Wowhead's Forever tooltips do not mark bosses) per game version, NPC and
+  locale; a miss is stored with no name and asked again after 30 days (`wae.world.npc-names.retry-misses-after`).
+  Reads fall back to it in one place: `npcNameOf` (`gamedata/ItemSourceRepository.kt`, used by every NPC name in World
+  places, NPC pages, dungeon mobs, routes, item sources and search) and `NpcFactsRepository` (levels and
+  classification when no collector read levels). Contributed values always win. Only the NPC id and game version are
+  sent. Off with `WAE_WOWHEAD_NPC_NAMES_ENABLED=false` (`wae.world.npc-names.enabled`; off in tests).
 - Players are people: every `players` count and minimum-player threshold counts distinct accounts
   (`addon_collector.owner_subject`), not collectors (one per addon install). Counts still sum per collector and epoch,
   as two installs record different events. No account identity leaves the server.
