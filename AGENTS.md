@@ -52,7 +52,7 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   pan-and-zoom map of every world (continent minimap tiles over the world map art, count bubbles far out, pins and
   dungeon entrances close up, NPC pins as round portraits where Blizzard has one, kind filters; pin tooltips and cards show NPC facts (title, level, classification,
   type, reactions to both factions), worth per kill with its coin/vendor/auction split and kills, players and most
-  seen at once; the zone under the view's centre is the current one, `?zone=`), dungeons
+  seen at once; the zone under the view's centre is the current one, `?zone=`; clicking a pin highlights that NPC's or object's other spawns and outlines close groups ("spawn areas"), with its card beside the pin outside the map), dungeons
   and caves as their own map with floor buttons and "Back to <zone>", and a place list led by worth per kill/loot
   (AH / Vendor / Coin tags), sortable by value. A "Dungeons" tab beside "Places" and "Farming routes"
   (`?list=dungeons`, also opened from a link under the intro) lists the dungeons players ran with runs, players, mobs

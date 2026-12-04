@@ -1,4 +1,4 @@
-import type { GameMap, GameMapPicture } from '@api/generated';
+import type { GameMap, GameMapPicture, MapPoint } from '@api/generated';
 
 export type PlaceKind = 'node' | 'mob' | 'vendor' | 'trainer';
 export const PLACE_KINDS: readonly PlaceKind[] = ['node', 'mob', 'vendor', 'trainer'];
@@ -29,6 +29,14 @@ export interface MapPin {
   readonly portraitUrl?: string | null;
   /** A route stop's number: drawn as a numbered badge, never hidden by the kind chips. */
   readonly order?: number;
+  /** The NPC or object it is a spot of: selecting a pin rings the pins of its target and fades the others. */
+  readonly target?: string;
+}
+
+/** An outline around close spots of the selected target, in its kind's colour. */
+export interface SpawnArea {
+  readonly kind: PlaceKind;
+  readonly points: readonly MapPoint[];
 }
 
 /** A pin's drawn width in px: portraits get room for their ring. */

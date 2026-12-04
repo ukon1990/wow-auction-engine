@@ -32,8 +32,6 @@ import {
   type MapPin,
   mapOptions,
   mapTypeLabel,
-  npcName,
-  objectName,
   type PlaceKind,
   pinSize,
 } from '@shared/map-picture/map.helpers';
@@ -55,6 +53,7 @@ import {
   innerMaps,
   kindsInView,
   shownPlaces,
+  spawnsOf,
   toRoot,
   withRootRect,
   zoneAtCentre,
@@ -72,7 +71,7 @@ import {
 } from './world-routes';
 import { WorldDungeonsComponent } from './world-dungeons.component';
 import { WorldRoutesComponent } from './world-routes.component';
-import { dungeonName, injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
+import { dungeonName, injectWorldQuery, placeName, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** One NPC or object on a map: its first place, how many places, and its page. */
 interface WorldRow {
@@ -97,9 +96,6 @@ const sameIds = (first: ReadonlySet<number>, second: ReadonlySet<number>) =>
   first.size === second.size && [...first].every((id) => second.has(id));
 
 const worthOf = (place: WorldPlace) => place.worthWithProfessions ?? place.valuePerLoot ?? -1;
-
-const placeName = (place: WorldPlace) =>
-  (place.kind === 'npc' ? npcName : objectName)(place.refId, place.name);
 
 /**
  * Vendors, mobs, nodes and trainers players saw, on one flat map of every world, with a search over all of them.
@@ -372,6 +368,15 @@ export class WorldPage {
       ),
   );
   protected readonly selectedRow = computed(() => this.rowsByKey().get(this.selectedKey() ?? ''));
+  /** The selected NPC's or object's spots in view and spawn areas, on the maps whose pins are shown. */
+  protected readonly spawns = computed(() =>
+    spawnsOf(
+      this.selectedRow()?.place,
+      this.innerMap() ? [this.selectedId()!] : [...this.expanded()],
+      this.view(),
+      (id) => [this.mapsById().get(id)?.rect, this.placesOf(id)],
+    ),
+  );
 
   protected readonly search = signal('');
   /** Debounced: a new term cancels the wait and the request of the previous one. */
@@ -658,6 +663,7 @@ export class WorldPage {
       ...position(place),
       size: pinSize(place.kills ?? 0, most),
       portraitUrl: place.portraitUrl,
+      target: `${place.kind}:${place.refId}`,
       label: [
         placeName(place),
         WORLD_ROLE_LABELS[place.role],

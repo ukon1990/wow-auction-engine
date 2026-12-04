@@ -29,6 +29,7 @@ function pin(overrides: Partial<MapPin>): MapPin {
 
 /** Records what the component draws, standing in for Leaflet, which jsdom cannot render. */
 function fakeLeaflet() {
+  const anchor = document.createElement('div');
   const layer = () => {
     const self = {
       addTo: () => self,
@@ -38,6 +39,7 @@ function fakeLeaflet() {
       eachLayer: vi.fn(),
       addLayer: vi.fn(() => self),
       removeLayer: vi.fn(() => self),
+      getElement: () => anchor,
     };
     return self;
   };
@@ -51,6 +53,7 @@ function fakeLeaflet() {
       getWest: () => 64,
       getSouth: () => -60,
       getEast: () => 128,
+      contains: () => true,
     }),
     remove: vi.fn(),
     getSize: () => ({ x: 512, y: 256 }),
@@ -65,6 +68,7 @@ function fakeLeaflet() {
     setMaxBounds: vi.fn(),
     fitBounds: vi.fn(),
     invalidateSize: vi.fn(),
+    createPane: () => document.createElement('div'),
     scrollWheelZoom: { enable: vi.fn(), disable: vi.fn() },
   };
   const bounds = { pad: () => bounds, getSouthEast: () => [0, 0] };
@@ -281,6 +285,41 @@ describe('MapPictureComponent', () => {
     expect(lib.circleMarker).not.toHaveBeenCalled();
   });
 
+  it('rings the pins of the selected pin’s target, fades the others and outlines its spawn areas', async () => {
+    const { fixture, lib } = await render(zone, [
+      pin({ target: 'npc:8' }),
+      pin({ key: 'b', kind: 'mob', target: 'npc:8', x: 0.5 }),
+      pin({ key: 'c', kind: 'mob', target: 'npc:9' }),
+    ]);
+    lib.circleMarker.mockClear();
+
+    fixture.componentInstance.selectedKey.set('a');
+    fixture.componentRef.setInput('areas', [
+      {
+        kind: 'mob',
+        points: [
+          { x: 0.25, y: 0.5 },
+          { x: 0.5, y: 0.5 },
+        ],
+      },
+    ]);
+    await fixture.whenStable();
+
+    const calls = lib.circleMarker.mock.calls as unknown as [unknown, { className: string }][];
+    expect(calls.map(([, options]) => options.className)).toEqual([
+      'tw-map-pin tw-map-pin--node tw-map-match',
+      'tw-map-pin tw-map-pin--mob tw-map-match',
+      'tw-map-pin tw-map-pin--mob tw-map-faded',
+    ]);
+    expect(lib.polygon).toHaveBeenCalledWith(
+      [
+        [-64, 64],
+        [-64, 128],
+      ],
+      expect.objectContaining({ className: 'tw-map-area tw-map-area--mob', interactive: false }),
+    );
+  });
+
   it('marks child maps with buttons that open them', async () => {
     const { fixture, lib } = await render();
     const opened = vi.fn();
@@ -369,33 +408,38 @@ describe('MapPictureComponent', () => {
         ([event]: unknown[]) => event === 'click',
       )![1]();
 
-    it('opens the card at a clicked pin, focuses its link and moves to the next pin clicked', async () => {
-      const { fixture, lib, popup } = await render(zone, pins, null, null, true);
-      document.body.append(popup.content);
+    const card = () => document.querySelector<HTMLElement>('.tw-map-card');
+
+    it('opens the card at a clicked pin outside the map, without moving the map, and moves it to the next pin', async () => {
+      const { fixture, element, lib, view } = await render(zone, pins, null, null, true);
 
       clickPin(lib, 0);
       await fixture.whenStable();
       expect(fixture.componentInstance.selectedKey()).toBe('a');
-      expect(popup.setLatLng).toHaveBeenLastCalledWith([-64, 64]);
-      expect(popup.openOn).toHaveBeenCalledTimes(1);
+      expect(lib.popup).not.toHaveBeenCalled();
+      expect(view.fitBounds).toHaveBeenCalledTimes(1);
+      expect(lib.marker).toHaveBeenLastCalledWith(
+        [-64, 64],
+        expect.objectContaining({ interactive: false }),
+      );
+      expect(card()?.textContent).toContain('Martie');
+      expect(element.contains(card())).toBe(false);
       expect(document.activeElement?.textContent).toBe('Martie');
 
       fixture.componentInstance.selectedKey.set('b');
       await fixture.whenStable();
-      expect(popup.setLatLng).toHaveBeenLastCalledWith([-64, 128]);
-      expect(popup.options.offset).toEqual([0, -7]);
-      popup.content.remove();
+      expect(lib.marker).toHaveBeenLastCalledWith([-64, 128], expect.anything());
+      expect(view.on).toHaveBeenCalledWith('move zoomend', expect.any(Function));
     });
 
-    it('closes on Escape and the close button, giving the focus back, and clears the selection', async () => {
-      const { fixture, popup } = await render(zone, pins, null, null, true);
-      document.body.append(popup.content);
+    it('closes on Escape, the close button and a click on the map, giving the focus back', async () => {
+      const { fixture, element, view } = await render(zone, pins, null, null, true);
       const row = document.body.appendChild(document.createElement('button'));
       row.focus();
 
       fixture.componentInstance.selectedKey.set('a');
       await fixture.whenStable();
-      popup.content
+      card()!
         .querySelector('a')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(fixture.componentInstance.selectedKey()).toBeNull();
@@ -403,22 +447,35 @@ describe('MapPictureComponent', () => {
 
       fixture.componentInstance.selectedKey.set('b');
       await fixture.whenStable();
-      popup.content.querySelector<HTMLElement>('[aria-label="Close details"]')!.click();
+      card()!.querySelector<HTMLElement>('[aria-label="Close details"]')!.click();
       expect(fixture.componentInstance.selectedKey()).toBeNull();
-      popup.content.remove();
+      await fixture.whenStable();
+      expect(card()).toBeNull();
+
+      fixture.componentInstance.selectedKey.set('a');
+      await fixture.whenStable();
+      view.handlers['click']();
+      expect(fixture.componentInstance.selectedKey()).toBeNull();
+
+      fixture.componentInstance.selectedKey.set('a');
+      await fixture.whenStable();
+      element
+        .querySelector('[role="region"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(fixture.componentInstance.selectedKey()).toBeNull();
       row.remove();
     });
 
     it('closes when the pin is no longer shown', async () => {
-      const { fixture, popup } = await render(zone, pins, null, null, true);
+      const { fixture } = await render(zone, pins, null, null, true);
       fixture.componentInstance.selectedKey.set('a');
       await fixture.whenStable();
 
       fixture.componentRef.setInput('pins', [pins[1]]);
       await fixture.whenStable();
 
-      expect(popup.close).toHaveBeenCalled();
       expect(fixture.componentInstance.selectedKey()).toBeNull();
+      expect(card()).toBeNull();
     });
 
     it('leaves pins without a card when there is no popup', async () => {

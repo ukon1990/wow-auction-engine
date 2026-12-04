@@ -1,11 +1,20 @@
-import type { MapPoint, MapRect, PlaceKindCounts, WorldAtlas, WorldAtlasMap } from '@api/generated';
+import type {
+  MapPoint,
+  MapRect,
+  PlaceKindCounts,
+  WorldAtlas,
+  WorldAtlasMap,
+  WorldPlace,
+} from '@api/generated';
 import { intersects, rectWidth } from '@shared/map-picture/atlas-layers';
 import {
   type MapMarker,
   mapTypeLabel,
   PLACE_KINDS,
   type PlaceKind,
+  type SpawnArea,
 } from '@shared/map-picture/map.helpers';
+import { groupSpots, paddedHull } from '@shared/map-picture/spawn-areas';
 
 /** A map at least this share of the view wide shows its pins and the bubbles of the maps inside it. */
 const EXPAND_SHARE = 0.4;
@@ -195,4 +204,41 @@ export function buildingMaps(
   }
   for (const each of maps) if (view && each.rect && intersects(each.rect, view)) ids.add(each.id);
   return [...ids].map((id) => byId.get(id)!).filter((map) => map.building);
+}
+
+/** Spots of one target closer than this (share of their map's width) are one spawn area, outlined this far around. */
+const SPAWN_DISTANCE = 0.02;
+const SPAWN_PADDING = 0.008;
+
+/**
+ * The spots of `place`'s NPC or object in `view` on the given maps (`mapOf`: their rect on the root, if any, and
+ * places), grouped into spawn areas that never span maps; areas of more than one spot get an outline.
+ */
+export function spawnsOf(
+  place: WorldPlace | undefined,
+  mapIds: readonly number[],
+  view: MapRect | null,
+  mapOf: (id: number) => readonly [MapRect | null | undefined, readonly WorldPlace[]],
+): { spots: number; count: number; areas: SpawnArea[] } | null {
+  if (!place) return null;
+  const groups = mapIds.flatMap((id) => {
+    const [rect, places] = mapOf(id);
+    const position = (spot: MapPoint) => (rect ? toRoot(rect, spot) : spot);
+    const inView = ({ x, y }: MapPoint) =>
+      !rect || !view || (view.x0 <= x && x <= view.x1 && view.y0 <= y && y <= view.y1);
+    const spots = places.filter(
+      (spot) => spot.kind === place.kind && spot.refId === place.refId && inView(position(spot)),
+    );
+    return groupSpots(spots, SPAWN_DISTANCE).map((group) => ({ group, position }));
+  });
+  return {
+    spots: groups.reduce((sum, { group }) => sum + group.length, 0),
+    count: groups.length,
+    areas: groups
+      .filter(({ group }) => group.length > 1)
+      .map(({ group, position }) => ({
+        kind: place.role,
+        points: paddedHull(group, SPAWN_PADDING).map(position),
+      })),
+  };
 }

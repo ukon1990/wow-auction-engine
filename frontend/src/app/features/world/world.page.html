@@ -333,6 +333,7 @@
                       [focus]="focus()"
                       [pins]="atlasPins()"
                       [path]="atlasRoute()?.path ?? []"
+                      [areas]="(!innerMap() && spawns()?.areas) || []"
                       [filters]="!atlasRoute()"
                       [markers]="markers()"
                       [(hiddenKinds)]="hiddenKinds"
@@ -354,6 +355,7 @@
                     [map]="inner"
                     [pins]="innerPins()"
                     [path]="innerRoute()?.path ?? []"
+                    [areas]="spawns()?.areas ?? []"
                     [filters]="!innerRoute()"
                     [(hiddenKinds)]="hiddenKinds"
                     [popup]="placeCard"
@@ -562,6 +564,10 @@
 <ng-template #placeCard>
   @if (selectedRow(); as row) {
     <app-place-tip [target]="row.place" [row]="row" [link]="row.link" />
+    @if (spawns(); as spawns) {
+      <!-- prettier-ignore -->
+      <p class="mt-1 text-xs text-on-surface-variant"><ng-container i18n="@@world.spawns.inView">{spawns.spots, plural, =1 {1 spawn in view} other {{{ spawns.spots | number }} spawns in view}}</ng-container> · <ng-container i18n="@@world.spawns.areas">{spawns.count, plural, =1 {1 area} other {{{ spawns.count | number }} areas}}</ng-container></p>
+    }
     <a class="mt-1 inline-block text-xs font-semibold underline" [routerLink]="row.link">
       @if (row.place.kind === 'npc') {
         <ng-container i18n="@@world.openNpc">Open NPC page</ng-container>

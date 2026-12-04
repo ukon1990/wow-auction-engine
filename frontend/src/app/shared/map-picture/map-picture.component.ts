@@ -1,3 +1,4 @@
+import { CdkConnectedOverlay, type ConnectedPosition } from '@angular/cdk/overlay';
 import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -35,6 +36,7 @@ import {
   PLACE_KIND_LABELS,
   PLACE_KINDS,
   type PlaceKind,
+  type SpawnArea,
   toLatLng,
 } from './map.helpers';
 
@@ -76,8 +78,9 @@ function loadStylesheet(document: Document, href: string): Promise<void> {
  * With an `atlas`, it draws every map of the atlas on one flat map instead (`map` is then the root): pins and
  * markers are 0..1 of the root, `focus` frames a part of it, and each move reports the part in view.
  *
- * With a `popup` template, a clicked pin (or a `selectedKey` set by the caller) opens it as a card at the pin; the
- * card takes the focus, and Escape or its close button closes it and gives the focus back. With a `tooltip` template
+ * With a `popup` template, a clicked pin (or a `selectedKey` set by the caller) opens it as a card at the pin, in the
+ * page's overlay layer so the map box never clips it; the card takes the focus, and Escape, its close button or a
+ * click on the map closes it (giving the focus back). With a `tooltip` template
  * (context: the pin), it is shown on hover instead of the pin's label.
  *
  * Leaflet loads in the browser only, once the map box has a size. Scroll-wheel zoom waits until the map is focused
@@ -85,7 +88,7 @@ function loadStylesheet(document: Document, href: string): Promise<void> {
  */
 @Component({
   selector: 'app-map-picture',
-  imports: [DecimalPipe, NgTemplateOutlet],
+  imports: [CdkConnectedOverlay, DecimalPipe, NgTemplateOutlet],
   templateUrl: './map-picture.component.html',
   styleUrl: './map-picture.component.css',
   encapsulation: ViewEncapsulation.None,
@@ -98,6 +101,8 @@ export class MapPictureComponent {
   readonly markers = input<readonly MapMarker[]>([]);
   /** A closed loop through these spots (a farming route), drawn under the pins. */
   readonly path = input<readonly MapPoint[]>([]);
+  /** Soft outlines drawn under the pins (the selected target's spawn areas). */
+  readonly areas = input<readonly SpawnArea[]>([]);
   /** Shows the kind chips that hide and show pins. */
   readonly filters = input(true);
   readonly hiddenKinds = model<ReadonlySet<PlaceKind>>(new Set());
@@ -118,14 +123,25 @@ export class MapPictureComponent {
   private readonly loadLeaflet = inject(LEAFLET_LOADER);
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly markerButtons = viewChildren<ElementRef<HTMLElement>>('markerButton');
-  private readonly popupCard = viewChild.required<ElementRef<HTMLElement>>('popupCard');
+  private readonly popupCard = viewChild<ElementRef<HTMLElement>>('popupCard');
+  private readonly cardOverlay = viewChild(CdkConnectedOverlay);
   private readonly tooltipLayer = inject(TooltipLayerService);
   private readonly leaflet = signal<{ lib: LeafletModule; view: Leaflet.Map } | null>(null);
   private readonly failedPictureId = signal<number | null>(null);
   /** The single picture's natural size, for maps whose tiles are not built yet. */
   private readonly singlePicture = signal<{ id: number; size: PictureSize } | null>(null);
   private bounds?: Leaflet.LatLngBounds;
-  private openPopup?: { popup: Leaflet.Popup; key: string | null; returnFocus?: HTMLElement };
+  /** The pin whose card is shown, where the focus goes back to, and whether the card still has to take it. */
+  private card: { key: string; returnFocus?: HTMLElement; focus: boolean } | null = null;
+  /** The element at the selected pin that the card hangs from in the page's overlay layer; null while hidden. */
+  protected readonly cardAnchor = signal<HTMLElement | null>(null);
+  /** Below the pin, else above, right or left, pushed into the window; the card scrolls inside. */
+  protected readonly cardPositions: ConnectedPosition[] = [
+    { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top', offsetY: 6 },
+    { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom', offsetY: -6 },
+    { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center', offsetX: 6 },
+    { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center', offsetX: -6 },
+  ];
   /** The map last fitted into view: a redraw of the same map keeps the user's pan and zoom. */
   private fittedId?: number;
   private loading = false;
@@ -177,6 +193,10 @@ export class MapPictureComponent {
       (pin) => pin.order != null || !this.filters() || !this.hiddenKinds().has(pin.kind),
     ),
   );
+  /** The selected pin's target, whose pins are ringed while the others fade. */
+  private readonly selectedTarget = computed(
+    () => this.visiblePins().find((pin) => pin.key === this.selectedKey())?.target,
+  );
   protected readonly kindColors = PLACE_KIND_COLORS;
 
   constructor() {
@@ -193,9 +213,12 @@ export class MapPictureComponent {
     });
     afterRenderEffect((onCleanup) => this.drawPicture(onCleanup));
     afterRenderEffect((onCleanup) => this.drawPath(onCleanup));
+    afterRenderEffect((onCleanup) => this.drawAreas(onCleanup));
     afterRenderEffect((onCleanup) => this.drawPins(onCleanup));
     afterRenderEffect((onCleanup) => this.drawMarkers(onCleanup));
-    afterRenderEffect(() => this.drawPopup());
+    afterRenderEffect((onCleanup) => this.drawPopup(onCleanup));
+    // Once the card is rendered at its (new) pin.
+    afterRenderEffect(() => this.cardAnchor() && this.popupCard() && this.focusCard());
     // Each new focus is flown to once; a redraw (a fetched atlas, a resized box) keeps the user's view.
     let flownTo: MapRect | null = null;
     afterRenderEffect(() => {
@@ -215,11 +238,11 @@ export class MapPictureComponent {
     });
   }
 
-  /** Closes the card and gives the focus back to where it was before the card took it. */
+  /** Closes the card and gives the focus back to where it was before the card took it (the map, if that is gone). */
   protected closePopup(): void {
-    const returnFocus = this.openPopup?.returnFocus;
-    this.openPopup?.popup.close();
-    returnFocus?.focus();
+    const returnFocus = this.card?.returnFocus;
+    this.selectedKey.set(null);
+    (returnFocus?.isConnected ? returnFocus : this.container().nativeElement).focus();
   }
 
   protected resetView(): void {
@@ -263,6 +286,13 @@ export class MapPictureComponent {
       if (!element.contains(event.relatedTarget as Node | null)) view.scrollWheelZoom.disable();
     });
     view.on('moveend', () => this.moved(view));
+    // A click on the map or Escape while it has the focus closes the card.
+    view.on('click', () => this.selectedKey.set(null));
+    element.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.selectedKey.set(null);
+    });
+    // Spawn areas sit under the pins (overlay pane, z-index 400).
+    view.createPane('tw-areas').style.zIndex = '350';
     this.leaflet.set({ lib, view });
   }
 
@@ -364,21 +394,34 @@ export class MapPictureComponent {
     const { lib, view } = leaflet;
     const tooltip = this.tooltip();
     const hideTip = () => this.tooltipLayer.hide(this);
+    const target = this.selectedTarget();
     const group = lib.layerGroup(
       this.visiblePins().map((pin) => {
         const at = toLatLng(pin.x, pin.y, size);
+        const state = !target ? '' : pin.target === target ? ' tw-map-match' : ' tw-map-faded';
         const layer = (
           pin.portraitUrl || pin.order != null
-            ? lib.marker(at, { icon: this.markerIcon(lib, pin), keyboard: false })
+            ? lib.marker(at, { icon: this.markerIcon(lib, pin, state), keyboard: false })
             : lib.circleMarker(at, {
                 radius: pin.size / 2,
-                className: `tw-map-pin tw-map-pin--${pin.kind}`,
+                className: `tw-map-pin tw-map-pin--${pin.kind}${state}`,
                 weight: 2,
                 fillOpacity: 0.9,
+                // A pin click must not reach the map, whose click closes the card.
+                bubblingMouseEvents: false,
               })
-        ).on('click', () => this.popup() && this.selectedKey.set(pin.key));
+        ).on('click', () => {
+          // The card replaces the hover tooltip.
+          hideTip();
+          if (this.popup()) this.selectedKey.set(pin.key);
+        });
         return tooltip
-          ? layer.on({ mouseover: () => this.showTip(view, tooltip, pin, at), mouseout: hideTip })
+          ? layer.on({
+              // The selected pin has its card instead.
+              mouseover: () =>
+                pin.key !== this.selectedKey() && this.showTip(view, tooltip, pin, at),
+              mouseout: hideTip,
+            })
           : layer.bindTooltip(pin.label, { direction: 'right', className: 'tw-map-tooltip' });
       }),
     );
@@ -415,7 +458,7 @@ export class MapPictureComponent {
    * A route stop's numbered badge, else a round portrait ringed in the kind's colour; loaded lazily, so pins far out
    * of view cost little.
    */
-  private markerIcon(lib: LeafletModule, pin: MapPin): Leaflet.DivIcon {
+  private markerIcon(lib: LeafletModule, pin: MapPin, state: string): Leaflet.DivIcon {
     const document = this.container().nativeElement.ownerDocument;
     const diameter = pinDiameter(pin);
     if (pin.order != null) {
@@ -434,7 +477,11 @@ export class MapPictureComponent {
     image.loading = 'lazy';
     image.decoding = 'async';
     image.className = `tw-map-portrait tw-map-portrait--${pin.kind}`;
-    return lib.divIcon({ html: image, className: 'tw-map-marker', iconSize: [diameter, diameter] });
+    return lib.divIcon({
+      html: image,
+      className: `tw-map-marker${state}`,
+      iconSize: [diameter, diameter],
+    });
   }
 
   /** The route's loop as one closed line, not clickable, so the pins on it stay easy to hit. */
@@ -450,6 +497,28 @@ export class MapPictureComponent {
       )
       .addTo(leaflet.view);
     onCleanup(() => line.remove());
+  }
+
+  /** The spawn areas as soft outlines under the pins, not clickable. */
+  private drawAreas(onCleanup: (cleanup: () => void) => void): void {
+    const leaflet = this.leaflet();
+    const size = this.pictureSize();
+    if (!leaflet || !size || !this.showPicture()) return;
+    const group = leaflet.lib
+      .layerGroup(
+        this.areas().map((area) =>
+          leaflet.lib.polygon(
+            area.points.map((spot) => toLatLng(spot.x, spot.y, size)),
+            {
+              className: `tw-map-area tw-map-area--${area.kind}`,
+              pane: 'tw-areas',
+              interactive: false,
+            },
+          ),
+        ),
+      )
+      .addTo(leaflet.view);
+    onCleanup(() => group.remove());
   }
 
   /**
@@ -480,39 +549,64 @@ export class MapPictureComponent {
   }
 
   /**
-   * Opens the card at the selected pin, or moves it there, and focuses its first link; closes it while the pin is not
-   * shown. The card is a template element that Angular keeps rendering into; Leaflet only moves it into the popup.
+   * Hangs the card from an invisible marker at the selected pin (so it follows pans, zooms and page scrolls) and
+   * focuses its first link once for each newly selected pin; hides it while the pin is out of view, and clears the
+   * selection when the pin is no longer shown. The map never moves for the card.
    */
-  private drawPopup(): void {
+  private drawPopup(onCleanup: (cleanup: () => void) => void): void {
     const leaflet = this.leaflet();
     const size = this.pictureSize();
     const key = this.selectedKey();
-    const pin = this.visiblePins().find((each) => each.key === key);
-    if (!leaflet || !size || !this.popup()) return;
-    const card = this.popupCard().nativeElement;
-    if (!this.openPopup) {
-      const popup = leaflet.lib
-        .popup({ className: 'tw-map-popup', closeButton: false, maxWidth: 380 })
-        .setContent(card)
-        // A close from Leaflet (a click on the map) clears the selection, unless it already moved on.
-        .on('remove', () => {
-          if (this.selectedKey() === this.openPopup?.key) this.selectedKey.set(null);
-          this.openPopup!.key = null;
-        });
-      this.openPopup = { popup, key: null };
-    }
-    const open = this.openPopup;
+    const pin = this.popup() ? this.visiblePins().find((each) => each.key === key) : undefined;
+    if (!leaflet || !size) return;
     if (!pin) {
-      open.popup.close();
+      if (key == null || this.card?.key === key) {
+        this.card = null;
+        this.selectedKey.set(null);
+      }
+      this.cardAnchor.set(null);
       return;
     }
-    if (open.key === pin.key) return;
-    open.key = pin.key;
-    // Moving on from one card to the next keeps the place the first one took the focus from.
-    const active = card.ownerDocument.activeElement as HTMLElement | null;
-    if (active && !card.contains(active)) open.returnFocus = active;
-    open.popup.options.offset = [0, 7 - pinDiameter(pin) / 2];
-    open.popup.setLatLng(toLatLng(pin.x, pin.y, size)).openOn(leaflet.view);
-    card.querySelector<HTMLElement>('a, button')?.focus();
+    const { lib, view } = leaflet;
+    if (this.card?.key !== pin.key) this.newCard(pin.key);
+    const at = toLatLng(pin.x, pin.y, size);
+    const diameter = pinDiameter(pin);
+    const anchor = lib
+      .marker(at, {
+        icon: lib.divIcon({ className: 'tw-map-anchor', iconSize: [diameter, diameter] }),
+        interactive: false,
+        keyboard: false,
+      })
+      .addTo(view);
+    const place = () => {
+      this.cardAnchor.set(view.getBounds().contains(at) ? (anchor.getElement() ?? null) : null);
+      const overlay = untracked(this.cardOverlay)?.overlayRef;
+      if (overlay?.hasAttached()) overlay.updatePosition();
+    };
+    place();
+    view.on('move zoomend', place);
+    onCleanup(() => {
+      view.off('move zoomend', place);
+      anchor.remove();
+    });
+  }
+
+  /** A card for a newly selected pin; moving on from one card to the next keeps where the first took the focus from. */
+  private newCard(key: string): void {
+    const active = this.container().nativeElement.ownerDocument.activeElement as HTMLElement;
+    const inCard = untracked(this.popupCard)?.nativeElement.contains(active);
+    this.card = {
+      key,
+      returnFocus: this.card?.returnFocus ?? (inCard ? undefined : active),
+      focus: true,
+    };
+  }
+
+  /** Focuses the card's first link or button, once for each newly selected pin. */
+  private focusCard(): void {
+    const target = this.popupCard()?.nativeElement.querySelector<HTMLElement>('a, button');
+    if (!target || !this.card?.focus) return;
+    this.card.focus = false;
+    target.focus();
   }
 }

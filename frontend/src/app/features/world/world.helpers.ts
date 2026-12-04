@@ -4,8 +4,8 @@ import { computed, inject, PLATFORM_ID } from '@angular/core';
 import { LocaleService } from '@core/services/locale.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { gameVersionOf } from '@core/utils/forever-realm';
-import type { WorldDungeon } from '@api/generated';
-import type { PlaceKind } from '@shared/map-picture/map.helpers';
+import type { WorldDungeon, WorldPlace } from '@api/generated';
+import { npcName, objectName, type PlaceKind } from '@shared/map-picture/map.helpers';
 
 export const WORLD_ROLE_LABELS: Record<PlaceKind, string> = {
   mob: $localize`:@@world.role.mob:Mob`,
@@ -13,6 +13,9 @@ export const WORLD_ROLE_LABELS: Record<PlaceKind, string> = {
   vendor: $localize`:@@world.role.vendor:Vendor`,
   trainer: $localize`:@@world.role.trainer:Trainer`,
 };
+
+export const placeName = (place: WorldPlace) =>
+  (place.kind === 'npc' ? npcName : objectName)(place.refId, place.name);
 
 /**
  * What the World pages ask the API with: the realm's game version (World is hidden on MoP Classic), the house to

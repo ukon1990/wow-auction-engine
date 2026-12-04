@@ -1,4 +1,4 @@
-import type { WorldAtlasMap } from '@api/generated';
+import type { WorldAtlasMap, WorldPlace } from '@api/generated';
 import {
   atlasLayout,
   buildingMaps,
@@ -6,6 +6,7 @@ import {
   innerMaps,
   kindsInView,
   shownPlaces,
+  spawnsOf,
   toRoot,
   zoneAtCentre,
 } from './world-atlas.helpers';
@@ -181,5 +182,30 @@ describe('buildingMaps', () => {
   it('lists only the open map and its parents without a view', () => {
     expect(buildingMaps(all, 6, null).map(({ id }) => id)).toEqual([6, 2]);
     expect(buildingMaps(maps, 4, { x0: 0, y0: 0, x1: 1, y1: 1 })).toEqual([]);
+  });
+});
+
+describe('spawnsOf', () => {
+  const spot = (left: number, refId = 7) =>
+    ({ kind: 'npc', refId, role: 'mob', x: left, y: 0.5 }) as WorldPlace;
+  const places = [spot(0.1), spot(0.11), spot(0.5), spot(0.105, 8), spot(0.9)];
+  const halfRect = { x0: 0, y0: 0, x1: 0.5, y1: 1 };
+
+  it('counts the target’s spots in view and outlines the close ones per map, in their colour', () => {
+    const spawns = spawnsOf(spot(0.1), [1, 2], { x0: 0, y0: 0, x1: 0.4, y1: 1 }, (id) => [
+      id === 1 ? halfRect : { x0: 0.5, y0: 0, x1: 1, y1: 1 },
+      places,
+    ]);
+
+    expect(spawns?.spots).toBe(3);
+    expect(spawns?.count).toBe(2);
+    expect(spawns?.areas).toHaveLength(1);
+    expect(spawns?.areas[0].kind).toBe('mob');
+    expect(Math.max(...spawns!.areas[0].points.map((point) => point.x))).toBeLessThan(0.06);
+  });
+
+  it('takes every spot of a map shown on its own, and nothing without a selection', () => {
+    expect(spawnsOf(spot(0.1), [3], null, () => [undefined, places])?.spots).toBe(4);
+    expect(spawnsOf(undefined, [3], null, () => [undefined, places])).toBeNull();
   });
 });

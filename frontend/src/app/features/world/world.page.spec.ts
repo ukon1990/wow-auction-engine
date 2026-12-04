@@ -234,6 +234,15 @@ function mapPicture(harness: RouterTestingHarness, flat = true): MapPictureCompo
     .find((picture) => !!picture.atlas() === flat)!;
 }
 
+/** The selected pin's card, rendered from the map's popup template (the map shows it only once Leaflet runs). */
+function pinCard(picture: MapPictureComponent): HTMLElement {
+  const view = picture.popup()!.createEmbeddedView(null);
+  view.detectChanges();
+  const box = document.createElement('div');
+  box.append(...(view.rootNodes as Node[]));
+  return box;
+}
+
 /** Types a term into the search and waits for its results. */
 async function searchFor(harness: RouterTestingHarness, element: HTMLElement, term = 'red') {
   const input = element.querySelector<HTMLInputElement>('#world-search')!;
@@ -577,11 +586,11 @@ describe('WorldPage', () => {
     flat.selectedKey.set(flat.pins().find((pin) => pin.label.startsWith('Martie'))!.key);
     await harness.fixture.whenStable();
 
-    const link = [...element.querySelectorAll('a')].find((anchor) =>
+    const link = [...pinCard(flat).querySelectorAll('a')].find((anchor) =>
       anchor.textContent?.includes('Open NPC'),
     );
     expect(link?.getAttribute('href')).toBe('/world/npc/8');
-    expect(element.textContent).toContain('seen by 2 players');
+    expect(pinCard(flat).textContent).toContain('seen by 2 players');
     const rows = [...element.querySelectorAll('ul button')].map((row) => row.textContent ?? '');
     expect(rows.find((row) => row.includes('Martie'))).toContain(
       'Only from an older patch (1.59.2)',
@@ -590,7 +599,7 @@ describe('WorldPage', () => {
   });
 
   it('shows the summary, facts and sightings of a pin in its card, the name linked', async () => {
-    const { harness, element } = await render();
+    const { harness } = await render();
     await viewAround(harness, 0.525, 0.425);
     const flat = mapPicture(harness);
     expect(flat.tooltip()).not.toBeNull();
@@ -598,15 +607,16 @@ describe('WorldPage', () => {
     flat.selectedKey.set(flat.pins().find((pin) => pin.label.startsWith('Redridge'))!.key);
     await harness.fixture.whenStable();
 
-    const text = element.textContent!.replace(/\s+/g, ' ');
+    const box = pinCard(flat);
+    const text = box.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('Level 20–21');
     expect(text).toContain('Horde: hostile');
     expect(text).not.toContain('Alliance:');
     expect(text).toContain('Mob · 16 kills · 9 items');
     expect(text).toContain('AH 3s 50c');
     expect(text).toContain('up to 4 at once');
-    expect(element.querySelector('app-map-picture')?.textContent).toContain('Patch 1.60.1');
-    const card = element.querySelector('app-map-picture app-place-summary a');
+    expect(text).toContain('Patch 1.60.1');
+    const card = box.querySelector('app-place-summary a');
     expect(card?.textContent?.trim()).toBe('Redridge Mystic');
     expect(card?.getAttribute('href')).toBe('/world/npc/7');
   });

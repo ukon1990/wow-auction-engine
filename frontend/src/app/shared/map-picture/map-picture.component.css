@@ -107,31 +107,60 @@ app-map-picture .tw-map-tooltip.leaflet-tooltip-left::before {
   border-left-color: var(--color-surface-container-highest);
 }
 
-app-map-picture .tw-map-popup .leaflet-popup-content-wrapper,
-app-map-picture .tw-map-popup .leaflet-popup-tip {
-  background: var(--color-surface-container-highest);
-  color: var(--color-on-surface);
-  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
-}
-
-app-map-picture .tw-map-popup .leaflet-popup-content-wrapper {
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 0.5rem;
-}
-
-app-map-picture .tw-map-popup .leaflet-popup-content {
-  margin: 0.75rem;
-  font-size: inherit;
-  line-height: inherit;
-}
-
-app-map-picture .tw-map-popup a {
+/* The pin card lives in the page's overlay layer, outside the map. */
+.tw-map-card a {
   color: var(--color-primary);
+}
+
+app-map-picture .tw-map-anchor {
+  pointer-events: none;
 }
 
 app-map-picture .tw-map-route {
   stroke: var(--color-primary);
   stroke-dasharray: 8 6;
+}
+
+/* The selected target: its pins ringed, the others faded, its close spots outlined in its kind's colour. */
+app-map-picture .tw-map-pin.tw-map-match {
+  stroke: var(--color-on-surface);
+  stroke-width: 4px;
+}
+
+app-map-picture .tw-map-marker.tw-map-match {
+  border-radius: 9999px;
+  outline: 3px solid var(--color-on-surface);
+  outline-offset: 1px;
+}
+
+app-map-picture .tw-map-faded {
+  opacity: 0.3;
+}
+
+app-map-picture .tw-map-area {
+  fill-opacity: 0.12;
+  stroke-width: 2px;
+  stroke-opacity: 0.7;
+}
+
+app-map-picture .tw-map-area--node {
+  fill: var(--color-tertiary);
+  stroke: var(--color-tertiary);
+}
+
+app-map-picture .tw-map-area--mob {
+  fill: var(--color-error);
+  stroke: var(--color-error);
+}
+
+app-map-picture .tw-map-area--vendor {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+}
+
+app-map-picture .tw-map-area--trainer {
+  fill: var(--color-secondary);
+  stroke: var(--color-secondary);
 }
 
 app-map-picture .tw-map-stop {

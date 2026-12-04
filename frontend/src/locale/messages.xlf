@@ -10198,6 +10198,20 @@
           <context context-type="linenumber">485,486</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="world.spawns.inView" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 spawn in view} other {<x id="INTERPOLATION"/> spawns in view}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world.page.html</context>
+          <context context-type="linenumber">569</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.spawns.areas" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 area} other {<x id="INTERPOLATION"/> areas}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world.page.html</context>
+          <context context-type="linenumber">569</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="world.openNpc" datatype="html">
         <source>Open NPC page</source>
         <context-group purpose="location">
