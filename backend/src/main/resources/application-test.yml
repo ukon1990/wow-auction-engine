@@ -1,4 +1,9 @@
 spring:
+    datasource:
+        hikari:
+            # Every cached test context keeps its own pool; 30 each runs MariaDB out of connections.
+            maximum-pool-size: 5
+            minimum-idle: 1
     test:
         constructor:
             autowire:
