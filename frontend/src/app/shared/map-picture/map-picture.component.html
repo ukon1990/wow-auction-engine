@@ -44,14 +44,6 @@
     <ng-content />
   </div>
   <div hidden>
-    <div #tooltipCard class="w-[380px] max-w-[90vw] whitespace-normal text-sm">
-      @if (hoveredPin(); as pin) {
-        <ng-container
-          [ngTemplateOutlet]="tooltip()"
-          [ngTemplateOutletContext]="{ $implicit: pin }"
-        />
-      }
-    </div>
     <div
       #popupCard
       class="relative w-[380px] max-w-[90vw] pr-7 text-sm"

@@ -37,9 +37,10 @@ import {
   type PlaceKind,
   pinSize,
 } from '@shared/map-picture/map.helpers';
+import { TemplateTooltipDirective } from '@shared/template-tooltip/template-tooltip.directive';
 import { formatCopperCurrency, PageFrameComponent, qualityToneClasses } from '@ui';
-import { NpcFactsComponent } from './npc-facts.component';
 import { PlaceSummaryComponent } from './place-summary.component';
+import { PlaceTipComponent } from './place-tip.component';
 import { ProfessionPickerComponent } from './profession-picker.component';
 import { RouteStopComponent } from './route-stop.component';
 import {
@@ -106,12 +107,13 @@ const placeName = (place: WorldPlace) =>
     ItemLinkComponent,
     MapPictureComponent,
     NgTemplateOutlet,
-    NpcFactsComponent,
     PageFrameComponent,
     PlaceSummaryComponent,
+    PlaceTipComponent,
     ProfessionPickerComponent,
     RouteStopComponent,
     RouterLink,
+    TemplateTooltipDirective,
     WorldRoutesComponent,
   ],
   templateUrl: './world.page.html',

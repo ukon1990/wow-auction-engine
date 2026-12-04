@@ -48,6 +48,7 @@ function route(overrides: Partial<WorldRoute> = {}): WorldRoute {
     rating: 'good',
     dataBuild: { scope: 'current', build: '1.60.1' },
     onTheWay: [],
+    drops: [],
     stops: [
       {
         x: 0.5,
@@ -242,6 +243,47 @@ describe('World farming routes', () => {
     await click('Clear route');
     expect(router.url).toBe('/world?zone=49');
     expect(flatMap().path()).toEqual([]);
+  });
+
+  it("shows the selected route's expected loot, most valuable first and sortable", async () => {
+    api.listWorldRoutes.mockReturnValueOnce(
+      of(
+        routes({
+          routes: [
+            route({
+              drops: [
+                {
+                  itemId: 2589,
+                  name: 'Linen Cloth',
+                  amountPerLoot: 0.5,
+                  chance: 0.25,
+                  valuePerLoot: 120,
+                  way: 'kill',
+                },
+                { itemId: 2770, amountPerLoot: 1.5, chance: 1, valuePerLoot: 900, way: 'mining' },
+              ],
+            }),
+          ],
+        }),
+      ),
+    );
+    const { harness, element, click } = await render();
+    await click('Farming routes');
+    await click('Redridge');
+
+    const table = element.querySelector('table[aria-labelledby="route-drops-title"]')!;
+    expect(text(element.querySelector('#route-drops-title')!)).toBe('Expected loot');
+    const rows = () => [...table.querySelectorAll('tbody tr')].map(text);
+    // Per lap: 1.5 per loot × 12 kills per lap.
+    expect(rows()[0]).toMatch(/^#2770 ?100% ?1\.5 ?18 ?9 ?s? ?Mining$/);
+    expect(rows()[1]).toMatch(/^Linen Cloth ?25% ?0\.5 ?6 ?1 ?s? ?20 ?c? ?Kill$/);
+
+    table.querySelector<HTMLButtonElement>('th[aria-sort="descending"] button')!.click();
+    await harness.fixture.whenStable();
+    expect(table.querySelector('th[aria-sort="ascending"]')?.textContent).toContain(
+      'Value per loot',
+    );
+    expect(rows()[0]).toContain('Linen Cloth');
   });
 
   it('restores the route from the address with the panel open, and Places clears it', async () => {

@@ -93,7 +93,7 @@ export class TooltipLayerService {
         class="pointer-events-none fixed left-0 top-0 z-[1100]"
         [class]="content.panelClass ?? ''"
         [attr.id]="content.id ?? null"
-        [attr.role]="content.html ? 'tooltip' : null"
+        [attr.role]="content.html || content.id ? 'tooltip' : null"
       >
         @if (content.html) {
           <div [innerHTML]="content.html"></div>
@@ -112,14 +112,28 @@ export class TooltipLayerService {
 export class TooltipLayerComponent {
   protected readonly layer = inject(TooltipLayerService);
   private readonly tooltip = viewChild<ElementRef<HTMLElement>>('tooltip');
+  /** Bumped when the tooltip's size changes (content loaded later), to place it again. */
+  private readonly resized = signal(0);
 
   constructor() {
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => this.resized.update((count) => count + 1));
+    let observed: HTMLElement | null = null;
+    inject(DestroyRef).onDestroy(() => observer?.disconnect());
     afterRenderEffect({
       write: () => {
         const point = this.layer.point();
         this.layer.content();
+        this.resized();
         const element = this.tooltip()?.nativeElement;
         if (!element) return;
+        if (element !== observed) {
+          observer?.disconnect();
+          observer?.observe(element);
+          observed = element;
+        }
         const viewport = element.ownerDocument.documentElement;
         const { leftPx, topPx } = placeTooltip(
           point,

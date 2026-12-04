@@ -7480,6 +7480,9 @@
       <trans-unit id="common.opensInNewTab" datatype="html"><source> (opens in a new tab)</source><target> (öffnet in neuem Tab)</target></trans-unit>
       <trans-unit id="world.valuePerKill" datatype="html"><source>Value per kill <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>Wert pro Tötung <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
       <trans-unit id="world.valuePerLoot" datatype="html"><source>Value per loot <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>Wert pro Plünderung <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
+      <trans-unit id="world.tip.loading" datatype="html"><source>Loading drops…</source><target>Beute wird geladen…</target></trans-unit>
+      <trans-unit id="world.tip.topDrops" datatype="html"><source>Top drops</source><target>Wichtigste Beute</target></trans-unit>
+      <trans-unit id="world.tip.per" datatype="html"><source>{VAR_SELECT, select, kill {Per kill} object {Per loot} pickpocket {Per pickpocket} other {Per gather}}</source><target>{VAR_SELECT, select, kill {Pro Tötung} object {Pro Plünderung} pickpocket {Pro Taschendiebstahl} other {Pro Sammeln}}</target></trans-unit>
       <trans-unit id="world.valueSplit" datatype="html"><source>(coin <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · vendor <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · auction <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</source><target>(Münzen <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · Händler <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · Auktion <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</target></trans-unit>
       <trans-unit id="world.coinPerLoot" datatype="html"><source>Coin per loot <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></source><target>Münzen pro Plünderung <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></target></trans-unit>
       <trans-unit id="world.column.item" datatype="html"><source>Item</source><target>Gegenstand</target></trans-unit>
@@ -7680,6 +7683,11 @@
       <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ Std.</target></trans-unit>
       <trans-unit id="world.routes.onTheWayLabel" datatype="html"><source><x id="name" equiv-text="targetName(target)"/> (on the way)</source><target><x id="name" equiv-text="targetName(target)"/> (unterwegs)</target></trans-unit>
       <trans-unit id="world.routes.onTheWayNote" datatype="html"><source> On the way: not counted in this route. </source><target> Unterwegs: nicht in dieser Route gezählt. </target></trans-unit>
+      <trans-unit id="world.routes.drops" datatype="html"><source> Expected loot </source><target> Erwartete Beute </target></trans-unit>
+      <trans-unit id="world.routes.column.perLap" datatype="html"><source> Per lap </source><target> Pro Runde </target></trans-unit>
+      <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> Wert pro Beute </target></trans-unit>
+      <trans-unit id="world.routes.column.way" datatype="html"><source>Way</source><target>Weg</target></trans-unit>
+      <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>Truhe</target></trans-unit>
     </body>
   </file>
 </xliff>

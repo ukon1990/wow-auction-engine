@@ -2,6 +2,7 @@ import { Component, type TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { GameMap, MapRect, WorldAtlas } from '@api/generated';
+import { TooltipLayerService } from '@ui';
 import { LEAFLET_LOADER, MapPictureComponent } from './map-picture.component';
 import { fromLatLng, type MapPin, toLatLng } from './map.helpers';
 
@@ -26,7 +27,7 @@ function fakeLeaflet() {
     const self = {
       addTo: () => self,
       remove: vi.fn(),
-      on: vi.fn((_event: string, _handler: (event?: unknown) => void) => self),
+      on: vi.fn((_event: unknown, _handler?: (event?: unknown) => void) => self),
       bindTooltip: vi.fn((_content: unknown, _options?: object) => self),
       eachLayer: vi.fn(),
       addLayer: vi.fn(() => self),
@@ -47,6 +48,8 @@ function fakeLeaflet() {
     }),
     remove: vi.fn(),
     getSize: () => ({ x: 512, y: 256 }),
+    latLngToContainerPoint: () => ({ x: 100, y: 50 }),
+    getContainer: () => ({ getBoundingClientRect: () => ({ left: 10, top: 20 }) }),
     project: () => ({ x: 256, y: 128 }),
     getZoom: () => 1,
     getMinZoom: () => 1,
@@ -323,8 +326,11 @@ describe('MapPictureComponent', () => {
     expect(element.querySelector('[role="region"]')?.closest('.hidden')).not.toBeNull();
   });
 
-  it('shows the label as tooltip, or the tooltip template for the hovered pin', async () => {
-    const { fixture, lib } = await render(zone, [pin({}), pin({ key: 'b', label: 'Thunderhide' })]);
+  it('shows the label as tooltip, or the tooltip template in the page layer at the hovered pin', async () => {
+    const { fixture, lib, view } = await render(zone, [
+      pin({}),
+      pin({ key: 'b', label: 'Thunderhide' }),
+    ]);
     const marker = (index: number) => lib.circleMarker.mock.results.at(index)!.value;
     expect(marker(0).bindTooltip).toHaveBeenCalledWith('Bismuth deposit', expect.anything());
 
@@ -332,13 +338,22 @@ describe('MapPictureComponent', () => {
     host.detectChanges();
     fixture.componentRef.setInput('tooltip', host.componentInstance.tip());
     await fixture.whenStable();
-    const [card] = marker(-1).bindTooltip.mock.calls[0] as [HTMLElement];
-    const tooltip = { update: vi.fn() };
-    marker(-1).on.mock.calls.find(([event]: unknown[]) => event === 'tooltipopen')![1]({ tooltip });
+    expect(marker(-1).bindTooltip).not.toHaveBeenCalled();
+    const [handlers] = marker(-1).on.mock.calls.find(
+      ([events]: unknown[]) => typeof events === 'object',
+    )! as [{ mouseover: () => void; mouseout: () => void }];
+    const layer = TestBed.inject(TooltipLayerService);
+    handlers.mouseover();
     await fixture.whenStable();
 
-    expect(card.textContent?.trim()).toBe('Tip for Thunderhide');
-    expect(tooltip.update).toHaveBeenCalled();
+    expect(layer.content()?.context).toEqual({ $implicit: expect.objectContaining({ key: 'b' }) });
+    expect(layer.point()).toEqual({ x: 120, y: 70 });
+    expect(document.body.textContent).toContain('Tip for Thunderhide');
+    view.handlers['movestart']();
+    expect(layer.content()).toBeNull();
+    handlers.mouseover();
+    handlers.mouseout();
+    expect(layer.content()).toBeNull();
   });
 
   describe('with a popup', () => {

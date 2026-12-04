@@ -459,6 +459,8 @@
                         type="button"
                         class="w-full rounded px-1 py-2 text-left text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 aria-pressed:bg-white/10"
                         [attr.aria-pressed]="row.key === selectedKey()"
+                        [appTemplateTooltip]="placeTip"
+                        [appTemplateTooltipContext]="{ $implicit: { key: row.key } }"
                         (click)="selectRow(row.key)"
                       >
                         <app-place-summary
@@ -500,11 +502,7 @@
 
 <ng-template #placeTip let-pin>
   @if (rowsByKey().get(pin.key); as row) {
-    <app-place-summary [place]="row.place" [name]="row.name" [professions]="row.professions" />
-    <ng-container
-      [ngTemplateOutlet]="placeDetails"
-      [ngTemplateOutletContext]="{ $implicit: row.place }"
-    />
+    <app-place-tip [target]="row.place" [row]="row" />
   } @else if (routeStop(pin.key); as stop) {
     <app-route-stop [stop]="stop.stop" [number]="stop.number" />
   } @else {
@@ -512,49 +510,9 @@
   }
 </ng-template>
 
-<!-- Under the summary in the tooltip and the card: what players' addons read about it, and how often they saw it. -->
-<ng-template #placeDetails let-place>
-  @if (place.facts || place.players) {
-    <div class="mt-2 border-t border-white/10 pt-2">
-      <app-npc-facts [facts]="place.facts" />
-      <ng-container
-        [ngTemplateOutlet]="sightings"
-        [ngTemplateOutletContext]="{ $implicit: place }"
-      />
-    </div>
-  }
-</ng-template>
-
-<ng-template #sightings let-place>
-  <!-- Kills and items are already in the summary's subtitle above. -->
-  <p class="text-xs text-on-surface-variant">
-    <!-- prettier-ignore -->
-    <ng-container i18n="@@world.seenBy">{place.players ?? 0, plural, =1 {seen by 1 player} other {seen by {{ place.players ?? 0 | number }} players} }</ng-container>
-    @if (place.facts?.seenAtOnce; as most) {
-      · <ng-container i18n="@@npcFacts.seenAtOnce">up to {{ most | number }} at once</ng-container>
-    }
-    @if (place.facts?.seenInWindow; as most) {
-      ·
-      <ng-container i18n="@@npcFacts.seenInWindow"
-        >{{ most | number }} within 10 minutes</ng-container
-      >
-    }
-  </p>
-  <app-data-build class="mt-1 block" [dataBuild]="place.dataBuild" />
-</ng-template>
-
 <ng-template #placeCard>
   @if (selectedRow(); as row) {
-    <app-place-summary
-      [place]="row.place"
-      [name]="row.name"
-      [link]="row.link"
-      [professions]="row.professions"
-    />
-    <ng-container
-      [ngTemplateOutlet]="placeDetails"
-      [ngTemplateOutletContext]="{ $implicit: row.place }"
-    />
+    <app-place-tip [target]="row.place" [row]="row" [link]="row.link" />
     <a class="mt-1 inline-block text-xs font-semibold underline" [routerLink]="row.link">
       @if (row.place.kind === 'npc') {
         <ng-container i18n="@@world.openNpc">Open NPC page</ng-container>

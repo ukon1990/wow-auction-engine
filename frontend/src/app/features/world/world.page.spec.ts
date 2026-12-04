@@ -13,6 +13,7 @@ import {
   type WorldAtlasMap,
   type WorldPlace,
   type WorldSearch,
+  type WorldSource,
   type WorldZonePlaces,
 } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
@@ -123,6 +124,24 @@ const redridge: WorldZonePlaces = {
 
 const api = {
   getWorldAtlas: vi.fn(() => of(atlas)),
+  getWorldNpc: vi.fn((_gameVersion: string, id: number): Observable<WorldSource> =>
+    of({
+      kind: 'npc',
+      id,
+      players: 2,
+      professions: [],
+      sells: [],
+      trains: [],
+      places: [],
+      drops: [
+        {
+          sourceKind: 'kill',
+          opened: 16,
+          items: [{ itemId: 858, name: 'Lesser Healing Potion', held: 4, amount: 4, value: 400 }],
+        },
+      ],
+    }),
+  ),
   getWorldZonePlaces: vi.fn((_gameVersion: string, mapId: number): Observable<WorldZonePlaces> =>
     of(
       mapId === 49
@@ -543,6 +562,30 @@ describe('WorldPage', () => {
     expect(flat.focus()).not.toBe(flownTo);
     expect(flat.focus()).toEqual({ x0: 0.5, y0: 0.4, x1: 0.55, y1: 0.45 });
     expect(element.querySelector('ul button')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows the pin tooltip with the top drops on hovering or focusing a list row', async () => {
+    const { harness, element } = await render('/world?zone=49');
+    const row = element.querySelector<HTMLButtonElement>('ul button')!;
+    const tooltip = () => document.querySelector('[role="tooltip"]');
+
+    for (const event of [new MouseEvent('mouseenter'), new FocusEvent('focusin')]) {
+      row.dispatchEvent(event);
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await harness.fixture.whenStable();
+
+      const text = tooltip()?.textContent?.replace(/\s+/g, ' ');
+      expect(text).toContain('Redridge Mystic');
+      expect(text).toContain('Top drops');
+      expect(tooltip()?.querySelector('tbody tr')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Lesser Healing Potion25% 1s',
+      );
+      expect(row.getAttribute('aria-describedby')).toBe(tooltip()?.id);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await harness.fixture.whenStable();
+      expect(tooltip()).toBeNull();
+    }
+    expect(api.getWorldNpc).toHaveBeenCalledTimes(1);
   });
 
   it('searches after two characters and groups the results', async () => {

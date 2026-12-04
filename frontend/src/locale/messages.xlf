@@ -9765,6 +9765,27 @@
           <context context-type="linenumber">94,95</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="world.tip.loading" datatype="html">
+        <source>Loading drops…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/place-tip.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.tip.topDrops" datatype="html">
+        <source>Top drops</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/place-tip.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.tip.per" datatype="html">
+        <source>{VAR_SELECT, select, kill {Per kill} object {Per loot} pickpocket {Per pickpocket} other {Per gather}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/place-tip.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="world.valueSplit" datatype="html">
         <source>(coin <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · vendor <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · auction <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</source>
         <context-group purpose="location">
@@ -10921,6 +10942,41 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/world/world.page.html</context>
           <context context-type="linenumber">573,578</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.routes.drops" datatype="html">
+        <source> Expected loot </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
+          <context context-type="linenumber">84,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.routes.column.perLap" datatype="html">
+        <source> Per lap </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
+          <context context-type="linenumber">113,119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.routes.column.valuePerLoot" datatype="html">
+        <source> Value per loot </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
+          <context context-type="linenumber">120,126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.routes.column.way" datatype="html">
+        <source>Way</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-routes.component.html</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.routes.way.chest" datatype="html">
+        <source>Chest</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-routes.component.ts</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
     </body>

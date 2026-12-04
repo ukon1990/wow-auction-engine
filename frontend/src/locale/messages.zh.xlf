@@ -7480,6 +7480,9 @@
       <trans-unit id="common.opensInNewTab" datatype="html"><source> (opens in a new tab)</source><target> （在新标签页中打开）</target></trans-unit>
       <trans-unit id="world.valuePerKill" datatype="html"><source>Value per kill <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>每次击杀价值 <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
       <trans-unit id="world.valuePerLoot" datatype="html"><source>Value per loot <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></source><target>每次拾取价值 <x id="INTERPOLATION" equiv-text="{{ copper(value.total) }}"/></target></trans-unit>
+      <trans-unit id="world.tip.loading" datatype="html"><source>Loading drops…</source><target>正在加载掉落…</target></trans-unit>
+      <trans-unit id="world.tip.topDrops" datatype="html"><source>Top drops</source><target>主要掉落</target></trans-unit>
+      <trans-unit id="world.tip.per" datatype="html"><source>{VAR_SELECT, select, kill {Per kill} object {Per loot} pickpocket {Per pickpocket} other {Per gather}}</source><target>{VAR_SELECT, select, kill {每次击杀} object {每次拾取} pickpocket {每次偷窃} other {每次采集}}</target></trans-unit>
       <trans-unit id="world.valueSplit" datatype="html"><source>(coin <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · vendor <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · auction <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>)</source><target>（金币 <x id="INTERPOLATION" equiv-text="{{ copper(value.coin) }}"/> · 商人 <x id="INTERPOLATION_1" equiv-text="{{ copper(value.vendor) }}"/> · 拍卖 <x id="INTERPOLATION_2" equiv-text="{{ copper(value.auction) }}"/>）</target></trans-unit>
       <trans-unit id="world.coinPerLoot" datatype="html"><source>Coin per loot <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></source><target>每次拾取金币 <x id="INTERPOLATION" equiv-text="{{ copper(drop.coin / drop.opened) }}"/></target></trans-unit>
       <trans-unit id="world.column.item" datatype="html"><source>Item</source><target>物品</target></trans-unit>
@@ -7680,6 +7683,11 @@
       <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ 小时</target></trans-unit>
       <trans-unit id="world.routes.onTheWayLabel" datatype="html"><source><x id="name" equiv-text="targetName(target)"/> (on the way)</source><target><x id="name" equiv-text="targetName(target)"/>（沿途）</target></trans-unit>
       <trans-unit id="world.routes.onTheWayNote" datatype="html"><source> On the way: not counted in this route. </source><target> 沿途：不计入此路线。 </target></trans-unit>
+      <trans-unit id="world.routes.drops" datatype="html"><source> Expected loot </source><target> 预期战利品 </target></trans-unit>
+      <trans-unit id="world.routes.column.perLap" datatype="html"><source> Per lap </source><target> 每圈 </target></trans-unit>
+      <trans-unit id="world.routes.column.valuePerLoot" datatype="html"><source> Value per loot </source><target> 每次拾取价值 </target></trans-unit>
+      <trans-unit id="world.routes.column.way" datatype="html"><source>Way</source><target>获取方式</target></trans-unit>
+      <trans-unit id="world.routes.way.chest" datatype="html"><source>Chest</source><target>宝箱</target></trans-unit>
     </body>
   </file>
 </xliff>

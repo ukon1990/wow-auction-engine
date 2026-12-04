@@ -22,6 +22,8 @@ import {
 import type * as Leaflet from 'leaflet';
 
 import type { GameMap, MapPoint, MapRect, WorldAtlas } from '@api/generated';
+import { TOOLTIP_CARD_CLASS } from '@shared/template-tooltip/template-tooltip.directive';
+import { TooltipLayerService } from '@ui';
 import { atlasLayers, atlasMaxZoom, mapsToBuild, rootSize } from './atlas-layers';
 import {
   fromLatLng,
@@ -115,9 +117,7 @@ export class MapPictureComponent {
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly markerButtons = viewChildren<ElementRef<HTMLElement>>('markerButton');
   private readonly popupCard = viewChild.required<ElementRef<HTMLElement>>('popupCard');
-  private readonly tooltipCard = viewChild.required<ElementRef<HTMLElement>>('tooltipCard');
-  protected readonly hoveredPin = signal<MapPin | null>(null);
-  private shownTooltip?: Leaflet.Tooltip;
+  private readonly tooltipLayer = inject(TooltipLayerService);
   private readonly leaflet = signal<{ lib: LeafletModule; view: Leaflet.Map } | null>(null);
   private readonly failedPictureId = signal<number | null>(null);
   /** The single picture's natural size, for maps whose tiles are not built yet. */
@@ -194,11 +194,6 @@ export class MapPictureComponent {
     afterRenderEffect((onCleanup) => this.drawPins(onCleanup));
     afterRenderEffect((onCleanup) => this.drawMarkers(onCleanup));
     afterRenderEffect(() => this.drawPopup());
-    // The tooltip opens with the previous pin's content; once the new one is rendered it is placed again.
-    afterRenderEffect(() => {
-      this.hoveredPin();
-      this.shownTooltip?.update();
-    });
     // Each new focus is flown to once; a redraw (a fetched atlas, a resized box) keeps the user's view.
     let flownTo: MapRect | null = null;
     afterRenderEffect(() => {
@@ -365,33 +360,53 @@ export class MapPictureComponent {
     const size = this.pictureSize();
     if (!leaflet || !size || !this.showPicture()) return;
     const { lib, view } = leaflet;
-    const card = this.tooltip() ? this.tooltipCard().nativeElement : null;
+    const tooltip = this.tooltip();
+    const hideTip = () => this.tooltipLayer.hide(this);
     const group = lib.layerGroup(
-      this.visiblePins().map((pin) =>
-        (pin.portraitUrl || pin.order != null
-          ? lib.marker(toLatLng(pin.x, pin.y, size), {
-              icon: this.markerIcon(lib, pin),
-              keyboard: false,
-            })
-          : lib.circleMarker(toLatLng(pin.x, pin.y, size), {
-              radius: pin.size / 2,
-              className: `tw-map-pin tw-map-pin--${pin.kind}`,
-              weight: 2,
-              fillOpacity: 0.9,
-            })
-        )
-          .bindTooltip(card ?? pin.label, { direction: 'right', className: 'tw-map-tooltip' })
-          .on('tooltipopen', (event) => {
-            this.shownTooltip = (event as Leaflet.TooltipEvent).tooltip;
-            this.hoveredPin.set(pin);
-          })
-          .on('click', () => this.popup() && this.selectedKey.set(pin.key)),
-      ),
+      this.visiblePins().map((pin) => {
+        const at = toLatLng(pin.x, pin.y, size);
+        const layer = (
+          pin.portraitUrl || pin.order != null
+            ? lib.marker(at, { icon: this.markerIcon(lib, pin), keyboard: false })
+            : lib.circleMarker(at, {
+                radius: pin.size / 2,
+                className: `tw-map-pin tw-map-pin--${pin.kind}`,
+                weight: 2,
+                fillOpacity: 0.9,
+              })
+        ).on('click', () => this.popup() && this.selectedKey.set(pin.key));
+        return tooltip
+          ? layer.on({ mouseover: () => this.showTip(view, tooltip, pin, at), mouseout: hideTip })
+          : layer.bindTooltip(pin.label, { direction: 'right', className: 'tw-map-tooltip' });
+      }),
     );
     group.addTo(view);
     // Chrome makes interactive SVG paths tab stops; the place lists are the keyboard path instead.
     group.eachLayer((pin) => (pin as Leaflet.Path).getElement()?.setAttribute('tabindex', '-1'));
-    onCleanup(() => group.remove());
+    view.on('movestart', hideTip);
+    onCleanup(() => {
+      group.remove();
+      view.off('movestart', hideTip);
+      hideTip();
+    });
+  }
+
+  /** The tooltip template in the page's tooltip layer, right of the pin, so the map box never clips it. */
+  private showTip(
+    view: Leaflet.Map,
+    template: TemplateRef<{ $implicit: MapPin }>,
+    pin: MapPin,
+    latLng: Leaflet.LatLngExpression,
+  ): void {
+    const point = view.latLngToContainerPoint(latLng);
+    const box = view.getContainer().getBoundingClientRect();
+    this.tooltipLayer.point.set({ x: box.left + point.x + pin.size / 2, y: box.top + point.y });
+    this.tooltipLayer.show({
+      owner: this,
+      template,
+      context: { $implicit: pin },
+      panelClass: TOOLTIP_CARD_CLASS,
+    });
   }
 
   /**
