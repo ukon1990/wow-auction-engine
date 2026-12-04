@@ -53,7 +53,8 @@ server:
 
 app:
   background-work:
-    pool-size: 4
+    pool-size: 1
+    auction-pool-size: 3
     thread-name-prefix: background-work-
     await-shutdown-seconds: 60
   scheduling:

@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.auction.cleanup
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.auction.cleanup.DeletedAuctionCleanupService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -54,7 +55,7 @@ class DeletedAuctionCleanupSchedule(
     }
 
     private fun deleteOldHourlyHistory(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(hourlyCleanupRunning, "deleted-auction-hourly-cleanup") {
+        backgroundWorkLauncher.launchSingleFlight(hourlyCleanupRunning, "deleted-auction-hourly-cleanup", WorkPriority.MAINTENANCE) {
             val startTime = Clock.System.now().toEpochMilliseconds()
             logger.info("Starting {} hourly auction statistics cleanup.", trigger)
             cleanupService.cleanupHourlyStats()
@@ -64,7 +65,7 @@ class DeletedAuctionCleanupSchedule(
     }
 
     private fun deleteOldDailyHistory(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(dailyCleanupRunning, "deleted-auction-daily-cleanup") {
+        backgroundWorkLauncher.launchSingleFlight(dailyCleanupRunning, "deleted-auction-daily-cleanup", WorkPriority.MAINTENANCE) {
             val startTime = Clock.System.now().toEpochMilliseconds()
             logger.info("Starting {} daily auction statistics cleanup.", trigger)
             cleanupService.cleanupDailyStats()
@@ -74,7 +75,7 @@ class DeletedAuctionCleanupSchedule(
     }
 
     private fun deleteOldPriceHistory(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(priceCleanupRunning, "deleted-auction-price-cleanup") {
+        backgroundWorkLauncher.launchSingleFlight(priceCleanupRunning, "deleted-auction-price-cleanup", WorkPriority.MAINTENANCE) {
             val startTime = Clock.System.now().toEpochMilliseconds()
             logger.info("Starting {} auction price history cleanup.", trigger)
             cleanupService.cleanupPriceHistory()

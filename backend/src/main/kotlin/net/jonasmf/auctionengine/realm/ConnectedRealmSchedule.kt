@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.realm
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.integration.blizzard.AuthService
 import net.jonasmf.auctionengine.realm.ConnectedRealmService
 import org.springframework.scheduling.annotation.Scheduled
@@ -31,7 +32,7 @@ class ConnectedRealmSchedule (
         initialDelayString = "\${app.scheduling.initial-delay:PT30S}",
     )
     fun updateRealms() {
-        backgroundWorkLauncher.launchSingleFlight(syncInProgress, "connected-realm-update") {
+        backgroundWorkLauncher.launchSingleFlight(syncInProgress, "connected-realm-update", WorkPriority.MAINTENANCE) {
             try {
                 connectedRealmService.updateRealms()
             } catch (error: Exception) {

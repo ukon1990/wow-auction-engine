@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.analytics
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -22,7 +23,7 @@ class AnalyticsRetentionSchedule(
 
     @Scheduled(cron = "\${app.analytics.retention-cron:0 20 3 * * *}", zone = "UTC")
     fun onSchedule() {
-        launcher.launchSingleFlight(running, "analytics-retention") { deleteExpired() }
+        launcher.launchSingleFlight(running, "analytics-retention", WorkPriority.MAINTENANCE) { deleteExpired() }
     }
 
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "P3650D")

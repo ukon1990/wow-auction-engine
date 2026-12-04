@@ -81,7 +81,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
   per-minute server load; both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
-- **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup, a nightly
+- **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup (auction updates
+  on their own 3-thread lane, all other jobs one at a time, stats before maintenance: `schedules/BackgroundWorkLauncher.kt`), a nightly
   refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
   `contrib_salvage_stat`)
   (`schedules/`, `auction/`), health at `GET /api/health`. Seeds the preset default dashboards on start when none

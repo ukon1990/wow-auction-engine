@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.item
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
 import net.jonasmf.auctionengine.item.ItemSyncService
 import org.slf4j.LoggerFactory
@@ -54,7 +55,7 @@ class ItemSchedule(
     }
 
     private fun runSync(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "item-sync") {
+        backgroundWorkLauncher.launchSingleFlight(syncRunning, "item-sync", WorkPriority.MAINTENANCE) {
             log.info(
                 "Starting {} item sync for region {} (configured regions={})",
                 trigger,

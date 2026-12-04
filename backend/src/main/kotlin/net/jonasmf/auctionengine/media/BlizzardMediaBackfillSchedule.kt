@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.media
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
 import net.jonasmf.auctionengine.media.BlizzardMediaBackfillService
 import org.slf4j.LoggerFactory
@@ -54,7 +55,7 @@ class BlizzardMediaBackfillSchedule(
     }
 
     private fun runBackfill(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(backfillRunning, "blizzard-media-backfill") {
+        backgroundWorkLauncher.launchSingleFlight(backfillRunning, "blizzard-media-backfill", WorkPriority.MAINTENANCE) {
             log.info(
                 "Starting {} media backfill for region {} (configured regions={})",
                 trigger,

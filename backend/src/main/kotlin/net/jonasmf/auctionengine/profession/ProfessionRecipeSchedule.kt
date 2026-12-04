@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.profession
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.profession.ProfessionRecipeSyncGuard
@@ -66,7 +67,7 @@ class ProfessionRecipeSchedule(
         trigger: String,
         gameVersions: List<GameVersion> = GameVersion.entries.filter { it.hasProfessions },
     ) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "profession-recipe-sync") {
+        backgroundWorkLauncher.launchSingleFlight(syncRunning, "profession-recipe-sync", WorkPriority.MAINTENANCE) {
             val syncLock = professionRecipeSyncGuard.tryAcquire()
             if (syncLock == null) {
                 log.info("Skipping {} profession/recipe sync because sync already running.", trigger)

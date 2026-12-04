@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.health.RuntimeHealthTracker
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
@@ -49,7 +50,7 @@ class AuctionHouseSchedule(
     ) {
         // Only the retail batch drives the stalled-update health check.
         val health = runtimeHealthTracker.takeIf { gameVersion == GameVersion.RETAIL }
-        backgroundWorkLauncher.launchSingleFlight(running, "${gameVersion.code}-auction-house-update") {
+        backgroundWorkLauncher.launchSingleFlight(running, "${gameVersion.code}-auction-house-update", WorkPriority.AUCTION) {
             val startTime = System.currentTimeMillis()
             health?.markUpdateBatchStarted(properties.configuredRegions)
             try {

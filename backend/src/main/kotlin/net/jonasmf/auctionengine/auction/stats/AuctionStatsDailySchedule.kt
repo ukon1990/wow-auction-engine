@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.auction.stats
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
 import net.jonasmf.auctionengine.domain.realm.AuctionHouse
 import net.jonasmf.auctionengine.auction.snapshot.AuctionHouseService
@@ -30,7 +31,7 @@ class AuctionStatsDailySchedule(
         initialDelayString = "\${app.scheduling.initial-delay:PT30S}",
     )
     fun updateDailyPriceStatistics() {
-        backgroundWorkLauncher.launchSingleFlight(updateRunning, "daily-price-statistics-update") {
+        backgroundWorkLauncher.launchSingleFlight(updateRunning, "daily-price-statistics-update", WorkPriority.STATS) {
             log.info("Starting daily price statistics update for configured regions {}.", properties.configuredRegions)
             properties.configuredRegions.forEach { region ->
                 val auctionHouses = auctionHouseService.findAllByRegion(region)

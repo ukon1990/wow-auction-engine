@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.tsm
 
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
 import net.jonasmf.auctionengine.tsm.TsmRegionSyncService
 import org.slf4j.LoggerFactory
@@ -54,7 +55,7 @@ class TsmRegionSyncSchedule(
     }
 
     private fun runSync(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "tsm-region-sync") {
+        backgroundWorkLauncher.launchSingleFlight(syncRunning, "tsm-region-sync", WorkPriority.MAINTENANCE) {
             log.info(
                 "Starting {} TSM region sync for configured regions={}",
                 trigger,

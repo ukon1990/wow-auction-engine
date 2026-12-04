@@ -18,6 +18,6 @@ class SaleStatsSchedule(
         zone = "\${app.scheduling.sale-stats-refresh-zone:GMT+1}",
     )
     fun refresh() {
-        backgroundWorkLauncher.launchSingleFlight(running, "sale-stats-refresh", saleStats::refreshAll)
+        backgroundWorkLauncher.launchSingleFlight(running, "sale-stats-refresh", WorkPriority.STATS, saleStats::refreshAll)
     }
 }
