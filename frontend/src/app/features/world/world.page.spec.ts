@@ -26,7 +26,16 @@ import { WorldProfessionsService } from './world-professions';
 function map(
   overrides: Partial<WorldAtlasMap> & Pick<WorldAtlasMap, 'id' | 'name'>,
 ): WorldAtlasMap {
-  return { type: 'zone', hasPicture: true, places: 0, totalPlaces: 0, ...overrides };
+  const { places = 0, totalPlaces = 0 } = overrides;
+  return {
+    type: 'zone',
+    hasPicture: true,
+    places,
+    totalPlaces,
+    placesByKind: { node: 0, mob: places, vendor: 0, trainer: 0 },
+    totalPlacesByKind: { node: 0, mob: totalPlaces, vendor: 0, trainer: 0 },
+    ...overrides,
+  };
 }
 
 const deadmines = { group: 148, index: 1, name: 'The Deadmines' };
@@ -272,7 +281,7 @@ describe('WorldPage', () => {
       '› The Deadmines · dungeon | 2',
       '› The Deadmines · dungeon | 1',
     ]);
-    expect(api.getWorldAtlas).toHaveBeenCalledWith('forever', undefined);
+    expect(api.getWorldAtlas).toHaveBeenCalledWith('forever', undefined, undefined);
     expect(api.getWorldZonePlaces).toHaveBeenCalledWith(
       'forever',
       49,
@@ -307,6 +316,41 @@ describe('WorldPage', () => {
       ['0.510', '0.425'],
     ]);
     expect(mystic.map((pin) => pin.portraitUrl)).toEqual(['https://s3/npc/7.jpg', undefined]);
+  });
+
+  it('counts the shown kinds in the bubbles and every kind in view on the filters', async () => {
+    const kinds = (mob: number, vendor: number) => ({ node: 0, mob, vendor, trainer: 0 });
+    const byId: Record<number, ReturnType<typeof kinds>> = {
+      946: kinds(7, 1),
+      13: kinds(7, 1),
+      49: kinds(3, 1),
+      52: kinds(4, 0),
+    };
+    api.getWorldAtlas.mockReturnValueOnce(
+      of({
+        ...atlas,
+        maps: atlas.maps.map((each) => ({
+          ...each,
+          totalPlacesByKind: byId[each.id] ?? each.totalPlacesByKind,
+        })),
+      }),
+    );
+    const { harness } = await render();
+    const flat = mapPicture(harness);
+    const bubbles = () => flat.markers().map(({ id, count }) => [id, count]);
+
+    flat.viewChange.emit({ x0: 0.4, y0: 0.2, x1: 0.6, y1: 0.6 });
+    await harness.fixture.whenStable();
+    expect(bubbles()).toEqual([
+      [49, 4],
+      [52, 4],
+    ]);
+    expect(flat.kindCounts()).toEqual({ node: 0, mob: 7, vendor: 1, trainer: 0 });
+
+    flat.hiddenKinds.set(new Set(['mob']));
+    await harness.fixture.whenStable();
+    expect(bubbles()).toEqual([[49, 1]]);
+    expect(flat.kindCounts()).toEqual({ node: 0, mob: 7, vendor: 1, trainer: 0 });
   });
 
   it('makes the zone under the view centre the current one without flying there', async () => {
@@ -755,6 +799,7 @@ describe('WorldPage', () => {
     const { harness, element } = await render('/world?zone=52&item=858');
 
     expect(element.querySelectorAll('ul button')).toHaveLength(1);
+    expect(api.getWorldAtlas).toHaveBeenCalledWith('forever', undefined, 858);
     expect(TestBed.inject(Router).url).toBe('/world?zone=52&item=858');
     element.querySelector<HTMLAnchorElement>('nav[aria-label="Zones"] a')!.click();
     await harness.fixture.whenStable();

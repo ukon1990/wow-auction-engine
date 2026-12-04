@@ -10,6 +10,12 @@ import {
   tileDraws,
 } from './atlas-layers';
 
+/** Place counts per kind that the tests here do not look at. */
+const noKinds = {
+  placesByKind: { node: 0, mob: 0, vendor: 0, trainer: 0 },
+  totalPlacesByKind: { node: 0, mob: 0, vendor: 0, trainer: 0 },
+};
+
 /** Eastern Kingdoms-like: 8192 × 4096 px at level 5, so level 0 is 256 × 128. */
 const picture = { width: 8192, height: 4096, maxZoom: 5, tileSize: 256, build: '11.2.0.1' };
 const root = { width: 256, height: 128, maxZoom: 0 };
@@ -69,7 +75,15 @@ describe('the atlas', () => {
   const atlas: WorldAtlas = {
     rootId: 946,
     maps: [
-      { id: 946, name: 'Cosmic', type: 'cosmic', hasPicture: true, places: 0, totalPlaces: 2 },
+      {
+        id: 946,
+        name: 'Cosmic',
+        type: 'cosmic',
+        hasPicture: true,
+        places: 0,
+        totalPlaces: 2,
+        ...noKinds,
+      },
       {
         id: 13,
         name: 'Eastern Kingdoms',
@@ -79,6 +93,7 @@ describe('the atlas', () => {
         minimapMapId: 0,
         places: 0,
         totalPlaces: 2,
+        ...noKinds,
         rect: { x0: 0.5, y0: 0, x1: 1, y1: 1 },
       },
       {
@@ -90,6 +105,7 @@ describe('the atlas', () => {
         minimapMapId: 0,
         places: 2,
         totalPlaces: 2,
+        ...noKinds,
         rect: { x0: 0.6, y0: 0.6, x1: 0.7, y1: 0.7 },
       },
     ],

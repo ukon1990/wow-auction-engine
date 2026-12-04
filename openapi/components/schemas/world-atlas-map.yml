@@ -1,6 +1,6 @@
 type: object
 description: One map of the atlas.
-required: [id, name, type, hasPicture, places, totalPlaces]
+required: [id, name, type, hasPicture, places, totalPlaces, placesByKind, totalPlacesByKind]
 properties:
   id: { type: integer, format: int32 }
   name: { type: string, description: 'In the request''s locale when the game has it, else English.' }
@@ -20,6 +20,8 @@ properties:
       above it is drawn by that map's tiles.
   places: { type: integer, format: int32, description: Distinct contributed places on this map itself. }
   totalPlaces: { type: integer, format: int32, description: Places on this map and every map inside it. }
+  placesByKind: { $ref: "../../openapi.yml#/components/schemas/PlaceKindCounts" }
+  totalPlacesByKind: { $ref: "../../openapi.yml#/components/schemas/PlaceKindCounts" }
   rect:
     nullable: true
     description: >-

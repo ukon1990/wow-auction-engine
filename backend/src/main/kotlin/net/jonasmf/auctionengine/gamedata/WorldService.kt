@@ -5,6 +5,9 @@ import net.jonasmf.auctionengine.addon.SaleStatsService
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.gamedata.map.GameMapService
+import net.jonasmf.auctionengine.gamedata.map.MapPlaceRepository
+import net.jonasmf.auctionengine.gamedata.map.total
+import net.jonasmf.auctionengine.generated.model.PlaceKindCounts
 import net.jonasmf.auctionengine.generated.model.WorldAtlas
 import net.jonasmf.auctionengine.generated.model.WorldPlace
 import net.jonasmf.auctionengine.generated.model.WorldProfession
@@ -49,24 +52,39 @@ class WorldService(
     private val profiles: ProfileRepository,
     private val imports: AddonImportRepository,
     private val dungeons: DungeonRepository,
+    private val mapPlaces: MapPlaceRepository,
+    private val itemSources: ItemSourceService,
     private val clock: Clock,
     @param:Value("\${wae.world.zones-cache:PT5M}") private val zonesCache: Duration,
 ) {
-    /** Places per map and game version, kept for [zonesCache]: zones and every search keystroke read them. */
-    private val placeCounts = ConcurrentHashMap<Int, Pair<Instant, Map<Int, Int>>>()
+    /**
+     * Places per map and kind per game version, and per item (and locale, which its trainers are matched in), kept for
+     * [zonesCache]: zones, the atlas and every search keystroke read them.
+     */
+    private val placeCounts = ConcurrentHashMap<Triple<Int, Int?, String?>, Pair<Instant, Map<Int, PlaceKindCounts>>>()
 
-    private fun placesPerMap(gameVersionId: Int): Map<Int, Int> {
+    /** Of only the places of the item's NPCs and objects (as its sources' places) when [itemId] is given. */
+    private fun placesByKind(
+        version: GameVersion,
+        itemId: Int? = null,
+        locale: String? = null,
+    ): Map<Int, PlaceKindCounts> {
         val now = clock.instant()
-        placeCounts[gameVersionId]?.takeIf { it.first.plus(zonesCache).isAfter(now) }?.let { return it.second }
-        return repository.placesPerMap(gameVersionId).also { placeCounts[gameVersionId] = now to it }
+        val key = Triple(version.id, itemId, itemId?.let { localeColumn(locale) })
+        placeCounts[key]?.takeIf { it.first.plus(zonesCache).isAfter(now) }?.let { return it.second }
+        placeCounts.values.removeIf { !it.first.plus(zonesCache).isAfter(now) }
+        val refs = itemId?.let { itemSources.placeRefs(it, version, locale) }
+        return mapPlaces.placesByKind(version.id, refs).also { placeCounts[key] = now to it }
     }
+
+    private fun placesPerMap(version: GameVersion) = placesByKind(version).mapValues { it.value.total() }
 
     /** Maps with places and their parents; a map the game's tables do not know keeps its id as name. */
     fun zones(
         gameVersion: String,
         locale: String?,
     ): List<WorldZone> {
-        val places = placesPerMap(contributedGameVersion(gameVersion).id)
+        val places = placesPerMap(contributedGameVersion(gameVersion))
         val known =
             maps.maps(gameVersion, places.keys.toList(), locale).map {
                 WorldZone(it.id, it.name, WorldZone.Type.forValue(it.type.value), places[it.id] ?: 0, it.hasPicture, it.parentId)
@@ -75,11 +93,15 @@ class WorldService(
         return known + unknown.map { WorldZone(it, it.toString(), WorldZone.Type.ORPHAN, places.getValue(it), false) }
     }
 
-    /** The maps of the World page's flat map, see [GameMapService.atlas]. */
+    /** The maps of the World page's flat map, see [GameMapService.atlas]; places per kind of only [itemId]'s sources when given. */
     fun atlas(
         gameVersion: String,
         locale: String?,
-    ): WorldAtlas = maps.atlas(gameVersion, placesPerMap(contributedGameVersion(gameVersion).id), locale)
+        itemId: Int? = null,
+    ): WorldAtlas {
+        val version = contributedGameVersion(gameVersion)
+        return maps.atlas(gameVersion, placesPerMap(version), locale, placesByKind(version, itemId, locale))
+    }
 
     /**
      * Every place on the map; valued on [region]/[realmSlug] when given. `worth` counts the main loot (kills for NPCs,

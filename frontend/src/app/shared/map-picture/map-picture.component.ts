@@ -101,6 +101,8 @@ export class MapPictureComponent {
   /** Shows the kind chips that hide and show pins. */
   readonly filters = input(true);
   readonly hiddenKinds = model<ReadonlySet<PlaceKind>>(new Set());
+  /** The kind filters' counts, when not the pins' (places in count bubbles too). */
+  readonly kindCounts = input<Record<PlaceKind, number> | null>(null);
   readonly atlas = input<WorldAtlas | null>(null);
   readonly focus = input<MapRect | null>(null);
   /** Atlas only: the part of the root in view (0..1), after each move. */
@@ -167,7 +169,7 @@ export class MapPictureComponent {
     PLACE_KINDS.map((kind) => ({
       kind,
       label: PLACE_KIND_LABELS[kind],
-      count: this.pins().filter((pin) => pin.kind === kind).length,
+      count: this.kindCounts()?.[kind] ?? this.pins().filter((pin) => pin.kind === kind).length,
     })),
   );
   private readonly visiblePins = computed(() =>

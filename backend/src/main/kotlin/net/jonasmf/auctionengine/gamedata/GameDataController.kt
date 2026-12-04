@@ -111,7 +111,8 @@ class GameDataController(
     override suspend fun getWorldAtlas(
         gameVersion: String,
         locale: String?,
-    ): ResponseEntity<WorldAtlas> = ResponseEntity.ok(world.atlas(gameVersion, locale))
+        itemId: Int?,
+    ): ResponseEntity<WorldAtlas> = ResponseEntity.ok(world.atlas(gameVersion, locale, itemId))
 
     override suspend fun listWorldZones(
         gameVersion: String,

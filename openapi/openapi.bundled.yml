@@ -2972,6 +2972,14 @@ paths:
           schema:
             type: string
             maxLength: 8
+        - name: itemId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+          description: Counts per kind only the places of the NPCs and objects that sell, teach or drop the item (the places of GET /items/{itemId}/sources); the maps and the other counts stay.
       responses:
         '200':
           description: The atlas.
@@ -4483,6 +4491,8 @@ components:
       $ref: '#/components/schemas/world-atlas'
     WorldAtlasMap:
       $ref: '#/components/schemas/world-atlas-map'
+    PlaceKindCounts:
+      $ref: '#/components/schemas/place-kind-counts'
     AddonImport:
       $ref: '#/components/schemas/addon-import'
     AddonImportRequest:
@@ -10061,6 +10071,27 @@ components:
         build:
           type: string
           description: Game build and picture format (`<build>-v<format>`) the picture was made from; changes the tile URLs when either changes.
+    place-kind-counts:
+      type: object
+      description: Places per kind (World places' `role`) of `places` or `totalPlaces`; with the atlas's `itemId`, only the places of the item's NPCs and objects.
+      required:
+        - node
+        - mob
+        - vendor
+        - trainer
+      properties:
+        node:
+          type: integer
+          format: int32
+        mob:
+          type: integer
+          format: int32
+        vendor:
+          type: integer
+          format: int32
+        trainer:
+          type: integer
+          format: int32
     map-rect:
       type: object
       description: A rectangle from (x0, y0) top left to (x1, y1) bottom right, in 0..1 of a map's width and height.
@@ -10151,6 +10182,8 @@ components:
         - hasPicture
         - places
         - totalPlaces
+        - placesByKind
+        - totalPlacesByKind
       properties:
         id:
           type: integer
@@ -10193,6 +10226,10 @@ components:
           type: integer
           format: int32
           description: Places on this map and every map inside it.
+        placesByKind:
+          $ref: '#/components/schemas/place-kind-counts'
+        totalPlacesByKind:
+          $ref: '#/components/schemas/place-kind-counts'
         rect:
           nullable: true
           description: Where the map lies on the root map, composed from each map's place on its parent. Null for maps in a space of their own (dungeons, instances, maps outside the root), which open as their own map.

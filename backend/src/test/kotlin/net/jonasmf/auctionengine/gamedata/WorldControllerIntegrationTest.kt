@@ -78,6 +78,27 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.maps[?(@.id == $DUNGEON)].entrance.x", contains(closeTo(0.6875, 1e-4))))
             .andExpect(jsonPath("$.maps[?(@.id == $LOWER_FLOOR)].floor.name", contains("Lower")))
             .andExpect(jsonPath("$.maps[?(@.id == $LOWER_FLOOR)].places", contains(0)))
+            .andExpect(jsonPath("$.maps[?(@.id == $ZONE)].placesByKind.node", contains(1)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.node", contains(2)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.mob", contains(2)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.vendor", contains(1)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.trainer", contains(1)))
+    }
+
+    @Test
+    fun `with an item the atlas counts per kind only the places of the NPCs and objects that sell or drop it`() {
+        upload(world())
+        upload(contribution("npcs" to listOf(mapOf("npcId" to MOB, "places" to listOf(mapOf("mapId" to DUNGEON, "x" to 0.5, "y" to 0.5))))))
+
+        mvcGet("/api/world/retail/atlas?itemId=$HIDE", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlaces", contains(6)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.node", contains(0)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.mob", contains(2)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.vendor", contains(1)))
+            .andExpect(jsonPath("$.maps[?(@.id == $COSMIC)].totalPlacesByKind.trainer", contains(0)))
+            .andExpect(jsonPath("$.maps[?(@.id == $DUNGEON)].totalPlacesByKind.mob", contains(1)))
+        mvcGet("/api/world/retail/atlas?itemId=0", actor = null).andExpect(status().isBadRequest)
     }
 
     @Test

@@ -4,17 +4,22 @@ import {
   buildingMaps,
   flatMapOf,
   innerMaps,
+  kindsInView,
+  shownPlaces,
   toRoot,
   zoneAtCentre,
 } from './world-atlas.helpers';
 
 function map(overrides: Partial<WorldAtlasMap> & Pick<WorldAtlasMap, 'id'>): WorldAtlasMap {
+  const { places = 1, totalPlaces = 1 } = overrides;
   return {
     name: `Map ${overrides.id}`,
     type: 'zone',
     hasPicture: true,
-    places: 1,
-    totalPlaces: 1,
+    places,
+    totalPlaces,
+    placesByKind: { node: 0, mob: places, vendor: 0, trainer: 0 },
+    totalPlacesByKind: { node: 0, mob: totalPlaces, vendor: 0, trainer: 0 },
     ...overrides,
   };
 }
@@ -49,6 +54,24 @@ const maps = [
   map({ id: 7, type: 'dungeon', parentId: 3, floor: { group: 9, index: 2, name: 'Lower' } }),
   map({ id: 8, type: 'micro', parentId: 3, totalPlaces: 5 }),
 ];
+
+/** The root with a zone of mobs and a node, and a zone of only mobs. */
+const mixed = [
+  maps[0],
+  map({
+    id: 3,
+    parentId: 1,
+    totalPlacesByKind: { node: 1, mob: 3, vendor: 0, trainer: 0 },
+    rect: { x0: 0.4, y0: 0.4, x1: 0.5, y1: 0.5 },
+  }),
+  map({
+    id: 9,
+    parentId: 1,
+    totalPlacesByKind: { node: 0, mob: 2, vendor: 0, trainer: 0 },
+    rect: { x0: 0.6, y0: 0.6, x1: 0.7, y1: 0.7 },
+  }),
+];
+const whole = { x0: 0, y0: 0, x1: 1, y1: 1 };
 
 describe('toRoot', () => {
   it('puts a spot on a map at its place on the root', () => {
@@ -108,6 +131,20 @@ describe('atlasLayout', () => {
 
     expect([...layout.expanded]).toEqual([1, 2, 3]);
     expect(layout.bubbles.map((bubble) => bubble.id)).toEqual([4]);
+  });
+
+  it('counts only the kinds shown: no bubble for a map with only hidden kinds', () => {
+    const noMobs = (each: WorldAtlasMap) => shownPlaces(each.totalPlacesByKind, new Set(['mob']));
+
+    expect(atlasLayout(mixed, 1, whole, noMobs).bubbles).toEqual([
+      { id: 3, name: 'Map 3', count: 1, x: 0.45, y: 0.45, size: 28 },
+    ]);
+  });
+});
+
+describe('kindsInView', () => {
+  it('sums the places of each kind in the bubbles in view, hidden kinds too', () => {
+    expect(kindsInView(mixed, 1, whole)).toEqual({ node: 1, mob: 5, vendor: 0, trainer: 0 });
   });
 });
 

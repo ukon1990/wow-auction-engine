@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter, retry, switchMap, timer } from 'rxjs';
 
@@ -53,6 +53,8 @@ import {
   buildingMaps,
   flatMapOf,
   innerMaps,
+  kindsInView,
+  shownPlaces,
   toRoot,
   withRootRect,
   zoneAtCentre,
@@ -139,20 +141,27 @@ export class WorldPage {
 
   /** Set once a fetch of the atlas failed; until one succeeds, a note says the map is being prepared. */
   protected readonly atlasRetrying = signal(false);
-  /** Fetched again now and then (more often while a picture in view is built), and after a failure until it succeeds. */
+  /**
+   * Fetched again now and then (more often while a picture in view is built), and after a failure until it succeeds;
+   * with the picked item's counts per kind, and again for another item without losing the map meanwhile.
+   */
   private readonly atlasResource = rxResource({
     params: () => this.query.params(),
     stream: ({ params }) =>
-      timer(0, ATLAS_BUILDING_REFRESH_MS).pipe(
-        filter((tick) => tick % ATLAS_REFRESH_TICKS === 0 || !!this.buildNote()),
-        switchMap(() =>
-          this.api.getWorldAtlas(params.gameVersion, params.locale).pipe(
-            retry({
-              delay: () => {
-                this.atlasRetrying.set(true);
-                return timer(ATLAS_RETRY_MS);
-              },
-            }),
+      this.itemId$.pipe(
+        switchMap((itemId) =>
+          timer(0, ATLAS_BUILDING_REFRESH_MS).pipe(
+            filter((tick) => tick % ATLAS_REFRESH_TICKS === 0 || !!this.buildNote()),
+            switchMap(() =>
+              this.api.getWorldAtlas(params.gameVersion, params.locale, itemId ?? undefined).pipe(
+                retry({
+                  delay: () => {
+                    this.atlasRetrying.set(true);
+                    return timer(ATLAS_RETRY_MS);
+                  },
+                }),
+              ),
+            ),
           ),
         ),
       ),
@@ -181,6 +190,7 @@ export class WorldPage {
   private readonly queryParams = toSignal(this.route.queryParamMap);
   /** The `item` query param: the map and the place list show only places that drop or sell it. */
   protected readonly itemId = computed(() => Number(this.queryParams()?.get('item')) || null);
+  private readonly itemId$ = toObservable(this.itemId);
   /** The `zone` query param, else the selected route's map, else the zone with most places. */
   protected readonly selectedId = computed(
     () =>
@@ -217,13 +227,28 @@ export class WorldPage {
   private readonly layout = computed(() => {
     const view = this.view();
     const atlas = this.atlas();
-    return view && atlas ? atlasLayout(atlas.maps, atlas.rootId, view) : null;
+    const hidden = this.hiddenKinds();
+    return view && atlas
+      ? atlasLayout(atlas.maps, atlas.rootId, view, (map) =>
+          shownPlaces(map.totalPlacesByKind, hidden),
+        )
+      : null;
+  });
+  /** Places of each kind in view, for the kind filters while zoomed out. */
+  protected readonly kindCounts = computed(() => {
+    const view = this.view();
+    const atlas = this.atlas();
+    return view && atlas ? kindsInView(atlas.maps, atlas.rootId, view) : null;
   });
   /** The expanded maps, a new set only when they change, so pins are not redrawn on every move. */
   private readonly expanded = computed(() => this.layout()?.expanded ?? new Set<number>(), {
     equal: sameIds,
   });
-  private readonly inner = computed(() => innerMaps(this.maps(), this.mapsById()));
+  private readonly inner = computed(() =>
+    innerMaps(this.maps(), this.mapsById(), (map) =>
+      shownPlaces(map.totalPlacesByKind, this.hiddenKinds()),
+    ),
+  );
   /** Dungeons, caves and floors in the current zone, for the chips. */
   protected readonly innerChips = computed(() =>
     this.inner().filter((inner) => inner.zoneId === this.flatZone()?.id),

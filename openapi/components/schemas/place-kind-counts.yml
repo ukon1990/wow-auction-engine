@@ -1,0 +1,10 @@
+type: object
+description: >-
+  Places per kind (World places' `role`) of `places` or `totalPlaces`; with the atlas's `itemId`, only the places of the
+  item's NPCs and objects.
+required: [node, mob, vendor, trainer]
+properties:
+  node: { type: integer, format: int32 }
+  mob: { type: integer, format: int32 }
+  vendor: { type: integer, format: int32 }
+  trainer: { type: integer, format: int32 }

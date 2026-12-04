@@ -99,6 +99,13 @@ worldAtlas:
     parameters:
       - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
       - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - name: itemId
+        in: query
+        required: false
+        schema: { type: integer, format: int32, minimum: 1 }
+        description: >-
+          Counts per kind only the places of the NPCs and objects that sell, teach or drop the item (the places of GET
+          /items/{itemId}/sources); the maps and the other counts stay.
     responses:
       "200":
         description: The atlas.

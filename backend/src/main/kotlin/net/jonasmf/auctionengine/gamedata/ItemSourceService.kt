@@ -2,8 +2,12 @@ package net.jonasmf.auctionengine.gamedata
 
 import net.jonasmf.auctionengine.admin.expansion.AdminExpansionRepository
 import net.jonasmf.auctionengine.constant.GameVersion
+import net.jonasmf.auctionengine.gamedata.map.ItemPlaceRefs
 import net.jonasmf.auctionengine.generated.model.ItemSources
+import net.jonasmf.auctionengine.generated.model.ItemSourcesDroppedByInner
 import net.jonasmf.auctionengine.generated.model.ItemSourcesDroppedByInner.SourceKind
+import net.jonasmf.auctionengine.generated.model.ItemSourcesSoldByInner
+import net.jonasmf.auctionengine.generated.model.ItemSourcesTaughtByInner
 import net.jonasmf.auctionengine.media.repository.NpcPortraitRepository
 import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.http.HttpStatus
@@ -19,6 +23,17 @@ class ItemSourceService(
     private val repository: ItemSourceRepository,
     private val portraits: NpcPortraitRepository,
 ) {
+    /** The NPCs and objects the item's [sources] places belong to. */
+    fun placeRefs(
+        itemId: Int,
+        gameVersion: GameVersion,
+        locale: String?,
+    ): ItemPlaceRefs {
+        val query = ItemSourceQuery(itemId, gameVersion.id, localeColumn(locale))
+        val names = repository.itemNames(itemId, query.gameVersionId, query.locale)
+        return placeRefs(repository.soldBy(query), repository.taughtBy(query, names), repository.droppedBy(query))
+    }
+
     fun sources(
         itemId: Int,
         gameVersion: String,
@@ -29,10 +44,7 @@ class ItemSourceService(
         val soldBy = repository.soldBy(query)
         val droppedBy = repository.droppedBy(query)
         val taughtBy = repository.taughtBy(query, names)
-        val npcIds =
-            soldBy.map { it.npcId } + taughtBy.map { it.npcId }.filter { it > 0 } +
-                droppedBy.filter { it.sourceKind in NPC_SOURCES }.map { it.sourceId }
-        val objectIds = droppedBy.filter { it.sourceKind == SourceKind.OBJECT }.map { it.sourceId }
+        val (npcIds, objectIds) = placeRefs(soldBy, taughtBy, droppedBy)
         val (name, quality, mediaUrl) = repository.item(query)
         val portraitUrls = portraits.urls(query.gameVersionId, npcIds)
         return ItemSources(
@@ -44,13 +56,25 @@ class ItemSourceService(
                 },
             salvage = repository.salvage(query),
             taughtBy = taughtBy.map { it.copy(npcPortraitUrl = portraitUrls[it.npcId]) },
-            places = repository.places(query.gameVersionId, npcIds.toSet(), objectIds.toSet()),
+            places = repository.places(query.gameVersionId, npcIds, objectIds),
             name = name,
             quality = quality,
             mediaUrl = mediaUrl,
         )
     }
 }
+
+/** The NPCs and objects whose places [ItemSourceService.sources] lists: vendors, trainers and what drops the item. */
+private fun placeRefs(
+    soldBy: List<ItemSourcesSoldByInner>,
+    taughtBy: List<ItemSourcesTaughtByInner>,
+    droppedBy: List<ItemSourcesDroppedByInner>,
+): ItemPlaceRefs =
+    ItemPlaceRefs(
+        (soldBy.map { it.npcId } + taughtBy.map { it.npcId }.filter { it > 0 } + droppedBy.filter { it.sourceKind in NPC_SOURCES }.map { it.sourceId })
+            .toSet(),
+        droppedBy.filter { it.sourceKind == SourceKind.OBJECT }.map { it.sourceId }.toSet(),
+    )
 
 /** Retail or Forever, the versions Tradewright contributes for; anything else is a 400. */
 internal fun contributedGameVersion(code: String): GameVersion =

@@ -134,12 +134,14 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
 - Admins see and steer the queues from the status page's Background tab (`docs/admin-monitoring.md`): queue builds
   again (clearing the hour's failure and "no picture" findings) or rebuild built maps, overwriting tiles in place.
 
-### World atlas (`GET /api/world/{gameVersion}/atlas?locale=`)
+### World atlas (`GET /api/world/{gameVersion}/atlas?locale=&itemId=`)
 
 The World page draws one flat map in the coordinate space of the game version's root map: the parentless uiMap of
 the highest kind (retail Cosmic 946, Forever Azeroth 947). `WorldAtlas` is `{rootId, maps}`; each `WorldAtlasMap` has
 `id`, `name`, `type`, `parentId`, `hasPicture`, `picture` (tile metadata, null until built), `places` (on the map),
-`totalPlaces` (with every map inside it), and:
+`totalPlaces` (with every map inside it), the same per kind in `placesByKind` and `totalPlacesByKind` (`{node, mob,
+vendor, trainer}`, classified like zone places' `role`; with `itemId`, only the places of the NPCs and objects of the
+item's sources, as `GET /items/{itemId}/sources` `places`; cached like the zone list per item), and:
 
 - `rect`: the map on the root (0..1), composed up the parent chain from each map's place on its parent: through the
   parent's `UiMapAssignment` on the same map (the one holding the child's middle, else the first), else the client's
@@ -191,8 +193,10 @@ and `features/world/world-atlas.helpers.ts`:
   map is being prepared.
 - Going down from the root, maps with places that are at least 40% of the view wide are expanded: their own places
   show as pins (`getWorldZonePlaces`, fetched once per map and placed through the map's rect), smaller maps inside as
-  one count bubble (`totalPlaces`). Dungeons (no rect) of an expanded map show at their `entrance`. Pins are drawn
-  again only when the expanded maps change, not on every move.
+  one count bubble. Bubbles, entrances and the "has places" checks count `totalPlacesByKind` of the kinds not hidden
+  by the kind filters, of the picked item (`?item=`, fetched with `itemId`) only; the kind filters show the places of
+  each kind in view (expanded maps, their dungeons and the bubbles). Dungeons (no rect) of an expanded map show at
+  their `entrance`. Pins are drawn again only when the expanded maps change, not on every move.
 - The current map is, of the maps with places (`totalPlaces`, the root included) under the view's centre, the one
   closest in width to the view, so zoomed out it is the world or a continent; the selected map stays when another
   fits as well (floors on one spot). It sets the heading, the place list and `?zone=` (replacing the history entry).

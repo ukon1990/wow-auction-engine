@@ -617,6 +617,8 @@ components:
       $ref: ./components/schemas/world-atlas.yml
     WorldAtlasMap:
       $ref: ./components/schemas/world-atlas-map.yml
+    PlaceKindCounts:
+      $ref: ./components/schemas/place-kind-counts.yml
     AddonImport:
       $ref: ./components/schemas/addon-import.yml
     AddonImportRequest:

@@ -8,6 +8,7 @@ import net.jonasmf.auctionengine.generated.model.MapFloor
 import net.jonasmf.auctionengine.generated.model.MapBuildStatus
 import net.jonasmf.auctionengine.generated.model.MapPoint
 import net.jonasmf.auctionengine.generated.model.MapRect
+import net.jonasmf.auctionengine.generated.model.PlaceKindCounts
 import net.jonasmf.auctionengine.generated.model.WorldAtlas
 import net.jonasmf.auctionengine.generated.model.WorldAtlasMap
 import org.springframework.http.HttpStatus
@@ -17,6 +18,8 @@ import java.time.Instant
 
 /** Locales the game ships; `en_GB` and `pt_PT` read as the game's `enUS` and `ptBR`. */
 private val GAME_LOCALES = setOf("deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW")
+
+private val NO_PLACES = PlaceKindCounts(0, 0, 0, 0)
 
 /** The game's maps from its own client tables: names, parents and where each sits on its parent. */
 @Service
@@ -51,18 +54,22 @@ class GameMapService(
 
     /**
      * The maps shown for [places] (map id → places on it) on one flat map of the root map: each with its rectangle on
-     * the root, or for maps in a space of their own (dungeons) the spot of their entrance.
+     * the root, or for maps in a space of their own (dungeons) the spot of their entrance; [kinds] (map id → places per
+     * kind) are counted the same way.
      */
     fun atlas(
         gameVersion: String,
         places: Map<Int, Int>,
         locale: String?,
+        kinds: Map<Int, PlaceKindCounts> = emptyMap(),
     ): WorldAtlas {
         val version = contributedGameVersion(gameVersion)
         val tables = catalog.tables(version) ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Map tables unavailable")
         val localNames = catalog.localNames(version, tables.build, gameLocale(localeColumn(locale)))
         val totals = HashMap<Int, Int>()
         places.forEach { (id, count) -> tables.chain(id).forEach { totals.merge(it, count, Int::plus) } }
+        val kindTotals = HashMap<Int, PlaceKindCounts>()
+        kinds.forEach { (id, counts) -> tables.chain(id).forEach { kindTotals.merge(it, counts, PlaceKindCounts::plus) } }
         val shown = tables.shown(places.keys).sorted()
         val sizes = pictures.sizes(version, tables, shown.filter { tables.hasPicture(it) })
         val maps =
@@ -77,6 +84,8 @@ class GameMapService(
                     minimapMapId = tables.minimapAssignment(id)?.mapId,
                     places = places[id] ?: 0,
                     totalPlaces = totals[id] ?: 0,
+                    placesByKind = kinds[id] ?: NO_PLACES,
+                    totalPlacesByKind = kindTotals[id] ?: NO_PLACES,
                     parentId = map.parentId.takeIf { it > 0 },
                     picture = sizes[id],
                     rect = rect?.let { MapRect(it.x0, it.y0, it.x1, it.y1) },

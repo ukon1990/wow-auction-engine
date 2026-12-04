@@ -1,6 +1,11 @@
-import type { MapPoint, MapRect, WorldAtlas, WorldAtlasMap } from '@api/generated';
+import type { MapPoint, MapRect, PlaceKindCounts, WorldAtlas, WorldAtlasMap } from '@api/generated';
 import { intersects, rectWidth } from '@shared/map-picture/atlas-layers';
-import { type MapMarker, mapTypeLabel } from '@shared/map-picture/map.helpers';
+import {
+  type MapMarker,
+  mapTypeLabel,
+  PLACE_KINDS,
+  type PlaceKind,
+} from '@shared/map-picture/map.helpers';
 
 /** A map at least this share of the view wide shows its pins and the bubbles of the maps inside it. */
 const EXPAND_SHARE = 0.4;
@@ -60,26 +65,33 @@ export function zoneAtCentre(
     }, undefined);
 }
 
+/** Places of the kinds not hidden, of a map's counts per kind. */
+export const shownPlaces = (counts: PlaceKindCounts, hidden: ReadonlySet<PlaceKind>) =>
+  PLACE_KINDS.reduce((sum, kind) => (hidden.has(kind) ? sum : sum + counts[kind]), 0);
+
+/** A map's places counted for the flat map. */
+type PlaceCount = (map: WorldAtlasMap) => number;
+
 /** Count bubble sizes: 28 px for one place, 8 px more for each tenfold. */
 const bubbleSize = (count: number) => Math.round(28 + 8 * Math.log10(count));
 
 /**
  * What the flat map shows for the view: going down from the root, maps in view with places that are wide enough are
  * `expanded` (their own places show as pins, and the maps inside them are looked at), smaller ones show as one count
- * bubble.
+ * bubble. Places are counted by `count` (the kinds shown, say).
  */
 export function atlasLayout(
   maps: readonly WorldAtlasMap[],
   rootId: number,
   view: MapRect,
+  count: PlaceCount = (map) => map.totalPlaces,
 ): { expanded: ReadonlySet<number>; bubbles: MapMarker[] } {
   const expanded = new Set([rootId]);
   const bubbles: MapMarker[] = [];
   const visit = (parentId: number) => {
     for (const map of maps) {
       const rect = map.rect;
-      if (map.parentId !== parentId || !map.totalPlaces || !rect || !intersects(rect, view))
-        continue;
+      if (map.parentId !== parentId || !count(map) || !rect || !intersects(rect, view)) continue;
       if (rectWidth(rect) >= EXPAND_SHARE * rectWidth(view)) {
         expanded.add(map.id);
         visit(map.id);
@@ -88,9 +100,9 @@ export function atlasLayout(
         bubbles.push({
           id: map.id,
           name: map.name,
-          count: map.totalPlaces,
+          count: count(map),
           ...centre,
-          size: bubbleSize(map.totalPlaces),
+          size: bubbleSize(count(map)),
         });
       }
     }
@@ -110,28 +122,59 @@ export interface InnerMap {
   readonly entrance?: MapPoint;
 }
 
-/** The maps without a rect whose parent is on the flat map, with places, one per floor group, most places first. */
+/**
+ * The maps without a rect whose parent is on the flat map, with places (counted by `count`), one per floor group, most
+ * places first.
+ */
 export function innerMaps(
   maps: readonly WorldAtlasMap[],
   byId: ReadonlyMap<number, WorldAtlasMap>,
+  count: PlaceCount = (map) => map.totalPlaces,
 ): InnerMap[] {
   const groups = new Map<string, InnerMap>();
   const inner = maps
-    .filter((map) => !map.rect && map.totalPlaces && byId.get(map.parentId ?? 0)?.rect)
+    .filter((map) => !map.rect && count(map) && byId.get(map.parentId ?? 0)?.rect)
     .sort((first, second) => (first.floor?.index ?? 0) - (second.floor?.index ?? 0));
   for (const map of inner) {
     const key = map.floor ? `group ${map.floor.group}` : `map ${map.id}`;
     const group = groups.get(key);
-    const type = mapTypeLabel({ map, depth: 1, count: map.totalPlaces });
+    const type = mapTypeLabel({ map, depth: 1, count: count(map) });
     groups.set(key, {
       map: group?.map ?? map,
       name: group?.name ?? (type ? `${map.name} · ${type}` : map.name),
-      count: (group?.count ?? 0) + map.totalPlaces,
+      count: (group?.count ?? 0) + count(map),
       zoneId: map.parentId!,
       entrance: group?.entrance ?? map.entrance ?? undefined,
     });
   }
   return [...groups.values()].sort((first, second) => second.count - first.count);
+}
+
+/**
+ * Places of each kind in view, of hidden kinds too, for the kind filters: on the maps expanded with every kind shown,
+ * in their dungeons and in the bubbles.
+ */
+export function kindsInView(
+  maps: readonly WorldAtlasMap[],
+  rootId: number,
+  view: MapRect,
+): Record<PlaceKind, number> {
+  const byId = new Map(maps.map((map) => [map.id, map]));
+  const all = (map: WorldAtlasMap) => shownPlaces(map.totalPlacesByKind, new Set());
+  const { expanded, bubbles } = atlasLayout(maps, rootId, view, all);
+  const sum = (counts: number[]) => counts.reduce((total, count) => total + count, 0);
+  const of = (kind: PlaceKind) =>
+    sum([...expanded].map((id) => byId.get(id)?.placesByKind[kind] ?? 0)) +
+    sum(bubbles.map((bubble) => byId.get(bubble.id)!.totalPlacesByKind[kind])) +
+    sum(
+      innerMaps(maps, byId, (map) => map.totalPlacesByKind[kind])
+        .filter((inner) => inner.entrance && expanded.has(inner.zoneId))
+        .map((inner) => inner.count),
+    );
+  return Object.fromEntries(PLACE_KINDS.map((kind) => [kind, of(kind)])) as Record<
+    PlaceKind,
+    number
+  >;
 }
 
 /**

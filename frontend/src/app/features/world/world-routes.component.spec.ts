@@ -17,18 +17,31 @@ import { MapPictureComponent } from '@shared/map-picture/map-picture.component';
 import { WorldPage } from './world.page';
 import { routeStopPins, stopOf, wayTargetOf, type WorldRoute } from './world-routes';
 
+/** Mobs only. */
+const mobs = (places: number, totalPlaces: number) => ({
+  places,
+  totalPlaces,
+  placesByKind: { node: 0, mob: places, vendor: 0, trainer: 0 },
+  totalPlacesByKind: { node: 0, mob: totalPlaces, vendor: 0, trainer: 0 },
+});
+
 const atlas: WorldAtlas = {
   rootId: 946,
   maps: [
-    { id: 946, name: 'Cosmic', type: 'cosmic', hasPicture: true, places: 0, totalPlaces: 5 },
+    {
+      id: 946,
+      name: 'Cosmic',
+      type: 'cosmic',
+      hasPicture: true,
+      ...mobs(0, 5),
+    },
     {
       id: 49,
       name: 'Redridge',
       type: 'zone',
       parentId: 946,
       hasPicture: true,
-      places: 5,
-      totalPlaces: 5,
+      ...mobs(5, 5),
       rect: { x0: 0.5, y0: 0.4, x1: 0.7, y1: 0.6 },
     },
   ],

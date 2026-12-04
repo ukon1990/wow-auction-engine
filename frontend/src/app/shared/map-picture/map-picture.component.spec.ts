@@ -6,6 +6,12 @@ import { TooltipLayerService } from '@ui';
 import { LEAFLET_LOADER, MapPictureComponent } from './map-picture.component';
 import { fromLatLng, type MapPin, toLatLng } from './map.helpers';
 
+/** Place counts per kind that the tests here do not look at. */
+const noKinds = {
+  placesByKind: { node: 0, mob: 0, vendor: 0, trainer: 0 },
+  totalPlacesByKind: { node: 0, mob: 0, vendor: 0, trainer: 0 },
+};
+
 const picture = { width: 4096, height: 2048, maxZoom: 4, tileSize: 256, build: '11.2.0.1' };
 const zone: GameMap = { id: 2248, name: 'Isle of Dorn', type: 'zone', hasPicture: true, picture };
 
@@ -435,7 +441,7 @@ describe('MapPictureComponent', () => {
     const atlas: WorldAtlas = {
       rootId: 946,
       maps: [
-        { ...root, places: 0, totalPlaces: 4, rect: { x0: 0, y0: 0, x1: 1, y1: 1 } },
+        { ...root, places: 0, totalPlaces: 4, ...noKinds, rect: { x0: 0, y0: 0, x1: 1, y1: 1 } },
         {
           ...continent,
           hasPicture: true,
@@ -443,6 +449,7 @@ describe('MapPictureComponent', () => {
           picture: { ...picture, width: 20_000, height: 13_000, maxZoom: 7 },
           places: 0,
           totalPlaces: 4,
+          ...noKinds,
           rect: { x0: 0.5, y0: 0.25, x1: 0.75, y1: 0.75 },
         },
       ],
