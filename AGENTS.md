@@ -157,7 +157,7 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 | MariaDB + Floci (DynamoDB/S3) | repo root   | `docker compose -f docker-compose-db.yml up -d`                                   | MariaDB `59000` (root/root, db `dbo`), Floci `4566` |
 | Backend                       | `backend/`  | `bun run start:backend` (`./mvnw spring-boot:run`), env from `backend/.env.local` | `http://localhost:8080/api`, health `/api/health`   |
 | Frontend (SSR dev)            | `frontend/` | `bun run start:frontend` (`ng serve`)                                             | `http://localhost:4200/en`                          |
-| Desktop app                   | `desktop/`  | `./gradlew run -Psite=http://localhost:4200/en/app` (or `--site <url>`)           | DevTools on `TRADEWRIGHT_DEBUG_PORT` (optional)     |
+| Desktop app                   | `desktop/`  | `bun run start:desktop` (local frontend; `start:desktop:production` for the live site) | DevTools on `TRADEWRIGHT_DEBUG_PORT` (optional)     |
 | Storybook (`ethereal-ui`)     | `frontend/` | `bun run start:storybook`                                                         | `6006`                                              |
 
 - The frontend dev server runs `frontend/src/server.ts`, which proxies `/api` to `BACKEND_ORIGIN`
@@ -208,7 +208,7 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
     - Limits: complexity 15 (detekt), files 600 lines in `src/main`, 1000 in `src/test`
       (`tools/check-kotlin-file-size.mjs`).
 - Desktop app: Gradle wrapper (`desktop/gradlew`, JDK 25 toolchain), Compose Desktop, KCEF;
-  `cd desktop && ./gradlew test createDistributable` (CI `.github/workflows/desktop.yml`). The repo's detekt, ktlint
+  `bun run test:desktop` (`cd desktop && ./gradlew test createDistributable` for packaging) (CI `.github/workflows/desktop.yml`). The repo's detekt, ktlint
   and file-size checks do not cover `desktop/` yet; keep its files under the same limits.
 - Frontend quality (`cd frontend && bun run …`): `lint`, `format:check`, `test:ci`, `build`, `i18n:check`.
   Root `bun run lint:check` runs frontend and backend lint; `bun run format` formats both.

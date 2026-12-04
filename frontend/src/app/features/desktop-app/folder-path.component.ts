@@ -18,7 +18,7 @@ export function splitPath(path: string): Readonly<{ head: string; tail: string }
   imports: [IconButtonComponent],
   template: `
     <span class="flex min-w-0 flex-1 whitespace-nowrap ee-data text-sm" [title]="path()">
-      <span class="truncate">{{ parts().head }}</span>
+      <span class="min-w-0 truncate">{{ parts().head }}</span>
       <span class="shrink-0">{{ parts().tail }}</span>
     </span>
     <ee-icon-button

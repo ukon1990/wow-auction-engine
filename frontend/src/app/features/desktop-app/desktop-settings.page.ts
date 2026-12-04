@@ -13,7 +13,7 @@ import { DesktopSyncService } from './desktop-sync.service';
 import { FolderPathComponent } from './folder-path.component';
 
 const MAX_DEVICE_NAME = 64;
-const SECTION = 'grid rounded-lg border border-white/10 bg-surface-container-low';
+const SECTION = 'grid grid-cols-1 rounded-lg border border-white/10 bg-surface-container-low';
 const HEADING = 'ee-label rounded-t-lg bg-surface-container-high px-4 py-3 text-outline';
 const ROW = 'flex flex-wrap items-center gap-4 border-white/5 px-4 py-3.5 [&+&]:border-t';
 const BUTTON =

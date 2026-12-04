@@ -334,6 +334,11 @@ server. The page decides; the app stores the baseline and writes files. The page
 
 ## Desktop shell
 
+- Development: `bun run start:desktop` (root) opens the app against the local frontend on 4200,
+  `start:desktop:production` against the live site, `test:desktop` runs the tests.
+- Linux: CEF runs with `--ozone-platform=x11` (through KCEF's app handler; KCEF's `addArgs` never reach the
+  browser's command line), because the app window is an X11/XWayland window. On a Wayland desktop CEF would
+  otherwise open its own empty native window next to the app window.
 - Files live in `~/.tradewright-app/` (`TRADEWRIGHT_HOME` overrides it; owner-only permissions on POSIX):
   `settings.json` (device id, WoW folder, houses per install, ETag/`updatedAt`/`checkedAt` per data file, app
   settings, sync baselines), `data/<gameVersion>/<region>/<id>.lua` and

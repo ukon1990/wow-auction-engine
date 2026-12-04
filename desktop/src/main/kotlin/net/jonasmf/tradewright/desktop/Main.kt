@@ -151,6 +151,10 @@ private fun SiteView(
             KCEF.init(
                 builder = {
                     installDir(bundleDir)
+                    // The app window is an X11 (XWayland) window; on a Wayland desktop CEF would otherwise open
+                    // its own native Wayland window next to it and leave the app window black.
+                    // (KCEF's addArgs never reach the browser's command line; its app handler does.)
+                    if (!isMac && !isWindows) appHandler(KCEF.AppHandler(arrayOf("--ozone-platform=x11")))
                     progress {
                         onDownloading { status = "Downloading the browser… ${it.toInt()} %" }
                         onInitialized { status = "Starting…" }
