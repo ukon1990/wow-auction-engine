@@ -21,7 +21,7 @@ import {
 } from '@angular/core';
 import type * as Leaflet from 'leaflet';
 
-import type { GameMap, MapRect, WorldAtlas } from '@api/generated';
+import type { GameMap, MapPoint, MapRect, WorldAtlas } from '@api/generated';
 import { atlasLayers, atlasMaxZoom, mapsToBuild, rootSize } from './atlas-layers';
 import {
   fromLatLng,
@@ -94,6 +94,8 @@ export class MapPictureComponent {
   readonly map = input.required<Pick<GameMap, 'id' | 'name' | 'hasPicture' | 'picture'>>();
   readonly pins = input.required<readonly MapPin[]>();
   readonly markers = input<readonly MapMarker[]>([]);
+  /** A closed loop through these spots (a farming route), drawn under the pins. */
+  readonly path = input<readonly MapPoint[]>([]);
   /** Shows the kind chips that hide and show pins. */
   readonly filters = input(true);
   readonly hiddenKinds = model<ReadonlySet<PlaceKind>>(new Set());
@@ -169,7 +171,7 @@ export class MapPictureComponent {
     })),
   );
   private readonly visiblePins = computed(() =>
-    this.pins().filter((pin) => !this.hiddenKinds().has(pin.kind)),
+    this.pins().filter((pin) => pin.order != null || !this.hiddenKinds().has(pin.kind)),
   );
   protected readonly kindColors = PLACE_KIND_COLORS;
 
@@ -186,6 +188,7 @@ export class MapPictureComponent {
       });
     });
     afterRenderEffect((onCleanup) => this.drawPicture(onCleanup));
+    afterRenderEffect((onCleanup) => this.drawPath(onCleanup));
     afterRenderEffect((onCleanup) => this.drawPins(onCleanup));
     afterRenderEffect((onCleanup) => this.drawMarkers(onCleanup));
     afterRenderEffect(() => this.drawPopup());
@@ -363,9 +366,9 @@ export class MapPictureComponent {
     const card = this.tooltip() ? this.tooltipCard().nativeElement : null;
     const group = lib.layerGroup(
       this.visiblePins().map((pin) =>
-        (pin.portraitUrl
+        (pin.portraitUrl || pin.order != null
           ? lib.marker(toLatLng(pin.x, pin.y, size), {
-              icon: this.portraitIcon(lib, pin, pin.portraitUrl),
+              icon: this.markerIcon(lib, pin),
               keyboard: false,
             })
           : lib.circleMarker(toLatLng(pin.x, pin.y, size), {
@@ -389,16 +392,45 @@ export class MapPictureComponent {
     onCleanup(() => group.remove());
   }
 
-  /** A round portrait ringed in the kind's colour; loaded lazily, so pins far out of view cost little. */
-  private portraitIcon(lib: LeafletModule, pin: MapPin, url: string): Leaflet.DivIcon {
-    const image = this.container().nativeElement.ownerDocument.createElement('img');
-    image.src = url;
+  /**
+   * A route stop's numbered badge, else a round portrait ringed in the kind's colour; loaded lazily, so pins far out
+   * of view cost little.
+   */
+  private markerIcon(lib: LeafletModule, pin: MapPin): Leaflet.DivIcon {
+    const document = this.container().nativeElement.ownerDocument;
+    const diameter = pinDiameter(pin);
+    if (pin.order != null) {
+      const badge = document.createElement('span');
+      badge.textContent = String(pin.order);
+      badge.className = 'tw-map-stop';
+      return lib.divIcon({
+        html: badge,
+        className: 'tw-map-marker',
+        iconSize: [diameter, diameter],
+      });
+    }
+    const image = document.createElement('img');
+    image.src = pin.portraitUrl!;
     image.alt = '';
     image.loading = 'lazy';
     image.decoding = 'async';
     image.className = `tw-map-portrait tw-map-portrait--${pin.kind}`;
-    const diameter = pinDiameter(pin);
     return lib.divIcon({ html: image, className: 'tw-map-marker', iconSize: [diameter, diameter] });
+  }
+
+  /** The route's loop as one closed line, not clickable, so the pins on it stay easy to hit. */
+  private drawPath(onCleanup: (cleanup: () => void) => void): void {
+    const leaflet = this.leaflet();
+    const size = this.pictureSize();
+    const path = this.path();
+    if (!leaflet || !size || !this.showPicture() || path.length < 2) return;
+    const line = leaflet.lib
+      .polygon(
+        path.map((spot) => toLatLng(spot.x, spot.y, size)),
+        { className: 'tw-map-route', fill: false, weight: 3, interactive: false },
+      )
+      .addTo(leaflet.view);
+    onCleanup(() => line.remove());
   }
 
   /**

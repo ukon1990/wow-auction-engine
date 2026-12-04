@@ -7645,6 +7645,41 @@
       <trans-unit id="world.worthCoin" datatype="html"><source>Coin</source><target>Moedas</target></trans-unit>
       <trans-unit id="world.sellsItems" datatype="html"><source>{VAR_PLURAL, plural, =1 {Sells 1 item} other {Sells <x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {Vende 1 item} other {Vende <x id="INTERPOLATION"/> itens}}</target></trans-unit>
       <trans-unit id="world.items" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 item} other {<x id="INTERPOLATION"/> items}}</source><target>{VAR_PLURAL, plural, =1 {1 item} other {<x id="INTERPOLATION"/> itens}}</target></trans-unit>
+      <trans-unit id="world.routes.stop" datatype="html"><source>Stop <x id="INTERPOLATION" equiv-text="{{ number() }}"/></source><target>Parada <x id="INTERPOLATION" equiv-text="{{ number() }}"/></target></trans-unit>
+      <trans-unit id="world.routes.goal" datatype="html"><source>Goal</source><target>Objetivo</target></trans-unit>
+      <trans-unit id="world.routes.level" datatype="html"><source>Character level</source><target>Nível do personagem</target></trans-unit>
+      <trans-unit id="world.routes.forItem" datatype="html"><source>Route for <x id="INTERPOLATION" equiv-text="{{ name }}"/></source><target>Rota para <x id="INTERPOLATION" equiv-text="{{ name }}"/></target></trans-unit>
+      <trans-unit id="world.routes.pickItem" datatype="html"><source>Pick an item in the search above to plan a route for it.</source><target>Escolha um item na busca acima para planejar uma rota.</target></trans-unit>
+      <trans-unit id="world.routes.selected" datatype="html"><source>Route on <x id="INTERPOLATION" equiv-text="{{ route.mapName }}"/></source><target>Rota em <x id="INTERPOLATION" equiv-text="{{ route.mapName }}"/></target></trans-unit>
+      <trans-unit id="world.routes.clear" datatype="html"><source> Clear route </source><target> Limpar rota </target></trans-unit>
+      <trans-unit id="world.routes.loading" datatype="html"><source> Planning routes… </source><target> Planejando rotas… </target></trans-unit>
+      <trans-unit id="world.routes.error" datatype="html"><source> Routes could not be loaded. Try again later. </source><target> Não foi possível carregar as rotas. Tente novamente mais tarde. </target></trans-unit>
+      <trans-unit id="world.routes.title" datatype="html"><source>Farming routes</source><target>Rotas de farm</target></trans-unit>
+      <trans-unit id="world.routes.lap" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ route.lapSeconds / 60 | number: &apos;1.0-1&apos; }}"/> min per lap</source><target><x id="INTERPOLATION" equiv-text="{{ route.lapSeconds / 60 | number: &apos;1.0-1&apos; }}"/> min por volta</target></trans-unit>
+      <trans-unit id="world.routes.none" datatype="html"><source> No routes yet: players have not shared enough places with loot for this goal. </source><target> Ainda não há rotas: os jogadores não compartilharam lugares com saque suficientes para este objetivo. </target></trans-unit>
+      <trans-unit id="world.routes.estimate" datatype="html"><source> Estimate based on submitted data: running at <x id="INTERPOLATION" equiv-text="{{ data.assumptions.speedYardsPerSecond }}"/> yards per second, <x id="INTERPOLATION_1" equiv-text="{{ data.assumptions.secondsPerKill }}"/> s per kill or node and <x id="INTERPOLATION_2" equiv-text="{{ data.assumptions.respawnSeconds / 60 | number: &apos;1.0-1&apos; }}"/> min respawn, in straight lines. Real times differ. </source><target> Estimativa com base nos dados enviados: correndo a <x id="INTERPOLATION" equiv-text="{{ data.assumptions.speedYardsPerSecond }}"/> metros por segundo, <x id="INTERPOLATION_1" equiv-text="{{ data.assumptions.secondsPerKill }}"/> s por abate ou nodo e <x id="INTERPOLATION_2" equiv-text="{{ data.assumptions.respawnSeconds / 60 | number: &apos;1.0-1&apos; }}"/> min de reaparecimento, em linha reta. Os tempos reais variam. </target></trans-unit>
+      <trans-unit id="world.routes.rating.good" datatype="html"><source>Good</source><target>Boa</target></trans-unit>
+      <trans-unit id="world.routes.rating.ok" datatype="html"><source>OK</source><target>Razoável</target></trans-unit>
+      <trans-unit id="world.routes.rating.fewLoots" datatype="html"><source>Few loots</source><target>Pouco saque</target></trans-unit>
+      <trans-unit id="world.routes.goal.gold" datatype="html"><source>Gold</source><target>Ouro</target></trans-unit>
+      <trans-unit id="world.routes.goal.item" datatype="html"><source>Item</source><target>Item</target></trans-unit>
+      <trans-unit id="world.routes.showStop" datatype="html"><source>Show stop <x id="number" equiv-text="number"/> on the map</source><target>Mostrar a parada <x id="number" equiv-text="number"/> no mapa</target></trans-unit>
+      <trans-unit id="world.routes.stopLabel" datatype="html"><source>Stop <x id="number" equiv-text="index + 1"/>: <x id="targets" equiv-text="stop.targets.map(targetName).join(&apos;, &apos;)"/></source><target>Parada <x id="number" equiv-text="index + 1"/>: <x id="targets" equiv-text="stop.targets.map(targetName).join(&apos;, &apos;)"/></target></trans-unit>
+      <trans-unit id="world.listMode" datatype="html"><source>List</source><target>Lista</target></trans-unit>
+      <trans-unit id="world.listPlaces" datatype="html"><source> Places </source><target> Lugares </target></trans-unit>
+      <trans-unit id="world.routes.perLapCount" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 per lap} other {<x id="INTERPOLATION"/> per lap}}</source><target>{VAR_PLURAL, plural, =1 {1 por volta} other {<x id="INTERPOLATION"/> por volta}}</target></trans-unit>
+      <trans-unit id="world.routes.stops" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 stop} other {<x id="INTERPOLATION"/> stops}}</source><target>{VAR_PLURAL, plural, =1 {1 parada} other {<x id="INTERPOLATION"/> paradas}}</target></trans-unit>
+      <trans-unit id="world.routes.killsPerLap" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 kill per lap} other {<x id="INTERPOLATION"/> kills per lap}}</source><target>{VAR_PLURAL, plural, =1 {1 abate por volta} other {<x id="INTERPOLATION"/> abates por volta}}</target></trans-unit>
+      <trans-unit id="world.routes.loots" datatype="html"><source>{VAR_PLURAL, plural, =1 {1 loot} other {<x id="INTERPOLATION"/> loots}}</source><target>{VAR_PLURAL, plural, =1 {1 saque} other {<x id="INTERPOLATION"/> saques}}</target></trans-unit>
+      <trans-unit id="world.routes.players" datatype="html"><source>{VAR_PLURAL, plural, =1 {from 1 player} other {from <x id="INTERPOLATION"/> players}}</source><target>{VAR_PLURAL, plural, =1 {de 1 jogador} other {de <x id="INTERPOLATION"/> jogadores}}</target></trans-unit>
+      <trans-unit id="world.routes.onTheWay" datatype="html"><source> On the way </source><target> No caminho </target></trans-unit>
+      <trans-unit id="world.routes.perLoot" datatype="html"><source>per loot</source><target>por saque</target></trans-unit>
+      <trans-unit id="world.routes.onTheWayHelp" datatype="html"><source> Other mobs or nodes on this map that also give it; not counted in the route. </source><target> Outros mobs ou nodos neste mapa que também o dão; não contam na rota. </target></trans-unit>
+      <trans-unit id="world.routes.chance" datatype="html"><source>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> chance</source><target>· <x id="INTERPOLATION" equiv-text="{{ route.share | percent: &apos;1.0-0&apos; }}"/> de chance</target></trans-unit>
+      <trans-unit id="world.routes.estimated" datatype="html"><source>Est.</source><target>Aprox.</target></trans-unit>
+      <trans-unit id="world.routes.perHourShort" datatype="html"><source>/ h</source><target>/ h</target></trans-unit>
+      <trans-unit id="world.routes.onTheWayLabel" datatype="html"><source><x id="name" equiv-text="targetName(target)"/> (on the way)</source><target><x id="name" equiv-text="targetName(target)"/> (no caminho)</target></trans-unit>
+      <trans-unit id="world.routes.onTheWayNote" datatype="html"><source> On the way: not counted in this route. </source><target> No caminho: não conta nesta rota. </target></trans-unit>
     </body>
   </file>
 </xliff>

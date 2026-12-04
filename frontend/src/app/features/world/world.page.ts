@@ -41,6 +41,7 @@ import { formatCopperCurrency, PageFrameComponent, qualityToneClasses } from '@u
 import { NpcFactsComponent } from './npc-facts.component';
 import { PlaceSummaryComponent } from './place-summary.component';
 import { ProfessionPickerComponent } from './profession-picker.component';
+import { RouteStopComponent } from './route-stop.component';
 import {
   atlasLayout,
   buildingMaps,
@@ -51,6 +52,17 @@ import {
   zoneAtCentre,
 } from './world-atlas.helpers';
 import { WorldProfessionsService } from './world-professions';
+import {
+  injectWorldRoutes,
+  onTheWayPins,
+  routeBounds,
+  routeStopPins,
+  stopKey,
+  stopOf,
+  targetName,
+  wayTargetOf,
+} from './world-routes';
+import { WorldRoutesComponent } from './world-routes.component';
 import { injectWorldQuery, WORLD_ROLE_LABELS } from './world.helpers';
 
 /** One NPC or object on a map: its first place, how many places, and its page. */
@@ -98,7 +110,9 @@ const placeName = (place: WorldPlace) =>
     PageFrameComponent,
     PlaceSummaryComponent,
     ProfessionPickerComponent,
+    RouteStopComponent,
     RouterLink,
+    WorldRoutesComponent,
   ],
   templateUrl: './world.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -154,10 +168,13 @@ export class WorldPage {
   );
 
   private readonly queryParams = toSignal(this.route.queryParamMap);
-  /** The `zone` query param, else the zone with most places. */
+  /** The `item` query param: the map and the place list show only places that drop or sell it. */
+  protected readonly itemId = computed(() => Number(this.queryParams()?.get('item')) || null);
+  /** The `zone` query param, else the selected route's map, else the zone with most places. */
   protected readonly selectedId = computed(
     () =>
       Number(this.queryParams()?.get('zone')) ||
+      this.routeMapId() ||
       this.zoneOptions().reduce<{ id?: number; count: number }>(
         (best, option) =>
           option.count > best.count ? { id: option.map.id, count: option.count } : best,
@@ -253,16 +270,57 @@ export class WorldPage {
       ? rows.sort((first, second) => worthOf(second.place) - worthOf(first.place))
       : rows;
   });
-  /** Pins of the expanded maps' places, on the root. */
-  protected readonly atlasPins = computed(() =>
-    [...this.expanded()].flatMap((id) => {
-      const rect = this.mapsById().get(id)?.rect;
-      return rect ? this.pinsOf(id, (spot) => toRoot(rect, spot)) : [];
-    }),
+  /** The `route` query param: the map whose farming route is drawn, instead of its places. */
+  private readonly routeMapId = computed(() => Number(this.queryParams()?.get('route')) || null);
+  /** The farming routes show instead of the place list; open from the start with a route in the address. */
+  protected readonly routesOpen = linkedSignal<number | null, boolean>({
+    source: this.routeMapId,
+    computation: (mapId, previous) => !!mapId || (previous?.value ?? false),
+  });
+  protected readonly routes = injectWorldRoutes(this.itemId, this.routeMapId, this.routesOpen);
+  /** The selected route's numbered stops, loop and the box around them, on the flat map (`atlas`) or its own map. */
+  private readonly routeLayer = computed(() => {
+    const route = this.routes.selected();
+    if (!route) return null;
+    const rect = this.mapsById().get(route.mapId)?.rect;
+    const position = (spot: MapPoint) => (rect ? toRoot(rect, spot) : spot);
+    const box = routeBounds(route.stops);
+    const [topLeft, bottomRight] = [
+      position({ x: box.x0, y: box.y0 }),
+      position({ x: box.x1, y: box.y1 }),
+    ];
+    return {
+      mapId: route.mapId,
+      atlas: !!rect,
+      pins: [...onTheWayPins(route, position), ...routeStopPins(route, position)],
+      path: route.stops.map(position),
+      bounds: { x0: topLeft.x, y0: topLeft.y, x1: bottomRight.x, y1: bottomRight.y },
+    };
+  });
+  protected readonly atlasRoute = computed(() =>
+    this.routeLayer()?.atlas ? this.routeLayer() : null,
   );
-  protected readonly innerPins = computed(() =>
-    this.innerMap() ? this.pinsOf(this.selectedId()!, (spot) => spot) : [],
+  protected readonly innerRoute = computed(() => {
+    const layer = this.routeLayer();
+    return layer && !layer.atlas && layer.mapId === this.innerMap()?.id ? layer : null;
+  });
+  /** Pins of the expanded maps' places, on the root; only the route's stops while one is drawn there. */
+  protected readonly atlasPins = computed(
+    () =>
+      this.atlasRoute()?.pins ??
+      [...this.expanded()].flatMap((id) => {
+        const rect = this.mapsById().get(id)?.rect;
+        return rect ? this.pinsOf(id, (spot) => toRoot(rect, spot)) : [];
+      }),
   );
+  protected readonly innerPins = computed(
+    () =>
+      this.innerRoute()?.pins ??
+      (this.innerMap() ? this.pinsOf(this.selectedId()!, (spot) => spot) : []),
+  );
+  protected readonly routeStop = (key: string | null) => stopOf(this.routes.selected(), key);
+  protected readonly wayTarget = (key: string | null) => wayTargetOf(this.routes.selected(), key);
+  protected readonly targetName = targetName;
   /** The pin or row last picked, shown as a card at its pin. */
   protected readonly selectedKey = signal<string | null>(null);
   /** Rows of every loaded map, for the cards and tooltips at their pins. */
@@ -316,8 +374,6 @@ export class WorldPage {
     computation: () => -1,
   });
 
-  /** The `item` query param: the map and the place list show only places that drop or sell it. */
-  protected readonly itemId = computed(() => Number(this.queryParams()?.get('item')) || null);
   private readonly itemResource = rxResource({
     params: () => {
       const params = this.query.params();
@@ -366,6 +422,18 @@ export class WorldPage {
     effect(() => {
       const id = this.selectedId();
       if (this.loaded() && id !== untracked(this.viewZoneId)) untracked(() => this.flyTo(id));
+    });
+    // A newly drawn route on the flat map is flown to, after the flight to its zone.
+    let flownRoute: number | undefined;
+    effect(() => {
+      const layer = this.atlasRoute();
+      if (layer?.mapId === flownRoute) return;
+      flownRoute = layer?.mapId;
+      if (layer)
+        untracked(() => {
+          this.viewZoneId.set(layer.mapId);
+          this.focus.set(layer.bounds);
+        });
     });
     effect(() => {
       const params = this.query.params();
@@ -418,6 +486,21 @@ export class WorldPage {
       queryParams: { item },
       queryParamsHandling: 'merge',
     });
+  }
+
+  /** Draws the map's farming route (the map flies to it); `null` clears it. */
+  protected selectRoute(mapId: number | null): void {
+    this.selectedKey.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: mapId ? { route: mapId, zone: mapId } : { route: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Opens the card of a route stop at its numbered pin. */
+  protected selectStop(index: number): void {
+    this.selectRow(stopKey(index));
   }
 
   /** Combobox keys: arrows, Home and End move through the results, Enter picks, Escape closes, then clears. */

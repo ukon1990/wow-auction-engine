@@ -27,6 +27,8 @@ export interface MapPin {
   readonly label: string;
   /** An NPC's portrait: drawn as a round picture ringed in the kind's colour instead of the plain circle. */
   readonly portraitUrl?: string | null;
+  /** A route stop's number: drawn as a numbered badge, never hidden by the kind chips. */
+  readonly order?: number;
 }
 
 /** A pin's drawn width in px: portraits get room for their ring. */

@@ -298,6 +298,8 @@
                       [atlas]="atlas"
                       [focus]="focus()"
                       [pins]="atlasPins()"
+                      [path]="atlasRoute()?.path ?? []"
+                      [filters]="!atlasRoute()"
                       [markers]="markers()"
                       [(hiddenKinds)]="hiddenKinds"
                       (viewChange)="viewChanged($event)"
@@ -316,6 +318,8 @@
                     [gameVersion]="gameVersion()"
                     [map]="inner"
                     [pins]="innerPins()"
+                    [path]="innerRoute()?.path ?? []"
+                    [filters]="!innerRoute()"
                     [(hiddenKinds)]="hiddenKinds"
                     [popup]="placeCard"
                     [tooltip]="placeTip"
@@ -384,56 +388,96 @@
             <div
               class="flex max-h-[60vh] min-w-0 flex-[1_1_24rem] flex-col gap-2 md:max-h-[calc(60vh+6rem)]"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3
-                  id="zone-places-title"
-                  class="ee-label text-outline"
-                  i18n="@@itemMap.listHeading"
-                >
-                  Places on {{ zone.name }}
-                </h3>
-                @if (hasValues()) {
-                  <button
-                    type="button"
-                    class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                    [class.border-primary]="bestValueFirst()"
-                    [attr.aria-pressed]="bestValueFirst()"
-                    (click)="bestValueFirst.set(!bestValueFirst())"
-                    i18n="@@world.bestValue"
-                  >
-                    Best value here
-                  </button>
-                }
-              </div>
-              <ul
-                class="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                tabindex="0"
-                aria-labelledby="zone-places-title"
+              <div
+                class="flex flex-wrap gap-2 text-xs"
+                role="group"
+                aria-label="List"
+                i18n-aria-label="@@world.listMode"
               >
-                @for (row of visibleRows(); track row.key) {
-                  @let place = row.place;
-                  <li class="border-b border-white/5">
+                <button
+                  type="button"
+                  class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  [class.border-primary]="!routesOpen()"
+                  [class.text-primary]="!routesOpen()"
+                  [attr.aria-pressed]="!routesOpen()"
+                  (click)="routesOpen.set(false)"
+                  i18n="@@world.listPlaces"
+                >
+                  Places
+                </button>
+                <button
+                  type="button"
+                  class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  [class.border-primary]="routesOpen()"
+                  [class.text-primary]="routesOpen()"
+                  [attr.aria-pressed]="routesOpen()"
+                  (click)="routesOpen.set(true)"
+                  i18n="@@world.routes.title"
+                >
+                  Farming routes
+                </button>
+              </div>
+              @if (routesOpen()) {
+                <app-world-routes
+                  class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
+                  [state]="routes"
+                  [itemName]="item() ? (item()!.name ?? '#' + itemId()) : null"
+                  (routeSelected)="selectRoute($event)"
+                  (stopSelected)="selectStop($event)"
+                />
+              } @else {
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3
+                    id="zone-places-title"
+                    class="ee-label text-outline"
+                    i18n="@@itemMap.listHeading"
+                  >
+                    Places on {{ zone.name }}
+                  </h3>
+                  @if (hasValues()) {
                     <button
                       type="button"
-                      class="w-full rounded px-1 py-2 text-left text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 aria-pressed:bg-white/10"
-                      [attr.aria-pressed]="row.key === selectedKey()"
-                      (click)="selectRow(row.key)"
+                      class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                      [class.border-primary]="bestValueFirst()"
+                      [attr.aria-pressed]="bestValueFirst()"
+                      (click)="bestValueFirst.set(!bestValueFirst())"
+                      i18n="@@world.bestValue"
                     >
-                      <app-place-summary
-                        [place]="place"
-                        [name]="row.name"
-                        [professions]="row.professions"
-                      />
-                      <app-data-build [dataBuild]="place.dataBuild" [warningOnly]="true" />
+                      Best value here
                     </button>
-                  </li>
+                  }
+                </div>
+                <ul
+                  class="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  tabindex="0"
+                  aria-labelledby="zone-places-title"
+                >
+                  @for (row of visibleRows(); track row.key) {
+                    @let place = row.place;
+                    <li class="border-b border-white/5">
+                      <button
+                        type="button"
+                        class="w-full rounded px-1 py-2 text-left text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 aria-pressed:bg-white/10"
+                        [attr.aria-pressed]="row.key === selectedKey()"
+                        (click)="selectRow(row.key)"
+                      >
+                        <app-place-summary
+                          [place]="place"
+                          [name]="row.name"
+                          [professions]="row.professions"
+                        />
+                        <app-data-build [dataBuild]="place.dataBuild" [warningOnly]="true" />
+                      </button>
+                    </li>
+                  }
+                </ul>
+                @if (hasValues()) {
+                  <p class="text-xs text-outline" i18n="@@world.zoneValueNote">
+                    Values count kill loot, and object loot for nodes. Items that sell often count
+                    at the better of vendor and auction price after the 5% cut, others at vendor
+                    price.
+                  </p>
                 }
-              </ul>
-              @if (hasValues()) {
-                <p class="text-xs text-outline" i18n="@@world.zoneValueNote">
-                  Values count kill loot, and object loot for nodes. Items that sell often count at
-                  the better of vendor and auction price after the 5% cut, others at vendor price.
-                </p>
               }
             </div>
           </div>
@@ -461,6 +505,10 @@
       [ngTemplateOutlet]="placeDetails"
       [ngTemplateOutletContext]="{ $implicit: row.place }"
     />
+  } @else if (routeStop(pin.key); as stop) {
+    <app-route-stop [stop]="stop.stop" [number]="stop.number" />
+  } @else {
+    {{ pin.label }}
   }
 </ng-template>
 
@@ -515,6 +563,15 @@
       }
       <span aria-hidden="true">›</span>
     </a>
+  } @else if (routeStop(selectedKey()); as stop) {
+    <app-route-stop [stop]="stop.stop" [number]="stop.number" [links]="true" />
+  } @else if (wayTarget(selectedKey()); as target) {
+    <a class="font-semibold underline" [routerLink]="[target.kind, target.refId]">{{
+      targetName(target)
+    }}</a>
+    <p class="text-xs text-on-surface-variant" i18n="@@world.routes.onTheWayNote">
+      On the way: not counted in this route.
+    </p>
   }
 </ng-template>
 

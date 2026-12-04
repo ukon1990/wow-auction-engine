@@ -61,7 +61,11 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   adds what they bring to each kill: places and pages show worth with your professions ("Base …" plus "+ Skinning
   …", "+ Disenchant …"), and "Best value" sorts by it. The choice is saved to the account when signed in (one for
   all game versions; without one, the professions of the latest addon upload, else of the profile) or kept in this
-  browser when anonymous ([`docs/game-maps.md`](docs/game-maps.md#world-value)).
+  browser when anonymous ([`docs/game-maps.md`](docs/game-maps.md#world-value)). A "Farming routes" tab beside the
+  place list ranks one route per map for gold or the `?item=` item (rating, per hour, lap time, stops, patch chip),
+  with an optional character level kept in this browser; picking one (`?route=<mapId>`) flies the map to its loop,
+  drawn as a closed line with numbered stops whose cards link the NPCs and objects
+  ([`docs/game-maps.md`](docs/game-maps.md#farming-routes)).
 - **Login** (`/login`): sign-in, sign-up, confirm, forgot/reset and change password through the SSR server's
   `/auth/*` routes (Cognito).
 - **Profile** (`/profile`, `/profile/professions`): signed-in users; professions page has a pending-changes guard.

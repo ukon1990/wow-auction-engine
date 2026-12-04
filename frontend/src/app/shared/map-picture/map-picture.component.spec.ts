@@ -84,6 +84,7 @@ function fakeLeaflet() {
     tileLayer: vi.fn(layer),
     imageOverlay: vi.fn(layer),
     circleMarker: vi.fn(layer),
+    polygon: vi.fn(layer),
     marker: vi.fn(layer),
     // Like Leaflet, moves the given element into the marker's own div.
     divIcon: vi.fn(({ html }: { html: HTMLElement }) => document.createElement('div').append(html)),
@@ -227,6 +228,44 @@ describe('MapPictureComponent', () => {
       [-64, 64],
       expect.objectContaining({ className: 'tw-map-pin tw-map-pin--node' }),
     );
+  });
+
+  it('draws a route as a closed loop with numbered stops that the kind chips never hide', async () => {
+    const { fixture, element, lib } = await render(zone, [
+      pin({ key: 'route:0', kind: 'mob', order: 1 }),
+      pin({ key: 'route:1', kind: 'mob', x: 0.5, order: 2 }),
+      pin({ key: 'b', kind: 'mob', label: 'Thunderhide' }),
+    ]);
+    fixture.componentRef.setInput('path', [
+      { x: 0.25, y: 0.5 },
+      { x: 0.5, y: 0.5 },
+    ]);
+    await fixture.whenStable();
+
+    expect(lib.polygon).toHaveBeenCalledWith(
+      [
+        [-64, 64],
+        [-64, 128],
+      ],
+      expect.objectContaining({ className: 'tw-map-route', fill: false, interactive: false }),
+    );
+    const badges = () =>
+      lib.divIcon.mock.calls
+        .map(([icon]) => icon.html as HTMLElement)
+        .filter((html) => html.className === 'tw-map-stop')
+        .map((html) => html.textContent);
+    expect(badges()).toEqual(['1', '2']);
+
+    expect(lib.circleMarker).toHaveBeenCalledTimes(1);
+
+    lib.divIcon.mockClear();
+    lib.circleMarker.mockClear();
+    [...element.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Mobs'))!
+      .click();
+    await fixture.whenStable();
+    expect(badges()).toEqual(['1', '2']);
+    expect(lib.circleMarker).not.toHaveBeenCalled();
   });
 
   it('marks child maps with buttons that open them', async () => {

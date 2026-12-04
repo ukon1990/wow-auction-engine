@@ -1,0 +1,210 @@
+@let state = this.state();
+<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+  <div class="flex items-center gap-2 text-xs" role="group" aria-labelledby="routes-goal-label">
+    <span id="routes-goal-label" class="text-on-surface-variant" i18n="@@world.routes.goal"
+      >Goal</span
+    >
+    @for (goal of goals; track goal.id) {
+      <button
+        type="button"
+        class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        [class.border-primary]="state.goal() === goal.id"
+        [class.text-primary]="state.goal() === goal.id"
+        [attr.aria-pressed]="state.goal() === goal.id"
+        (click)="state.goal.set(goal.id)"
+      >
+        {{ goal.label }}
+      </button>
+    }
+  </div>
+  <label class="flex items-center gap-2 text-xs text-on-surface-variant">
+    <span i18n="@@world.routes.level">Character level</span>
+    <input
+      type="number"
+      min="1"
+      max="100"
+      inputmode="numeric"
+      class="min-h-8 w-20 rounded-md border border-outline bg-surface-container-lowest px-2 text-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      [value]="state.level() ?? ''"
+      (change)="levelChanged($any($event.target).value)"
+    />
+  </label>
+</div>
+@if (state.goal() === 'item') {
+  <p class="text-xs text-on-surface-variant">
+    @if (itemName(); as name) {
+      <ng-container i18n="@@world.routes.forItem">Route for {{ name }}</ng-container>
+    } @else {
+      <ng-container i18n="@@world.routes.pickItem"
+        >Pick an item in the search above to plan a route for it.</ng-container
+      >
+    }
+  </p>
+}
+
+@if (state.selected(); as route) {
+  <section
+    class="flex flex-col gap-2 rounded-md border border-primary/40 p-2"
+    aria-labelledby="route-stops-title"
+  >
+    <div class="flex items-center justify-between gap-2">
+      <h4 id="route-stops-title" class="text-sm font-semibold text-on-surface">
+        <ng-container i18n="@@world.routes.selected">Route on {{ route.mapName }}</ng-container>
+      </h4>
+      <button
+        type="button"
+        class="min-h-8 rounded-full border border-white/10 px-3 py-1 text-xs text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        (click)="routeSelected.emit(null)"
+        i18n="@@world.routes.clear"
+      >
+        Clear route
+      </button>
+    </div>
+    <ol class="flex flex-col gap-2">
+      @for (stop of route.stops; track $index) {
+        <li class="flex items-start gap-2">
+          <button
+            type="button"
+            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+            [attr.aria-label]="showStopLabel($index + 1)"
+            (click)="stopSelected.emit($index)"
+          >
+            {{ $index + 1 }}
+          </button>
+          <app-route-stop
+            class="min-w-0 flex-1"
+            [stop]="stop"
+            [number]="$index + 1"
+            [links]="true"
+          />
+        </li>
+      }
+    </ol>
+    @if (route.onTheWay.length) {
+      <h5 id="route-way-title" class="ee-label text-outline" i18n="@@world.routes.onTheWay">
+        On the way
+      </h5>
+      <ul class="flex flex-col gap-1" aria-labelledby="route-way-title">
+        @for (target of route.onTheWay; track target.kind + target.refId) {
+          <li class="flex items-center gap-2 text-sm">
+            <a
+              class="min-w-0 truncate text-on-surface underline"
+              [routerLink]="[target.kind, target.refId]"
+              >{{ name(target) }}</a
+            >
+            @if (target.perLoot) {
+              <span
+                class="ml-auto flex shrink-0 items-center gap-1 text-xs text-on-surface-variant"
+              >
+                <ee-currency-amount [amount]="target.perLoot | copperToCurrency" />
+                <ng-container i18n="@@world.routes.perLoot">per loot</ng-container>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+      <p class="text-xs text-outline" i18n="@@world.routes.onTheWayHelp">
+        Other mobs or nodes on this map that also give it; not counted in the route.
+      </p>
+    }
+  </section>
+}
+
+@if (state.loading()) {
+  <p class="text-sm text-on-surface-variant" role="status" i18n="@@world.routes.loading">
+    Planning routes…
+  </p>
+} @else if (state.failed()) {
+  <p class="text-sm text-error" role="alert" i18n="@@world.routes.error">
+    Routes could not be loaded. Try again later.
+  </p>
+} @else if (state.routes(); as data) {
+  @if (data.routes.length) {
+    <ol class="flex flex-col" aria-label="Farming routes" i18n-aria-label="@@world.routes.title">
+      @for (route of data.routes; track route.mapId) {
+        <li class="border-b border-white/5">
+          <button
+            type="button"
+            class="flex w-full flex-col gap-1 rounded px-1 py-2 text-left text-sm hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 aria-pressed:bg-white/10"
+            [attr.aria-pressed]="route.mapId === state.selected()?.mapId"
+            (click)="routeSelected.emit(route.mapId)"
+          >
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-on-surface">{{ route.mapName }}</span>
+              <span
+                class="rounded-full border px-2 py-0.5 text-xs"
+                [class]="
+                  route.rating === 'good'
+                    ? 'border-secondary/50 text-secondary'
+                    : route.rating === 'ok'
+                      ? 'border-white/15 text-on-surface-variant'
+                      : 'border-primary/40 text-primary'
+                "
+                >{{ ratingLabels[route.rating] }}</span
+              >
+              <!-- The headline, ranked and rated like the addon: worth per loot, or the item per loot and its chance. -->
+              <span class="ml-auto flex items-center gap-1">
+                @if (data.goal === 'gold') {
+                  <ee-currency-amount
+                    [amount]="route.perLoot | copperToCurrency"
+                    [emphasis]="true"
+                  />
+                } @else {
+                  <span class="ee-data font-semibold text-on-surface">{{
+                    route.wantedPerLoot ?? 0 | number: '1.0-2'
+                  }}</span>
+                }
+                <span class="text-xs text-on-surface-variant" i18n="@@world.routes.perLoot"
+                  >per loot</span
+                >
+                @if (route.share != null) {
+                  <span class="text-xs text-on-surface-variant" i18n="@@world.routes.chance"
+                    >· {{ route.share | percent: '1.0-0' }} chance</span
+                  >
+                }
+              </span>
+            </span>
+            <span class="text-xs text-on-surface-variant">
+              <span class="inline-flex items-center gap-1"
+                ><ng-container i18n="@@world.routes.estimated">Est.</ng-container>
+                @if (data.goal === 'gold') {
+                  <ee-currency-amount [amount]="route.perHour | copperToCurrency" />
+                } @else {
+                  {{ route.perHour | number: '1.0-1' }}
+                }
+                <ng-container i18n="@@world.routes.perHourShort">/ h</ng-container></span
+              >
+              ·
+              <ng-container i18n="@@world.routes.lap"
+                >{{ route.lapSeconds / 60 | number: '1.0-1' }} min per lap</ng-container
+              >
+              ·
+              <!-- prettier-ignore -->
+              <ng-container i18n="@@world.routes.stops">{route.stops.length, plural, =1 {1 stop} other {{{ route.stops.length }} stops} }</ng-container>
+              ·
+              <!-- prettier-ignore -->
+              <ng-container i18n="@@world.routes.killsPerLap">{route.kills, plural, =1 {1 kill per lap} other {{{ route.kills | number }} kills per lap} }</ng-container>
+              ·
+              <!-- prettier-ignore -->
+              <ng-container i18n="@@world.routes.loots">{route.loots, plural, =1 {1 loot} other {{{ route.loots | number }} loots} }</ng-container>
+              &ngsp;
+              <!-- prettier-ignore -->
+              <ng-container i18n="@@world.routes.players">{route.players, plural, =1 {from 1 player} other {from {{ route.players | number }} players} }</ng-container>
+            </span>
+            <app-data-build [dataBuild]="route.dataBuild" />
+          </button>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="text-sm text-on-surface-variant" i18n="@@world.routes.none">
+      No routes yet: players have not shared enough places with loot for this goal.
+    </p>
+  }
+  <p class="text-xs text-outline" i18n="@@world.routes.estimate">
+    Estimate based on submitted data: running at {{ data.assumptions.speedYardsPerSecond }} yards
+    per second, {{ data.assumptions.secondsPerKill }} s per kill or node and
+    {{ data.assumptions.respawnSeconds / 60 | number: '1.0-1' }} min respawn, in straight lines.
+    Real times differ.
+  </p>
+}
