@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.cache.CacheManager
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -27,6 +28,9 @@ import java.time.ZoneOffset
 class DashboardControllerTest : DashboardApiTestBase() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var cacheManager: CacheManager
 
     @BeforeEach
     fun seed() {
@@ -336,6 +340,9 @@ class DashboardControllerTest : DashboardApiTestBase() {
         "Trade goods under market value, argent-dawn, marketRows, Healing Potion",
         "Dips below the region average, argent-dawn, marketRows, Healing Potion",
         "Expensive items at half the region value, argent-dawn, marketRows, Healing Potion",
+        "Gear flips, argent-dawn, marketRows, Peacebloom",
+        "'Cross-faction: buy here, sell elsewhere', forever-normal-horde, marketRows, Forever Draught",
+        "'Cross-faction: buy elsewhere, sell here', forever-normal-alliance, marketRows, Forever Draught",
         "Nearly sold out, argent-dawn, marketRows, Healing Potion",
         "Nearly sold out, forever-normal-alliance, marketRows, Forever Draught",
         "Below vendor sell price, argent-dawn, marketRows, Peacebloom",
@@ -348,6 +355,10 @@ class DashboardControllerTest : DashboardApiTestBase() {
         item: String,
     ) {
         AuctionSearchTestFixtures.seedForeverHouse(jdbcTemplate)
+        AuctionSearchTestFixtures.seedForeverSiblingHouses(jdbcTemplate)
+        // The realm catalogue is cached across tests; the realm sync evicts it in production.
+        cacheManager.getCache("realmCatalog")?.clear()
+        AuctionSearchTestFixtures.seedTsmItemMetric(jdbcTemplate, itemId = 19050)
         seedAlchemyProfile(user.subject)
         jdbcTemplate.update("UPDATE auction SET cheapest_since = last_seen")
         // Fixture prices are coppers; the presets ignore anything under a gold.
@@ -356,6 +367,10 @@ class DashboardControllerTest : DashboardApiTestBase() {
         jdbcTemplate.update("INSERT INTO locale (id, en_gb, source_type, source_key, source_field) VALUES (9, 'Tradeskill', 'ITEM_CLASS', '7', 'name')")
         jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (7, 9)")
         jdbcTemplate.update("UPDATE item SET item_class_id = 7 WHERE id = 19019")
+        // Peacebloom stands in for a piece of armor.
+        jdbcTemplate.update("INSERT INTO locale (id, en_gb, source_type, source_key, source_field) VALUES (10, 'Armor', 'ITEM_CLASS', '4', 'name')")
+        jdbcTemplate.update("INSERT INTO item_class (id, name_id) VALUES (4, 10)")
+        jdbcTemplate.update("UPDATE item SET item_class_id = 4 WHERE id = 19050")
         jdbcTemplate.update("UPDATE auction SET p25 = buyout * 2, quantity = GREATEST(quantity, 5)")
         jdbcTemplate.update("UPDATE tsm_region_metric SET sold_per_day = 30, sale_rate = 0.5, market_value = 30000000, historical = 30000000")
         AuctionSearchTestFixtures.seedSales(jdbcTemplate, sold = 420, unsold = 0)

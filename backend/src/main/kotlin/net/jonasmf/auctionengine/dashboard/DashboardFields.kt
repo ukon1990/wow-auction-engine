@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
+import net.jonasmf.auctionengine.auction.repository.AuctionFactionSql
 import net.jonasmf.auctionengine.auction.repository.RecipeReagentPricingSql
 import net.jonasmf.auctionengine.auction.repository.SaleMetricSql
 import net.jonasmf.auctionengine.auction.repository.localizedItemNameSql
@@ -82,6 +83,7 @@ val DASHBOARD_FIELDS: Map<Source, Map<String, DashboardFieldDefinition>> =
                 market("price", Type.GOLD, "a.buyout"),
                 market("marketValue", Type.GOLD, "COALESCE(a.p25, a.buyout)"),
                 market("usualPrice", Type.GOLD, RecipeReagentPricingSql.MARKET_USUAL_PRICE_SQL),
+                market("otherFactionPrice", Type.GOLD, AuctionFactionSql.BEST_OTHER, setOf(GameVersion.FOREVER)),
                 market("quantity", Type.NUMBER, "a.quantity"),
                 market("vendorSellPrice", Type.GOLD, "i.sell_price"),
                 market("itemQuality", Type.ENUM, "i.quality_id", options = FieldOptions.QUALITY),

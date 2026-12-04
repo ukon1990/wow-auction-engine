@@ -51,6 +51,19 @@ private fun preset(
     definition = DashboardDefinition(source, listOf(DashboardRuleGroup(rules)), columns, sort),
 )
 
+/** A preset whose [groups] are joined by OR. */
+@JvmName("presetOfGroups")
+private fun preset(
+    title: String,
+    description: String,
+    source: Source,
+    groups: List<List<DashboardRule>>,
+    columns: List<String>,
+    sort: DashboardSort,
+) = preset(title, description, source, groups.first(), columns, sort).let {
+    it.copy(definition = it.definition.copy(ruleGroups = groups.map(::DashboardRuleGroup)))
+}
+
 /** One gold in copper: the smallest price or profit worth acting on (the addon's minimum-profit default). */
 private const val ONE_GOLD = "10000"
 
@@ -91,6 +104,14 @@ private val FLIP_GUARDS =
         rule("soldPerDay", Condition.GE, "3"),
     )
 private val FLIP_COLUMNS = listOf("item", "price", "marketValue", "usualPrice", "saleRate", "soldPerDay", "quantity")
+/** The item class ids of armor and weapons, the same in every game version. */
+private const val GEAR_ARMOR = "4"
+private const val GEAR_WEAPON = "2"
+
+/** A cross-faction flip needs a gold of value and demand; the neutral house's cut is unknown, so 30 % is the margin. */
+private val CROSS_FACTION_GUARDS =
+    listOf(rule("price", Condition.GE, ONE_GOLD), rule("saleRate", Condition.GE, "20"), rule("soldPerDay", Condition.GE, "3"))
+private val CROSS_FACTION_COLUMNS = listOf("item", "price", "otherFactionPrice", "saleRate", "soldPerDay", "quantity")
 private val REGION_COLUMNS = listOf("item", "price", "tsmMarketValue", "tsmHistorical", "tsmSaleRate", "tsmSoldPerDay", "quantity")
 private val BY_SOLD_PER_DAY = DashboardSort("soldPerDay", Direction.DESC)
 
@@ -179,6 +200,39 @@ val DASHBOARD_PRESETS =
             ),
             REGION_COLUMNS,
             DashboardSort("price", Direction.DESC),
+        ),
+        preset(
+            "Gear flips",
+            "Armor and weapons listed at 60 % of their usual price or less. Gear sells slowly, so a sale rate of 5 % is enough " +
+                "here: buy only what you can wait on.",
+            Source.MARKET,
+            listOf(GEAR_ARMOR, GEAR_WEAPON).map { gearClass ->
+                listOf(
+                    rule("itemClass", Condition.EQ, gearClass),
+                    fieldRule("price", Condition.LE, "usualPrice", 60),
+                    rule("price", Condition.GE, ONE_GOLD),
+                    rule("saleRate", Condition.GE, "5"),
+                )
+            },
+            listOf("item", "price", "usualPrice", "saleRate", "soldPerDay", "quantity"),
+            DashboardSort("price", Direction.DESC),
+        ),
+        preset(
+            "Cross-faction: buy here, sell elsewhere",
+            "Items in demand that cost 70 % or less of the cheapest listing on the ruleset's other houses. The demand " +
+                "figures are this house's; check the other house before you carry goods over.",
+            Source.MARKET,
+            listOf(fieldRule("price", Condition.LE, "otherFactionPrice", 70)) + CROSS_FACTION_GUARDS,
+            CROSS_FACTION_COLUMNS,
+            BY_SOLD_PER_DAY,
+        ),
+        preset(
+            "Cross-faction: buy elsewhere, sell here",
+            "Items in demand here that another house of the ruleset lists at 70 % of this house's price or less.",
+            Source.MARKET,
+            listOf(fieldRule("otherFactionPrice", Condition.LE, "price", 70)) + CROSS_FACTION_GUARDS,
+            CROSS_FACTION_COLUMNS,
+            BY_SOLD_PER_DAY,
         ),
         preset(
             "Nearly sold out",

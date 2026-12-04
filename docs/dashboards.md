@@ -77,6 +77,7 @@ frontend labels them. Labels are frontend i18n strings keyed by field id. Each f
 | Source | Fields | Game versions |
 | --- | --- | --- |
 | market | `item price marketValue usualPrice quantity saleRate soldPerDay vendorSellPrice itemQuality itemClass itemSubclass expansion` | retail, forever, classic |
+| market | `otherFactionPrice` | forever |
 | market | `tsmMarketValue tsmHistorical tsmSaleRate tsmSoldPerDay` (optional; presets use our own data) | retail |
 | crafting | `item profit roi reagentCost outputPrice outputListingAgeHours craftedQuantity saleRate soldPerDay profession` | retail, forever |
 | crafting | `knownRecipe` (signed in; not sortable) | retail |
@@ -95,7 +96,10 @@ snapshot (`auction.p25`, in the same unit as `price`, the value behind the marke
 the cheapest listing price when there is no p25 (`COALESCE(p25, buyout)`). TSM's value stays the optional
 `tsmMarketValue`. `usualPrice` ("Usual price") is what the item usually costs, a reference a single snapshot cannot
 inflate: TSM's region market value where there is one (retail), else the median of the house's daily average prices
-of the last 7 days (`RecipeReagentPricingSql.MARKET_USUAL_PRICE_SQL`); missing for an item with neither. On retail, stackable goods are commodities and prices are per unit. On Forever and MoP Classic realm
+of the last 7 days (`RecipeReagentPricingSql.MARKET_USUAL_PRICE_SQL`); missing for an item with neither.
+`otherFactionPrice` ("Lowest price on other factions", Forever) is the cheapest buyout of the same variant on the
+ruleset's other houses (`AuctionFactionSql.BEST_OTHER`, the figure behind the market browser's cross-faction gap);
+missing when no other house lists it. On retail, stackable goods are commodities and prices are per unit. On Forever and MoP Classic realm
 houses `price` and `p25` are per listing (a whole stack), so comparisons that mix stack sizes are rough there; per-unit
 realm-house prices are a follow-up (they need a snapshot change).
 `saleRate` ("Sale rate") and `soldPerDay` ("Sold per day") are the market and crafting searches' figures
@@ -236,6 +240,9 @@ start. "Works on" follows from the fields.
 | Trade goods under market value | market | `itemClass = 7`, `price <= 80 % of marketValue`, `price <= 80 % of usualPrice` and the flip guards | soldPerDay desc | all |
 | Dips below the region average | market | `price <= 75 % of tsmMarketValue`, `tsmMarketValue >= 90 % of tsmHistorical`, `price >= 1g`, `tsmSaleRate >= 20`, `tsmSoldPerDay >= 3` | tsmSoldPerDay desc | retail |
 | Expensive items at half the region value | market | `price >= 1000g`, `price <= 50 % of tsmMarketValue`, `price <= 50 % of tsmHistorical`, `tsmSaleRate >= 5` | price desc | retail |
+| Gear flips | market | two groups, `itemClass = 4` (armor) or `2` (weapon), each with `price <= 60 % of usualPrice`, `price >= 1g`, `saleRate >= 5` | price desc | all |
+| Cross-faction: buy here, sell elsewhere | market | `price <= 70 % of otherFactionPrice`, `price >= 1g`, `saleRate >= 20`, `soldPerDay >= 3` | soldPerDay desc | forever |
+| Cross-faction: buy elsewhere, sell here | market | `otherFactionPrice <= 70 % of price` and the same three guards | soldPerDay desc | forever |
 | Nearly sold out | market | `quantity <= soldPerDay`, `price >= 1g`, `saleRate >= 30`, `soldPerDay >= 3` | soldPerDay desc | all |
 | Below vendor sell price | market | `price < vendorSellPrice` | vendorSellPrice desc | all |
 
@@ -263,10 +270,16 @@ a peer-reviewed source), tried on production data:
   presets also ask for the same discount against `usualPrice`: the lower of two references decides. Two retail
   presets compare with TSM's 14-day and 60-day values instead; requiring the 14-day value at 90 % of the 60-day one or more separates a dip from a
   falling market, and the expensive-item preset takes the lower of the two references.
+- Gear is bought at 60 % (the research's figure for bind-on-equip items) of the usual price and asked for a sale
+  rate of only 5 %: it sells slowly, and the 3-a-day rule of the other flips would leave none. On retail the usual
+  price is TSM's per item, so it ignores item-level variants.
+- The cross-faction presets leave 30 % between the houses because the neutral house's cut is not known. Their sale
+  figures are the selected house's, so "sell elsewhere" still needs a look at the other house, and prices on Forever
+  realm houses are per listing (see Fields).
 - "Nearly sold out" is the scarcity signal (under a day of sales listed). On retail the sales figure is the region's,
   so it is exact for commodities and rough for realm-house items.
 
-Not expressible with today's fields: listing depth at the deal price, destroy (disenchant, mill, prospect) margins,
-cross-faction gaps, and absolute floors per game version
+Not expressible with today's fields: listing depth at the deal price (so no reset flips), destroy (disenchant,
+mill, prospect) margins, and absolute floors per game version
 (1g is small on retail). "Milling and prospecting" is still left out: the catalogue's mass mill and prospect recipes
 list one arbitrary output (sometimes the herb or ore itself) and no field names the recipe.

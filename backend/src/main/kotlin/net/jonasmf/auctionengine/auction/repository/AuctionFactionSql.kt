@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.constant.GameVersion
+
 /**
  * SQL pieces that compare each search row with the other WoW Forever houses of the selected ruleset
  * ([AuctionSearchRequest.factionHouseIds]). Every house merges its realm and commodity side.
@@ -8,8 +10,11 @@ internal object AuctionFactionSql {
     /** At most two other houses per ruleset; one price column each, padded with NULL. */
     const val PRICE_COLUMNS = 2
 
+    /** The cheapest buyout of the row's variant on the other houses; NULL when none lists it. */
+    const val BEST_OTHER = "fp.best_other"
+
     /** How much cheaper (positive) the cheapest other house is, in percent of this row's price. */
-    const val GAP = "(a.buyout - fp.best_other) * 100.0 / a.buyout"
+    const val GAP = "(a.buyout - $BEST_OTHER) * 100.0 / a.buyout"
 
     /** `faction_history` and `faction_prices` CTEs, starting with a comma; empty when there is nothing to compare. */
     fun ctes(
@@ -48,7 +53,8 @@ internal object AuctionFactionSql {
 
     fun join(request: AuctionSearchRequest): String =
         if (request.factionHouseIds.isEmpty()) {
-            ""
+            // A Forever house without sibling houses still answers dashboard rules on [BEST_OTHER], with no match.
+            if (request.gameVersion == GameVersion.FOREVER) "LEFT JOIN (SELECT NULL AS best_other) fp ON FALSE" else ""
         } else {
             """
             LEFT JOIN faction_prices fp

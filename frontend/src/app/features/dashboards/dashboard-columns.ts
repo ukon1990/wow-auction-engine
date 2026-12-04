@@ -144,6 +144,12 @@ function extraColumns(locale: string): DashboardColumn[] {
     }),
     currencyColumn('tsmMarketValue', (row) => (row as DashboardMarketRow).tsmMarketValue),
     currencyColumn('tsmHistorical', (row) => (row as DashboardMarketRow).tsmHistorical),
+    currencyColumn('otherFactionPrice', (row) => {
+      const prices = ((row as DashboardMarketRow).factionPrices ?? []).flatMap(
+        (price) => price.priceCopper ?? [],
+      );
+      return prices.length ? Math.min(...prices) : null;
+    }),
     currencyColumn('usualPrice', (row) => (row as DashboardMarketRow).usualPrice),
     currencyColumn('vendorSellPrice', (row) => (row as DashboardMarketRow).vendorSellPrice),
     textColumn('itemQuality', (row) => formatQuality((row as DashboardMarketRow).quality), 'left'),
