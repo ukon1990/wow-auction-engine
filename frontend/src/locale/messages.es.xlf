@@ -7716,6 +7716,8 @@
       <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>Visto en</target></trans-unit>
       <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>Instancia #<x id="id" equiv-text="id"/></target></trans-unit>
       <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> Mazmorras que recorrieron los jugadores, con valor por recorrido › </target></trans-unit>
+      <trans-unit id="world.dungeon.estimate" datatype="html"><source>Estimate</source><target>Estimación</target></trans-unit>
+      <trans-unit id="world.dungeon.estimateHint" datatype="html"><source>Estimate: assumes you do this on every looted mob; runs only count looted mobs</source><target>Estimación: supone que lo haces en cada enemigo saqueado; las incursiones solo cuentan enemigos saqueados</target></trans-unit>
     </body>
   </file>
 </xliff>

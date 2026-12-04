@@ -7716,6 +7716,8 @@
       <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>발견 장소</target></trans-unit>
       <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>인스턴스 #<x id="id" equiv-text="id"/></target></trans-unit>
       <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> 플레이어가 공략한 던전과 회당 가치 › </target></trans-unit>
+      <trans-unit id="world.dungeon.estimate" datatype="html"><source>Estimate</source><target>추정</target></trans-unit>
+      <trans-unit id="world.dungeon.estimateHint" datatype="html"><source>Estimate: assumes you do this on every looted mob; runs only count looted mobs</source><target>추정: 전리품을 획득한 모든 몹에게 이 행동을 한다고 가정합니다. 공략에는 전리품을 획득한 몹만 집계됩니다</target></trans-unit>
     </body>
   </file>
 </xliff>

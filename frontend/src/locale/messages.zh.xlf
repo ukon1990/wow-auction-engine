@@ -7716,6 +7716,8 @@
       <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>出现于</target></trans-unit>
       <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>副本 #<x id="id" equiv-text="id"/></target></trans-unit>
       <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> 玩家通关过的地下城及每次价值 › </target></trans-unit>
+      <trans-unit id="world.dungeon.estimate" datatype="html"><source>Estimate</source><target>估算</target></trans-unit>
+      <trans-unit id="world.dungeon.estimateHint" datatype="html"><source>Estimate: assumes you do this on every looted mob; runs only count looted mobs</source><target>估算：假设你对每个拾取过的怪物都这样做；副本次数只统计拾取过的怪物</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -7716,6 +7716,8 @@
       <trans-unit id="world.npc.seenIn" datatype="html"><source>Seen in</source><target>Vu dans</target></trans-unit>
       <trans-unit id="world.dungeon.fallback" datatype="html"><source>Instance #<x id="id" equiv-text="id"/></source><target>Instance #<x id="id" equiv-text="id"/></target></trans-unit>
       <trans-unit id="world.dungeons.open" datatype="html"><source> Dungeons players ran, with value per run › </source><target> Donjons parcourus par les joueurs, avec la valeur par passage › </target></trans-unit>
+      <trans-unit id="world.dungeon.estimate" datatype="html"><source>Estimate</source><target>Estimation</target></trans-unit>
+      <trans-unit id="world.dungeon.estimateHint" datatype="html"><source>Estimate: assumes you do this on every looted mob; runs only count looted mobs</source><target>Estimation : suppose que vous le faites sur chaque monstre fouillé ; les passages ne comptent que les monstres fouillés</target></trans-unit>
     </body>
   </file>
 </xliff>

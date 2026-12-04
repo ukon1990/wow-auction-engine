@@ -11203,6 +11203,20 @@
           <context context-type="linenumber">218,224</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="world.dungeon.estimate" datatype="html">
+        <source>Estimate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-dungeon.page.html</context>
+          <context context-type="linenumber">237</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="world.dungeon.estimateHint" datatype="html">
+        <source>Estimate: assumes you do this on every looted mob; runs only count looted mobs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/world/world-dungeon.page.html</context>
+          <context context-type="linenumber">237</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>
