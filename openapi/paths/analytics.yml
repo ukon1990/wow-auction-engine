@@ -54,3 +54,48 @@ getSummary:
                     application/json:
                         schema:
                             $ref: "../openapi.yml#/components/schemas/AdminAnalyticsSummary"
+getRequestLog:
+    get:
+        tags:
+            - AdminAnalytics
+        operationId: getAdminRequestLog
+        summary: Gets the server log lines of one request by its correlation id
+        description: >-
+            Only requests that logged a warning or error or ended in a 5xx keep their lines, for
+            app.analytics.request-log-retention (7 days by default). An unknown id returns an empty list.
+        parameters:
+            -   name: correlationId
+                in: path
+                required: true
+                schema:
+                    type: string
+                    format: uuid
+        responses:
+            "200":
+                description: Log lines, oldest first, at most 500
+                content:
+                    application/json:
+                        schema:
+                            type: array
+                            items:
+                                $ref: "../openapi.yml#/components/schemas/AdminRequestLogLine"
+getMinute:
+    get:
+        tags:
+            - AdminAnalytics
+        operationId: getAdminAnalyticsMinute
+        summary: Gets the drilldown of one server minute
+        parameters:
+            -   name: at
+                in: path
+                required: true
+                schema:
+                    type: string
+                    format: date-time
+        responses:
+            "200":
+                description: API routes of the hour and failed-request log lines of the minute
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminAnalyticsMinute"

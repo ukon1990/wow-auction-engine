@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.analytics
 
+import net.jonasmf.auctionengine.requestlog.RequestLogRepository
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
 import net.jonasmf.auctionengine.schedules.WorkPriority
 import org.slf4j.LoggerFactory
@@ -9,12 +10,13 @@ import java.time.Clock
 import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Deletes analytics events and server metrics older than their retention, daily and once after startup. */
+/** Deletes analytics events, server metrics and request logs past their retention, daily and once after startup. */
 @Component
 class AnalyticsRetentionSchedule(
     private val properties: AnalyticsProperties,
     private val events: AnalyticsRepository,
     private val serverMetrics: ServerMetricsRepository,
+    private val requestLogs: RequestLogRepository,
     private val launcher: BackgroundWorkLauncher,
     private val clock: Clock,
 ) {
@@ -33,6 +35,14 @@ class AnalyticsRetentionSchedule(
         val now = LocalDateTime.now(clock)
         val deletedEvents = events.deleteBefore(now.minus(properties.retention))
         val deletedMetrics = serverMetrics.deleteBefore(now.minus(properties.serverMetricsRetention))
-        log.info("Analytics retention deleted {} events and {} server metric rows.", deletedEvents, deletedMetrics)
+        val deletedLogs =
+            requestLogs.deleteBefore(now.minus(properties.requestLogRetention)) +
+                requestLogs.trimTo(properties.requestLogMaxRows)
+        log.info(
+            "Analytics retention deleted {} events, {} server metric rows and {} request log lines.",
+            deletedEvents,
+            deletedMetrics,
+            deletedLogs,
+        )
     }
 }

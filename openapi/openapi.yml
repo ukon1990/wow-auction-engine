@@ -71,6 +71,10 @@ paths:
     $ref: ./paths/analytics.yml#/getReport
   /admin/analytics/summary:
     $ref: ./paths/analytics.yml#/getSummary
+  /admin/analytics/minutes/{at}:
+    $ref: ./paths/analytics.yml#/getMinute
+  /admin/analytics/request-logs/{correlationId}:
+    $ref: ./paths/analytics.yml#/getRequestLog
   /analytics/events:
     $ref: ./paths/analytics.yml#/recordEvents
   /admin/sql/execute:
@@ -265,6 +269,10 @@ components:
       $ref: ./components/schemas/analytics/admin-analytics-point.yml
     AdminAnalyticsCount:
       $ref: ./components/schemas/analytics/admin-analytics-count.yml
+    AdminAnalyticsMinute:
+      $ref: ./components/schemas/analytics/admin-analytics-minute.yml
+    AdminRequestLogLine:
+      $ref: ./components/schemas/analytics/admin-request-log-line.yml
     AdminAnalyticsBreakdowns:
       $ref: ./components/schemas/analytics/admin-analytics-breakdowns.yml
     AdminAnalyticsVital:

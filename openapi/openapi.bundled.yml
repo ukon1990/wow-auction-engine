@@ -305,6 +305,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/admin-analytics-summary'
+  /admin/analytics/minutes/{at}:
+    get:
+      tags:
+        - AdminAnalytics
+      operationId: getAdminAnalyticsMinute
+      summary: Gets the drilldown of one server minute
+      parameters:
+        - name: at
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: API routes of the hour and failed-request log lines of the minute
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-analytics-minute'
+  /admin/analytics/request-logs/{correlationId}:
+    get:
+      tags:
+        - AdminAnalytics
+      operationId: getAdminRequestLog
+      summary: Gets the server log lines of one request by its correlation id
+      description: Only requests that logged a warning or error or ended in a 5xx keep their lines, for app.analytics.request-log-retention (7 days by default). An unknown id returns an empty list.
+      parameters:
+        - name: correlationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Log lines, oldest first, at most 500
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/admin-request-log-line'
   /analytics/events:
     post:
       tags:
@@ -3762,6 +3805,10 @@ components:
       $ref: '#/components/schemas/admin-analytics-point'
     AdminAnalyticsCount:
       $ref: '#/components/schemas/admin-analytics-count'
+    AdminAnalyticsMinute:
+      $ref: '#/components/schemas/admin-analytics-minute'
+    AdminRequestLogLine:
+      $ref: '#/components/schemas/admin-request-log-line'
     AdminAnalyticsBreakdowns:
       $ref: '#/components/schemas/admin-analytics-breakdowns'
     AdminAnalyticsVital:
@@ -5005,6 +5052,9 @@ components:
         detail:
           type: string
           description: Extra detail for the key, such as an item's quality.
+        iconUrl:
+          type: string
+          description: Icon of the item, for item rows.
     admin-analytics-breakdowns:
       type: object
       description: Ranked lists, highest first. Lists of pages, entries, items and referrers hold at most 20 rows.
@@ -5377,6 +5427,43 @@ components:
           description: The most viewed pages in the last 5 minutes, at most 3.
           items:
             $ref: '#/components/schemas/admin-analytics-count'
+    admin-request-log-line:
+      type: object
+      description: One server log line of a request that logged a warning or error or ended in a 5xx.
+      required:
+        - loggedAt
+        - level
+        - logger
+        - message
+      properties:
+        loggedAt:
+          type: string
+          format: date-time
+        level:
+          type: string
+          description: TRACE, DEBUG, INFO, WARN or ERROR.
+        logger:
+          type: string
+        correlationId:
+          type: string
+        message:
+          type: string
+          description: The message with its stack trace, cut at 4000 characters.
+    admin-analytics-minute:
+      type: object
+      description: 'Drilldown of one server minute: API routes of the surrounding hour (route timings are kept per hour) and the log lines of failed requests in that minute.'
+      required:
+        - apiRoutes
+        - logs
+      properties:
+        apiRoutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-analytics-api-route'
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-request-log-line'
     analytics-event:
       type: object
       description: One anonymous event. Free text is never sent; `name` is a route template, event, metric or error name.

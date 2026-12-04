@@ -94,44 +94,21 @@
         </section>
 
         <div class="grid gap-4 xl:grid-cols-2">
-          <section
-            class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-            aria-labelledby="analytics-pages"
-          >
+          <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-pages">
             <h2
               id="analytics-pages"
               class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
             >
               Top pages
             </h2>
-            <table class="w-full text-sm">
-              <thead class="bg-surface-container-high text-left">
-                <tr>
-                  <th scope="col" class="ee-label px-4 py-2 text-outline">Page</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Views</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Engaged</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (page of data.breakdowns.pages; track page.key) {
-                  <tr class="border-t border-white/5">
-                    <td class="ee-data px-4 py-2">{{ page.key }}</td>
-                    <td class="ee-data px-4 py-2 text-right">{{ formatNumber(page.count) }}</td>
-                    <td class="ee-data px-4 py-2 text-right">{{ formatNumber(page.visitors) }}</td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ page.valueMs === undefined ? '–' : formatDuration(page.valueMs) }}
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="4" class="px-4 py-3 text-on-surface-variant">
-                      No page views in this range.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <div class="px-4 pb-4">
+              <app-admin-paged-table
+                label="Top pages"
+                emptyMessage="No page views in this range."
+                [columns]="columns.pages"
+                [data]="pageRows()"
+              />
+            </div>
           </section>
 
           <section
@@ -160,48 +137,21 @@
           </section>
         </div>
 
-        <section
-          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-          aria-labelledby="analytics-realms"
-        >
+        <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-realms">
           <h2
             id="analytics-realms"
             class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
           >
             Realms and auction houses
           </h2>
-          <table class="w-full text-sm">
-            <thead class="bg-surface-container-high text-left">
-              <tr>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Realm</th>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Region</th>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Game version</th>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Auction house</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Page views</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Signed in</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (realm of realms(); track realm.key) {
-                <tr class="border-t border-white/5">
-                  <td class="px-4 py-2 font-semibold">{{ realm.name }}</td>
-                  <td class="ee-data px-4 py-2">{{ realm.region }}</td>
-                  <td class="px-4 py-2 text-on-surface-variant">{{ realm.gameVersion }}</td>
-                  <td class="px-4 py-2 text-on-surface-variant">{{ realm.auctionHouse }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(realm.pageViews) }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(realm.visitors) }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ realm.signedIn }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="7" class="px-4 py-3 text-on-surface-variant">
-                    No realm pages viewed in this range.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="px-4 pb-4">
+            <app-admin-paged-table
+              label="Realms"
+              emptyMessage="No realm pages viewed in this range."
+              [columns]="columns.realms"
+              [data]="realms()"
+            />
+          </div>
         </section>
 
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -250,95 +200,39 @@
             </div>
           </section>
 
-          <section
-            class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-            aria-labelledby="analytics-features"
-          >
+          <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-features">
             <h2
               id="analytics-features"
               class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
             >
               Feature use
             </h2>
-            <table class="w-full text-sm">
-              <thead class="bg-surface-container-high text-left">
-                <tr>
-                  <th scope="col" class="ee-label px-4 py-2 text-outline">Event</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Count</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Signed in</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (feature of data.breakdowns.features; track feature.key) {
-                  <tr class="border-t border-white/5">
-                    <td class="px-4 py-2">
-                      <div>{{ featureLabel(feature.key) }}</div>
-                      <div class="ee-data text-xs text-outline">{{ feature.key }}</div>
-                    </td>
-                    <td class="ee-data px-4 py-2 text-right">{{ formatNumber(feature.count) }}</td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ formatNumber(feature.visitors) }}
-                    </td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ share(feature.signedIn, feature.count) }}
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="4" class="px-4 py-3 text-on-surface-variant">
-                      No feature events in this range.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <div class="px-4 pb-4">
+              <app-admin-paged-table
+                label="Feature use"
+                emptyMessage="No feature events in this range."
+                [columns]="columns.features"
+                [data]="featureRows()"
+              />
+            </div>
           </section>
         </div>
 
-        <section
-          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-          aria-labelledby="analytics-items"
-        >
+        <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-items">
           <h2
             id="analytics-items"
             class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
           >
             Most viewed items
           </h2>
-          <table class="w-full text-sm">
-            <thead class="bg-surface-container-high text-left">
-              <tr>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Item</th>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Game version</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Opened</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of data.breakdowns.items; track item.key) {
-                <tr class="border-t border-white/5">
-                  <td class="px-4 py-2">
-                    <span class="font-semibold" [class]="qualityClass(item.detail)">{{
-                      item.label ?? 'Unknown item'
-                    }}</span>
-                    <span class="ee-data ml-2 text-outline">#{{ item.key.split('|')[0] }}</span>
-                  </td>
-                  <td class="px-4 py-2 text-on-surface-variant">
-                    {{ gameVersionLabel(item.key.split('|')[1]) }}
-                  </td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(item.count) }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(item.visitors) }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="4" class="px-4 py-3 text-on-surface-variant">
-                    No items opened in this range.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="px-4 pb-4">
+            <app-admin-paged-table
+              label="Most viewed items"
+              emptyMessage="No items opened in this range."
+              [columns]="columns.items"
+              [data]="itemRows()"
+            />
+          </div>
         </section>
       } @else {
         <section
@@ -407,119 +301,38 @@
               time. Red bands mark when requests waited for a database connection.
             </p>
           </div>
-          <div class="overflow-x-auto border-t border-white/10">
-            <table class="w-full text-sm">
-              <caption class="px-4 pb-1 pt-3 text-left font-semibold">
-                Slowest minutes and how the server was doing
-              </caption>
-              <thead class="bg-surface-container-high text-left">
-                <tr>
-                  <th scope="col" class="ee-label px-4 py-2 text-outline">Minute</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Requests</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Server p95</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">CPU max</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Heap</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">GC</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">
-                    DB conn. busy
-                  </th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Waiting</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-outline">Also running</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (minute of data.slowestMinutes; track minute.at) {
-                  <tr class="border-t border-white/5">
-                    <td class="ee-data whitespace-nowrap px-4 py-2">
-                      {{ minute.at.slice(0, 16).replace('T', ' ') }}
-                    </td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ formatNumber(minute.requests) }}
-                    </td>
-                    <td class="ee-data px-4 py-2 text-right font-bold">
-                      {{ formatMs(minute.requestP95Ms) }}
-                    </td>
-                    <td
-                      class="ee-data px-4 py-2 text-right"
-                      [class.text-error]="minute.cpuMaxPercent > 80"
-                    >
-                      {{ minute.cpuMaxPercent.toFixed(0) }}%
-                    </td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ share(minute.heapUsedMb, minute.heapMaxMb) }}
-                    </td>
-                    <td class="ee-data px-4 py-2 text-right">{{ formatMs(minute.gcMs) }}</td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ minute.poolActiveMax }} / {{ minute.poolMax }}
-                    </td>
-                    <td
-                      class="ee-data px-4 py-2 text-right"
-                      [class.text-error]="minute.poolPendingMax > 0"
-                    >
-                      {{ minute.poolPendingMax }}
-                    </td>
-                    <td class="px-4 py-2 text-on-surface-variant">{{ minute.jobs ?? '–' }}</td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="9" class="px-4 py-3 text-on-surface-variant">
-                      No server minutes recorded in this range.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="border-t border-white/10">
+            <h3 class="px-4 pb-1 pt-3 font-semibold">
+              Slowest minutes and how the server was doing
+            </h3>
+            <div class="px-4 pb-4">
+              <app-admin-paged-table
+                label="Slowest minutes"
+                emptyMessage="No server minutes recorded in this range."
+                [columns]="columns.minutes"
+                [data]="minuteRows()"
+                [clickableRows]="true"
+                (rowClick)="selectedMinute.set($event)"
+              />
+            </div>
           </div>
         </section>
 
-        <section
-          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-          aria-labelledby="analytics-api"
-        >
+        <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-api">
           <h2
             id="analytics-api"
             class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
           >
             Slowest API routes
           </h2>
-          <table class="w-full text-sm">
-            <thead class="bg-surface-container-high text-left">
-              <tr>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Route</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Calls</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Server p50</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Server p95</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">
-                  Round trip p75
-                </th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Errors</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (route of data.apiRoutes; track route.route) {
-                <tr class="border-t border-white/5">
-                  <td class="ee-data px-4 py-2">
-                    <span class="text-outline">{{ route.method ?? '' }}</span> {{ route.route }}
-                  </td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(route.calls) }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatMs(route.serverP50Ms) }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatMs(route.serverP95Ms) }}</td>
-                  <td class="ee-data px-4 py-2 text-right font-bold">
-                    {{ formatMs(route.roundTripP75Ms) }}
-                  </td>
-                  <td class="ee-data px-4 py-2 text-right" [class.text-error]="route.errors > 0">
-                    {{ route.errors }}
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="px-4 py-3 text-on-surface-variant">
-                    No API calls in this range.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="px-4 pb-4">
+            <app-admin-paged-table
+              label="API routes"
+              emptyMessage="No API calls in this range."
+              [columns]="columns.routes"
+              [data]="routeRows()"
+            />
+          </div>
         </section>
 
         <div class="grid gap-4 xl:grid-cols-2">
@@ -529,95 +342,41 @@
             [rows]="roundTripByCountry()"
           />
 
-          <section
-            class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-            aria-labelledby="analytics-page-vitals"
-          >
+          <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-page-vitals">
             <h2
               id="analytics-page-vitals"
               class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
             >
               Vitals by page
             </h2>
-            <table class="w-full text-sm">
-              <thead class="bg-surface-container-high text-left">
-                <tr>
-                  <th scope="col" class="ee-label px-4 py-2 text-outline">Page</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">LCP</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">INP</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">CLS</th>
-                  <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Load</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (page of pageVitals(); track page.route) {
-                  <tr class="border-t border-white/5">
-                    <td class="ee-data px-4 py-2">{{ page.route }}</td>
-                    <td class="ee-data px-4 py-2 text-right">{{ page.values['LCP'] ?? '–' }}</td>
-                    <td class="ee-data px-4 py-2 text-right">{{ page.values['INP'] ?? '–' }}</td>
-                    <td class="ee-data px-4 py-2 text-right">{{ page.values['CLS'] ?? '–' }}</td>
-                    <td class="ee-data px-4 py-2 text-right">
-                      {{ page.values['page_load'] ?? '–' }}
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="5" class="px-4 py-3 text-on-surface-variant">
-                      No Web Vitals in this range.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <div class="px-4 pb-4">
+              <app-admin-paged-table
+                label="Vitals by page"
+                emptyMessage="No Web Vitals in this range."
+                [columns]="columns.pageVitals"
+                [data]="pageVitals()"
+              />
+            </div>
           </section>
         </div>
 
-        <section
-          class="ee-glass min-w-0 overflow-x-auto rounded-lg"
-          aria-labelledby="analytics-errors"
-        >
+        <section class="ee-glass min-w-0 rounded-lg" aria-labelledby="analytics-errors">
           <h2
             id="analytics-errors"
             class="px-4 py-3 font-cinzel text-lg font-bold text-primary-container"
           >
             Errors
           </h2>
-          <table class="w-full text-sm">
-            <thead class="bg-surface-container-high text-left">
-              <tr>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Error</th>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Page</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Count</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Visitors</th>
-                <th scope="col" class="ee-label px-4 py-2 text-right text-outline">Last seen</th>
-                <th scope="col" class="ee-label px-4 py-2 text-outline">Correlation id</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (error of data.errors; track error.name + error.route) {
-                <tr class="border-t border-white/5">
-                  <td class="ee-data px-4 py-2 text-error">{{ error.name }}</td>
-                  <td class="ee-data px-4 py-2 text-on-surface-variant">
-                    {{ error.route ?? '–' }}
-                  </td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(error.count) }}</td>
-                  <td class="ee-data px-4 py-2 text-right">{{ formatNumber(error.visitors) }}</td>
-                  <td class="ee-data whitespace-nowrap px-4 py-2 text-right">
-                    {{ error.lastSeen.slice(0, 16).replace('T', ' ') }}
-                  </td>
-                  <td class="ee-data select-all px-4 py-2 text-xs text-on-surface-variant">
-                    {{ error.lastCorrelationId ?? '–' }}
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="px-4 py-3 text-on-surface-variant">
-                    No errors in this range.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="px-4 pb-4">
+            <app-admin-paged-table
+              label="Errors"
+              emptyMessage="No errors in this range."
+              [columns]="columns.errors"
+              [data]="errorRows()"
+              [clickableRows]="true"
+              (rowClick)="selectedError.set($event)"
+            />
+          </div>
           <p class="px-4 py-3 text-xs text-on-surface-variant">
             Only the error name and the first 150 characters of the message are kept, no stack
             traces. A failed API call keeps its correlation id, so it can be found in the server
@@ -627,6 +386,12 @@
       }
     </div>
   }
+
+  <app-admin-analytics-detail
+    [error]="selectedError()"
+    [minute]="selectedMinute()"
+    (closed)="selectedError.set(null); selectedMinute.set(null)"
+  />
 
   <p class="text-xs text-outline">
     Bots are not counted. Browsers that send Global Privacy Control count as page views only,

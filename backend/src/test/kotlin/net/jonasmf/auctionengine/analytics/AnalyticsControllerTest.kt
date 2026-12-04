@@ -101,6 +101,13 @@ class AnalyticsControllerTest : MVCIntegrationTest() {
         assertThat(jdbcTemplate.queryForObject("SELECT name FROM analytics_event", String::class.java))
             .isEqualTo("Error: failed for …")
 
+        jdbcTemplate.update("DELETE FROM analytics_event")
+        send(
+            """{"events":[{"type":"error","name":"TypeError: Failed to fetch dynamically imported module: https://tw.example/chunk-AB12.js?v=1"}]}""",
+        )
+        assertThat(jdbcTemplate.queryForObject("SELECT name FROM analytics_event", String::class.java))
+            .isEqualTo("TypeError: Failed to fetch dynamically imported module: chunk-AB12.js")
+
         val fifty = (1..50).joinToString(",") { """{"type":"pageview","name":"/"}""" }
         repeat(30) { attempt ->
             send("""{"events":[$fifty]}""", userAgent = "$BROWSER v$attempt", ip = "192.0.2.77")
@@ -188,6 +195,24 @@ class AnalyticsControllerTest : MVCIntegrationTest() {
             .andExpect(jsonPath("$.apiRoutes[0].serverP95Ms").value(300))
             .andExpect(jsonPath("$.apiRoutes[0].roundTripP75Ms").value(420))
             .andExpect(jsonPath("$.errors[0].name").value("TypeError: x is undefined"))
+    }
+
+    @Test
+    fun `report names items with their icon, from another game version when the event's has none`() {
+        jdbcTemplate.update(
+            "INSERT INTO locale (id, en_gb, en_us, source_type, source_key, source_field) " +
+                "VALUES (1, 'Thunderfury', 'Thunderfury', 'ITEM', '19019', 'name')",
+        )
+        jdbcTemplate.update(
+            "INSERT INTO item (id, game_version_id, name_id, media_url, is_equippable, is_stackable, level, max_count, " +
+                "purchase_price, purchase_quantity, required_level, sell_price) " +
+                "VALUES (19019, 2, 1, 'https://icons/thunderfury.jpg', 1, 0, 80, 1, 0, 1, 60, 0)",
+        )
+        send("""{"events":[{"type":"event","name":"item_opened","entityId":19019,"gameVersion":"retail"}]}""")
+
+        mvcGet("/api/admin/analytics?range=24h", admin)
+            .andExpect(jsonPath("$.breakdowns.items[0].label").value("Thunderfury"))
+            .andExpect(jsonPath("$.breakdowns.items[0].iconUrl").value("https://icons/thunderfury.jpg"))
     }
 
     @Test

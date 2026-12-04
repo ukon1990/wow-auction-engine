@@ -140,6 +140,24 @@ describe('AdminAnalyticsPage', () => {
     expect(text).toContain('/r/wow');
   });
 
+  it('filters a table by its search box', async () => {
+    const data = report();
+    data.breakdowns.pages = [count('/:region/:realm/auctions', 120), count('/login', 5)];
+    const fixture = await render({
+      getAdminAnalyticsReport: vi.fn().mockReturnValue(of(data)),
+    } as never);
+    const search: HTMLInputElement = fixture.nativeElement.querySelector(
+      'input[placeholder="Filter top pages"]',
+    );
+    search.value = 'login';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('/login');
+    expect(text).not.toContain('/:region/:realm/auctions');
+  });
+
   it('shows vitals, server load and errors on the experience tab', async () => {
     const fixture = await render({
       getAdminAnalyticsReport: vi.fn().mockReturnValue(of(report())),

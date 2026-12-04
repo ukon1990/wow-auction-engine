@@ -1,0 +1,17 @@
+type: object
+description: One server log line of a request that logged a warning or error or ended in a 5xx.
+required: [loggedAt, level, logger, message]
+properties:
+    loggedAt:
+        type: string
+        format: date-time
+    level:
+        type: string
+        description: TRACE, DEBUG, INFO, WARN or ERROR.
+    logger:
+        type: string
+    correlationId:
+        type: string
+    message:
+        type: string
+        description: The message with its stack trace, cut at 4000 characters.

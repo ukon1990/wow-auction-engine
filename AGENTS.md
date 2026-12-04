@@ -80,7 +80,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   database storage and counters, and an optional floating mini monitor on every page
   ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
-  per-minute server load; both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
+  per-minute server load, in searchable, sortable tables; errors and slow minutes open a drilldown with the server log
+  lines of failed requests (`request_log`); both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup (auction updates
   on their own 3-thread lane, all other jobs one at a time, stats before maintenance: `schedules/BackgroundWorkLauncher.kt`), a nightly
   refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
@@ -97,12 +98,12 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 
 ## Runnable pieces
 
-| Service | Dir | Dev command | Port |
-| --- | --- | --- | --- |
-| MariaDB + Floci (DynamoDB/S3) | repo root | `docker compose -f docker-compose-db.yml up -d` | MariaDB `59000` (root/root, db `dbo`), Floci `4566` |
-| Backend | `backend/` | `bun run start:backend` (`./mvnw spring-boot:run`), env from `backend/.env.local` | `http://localhost:8080/api`, health `/api/health` |
-| Frontend (SSR dev) | `frontend/` | `bun run start:frontend` (`ng serve`) | `http://localhost:4200/en` |
-| Storybook (`ethereal-ui`) | `frontend/` | `bun run start:storybook` | `6006` |
+| Service                       | Dir         | Dev command                                                                       | Port                                                |
+| ----------------------------- | ----------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| MariaDB + Floci (DynamoDB/S3) | repo root   | `docker compose -f docker-compose-db.yml up -d`                                   | MariaDB `59000` (root/root, db `dbo`), Floci `4566` |
+| Backend                       | `backend/`  | `bun run start:backend` (`./mvnw spring-boot:run`), env from `backend/.env.local` | `http://localhost:8080/api`, health `/api/health`   |
+| Frontend (SSR dev)            | `frontend/` | `bun run start:frontend` (`ng serve`)                                             | `http://localhost:4200/en`                          |
+| Storybook (`ethereal-ui`)     | `frontend/` | `bun run start:storybook`                                                         | `6006`                                              |
 
 - The frontend dev server runs `frontend/src/server.ts`, which proxies `/api` to `BACKEND_ORIGIN`
   (default `http://localhost:8080`) and hosts the auth BFF under `/auth`.
@@ -118,7 +119,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   must stay below MariaDB's `max_connections`. `AUCTION_ENGINE_DB_LEAK_DETECTION_MS` (default 30000, 0 off) logs
   the stack trace of code holding a connection longer than that.
 - Analytics (`docs/analytics.md`): `WAE_ANALYTICS_ENABLED`, `WAE_ANALYTICS_RETENTION`,
-  `WAE_ANALYTICS_SERVER_METRICS_RETENTION`, `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
+  `WAE_ANALYTICS_SERVER_METRICS_RETENTION`, `WAE_ANALYTICS_REQUEST_LOG_RETENTION`, `WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS`,
+  `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
   `WAE_ANALYTICS_GEOIP_DATABASE` (backend).
 - Pages need synced data: the first Blizzard sync starts about 30 s after backend start and needs
   `BLIZZARD_CLIENT_ID`/`BLIZZARD_CLIENT_SECRET`.
@@ -136,12 +138,12 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
 - Bun 1.3 (root and `frontend/`), Angular 21 SSR, Angular Material + CDK, TanStack angular-table, Highcharts,
   Storybook, Vitest (through `@ethereal/angular-unit-test-alias`), ESLint with local rules, Prettier.
 - Backend quality:
-  - Full gate: `cd backend && ./mvnw -B -ntp verify` (tests, ktlint check, JaCoCo).
-  - Format: `bun run format:backend` (`./mvnw ktlint:format`).
-  - Lint: `bun run lint:backend` (file-size limits, detekt rule tests, detekt). One file:
-    `./mvnw -B -ntp antrun:run@detekt -Ddetekt.input=<file>`.
-  - Limits: complexity 15 (detekt), files 600 lines in `src/main`, 1000 in `src/test`
-    (`tools/check-kotlin-file-size.mjs`).
+    - Full gate: `cd backend && ./mvnw -B -ntp verify` (tests, ktlint check, JaCoCo).
+    - Format: `bun run format:backend` (`./mvnw ktlint:format`).
+    - Lint: `bun run lint:backend` (file-size limits, detekt rule tests, detekt). One file:
+      `./mvnw -B -ntp antrun:run@detekt -Ddetekt.input=<file>`.
+    - Limits: complexity 15 (detekt), files 600 lines in `src/main`, 1000 in `src/test`
+      (`tools/check-kotlin-file-size.mjs`).
 - Frontend quality (`cd frontend && bun run …`): `lint`, `format:check`, `test:ci`, `build`, `i18n:check`.
   Root `bun run lint:check` runs frontend and backend lint; `bun run format` formats both.
 - OpenAPI: edit split YAML in `openapi/` (`openapi.yml`, `paths/`, `components/`).

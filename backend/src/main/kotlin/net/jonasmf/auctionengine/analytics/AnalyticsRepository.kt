@@ -282,13 +282,13 @@ class AnalyticsRepository(
                 )
             }.list()
 
-    /** English name and quality of items by `(id, game version code)`. */
-    fun itemNames(ids: Collection<Long>): Map<Pair<Long, String>, Pair<String?, String?>> {
+    /** Name, quality and icon of each item by `(id, game version code)`, from the catalogue rows that are not overrides. */
+    fun itemNames(ids: Collection<Long>): Map<Pair<Long, String>, ItemLabel> {
         if (ids.isEmpty()) return emptyMap()
         return jdbcClient
             .sql(
                 """
-                SELECT i.id, gv.code, COALESCE(l.en_gb, l.en_us), q.type
+                SELECT i.id, gv.code, COALESCE(l.en_gb, l.en_us), q.type, i.media_url
                 FROM item i
                     JOIN game_version gv ON gv.id = i.game_version_id
                     LEFT JOIN locale l ON l.id = i.name_id
@@ -296,8 +296,9 @@ class AnalyticsRepository(
                 WHERE i.id IN (:ids) AND i.is_override = FALSE
                 """.trimIndent(),
             ).param("ids", ids)
-            .query { rs, _ -> (rs.getLong(1) to rs.getString(2)) to (rs.getString(3) to rs.getString(4)) }
-            .list()
+            .query { rs, _ ->
+                (rs.getLong(1) to rs.getString(2)) to ItemLabel(rs.getString(3), rs.getString(4), rs.getString(5))
+            }.list()
             .toMap()
     }
 
@@ -329,3 +330,9 @@ class AnalyticsRepository(
 }
 
 internal fun ResultSet.nullableDouble(index: Int): Double? = getDouble(index).takeUnless { wasNull() }
+
+data class ItemLabel(
+    val name: String?,
+    val quality: String?,
+    val iconUrl: String?,
+)

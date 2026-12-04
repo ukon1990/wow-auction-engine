@@ -111,6 +111,8 @@ app:
     enabled: ${WAE_ANALYTICS_ENABLED:true}
     retention: ${WAE_ANALYTICS_RETENTION:P395D}
     server-metrics-retention: ${WAE_ANALYTICS_SERVER_METRICS_RETENTION:P90D}
+    request-log-retention: ${WAE_ANALYTICS_REQUEST_LOG_RETENTION:P7D}
+    request-log-max-rows: ${WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS:200000}
     max-events-per-minute: ${WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE:120}
     geo-ip-database: ${WAE_ANALYTICS_GEOIP_DATABASE:}
 

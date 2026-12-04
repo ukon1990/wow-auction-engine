@@ -9,6 +9,9 @@ data class AnalyticsProperties(
     val enabled: Boolean = true,
     val retention: Duration = Duration.ofDays(395),
     val serverMetricsRetention: Duration = Duration.ofDays(90),
+    /** Log lines of failed requests (`request_log`): kept this long and never more than [requestLogMaxRows]. */
+    val requestLogRetention: Duration = Duration.ofDays(7),
+    val requestLogMaxRows: Int = 200_000,
     val maxEventsPerMinute: Int = 120,
     /** Optional DB-IP / MaxMind country `.mmdb` file; without it the country is not recorded. */
     val geoIpDatabase: String? = null,
@@ -18,6 +21,7 @@ data class AnalyticsProperties(
         require(!serverMetricsRetention.isNegative && !serverMetricsRetention.isZero) {
             "Server metrics retention must be positive"
         }
+        require(requestLogMaxRows > 0) { "requestLogMaxRows must be positive" }
         require(maxEventsPerMinute > 0) { "maxEventsPerMinute must be positive" }
     }
 }

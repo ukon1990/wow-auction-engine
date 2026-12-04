@@ -50,14 +50,14 @@ backend sees the client address behind Traefik rather than a header the client c
 
 ## Events
 
-| type         | name                                                                                                                                                                                                                                         | value                                                |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `pageview`   | route template                                                                                                                                                                                                                               | -                                                    |
-| `engagement` | route template                                                                                                                                                                                                                               | visible ms before leaving the page or hiding the tab |
+| type         | name                                                                                                                                                                                                                                                             | value                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `pageview`   | route template                                                                                                                                                                                                                                                   | -                                                    |
+| `engagement` | route template                                                                                                                                                                                                                                                   | visible ms before leaving the page or hiding the tab |
 | `event`      | `realm_selected`, `game_version_switched`, `faction_switched`, `auction_search`, `auction_sort`, `auction_filter`, `item_opened` (with item id), `crafting_search`, `crafting_sort`, `crafting_filter`, `sign_in`, `sign_up`, `profession_saved`, `wowhead_link` | -                                                    |
-| `vital`      | `LCP`, `INP`, `CLS`, `FCP`, `TTFB` (`web-vitals`), `page_load`                                                                                                                                                                               | ms or score                                          |
-| `api`        | API path with ids written `{id}`                                                                                                                                                                                                             | browser round trip ms                                |
-| `error`      | `<Name>: <first line of message>` (150 chars) or `api_<status>`                                                                                                                                                                              | -                                                    |
+| `vital`      | `LCP`, `INP`, `CLS`, `FCP`, `TTFB` (`web-vitals`), `page_load`                                                                                                                                                                                                   | ms or score                                          |
+| `api`        | API path with ids written `{id}`                                                                                                                                                                                                                                 | browser round trip ms                                |
+| `error`      | `<Name>: <first line of message>` (150 chars) or `api_<status>`                                                                                                                                                                                                  | -                                                    |
 
 The backend accepts only the feature event names in `FEATURE_EVENTS` (`AnalyticsIngestService.kt`); add a name there and
 to `FeatureEvent` in `frontend/src/app/core/analytics/analytics.service.ts` together. Market and crafting feature events
@@ -75,6 +75,21 @@ Nothing is measured on the request path beyond what `RequestTimingFilter` alread
   `analytics_route_hourly`. The report joins these with browser round trips on the route shape.
 - A restart loses the current minute and hour.
 
+## Request logs
+
+`RequestLogCapture` is a Logback appender that buffers each request's log lines by correlation id (at most 500 open
+requests, 50 lines each, 4000 characters per line with the stack trace). When `RequestLogFilter` sees the request end,
+its lines are kept if it logged a warning or error or answered with a 5xx; otherwise they are dropped. Async (suspend)
+requests are decided after a minute, on their warnings alone. Kept lines are written to `request_log` every 5 seconds,
+at most 5000 per flush. Lines without a correlation id (background jobs) are never captured.
+
+The page opens them in a drilldown: clicking an error shows `GET /api/admin/analytics/request-logs/{correlationId}`;
+clicking a slowest minute shows `GET /api/admin/analytics/minutes/{at}` (API routes of that hour, since route timings
+are hourly, and the request log lines of that minute).
+
+Error messages lose every URL and query string at ingest, except the file name of a script or style asset, so a failed
+chunk load stays recognisable.
+
 ## Report
 
 `GET /api/admin/analytics/summary` is the cheap live view for the admin mini monitor
@@ -89,13 +104,15 @@ and the three busiest pages in the last 5 minutes.
 
 `AnalyticsRetentionSchedule` runs daily at 03:20 UTC and two minutes after startup.
 
-| Environment variable                     | Default | Meaning                                                                  |
-| ---------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `WAE_ANALYTICS_ENABLED`                  | `true`  | Accept events and record server load                                     |
-| `WAE_ANALYTICS_RETENTION`                | `P395D` | Keep `analytics_event` rows this long                                    |
-| `WAE_ANALYTICS_SERVER_METRICS_RETENTION` | `P90D`  | Keep `server_metrics_minute` and `analytics_route_hourly` rows this long |
-| `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE`    | `120`   | Per visitor hash                                                         |
-| `WAE_ANALYTICS_GEOIP_DATABASE`           | empty   | Path to a country `.mmdb` file; empty disables countries                 |
+| Environment variable                     | Default  | Meaning                                                                  |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------ |
+| `WAE_ANALYTICS_ENABLED`                  | `true`   | Accept events and record server load                                     |
+| `WAE_ANALYTICS_RETENTION`                | `P395D`  | Keep `analytics_event` rows this long                                    |
+| `WAE_ANALYTICS_SERVER_METRICS_RETENTION` | `P90D`   | Keep `server_metrics_minute` and `analytics_route_hourly` rows this long |
+| `WAE_ANALYTICS_REQUEST_LOG_RETENTION`    | `P7D`    | Keep `request_log` lines this long                                       |
+| `WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS`     | `200000` | Delete the oldest `request_log` lines beyond this many                   |
+| `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE`    | `120`    | Per visitor hash                                                         |
+| `WAE_ANALYTICS_GEOIP_DATABASE`           | empty    | Path to a country `.mmdb` file; empty disables countries                 |
 
 If you change what is collected or how long it is kept, update the privacy page
 (`frontend/src/app/features/privacy/privacy.page.ts`) in the same change.

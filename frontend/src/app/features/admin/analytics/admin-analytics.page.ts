@@ -20,7 +20,6 @@ import {
   ItemStatCardComponent,
   PageFrameComponent,
   PillToggleComponent,
-  qualityToneClasses,
   StatCardTone,
 } from '@ui';
 
@@ -31,7 +30,6 @@ import {
   AdminAnalyticsKpis,
   AdminAnalyticsReport,
 } from '@api/generated';
-import { toQuality } from '@core/utils/quality-order';
 import { formatDuration, formatNumber } from '../status/admin-status-charts';
 import { AdminMonitorWidgetState } from '../status/admin-monitor-widget.component';
 import { AdminTab, AdminTabsComponent } from '../status/admin-tabs.component';
@@ -46,6 +44,28 @@ import {
   AdminAnalyticsRankedListComponent,
   RankedRow,
 } from './admin-analytics-ranked-list.component';
+import {
+  ErrorRow,
+  errorColumns,
+  FeatureRow,
+  featureColumns,
+  ItemRow,
+  itemColumns,
+  MinuteRow,
+  minuteColumns,
+  pageColumns,
+  PageRow,
+  pageVitalColumns,
+  PageVitalRow,
+  RealmRow,
+  realmColumns,
+  routeColumns,
+  RouteRow,
+  toRouteRow,
+  vitalMs,
+} from './admin-analytics-table.columns';
+import { AdminAnalyticsDetailComponent } from './admin-analytics-detail.component';
+import { AdminPagedTableComponent } from '../status/admin-paged-table.component';
 
 type Range = '24h' | '7d' | '30d' | '90d';
 
@@ -115,8 +135,14 @@ function countryName(code: string): string {
 }
 
 function share(part: number, whole: number): string {
-  return whole > 0 ? `${Math.round((part / whole) * 1000) / 10}%` : '0%';
+  return `${percentOf(part, whole)}%`;
 }
+
+function percentOf(part: number, whole: number): number {
+  return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
+}
+
+const minute = (at: string) => at.slice(0, 16).replace('T', ' ');
 
 function delta(current: number, previous: number): { text: string; tone: StatCardTone } {
   if (previous === 0) return { text: 'No data for the previous period', tone: 'default' };
@@ -131,7 +157,9 @@ function delta(current: number, previous: number): { text: string; tone: StatCar
 @Component({
   selector: 'app-admin-analytics-page',
   imports: [
+    AdminAnalyticsDetailComponent,
     AdminAnalyticsRankedListComponent,
+    AdminPagedTableComponent,
     AdminTabsComponent,
     ChartComponent,
     ItemStatCardComponent,
@@ -305,21 +333,100 @@ export class AdminAnalyticsPage {
     ];
   });
 
+  /** The row whose drilldown modal is open. */
+  protected readonly selectedError = signal<ErrorRow | null>(null);
+  protected readonly selectedMinute = signal<MinuteRow | null>(null);
+
+  protected readonly columns = {
+    pages: pageColumns(),
+    realms: realmColumns(),
+    features: featureColumns(),
+    items: itemColumns(),
+    minutes: minuteColumns(),
+    routes: routeColumns(),
+    pageVitals: pageVitalColumns(),
+    errors: errorColumns(),
+  };
+
+  protected readonly pageRows = computed<PageRow[]>(() =>
+    (this.report()?.breakdowns.pages ?? []).map((row) => ({
+      page: row.key,
+      views: row.count,
+      visitors: row.visitors,
+      engagedMs: row.valueMs,
+    })),
+  );
+
   /** One row per realm, with its auction house (connected realm) and the share of visitors that are signed in. */
-  protected readonly realms = computed(() =>
+  protected readonly realms = computed<RealmRow[]>(() =>
     (this.report()?.breakdowns.realms ?? []).map((row) => {
       const [region, gameVersion, slug] = row.key.split('|');
       return {
-        key: row.key,
         name: row.label ?? slug,
         region: region.toUpperCase(),
         gameVersion: GAME_VERSION_LABELS[gameVersion] ?? gameVersion,
         auctionHouse: row.detail ?? '–',
         pageViews: row.count,
         visitors: row.visitors,
-        signedIn: share(row.signedIn, row.count),
+        signedIn: percentOf(row.signedIn, row.count),
       };
     }),
+  );
+
+  protected readonly featureRows = computed<FeatureRow[]>(() =>
+    (this.report()?.breakdowns.features ?? []).map((row) => ({
+      label: FEATURE_LABELS[row.key] ?? row.key,
+      event: row.key,
+      count: row.count,
+      visitors: row.visitors,
+      signedIn: percentOf(row.signedIn, row.count),
+    })),
+  );
+
+  protected readonly itemRows = computed<ItemRow[]>(() =>
+    (this.report()?.breakdowns.items ?? []).map((row) => {
+      const [id, version] = row.key.split('|');
+      return {
+        itemId: Number(id),
+        name: row.label ?? 'Unknown item',
+        quality: row.detail,
+        iconUrl: row.iconUrl,
+        gameVersion: GAME_VERSION_LABELS[version || 'retail'] ?? version,
+        opened: row.count,
+        visitors: row.visitors,
+      };
+    }),
+  );
+
+  protected readonly minuteRows = computed<MinuteRow[]>(() =>
+    (this.report()?.slowestMinutes ?? []).map((row) => ({
+      at: row.at,
+      minute: minute(row.at),
+      requests: row.requests,
+      serverP95Ms: row.requestP95Ms,
+      cpuMax: row.cpuMaxPercent,
+      heap: percentOf(row.heapUsedMb, row.heapMaxMb),
+      gcMs: row.gcMs,
+      poolBusy: row.poolActiveMax,
+      poolMax: row.poolMax,
+      waiting: row.poolPendingMax,
+      jobs: row.jobs ?? '–',
+    })),
+  );
+
+  protected readonly routeRows = computed<RouteRow[]>(() =>
+    (this.report()?.apiRoutes ?? []).map(toRouteRow),
+  );
+
+  protected readonly errorRows = computed<ErrorRow[]>(() =>
+    (this.report()?.errors ?? []).map((row) => ({
+      error: row.name,
+      page: row.route ?? '–',
+      count: row.count,
+      visitors: row.visitors,
+      lastSeen: minute(row.lastSeen),
+      correlationId: row.lastCorrelationId ?? '',
+    })),
   );
 
   protected readonly audience = computed(() => {
@@ -336,12 +443,14 @@ export class AdminAnalyticsPage {
       const total = rows.reduce((sum, row) => sum + row.visitors, 0);
       return {
         title,
-        parts: rows.map((row, index) => ({
-          label: row.key || 'Unknown',
-          share: share(row.visitors, total),
-          width: total ? (row.visitors / total) * 100 : 0,
-          color: ['bg-primary', 'bg-tertiary-container', 'bg-secondary', 'bg-outline'][index % 4],
-        })),
+        parts: rows
+          .filter((row) => row.visitors > 0)
+          .map((row, index) => ({
+            label: row.key || 'Unknown',
+            share: share(row.visitors, total),
+            width: total ? (row.visitors / total) * 100 : 0,
+            color: ['bg-primary', 'bg-tertiary-container', 'bg-secondary', 'bg-outline'][index % 4],
+          })),
       };
     });
   });
@@ -365,15 +474,21 @@ export class AdminAnalyticsPage {
       }),
   );
 
-  protected readonly pageVitals = computed(() => {
-    const byRoute = new Map<string, Partial<Record<string, string>>>();
+  protected readonly pageVitals = computed<PageVitalRow[]>(() => {
+    const keys: Record<string, keyof Omit<PageVitalRow, 'page'>> = {
+      LCP: 'lcp',
+      INP: 'inp',
+      CLS: 'cls',
+      page_load: 'load',
+    };
+    const byRoute = new Map<string, Record<string, number | string>>();
     for (const vital of this.report()?.pageVitals ?? []) {
-      const route = vital.route || 'Unknown';
-      const row = byRoute.get(route) ?? {};
-      row[vital.name] = this.vitalValue(vital.name, vital.p75);
-      byRoute.set(route, row);
+      const page = vital.route || 'Unknown';
+      const row = byRoute.get(page) ?? { page };
+      if (keys[vital.name]) row[keys[vital.name]] = vital.p75;
+      byRoute.set(page, row);
     }
-    return [...byRoute.entries()].map(([route, values]) => ({ route, values })).slice(0, 15);
+    return [...byRoute.values()] as unknown as PageVitalRow[];
   });
 
   protected readonly roundTripByCountry = computed<RankedRow[]>(() =>
@@ -383,14 +498,6 @@ export class AdminAnalyticsPage {
       display: `${row.valueMs ?? 0} ms`,
     })),
   );
-
-  protected readonly formatNumber = formatNumber;
-  protected readonly countryName = countryName;
-  protected readonly gameVersionLabel = (key: string) => GAME_VERSION_LABELS[key] ?? key;
-  protected readonly featureLabel = (name: string) => FEATURE_LABELS[name] ?? name;
-  protected readonly qualityClass = (quality: string | undefined) =>
-    quality ? qualityToneClasses(toQuality(quality)).split(' ')[0] : 'text-on-surface';
-  protected readonly formatDuration = formatDuration;
 
   protected refresh(): void {
     this.refreshRequests.next();
@@ -409,17 +516,8 @@ export class AdminAnalyticsPage {
     });
   }
 
-  protected share(part: number, whole: number): string {
-    return share(part, whole);
-  }
-
-  protected formatMs(value: number | undefined): string {
-    return value === undefined || value === null ? '–' : `${formatNumber(value)} ms`;
-  }
-
   private vitalValue(name: string, p75: number): string {
-    if (VITALS[name]?.unit === 'score') return p75.toFixed(2);
-    return p75 >= 1000 ? `${(p75 / 1000).toFixed(1)} s` : `${Math.round(p75)} ms`;
+    return VITALS[name]?.unit === 'score' ? p75.toFixed(2) : vitalMs(p75);
   }
 
   /** Each referrer host with its link tags (`ref=…`) and, when the site sent one, the path it came from. */
@@ -434,19 +532,23 @@ export class AdminAnalyticsPage {
           return value.startsWith('/') ? value : `ref=${value}`;
         },
       );
-    return this.visitorRows(breakdowns.referrers, (key) => key || 'Tagged, no referrer').map(
-      (row, index) => ({ ...row, children: children(breakdowns.referrers[index].key) }),
-    );
+    const referrers = breakdowns.referrers.filter((row) => row.visitors > 0);
+    return this.visitorRows(referrers, (key) => key || 'Tagged, no referrer').map((row, index) => ({
+      ...row,
+      children: children(referrers[index].key),
+    }));
   }
 
   private visitorRows(
     rows: readonly AdminAnalyticsCount[],
     label: (key: string) => string = (key) => key || 'Unknown',
   ): RankedRow[] {
-    return rows.map((row) => ({
-      label: label(row.key),
-      value: row.visitors,
-      display: formatNumber(row.visitors),
-    }));
+    return rows
+      .filter((row) => row.visitors > 0)
+      .map((row) => ({
+        label: label(row.key),
+        value: row.visitors,
+        display: formatNumber(row.visitors),
+      }));
   }
 }

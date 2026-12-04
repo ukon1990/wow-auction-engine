@@ -1,3 +1,4 @@
+import { AdminCopyTextComponent } from '../shared/admin-copy-text.component';
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -9,7 +10,7 @@ import { LocaleDatePipe, PageFrameComponent } from '@ui';
 
 @Component({
   selector: 'app-addon-contributors-page',
-  imports: [DecimalPipe, LocaleDatePipe, PageFrameComponent, SORT_TABLE],
+  imports: [AdminCopyTextComponent, DecimalPipe, LocaleDatePipe, PageFrameComponent, SORT_TABLE],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ee-page-frame
@@ -71,7 +72,9 @@ import { LocaleDatePipe, PageFrameComponent } from '@ui';
           <tbody>
             @for (contributor of table.rows(); track contributor.id) {
               <tr class="border-t border-white/5">
-                <td class="ee-data px-3 py-2">{{ contributor.hash }}</td>
+                <td class="max-w-56 px-3 py-2">
+                  <app-admin-copy-text [text]="contributor.hash" />
+                </td>
                 <td class="px-3 py-2" [title]="contributor.owner">
                   {{ accountName(contributor.owner) }}
                 </td>

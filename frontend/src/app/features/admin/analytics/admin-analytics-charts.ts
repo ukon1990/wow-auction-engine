@@ -35,6 +35,8 @@ function timeAxis(bucket: AdminAnalyticsReport.BucketEnum): Highcharts.XAxisOpti
   const hourly = bucket === 'hour';
   return {
     type: 'datetime',
+    // No ticks finer than a bucket, or a two-day range repeats the same day label many times.
+    minTickInterval: hourly ? 3_600_000 : 86_400_000,
     title: { text: hourly ? 'Time' : 'Day', style: { color: 'var(--color-outline)' } },
     labels: {
       format: hourly ? '{value:%H:%M}' : '{value:%e %b}',

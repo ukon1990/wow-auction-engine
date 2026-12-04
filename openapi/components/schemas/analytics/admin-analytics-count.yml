@@ -23,3 +23,6 @@ properties:
     detail:
         type: string
         description: Extra detail for the key, such as an item's quality.
+    iconUrl:
+        type: string
+        description: Icon of the item, for item rows.

@@ -1,4 +1,5 @@
 # Tradewright
+
 Tradewright is the successor to Wow Auction Helper.
 It is currently **work in progress**, and I am currently cleaning up and optimizing the code.
 
@@ -163,23 +164,25 @@ docker compose -f docker-compose-db.yml down
 
 ### Local development
 
-| Variable | Required | Example | Notes |
-| --- | --- | --- | --- |
-| `BLIZZARD_CLIENT_ID` | Yes | `your-blizzard-client-id` | Used to fetch OAuth tokens from Blizzard. |
-| `BLIZZARD_CLIENT_SECRET` | Yes | `your-blizzard-client-secret` | Used together with the client ID. |
-| `WAE_BLIZZARD_REGIONS` | Yes | `Europe` or `Korea,Taiwan` | Comma-separated app enum values, not `eu`/`kr`. Auction/realm processing follows these regions. |
-| `WAE_BLIZZARD_REGION` | No | `Europe` | Deprecated compatibility fallback for single-region setups. |
-| `WAE_STATIC_DATA_REGION` | No | `Europe` | Region used for static/reference Blizzard data such as professions, recipes, items, and related metadata. Defaults to `Europe`. |
-| `WAE_MONITORING_ENABLED` | No | `true` | Server-side performance sampling, request and SQL timing for `/admin/status`. |
-| `WAE_MONITORING_SAMPLE_INTERVAL_MS` | No | `5000` | Sample interval; 17 280 samples (24 h at 5 s, about 8 MB) are kept in memory. |
-| `WAE_ANALYTICS_ENABLED` | No | `true` | Cookieless analytics ingest and per-minute server load history (`docs/analytics.md`). |
-| `WAE_ANALYTICS_RETENTION` | No | `P395D` | How long analytics events are kept. |
-| `WAE_ANALYTICS_SERVER_METRICS_RETENTION` | No | `P90D` | How long per-minute server load and hourly route timings are kept. |
-| `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` | No | `120` | Events per visitor and minute (10x per IP). |
-| `WAE_ANALYTICS_GEOIP_DATABASE` | No | empty | Path to a DB-IP/MaxMind country `.mmdb`; the backend image sets it. Empty records no countries. |
-| `WAE_AWS_REGION` | No | `eu-north-1` | Optional locally; defaults to `eu-north-1`. |
-| `AWS_ACCESS_KEY` | No | `local-dev-key` | Optional locally; defaults to a dummy value. |
-| `AWS_SECRET_KEY` | No | `local-dev-secret` | Optional locally; defaults to a dummy value. |
+| Variable                                 | Required | Example                       | Notes                                                                                                                           |
+| ---------------------------------------- | -------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `BLIZZARD_CLIENT_ID`                     | Yes      | `your-blizzard-client-id`     | Used to fetch OAuth tokens from Blizzard.                                                                                       |
+| `BLIZZARD_CLIENT_SECRET`                 | Yes      | `your-blizzard-client-secret` | Used together with the client ID.                                                                                               |
+| `WAE_BLIZZARD_REGIONS`                   | Yes      | `Europe` or `Korea,Taiwan`    | Comma-separated app enum values, not `eu`/`kr`. Auction/realm processing follows these regions.                                 |
+| `WAE_BLIZZARD_REGION`                    | No       | `Europe`                      | Deprecated compatibility fallback for single-region setups.                                                                     |
+| `WAE_STATIC_DATA_REGION`                 | No       | `Europe`                      | Region used for static/reference Blizzard data such as professions, recipes, items, and related metadata. Defaults to `Europe`. |
+| `WAE_MONITORING_ENABLED`                 | No       | `true`                        | Server-side performance sampling, request and SQL timing for `/admin/status`.                                                   |
+| `WAE_MONITORING_SAMPLE_INTERVAL_MS`      | No       | `5000`                        | Sample interval; 17 280 samples (24 h at 5 s, about 8 MB) are kept in memory.                                                   |
+| `WAE_ANALYTICS_ENABLED`                  | No       | `true`                        | Cookieless analytics ingest and per-minute server load history (`docs/analytics.md`).                                           |
+| `WAE_ANALYTICS_RETENTION`                | No       | `P395D`                       | How long analytics events are kept.                                                                                             |
+| `WAE_ANALYTICS_SERVER_METRICS_RETENTION` | No       | `P90D`                        | How long per-minute server load and hourly route timings are kept.                                                              |
+| `WAE_ANALYTICS_REQUEST_LOG_RETENTION`    | No       | `P7D`                         | How long log lines of failed requests are kept.                                                                                 |
+| `WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS`     | No       | `200000`                      | Most log lines of failed requests kept; the oldest go first.                                                                    |
+| `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE`    | No       | `120`                         | Events per visitor and minute (10x per IP).                                                                                     |
+| `WAE_ANALYTICS_GEOIP_DATABASE`           | No       | empty                         | Path to a DB-IP/MaxMind country `.mmdb`; the backend image sets it. Empty records no countries.                                 |
+| `WAE_AWS_REGION`                         | No       | `eu-north-1`                  | Optional locally; defaults to `eu-north-1`.                                                                                     |
+| `AWS_ACCESS_KEY`                         | No       | `local-dev-key`               | Optional locally; defaults to a dummy value.                                                                                    |
+| `AWS_SECRET_KEY`                         | No       | `local-dev-secret`            | Optional locally; defaults to a dummy value.                                                                                    |
 
 ### Production-only overrides
 

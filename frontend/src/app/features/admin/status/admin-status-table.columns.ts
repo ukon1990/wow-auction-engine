@@ -16,16 +16,16 @@ type AdminStatusColumnMeta = {
   readonly gridTrack: string;
 };
 
-const left = (gridTrack = 'minmax(14rem, 3fr)'): AdminStatusColumnMeta => ({
+export const left = (gridTrack = 'minmax(14rem, 3fr)'): AdminStatusColumnMeta => ({
   align: 'left',
   gridTrack,
 });
-const right = (gridTrack = 'minmax(6rem, 1fr)'): AdminStatusColumnMeta => ({
+export const right = (gridTrack = 'minmax(6rem, 1fr)'): AdminStatusColumnMeta => ({
   align: 'right',
   gridTrack,
 });
 /** One line with an ellipsis and the full text on hover. */
-const truncated = () => flexRenderComponent(AdminTruncatedCellComponent);
+export const truncated = () => flexRenderComponent(AdminTruncatedCellComponent);
 const ms = (value: number) => `${formatNumber(Math.round(value * 10) / 10)} ms`;
 const time = (value: string) => new Date(value).toLocaleTimeString();
 const percent = (value: number | null | undefined) =>

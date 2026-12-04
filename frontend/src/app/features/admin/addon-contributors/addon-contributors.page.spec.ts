@@ -42,14 +42,14 @@ describe('AddonContributorsPage', () => {
     expect(element.textContent).toContain('user-182'); // the account id when the user list is unavailable
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
 
-    element.querySelector<HTMLButtonElement>('tbody button')!.click();
+    element.querySelector<HTMLButtonElement>('tbody button[aria-label^="Block"]')!.click();
     await fixture.whenStable();
     expect(api.blockAddonContributor).not.toHaveBeenCalled();
 
-    element.querySelector<HTMLButtonElement>('tbody button')!.click();
+    element.querySelector<HTMLButtonElement>('tbody button[aria-label^="Block"]')!.click();
     await fixture.whenStable();
     expect(api.blockAddonContributor).toHaveBeenCalledWith(3);
-    expect(element.querySelector('tbody button')).toBeNull();
+    expect(element.querySelector('tbody button[aria-label^="Block"]')).toBeNull();
     expect(element.textContent).toContain('Blocked');
   });
 

@@ -70,6 +70,10 @@ private val GAME_VERSIONS = setOf("retail", "classic", "forever")
 private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 private const val IP_BUDGET_FACTOR = 10
 private val URL_OR_QUERY = Regex("""https?://\S+|\?\S*""")
+private val ASSET_FILE = Regex("""/([\w.-]+\.(?:m?js|css))(?:[?#]\S*)?$""")
+
+/** URLs can carry ids and search terms; only the file name of a script or style asset (a failed chunk) is kept. */
+private fun redactUrl(match: MatchResult): String = ASSET_FILE.find(match.value)?.groupValues?.get(1) ?: "…"
 private val CONNECTIONS = setOf("slow-2g", "2g", "3g", "4g")
 
 /** Validates, enriches and stores browser events. Bots and callers over the rate limit are dropped silently. */
@@ -135,7 +139,7 @@ class AnalyticsIngestService(
         country: String?,
     ): AnalyticsRow? {
         val type = type.value
-        val name = (if (type == "error") name.replace(URL_OR_QUERY, "…") else name).trim().take(160)
+        val name = (if (type == "error") name.replace(URL_OR_QUERY, ::redactUrl) else name).trim().take(160)
         val valid =
             when (type) {
                 "pageview", "engagement" -> ROUTE.matches(name)

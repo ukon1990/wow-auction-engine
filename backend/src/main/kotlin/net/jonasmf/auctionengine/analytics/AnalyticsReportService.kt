@@ -149,8 +149,9 @@ class AnalyticsReportService(
         return rows.map { row ->
             val id = row.key.substringBefore('|').toLongOrNull()
             val version = row.key.substringAfter('|').ifBlank { "retail" }
-            val (name, quality) = id?.let { names[it to version] } ?: (null to null)
-            row.copy(label = name, detail = quality)
+            // An id missing from the event's game version still has a name in another catalogue.
+            val item = id?.let { names[it to version] ?: names.entries.firstOrNull { (key) -> key.first == it }?.value }
+            row.copy(label = item?.name, detail = item?.quality, iconUrl = item?.iconUrl)
         }
     }
 
@@ -186,6 +187,12 @@ class AnalyticsReportService(
                 serverP95Ms = serverTimes[at]?.p95Ms,
             )
         }
+    }
+
+    /** API routes of the hour around [at]: server route timings are kept per hour. */
+    fun routesAround(at: LocalDateTime): List<AdminAnalyticsApiRoute> {
+        val hour = at.truncatedTo(java.time.temporal.ChronoUnit.HOURS)
+        return apiRoutes(hour, hour.plusHours(1))
     }
 
     /** Joins server route patterns and browser paths on their shape, with every path variable written `{id}`. */
