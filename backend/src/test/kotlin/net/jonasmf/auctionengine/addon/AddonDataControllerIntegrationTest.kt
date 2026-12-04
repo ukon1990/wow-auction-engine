@@ -2,6 +2,7 @@ package net.jonasmf.auctionengine.addon
 
 import net.jonasmf.auctionengine.config.MVCIntegrationTest
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -74,6 +75,29 @@ class AddonDataControllerIntegrationTest : MVCIntegrationTest() {
     }
 
     @Test
+    fun `imports keep the uploading device, browser uploads have none`() {
+        mvcPost(path, upload() + mapOf("deviceId" to "desk-01", "deviceName" to "Gaming PC"))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.deviceId").value("desk-01"))
+            .andExpect(jsonPath("$.deviceName").value("Gaming PC"))
+        mvcPost(path, upload()).andExpect(status().isCreated)
+
+        mvcGet(path)
+            .andExpect(jsonPath("$[*].deviceId", containsInAnyOrder("desk-01", null)))
+            .andExpect(jsonPath("$[*].deviceName", containsInAnyOrder("Gaming PC", null)))
+    }
+
+    @Test
+    fun `invalid device fields are rejected`() {
+        listOf(mapOf("deviceName" to "x".repeat(65)), mapOf("deviceId" to "x".repeat(65)), mapOf("deviceId" to "my pc")).forEach {
+            mvcPost(path, upload() + it)
+                .andExpect(status().isBadRequest)
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        }
+        assertThat(importIds()).isEmpty()
+    }
+
+    @Test
     fun `characters are stored only for personal imports`() {
         mvcPost(path, upload(personal = false, contribute = true)).andExpect(jsonPath("$.characterCount").value(0))
     }
@@ -122,6 +146,54 @@ class AddonDataControllerIntegrationTest : MVCIntegrationTest() {
 
         mvcPost("$path/$older/complete").andExpect(status().isOk).andExpect(jsonPath("$.status").value("replaced"))
         mvcGet(path).andExpect(jsonPath("$[?(@.id == $newer)].status").value("complete"))
+    }
+
+    @Test
+    fun `an import against the newest complete one completes`() {
+        mvcPost(path, upload() + ("expectedImportId" to 0)).andExpect(status().isCreated)
+        val baseline = importIds().single()
+        mvcPost("$path/$baseline/complete").andExpect(status().isOk)
+        mvcPost(path, upload() + ("expectedImportId" to baseline))
+        val next = importIds().last()
+
+        mvcPost("$path/$next/complete").andExpect(status().isOk).andExpect(jsonPath("$.status").value("complete"))
+        mvcGet(path).andExpect(jsonPath("$[?(@.id == $baseline)].status").value("replaced"))
+    }
+
+    @Test
+    fun `a stale baseline answers a sync conflict and replaces nothing`() {
+        mvcPost(path, upload())
+        val current = importIds().single()
+        mvcPost("$path/$current/complete").andExpect(status().isOk)
+        listOf(current + 1000, 0L).forEach { expected ->
+            mvcPost(path, upload() + ("expectedImportId" to expected))
+            val stale = importIds().last()
+
+            mvcPost("$path/$stale/complete")
+                .andExpect(status().isConflict)
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("sync-conflict"))
+                .andExpect(jsonPath("$.currentImportId").value(current))
+            mvcGet(path)
+                .andExpect(jsonPath("$[?(@.id == $current)].status").value("complete"))
+                .andExpect(jsonPath("$[?(@.id == $stale)].status").value("uploading"))
+        }
+    }
+
+    @Test
+    fun `of two uploads against the same baseline the second to complete conflicts`() {
+        mvcPost(path, upload() + ("expectedImportId" to 0))
+        mvcPost(path, upload() + ("expectedImportId" to 0))
+        val (first, second) = importIds()
+
+        mvcPost("$path/$first/complete").andExpect(status().isOk)
+        mvcPost("$path/$second/complete").andExpect(status().isConflict).andExpect(jsonPath("$.currentImportId").value(first))
+        mvcGet(path).andExpect(jsonPath("$[?(@.id == $first)].status").value("complete"))
+    }
+
+    @Test
+    fun `anonymous callers cannot complete an import`() {
+        mvcPost("$path/1/complete", actor = null).andExpect(status().isUnauthorized)
     }
 
     @Test

@@ -41,7 +41,7 @@ const SALVAGE_FIELDS: Keep = Object.fromEntries(
 );
 const FACTIONS = new Set(['alliance', 'horde']);
 /** The addon's `meta.ruleset.id` of Forever characters, as ruleset slugs. */
-const RULESETS: Readonly<Record<number, string>> = {
+export const RULESETS: Readonly<Record<number, string>> = {
   1: 'pvp',
   2: 'normal',
   3: 'rp',
@@ -233,6 +233,7 @@ export function buildTradewrightUpload(
       ]),
     ),
   };
+  // Keys are `characterKey(name, realm)`: the name has no dash, the realm may.
   const characters = Object.entries(professionCharacters).flatMap(([key, character]) => {
     const separator = key.indexOf('-');
     if (separator < 1) return [];
@@ -262,6 +263,11 @@ export function buildTradewrightUpload(
     counts: countSections(sections, characters.length),
     sections,
   };
+}
+
+/** The addon's character key (`TradewrightProfessionsDB.characters`, holdings, ledger): "Name-Realm". */
+export function characterKey(name: string, realm: string): string {
+  return `${name}-${realm}`;
 }
 
 function skipUnread(path: SavedVariablesPath): boolean {

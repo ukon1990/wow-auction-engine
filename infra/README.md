@@ -212,6 +212,27 @@ Notes:
 - the deploy job uses the GitHub Environment `production`
 - the deploy role is separate from the EC2 instance role created by CloudFormation
 
+### Desktop app releases
+
+`.github/workflows/desktop.yml` publishes installers and the signed update manifest to `releases/desktop/` when a
+`desktop-v<x.y.z>` tag is pushed; the addon repository publishes the addon suite to `releases/addons/` the same
+way. Both prefixes, and `addon-data/` (market and community files), must be public-read in the bucket the app reads
+(`wah-data-eu` for releases), like `media/`; the bucket policy is managed outside this repository.
+
+- Two Ed25519 signing keys, one per feed, so neither repository holds the other's key: generate each pair with
+  `desktop/scripts/release-key.sh app|addons` (both public keys are built into the app; without a private key
+  nothing is published for that feed).
+- Each private key is an **environment** secret, never a repository secret: `APP_RELEASE_SIGNING_KEY` in this
+  repository's environment `desktop-release`, `ADDON_RELEASE_SIGNING_KEY` in the addon repository's environment
+  `addon-release`. Both environments need required reviewers and deployment branch/tag rules that allow only the
+  release tags (`desktop-v*` here), plus a tag protection rule for those tags; the publish jobs run in them.
+- Secrets: `AWS_ACCESS_KEY_ID` and
+  `AWS_SECRET_ACCESS_KEY` of an IAM user that may only write `releases/*` in that bucket (static keys, unlike the
+  OIDC deploy role), variable `DESKTOP_RELEASE_BUCKET`.
+- Optional signing: `WINDOWS_CERT_PFX_BASE64`, `WINDOWS_CERT_PASSWORD`; `MACOS_CERT_P12_BASE64`,
+  `MACOS_CERT_PASSWORD`, `MACOS_SIGNING_IDENTITY`, `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_PASSWORD`,
+  `MACOS_NOTARY_TEAM_ID`. Without them the installers are unsigned (SmartScreen and Gatekeeper warnings).
+
 ### Recommended GitHub Environment
 
 Create a GitHub Environment named `production` if you want:
@@ -493,6 +514,13 @@ The current code expects at least:
 - DynamoDB table `wah_auction_houses`
 - DynamoDB table `wah_auction_houses_update_log`
 - S3 buckets matching `wah-data*`
+
+Public prefixes in those buckets are read anonymously, so their bucket policy must allow public `s3:GetObject`
+(managed outside this repository):
+
+- `media/`: item and NPC pictures shown on the site
+- `addon-data/`: the market and community files the desktop app downloads for the `Tradewright_Data` addon
+  ([`docs/addon-data-export.md`](../docs/addon-data-export.md)); add it next to `media/` before the app ships
 
 ## Runtime Configuration
 

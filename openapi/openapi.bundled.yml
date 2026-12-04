@@ -3634,7 +3634,7 @@ paths:
         - AddonData
       operationId: completeAddonImport
       summary: Finish an upload after all sections were sent
-      description: Marks the import complete. A complete personal import replaces the caller's earlier personal imports of the same game version (they are marked replaced).
+      description: Marks the import complete. A complete personal import replaces the caller's earlier personal imports of the same game version (they are marked replaced). When the import was created with `expectedImportId` and the caller's newest complete personal import of the game version is another one, it answers 409 with a problem detail whose `code` is `sync-conflict` and whose `currentImportId` is that import's id (null when none); the import stays uploading and nothing is replaced. Completes of one caller and game version run one at a time.
       parameters:
         - $ref: '#/components/parameters/ImportId'
       responses:
@@ -3649,7 +3649,7 @@ paths:
         '404':
           description: Import is missing or not owned by the caller.
         '409':
-          description: Import is not uploading.
+          description: Import is not uploading, or a sync conflict (`code` `sync-conflict`, `currentImportId`).
   /profile/addon-imports/{importId}/personal:
     put:
       tags:
@@ -3716,6 +3716,30 @@ paths:
           description: Deleted.
         '401':
           description: Authentication required.
+  /profile/addon-data/export:
+    get:
+      tags:
+        - AddonData
+      operationId: exportAddonPersonalData
+      summary: The caller's private addon data of a game version, in the upload's shapes
+      description: Characters, holdings and warband bank of the newest complete personal import, plus every ledger, income and salvage entry kept for the caller, so the desktop app can restore them on a new or wiped computer. Limited per account and minute.
+      parameters:
+        - $ref: '#/components/parameters/AddonGameVersion'
+      responses:
+        '200':
+          description: The caller's own data only.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/addon-data-export'
+        '400':
+          description: Unsupported game version.
+        '401':
+          description: Authentication required.
+        '404':
+          description: No complete personal import of the game version.
+        '429':
+          description: Too many exports; try again in a minute.
   /profile/addon-data/settings:
     get:
       tags:
@@ -4084,6 +4108,15 @@ components:
         type: integer
         format: int64
         minimum: 1
+    AddonGameVersion:
+      name: gameVersion
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+          - retail
+          - forever
     ProposalGameVersion:
       name: gameVersion
       in: path
@@ -4101,15 +4134,6 @@ components:
         type: integer
         format: int32
         minimum: 1
-    AddonGameVersion:
-      name: gameVersion
-      in: query
-      required: true
-      schema:
-        type: string
-        enum:
-          - retail
-          - forever
     correlation-id:
       name: X-Correlation-ID
       in: header
@@ -4508,6 +4532,8 @@ components:
       $ref: '#/components/schemas/addon-character-request'
     AddonPersonalSection:
       $ref: '#/components/schemas/addon-personal-section'
+    AddonDataExport:
+      $ref: '#/components/schemas/addon-data-export'
     AddonContributionSection:
       $ref: '#/components/schemas/addon-contribution-section'
     AddonPlace:
@@ -7777,6 +7803,9 @@ components:
           $ref: '#/components/schemas/auction-house-status'
         commodity:
           $ref: '#/components/schemas/auction-house-status'
+        inactive:
+          type: boolean
+          description: True for a MoP Classic realm whose auction house had almost no auctions in the last two days (an old realm Blizzard still lists after the MoP merges). Such realms are left out of the realm list.
     auction-market-named-id:
       type: object
       required:
@@ -11524,6 +11553,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        deviceId:
+          type: string
+          nullable: true
+          description: The uploading device's id; null for browser uploads.
+        deviceName:
+          type: string
+          nullable: true
     addon-character-request:
       type: object
       additionalProperties: false
@@ -11627,6 +11663,20 @@ components:
           type: string
           pattern: ^[A-Za-z0-9_-]{1,64}$
           description: Tradewright's collectorID; only its hash is stored.
+        deviceId:
+          type: string
+          maxLength: 64
+          pattern: ^[A-Za-z0-9-]+$
+          description: The uploading device's id (desktop app), for telling devices apart when syncing.
+        deviceName:
+          type: string
+          maxLength: 64
+          description: The uploading device's name for people.
+        expectedImportId:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 'Optimistic concurrency for two-way sync (desktop app): the id of the newest complete personal import of this game version the client last synced with, 0 when it has none. Completing a personal import then answers 409 `sync-conflict` when that is no longer the newest one. Omitted: no check (the website upload page). 0 stands for "none" because an absent key and null cannot be told apart.'
         characters:
           type: array
           maxItems: 100
@@ -12370,6 +12420,55 @@ components:
           description: Recipes as the game client shows them; differences from the catalogue become admin-reviewed proposals.
           items:
             $ref: '#/components/schemas/normalized-auction-helper-recipe'
+    addon-data-export:
+      type: object
+      additionalProperties: false
+      description: The caller's private addon data in the shapes the website uploads, for restoring it in the game.
+      required:
+        - gameVersion
+        - region
+        - exportedAt
+        - importId
+        - uploadedAt
+        - characters
+        - personal
+      properties:
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+        region:
+          type: string
+          enum:
+            - us
+            - eu
+            - kr
+            - tw
+        exportedAt:
+          type: string
+          format: date-time
+        importId:
+          type: integer
+          format: int64
+          description: The newest complete personal import the characters and holdings come from.
+        uploadedAt:
+          type: string
+          format: date-time
+          description: When that import was completed.
+        deviceId:
+          type: string
+          nullable: true
+          description: The device that uploaded that import; null for browser uploads.
+        deviceName:
+          type: string
+          nullable: true
+        characters:
+          type: array
+          items:
+            $ref: '#/components/schemas/addon-character-request'
+        personal:
+          $ref: '#/components/schemas/addon-personal-section'
     addon-settings:
       type: object
       additionalProperties: false

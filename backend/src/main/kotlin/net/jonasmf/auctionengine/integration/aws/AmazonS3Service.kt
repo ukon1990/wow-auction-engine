@@ -163,11 +163,37 @@ class AmazonS3Service(
         }
     }
 
+    /** The user metadata of [key], or null when there is no such object. */
+    fun objectMetadata(
+        region: Region,
+        key: String,
+    ): Map<String, String>? {
+        val bucketConfig = s3Properties.bucketFor(region)
+        return runBlocking {
+            try {
+                clientFor(bucketConfig.bucketRegion)
+                    .headObject(
+                        HeadObjectRequest {
+                            bucket = bucketConfig.name
+                            this.key = key
+                        },
+                    ).metadata
+                    .orEmpty()
+            } catch (_: NotFound) {
+                null
+            }
+        }
+    }
+
+    /** Writes [bytes] to [key]; [contentEncoding], [cacheControl] and user [metadata] are set when given. */
     fun uploadBytes(
         region: Region,
         key: String,
         bytes: ByteArray,
         contentType: String,
+        contentEncoding: String? = null,
+        cacheControl: String? = null,
+        metadata: Map<String, String> = emptyMap(),
     ): String {
         val bucketConfig = s3Properties.bucketFor(region)
         val bucketName = bucketConfig.name
@@ -179,6 +205,9 @@ class AmazonS3Service(
                         bucket = bucketName
                         this.key = key
                         this.contentType = contentType
+                        this.contentEncoding = contentEncoding
+                        this.cacheControl = cacheControl
+                        this.metadata = metadata.ifEmpty { null }
                         body = input.asByteStream(bytes.size.toLong())
                     },
                 )

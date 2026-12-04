@@ -1,0 +1,189 @@
+name: Desktop app
+
+# Tests the desktop app on changes; a tag desktop-v<x.y.z> builds the installers for every OS and publishes them
+# with the update manifest (docs/desktop-app.md, "App manifest").
+on:
+  push:
+    branches: [master]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    tags: ["desktop-v*"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  test:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon test createDistributable
+
+  build:
+    if: ${{ startsWith(github.ref, 'refs/tags/desktop-v') }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            key: windows
+          - os: macos-latest
+            key: macos
+          - os: ubuntu-latest
+            key: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ github.ref_name }}
+      HAS_MAC_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
+      HAS_WIN_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version from tag
+        shell: bash
+        run: echo "VERSION=${VERSION#desktop-v}" >> "$GITHUB_ENV"
+
+      - name: Import macOS signing certificate
+        if: ${{ matrix.key == 'macos' && env.HAS_MAC_CERT == 'true' }}
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        shell: bash
+        run: |
+          echo "$MACOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import "$RUNNER_TEMP/cert.p12" -k build.keychain -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          echo "MAC_SIGN=true" >> "$GITHUB_ENV"
+
+      - name: Build installer
+        shell: bash
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+          MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        run: |
+          args=(--no-daemon -Pversion="$VERSION" packageDistributionForCurrentOS)
+          if [ "${MAC_SIGN:-}" = "true" ]; then
+            args+=(-Pcompose.desktop.mac.sign=true
+                   -Pcompose.desktop.mac.signing.identity="$MACOS_SIGNING_IDENTITY"
+                   -Pcompose.desktop.mac.notarization.appleID="$MACOS_NOTARY_APPLE_ID"
+                   -Pcompose.desktop.mac.notarization.password="$MACOS_NOTARY_PASSWORD"
+                   -Pcompose.desktop.mac.notarization.teamID="$MACOS_NOTARY_TEAM_ID"
+                   notarizeDmg)
+          fi
+          if [ "${{ matrix.key }}" = "linux" ]; then args+=(createDistributable); fi
+          ./gradlew "${args[@]}"
+
+      - name: Sign Windows installer
+        if: ${{ matrix.key == 'windows' && env.HAS_WIN_CERT == 'true' }}
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          Get-ChildItem build/compose/binaries/main/msi/*.msi | ForEach-Object {
+            & $signtool.FullName sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:WINDOWS_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 $_.FullName
+          }
+
+      - name: Collect files
+        shell: bash
+        run: |
+          mkdir -p out
+          case "${{ matrix.key }}" in
+            windows) cp build/compose/binaries/main/msi/*.msi "out/Tradewright-$VERSION.msi" ;;
+            macos) cp build/compose/binaries/main*/dmg/*.dmg "out/Tradewright-$VERSION.dmg" ;;
+            linux)
+              cp build/compose/binaries/main/deb/*.deb "out/tradewright_${VERSION}_amd64.deb"
+              tar -czf "out/Tradewright-$VERSION-linux-x86_64.tar.gz" -C build/compose/binaries/main/app Tradewright ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.key }}
+          path: desktop/out/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # Publishing reaches every installed app: require a reviewer through the environment's protection rules.
+    environment: desktop-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          merge-multiple: true
+      - name: Write manifest
+        working-directory: out
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#desktop-v}"
+          entry() { printf '"%s": { "url": "%s", "sha256": "%s" }' "$1" "$2" "$(sha256sum "$2" | cut -d' ' -f1)"; }
+          {
+            printf '{ "version": "%s", "publishedAt": "%s", "files": {\n' "$version" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            printf '  %s,\n' "$(entry windows "Tradewright-$version.msi")"
+            printf '  %s,\n' "$(entry macos "Tradewright-$version.dmg")"
+            printf '  %s,\n' "$(entry linux-deb "tradewright_${version}_amd64.deb")"
+            printf '  %s\n} }\n' "$(entry linux-portable "Tradewright-$version-linux-x86_64.tar.gz")"
+          } > manifest.json
+          cat manifest.json
+      - name: Sign manifest
+        working-directory: out
+        shell: bash
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.APP_RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::notice::No APP_RELEASE_SIGNING_KEY (environment desktop-release); the app ignores unsigned manifests, so nothing is published to S3."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/release-key.pem"
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key"
+          openssl pkeyutl -sign -rawin -inkey "$key" -in manifest.json | base64 -w0 > manifest.json.sig
+          rm -f "$key"
+      - name: Upload to S3
+        working-directory: out
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: eu-west-1
+          BUCKET: ${{ vars.DESKTOP_RELEASE_BUCKET }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$BUCKET" ] || [ ! -f manifest.json.sig ]; then
+            echo "::notice::No AWS credentials, DESKTOP_RELEASE_BUCKET or signature; skipping the S3 upload."
+            exit 0
+          fi
+          for f in *; do
+            case "$f" in manifest.json|manifest.json.sig) continue ;; esac
+            aws s3 cp "$f" "s3://$BUCKET/releases/desktop/$f" --cache-control "public, max-age=31536000, immutable"
+          done
+          # Signature first: a manifest is never live without its signature.
+          aws s3 cp manifest.json.sig "s3://$BUCKET/releases/desktop/manifest.json.sig" --cache-control "no-cache" --content-type text/plain
+          aws s3 cp manifest.json "s3://$BUCKET/releases/desktop/manifest.json" --cache-control "no-cache" --content-type application/json
+      - name: GitHub release
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Tradewright desktop ${GITHUB_REF_NAME#desktop-v}" --generate-notes ./*

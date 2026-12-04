@@ -40,6 +40,7 @@ of `window.confirm`.
 | `CheckboxInputComponent`| `forms/checkbox-input.component` | Boolean toggles               |
 | `SearchInputComponent` | `forms/search-input.component`| Search fields                    |
 | `PillToggleComponent`  | `forms/pill-toggle.component` | Toggle pill groups               |
+| `SwitchComponent`      | `forms/switch.component`      | On/off switch (`role="switch"`, label/description, disabled reason) |
 
 Form controls give the input an `id`, wire the label with `for`, and show errors only after the field is
 touched (or the form submitted); errors and hints are linked through `aria-describedby`. Shared logic lives in

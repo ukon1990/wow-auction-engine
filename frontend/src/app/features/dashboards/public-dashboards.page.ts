@@ -16,15 +16,11 @@ import {
   SymbolIconComponent,
 } from '@ui';
 
+import { relativeTime } from '@core/utils/relative-time';
+
 import { DashboardCardBodyComponent } from './dashboard-card-body.component';
 import { DashboardCopyButtonComponent } from './dashboard-copy-button.component';
-import {
-  describeRule,
-  relativeTime,
-  sourceLabel,
-  sourceOptions,
-  unsupportedVersion,
-} from './dashboard-labels';
+import { describeRule, sourceLabel, sourceOptions, unsupportedVersion } from './dashboard-labels';
 import { dashboardsLink, focusMainAfterRender } from './dashboard-pages';
 import { DashboardService } from './dashboard.service';
 import type { DashboardSource } from './dashboard-editor.state';

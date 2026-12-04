@@ -21,6 +21,7 @@ import { firstValueFrom, isObservable } from 'rxjs';
 
 import { Realm } from '@api/generated';
 import { routes, TitledRoutes } from '../../app.routes';
+import { DesktopBridgeService } from '@core/services/desktop-bridge.service';
 import { RealmSelectionService } from './realm-selection.service';
 
 @Injectable({
@@ -33,10 +34,13 @@ export class MenuService {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly realmSelection = inject(RealmSelectionService);
+  private readonly desktopBridge = inject(DesktopBridgeService);
 
   constructor() {
     effect(() => {
       const selected = this.realmSelection.selected();
+      // Inside the desktop app the links need sign-in (`desktopSignInGuard`) once the bridge is ready.
+      this.desktopBridge.available();
       this.refreshLinks(selected).catch((err: unknown) =>
         console.error('Error getting active route links', err),
       );
@@ -159,7 +163,7 @@ export class MenuService {
       const result = await this.resolveGuardResult(
         runInInjectionContext(this.injector, () => canActivate(routeSnapshot, state)),
       );
-      return result === true;
+      if (result !== true) return false;
     }
     return true;
   }

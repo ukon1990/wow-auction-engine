@@ -243,6 +243,8 @@ paths:
     $ref: ./paths/addon-data.yml#/addonImportContribution
   /profile/addon-data:
     $ref: ./paths/addon-data.yml#/addonPersonalData
+  /profile/addon-data/export:
+    $ref: ./paths/addon-data.yml#/addonPersonalExport
   /profile/addon-data/settings:
     $ref: ./paths/addon-data.yml#/addonSettings
   /admin/recipe-proposals:
@@ -627,6 +629,8 @@ components:
       $ref: ./components/schemas/addon-character-request.yml
     AddonPersonalSection:
       $ref: ./components/schemas/addon-personal-section.yml
+    AddonDataExport:
+      $ref: ./components/schemas/addon-data-export.yml
     AddonContributionSection:
       $ref: ./components/schemas/addon-contribution-section.yml
     AddonPlace:

@@ -6,6 +6,8 @@ import net.jonasmf.auctionengine.generated.model.AdminItemFields
 import net.jonasmf.auctionengine.generated.model.AdminItemReference
 import net.jonasmf.auctionengine.generated.model.GameLocale
 import net.jonasmf.auctionengine.locale.toGameLocale
+import net.jonasmf.auctionengine.repository.getNullableInt
+import net.jonasmf.auctionengine.repository.getNullableLong
 import net.jonasmf.auctionengine.repository.toLocaleDTO
 import java.sql.ResultSet
 import java.sql.Timestamp
@@ -107,23 +109,23 @@ internal fun ResultSet.toAdminItemFields(): AdminItemFields =
     AdminItemFields(
         id = getInt("id"),
         name = getString("item_name"),
-        nameLocales = nullableLong("name_id")?.let { toLocaleDTO().toGameLocale() },
+        nameLocales = getNullableLong("name_id")?.let { toLocaleDTO().toGameLocale() },
         quality = reference("quality_id", "quality_name", "quality_type"),
-        level = nullableInt("level"),
-        rank = nullableInt("rank"),
-        requiredLevel = nullableInt("required_level"),
+        level = getNullableInt("level"),
+        rank = getNullableInt("rank"),
+        requiredLevel = getNullableInt("required_level"),
         mediaUrl = getString("media_url"),
         mediaSourceUrl = getString("media_source_url"),
         itemClass = reference("item_class_id", "item_class_name"),
         itemSubclass = reference("item_subclass_id", "item_subclass_name"),
         inventoryType = reference("inventory_type_id", "inventory_type_name", "inventory_type"),
         binding = reference("binding_id", "binding_name", "binding_type"),
-        purchasePrice = nullableInt("purchase_price"),
-        sellPrice = nullableInt("sell_price"),
-        maxCount = nullableInt("max_count"),
+        purchasePrice = getNullableInt("purchase_price"),
+        sellPrice = getNullableInt("sell_price"),
+        maxCount = getNullableInt("max_count"),
         isEquippable = nullableBoolean("is_equippable"),
         isStackable = nullableBoolean("is_stackable"),
-        purchaseQuantity = nullableInt("purchase_quantity"),
+        purchaseQuantity = getNullableInt("purchase_quantity"),
         expansion = expansion(),
         overrideNote = getString("override_note"),
         createdAt = nullableTimestamp("created_at")?.toOffsetDateTime(),
@@ -135,12 +137,12 @@ private fun ResultSet.reference(
     nameColumn: String,
     typeColumn: String? = null,
 ): AdminItemReference? {
-    val id = nullableLong(idColumn) ?: return null
+    val id = getNullableLong(idColumn) ?: return null
     return AdminItemReference(id = id, name = getString(nameColumn), type = typeColumn?.let { getString(it) })
 }
 
 private fun ResultSet.expansion(): AdminExpansion? {
-    val id = nullableInt("expansion_id") ?: return null
+    val id = getNullableInt("expansion_id") ?: return null
     return AdminExpansion(
         id = id,
         slug = getString("expansion_slug"),
@@ -164,16 +166,6 @@ private fun ResultSet.expansion(): AdminExpansion? {
         majorVersion = getInt("expansion_major_version"),
         displayOrder = getInt("expansion_display_order"),
     )
-}
-
-private fun ResultSet.nullableInt(column: String): Int? {
-    val value = getInt(column)
-    return if (wasNull()) null else value
-}
-
-private fun ResultSet.nullableLong(column: String): Long? {
-    val value = getLong(column)
-    return if (wasNull()) null else value
 }
 
 private fun ResultSet.nullableBoolean(column: String): Boolean? {

@@ -13,11 +13,11 @@ import { map } from 'rxjs';
 
 import { AdminDashboardApiService, Realm } from '@api/generated';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { gameVersionOf } from '@core/utils/forever-realm';
+import { gameVersionLabel, gameVersionOf } from '@core/utils/forever-realm';
 import { DashboardEditorComponent } from '@features/dashboards/dashboard-editor.component';
 import { DashboardEditorActionsComponent } from '@features/dashboards/dashboard-editor-actions.component';
 import { DashboardEditorPageModel } from '@features/dashboards/dashboard-editor-page.model';
-import { gameVersionLabel, realmLabel } from '@features/dashboards/dashboard-labels';
+import { realmLabel } from '@features/dashboards/dashboard-labels';
 import { PendingChanges } from '@features/dashboards/dashboard-pending-changes.guard';
 import { dashboardSaveErrors, httpStatus } from '@features/dashboards/dashboard.service';
 import { DASHBOARD_BUTTON } from '@features/dashboards/dashboard-styles';

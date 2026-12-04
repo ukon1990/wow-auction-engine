@@ -17,6 +17,7 @@ import { TextInputComponent } from '@ui';
 import { AuthErrorResponse } from '@api/auth/auth.model';
 import { AuthService } from '@core/services/auth.service';
 import { validatePasswordRules } from '@core/utils/auth-validation';
+import { DesktopBridgeService } from '@core/services/desktop-bridge.service';
 import { LoginAndRegistrationModel, LoginMode } from '@features/login/login.model';
 
 @Component({
@@ -32,6 +33,8 @@ export class LoginPage {
   private readonly authService = inject(AuthService);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  /** Inside the desktop app, a line says what the app does before sign-in. */
+  protected readonly inApp = inject(DesktopBridgeService).available;
   protected readonly mode = signal<LoginMode>('login');
   protected readonly loading = signal(false);
   protected readonly notice = signal<string | null>(null);

@@ -18,7 +18,8 @@ import { DropdownComponent, EE_FORMAT_LOCALE, SymbolIconComponent } from '@ui';
 
 import { DashboardCardBodyComponent } from './dashboard-card-body.component';
 import { DashboardCopyButtonComponent } from './dashboard-copy-button.component';
-import { relativeTime, sourceLabel, unsupportedVersion } from './dashboard-labels';
+import { relativeTime } from '@core/utils/relative-time';
+import { sourceLabel, unsupportedVersion } from './dashboard-labels';
 import { dashboardsLink } from './dashboard-pages';
 import { DashboardService } from './dashboard.service';
 import { DASHBOARD_BUTTON, DASHBOARD_CHIP, DASHBOARD_MENU_ITEM } from './dashboard-styles';

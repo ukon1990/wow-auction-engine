@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.admin.expansion.AdminExpansionRepository
 import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
+import net.jonasmf.auctionengine.generated.model.AddonDataExport
 import net.jonasmf.auctionengine.generated.model.AddonImport
 import net.jonasmf.auctionengine.generated.model.AddonInventory
 import net.jonasmf.auctionengine.generated.model.AddonItemSummary
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
 import java.time.LocalDate
+import java.time.OffsetDateTime
 
 private const val MILLIS_PER_DAY = 86_400_000L
 private const val ITEM_SUMMARY_DAYS = 30
@@ -31,6 +33,7 @@ class AddonPersonalService(
     private val importRepository: AddonImportRepository,
     private val personalRepository: AddonPersonalRepository,
     private val dataRepository: AddonDataRepository,
+    private val exportRepository: AddonExportRepository,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(AddonPersonalService::class.java)
@@ -156,6 +159,31 @@ class AddonPersonalService(
             avgBuy = trades?.let { it.buyTotal.averageOver(it.buyPriced) },
             saleRate = trades?.saleRate(),
             salvage = dataRepository.salvage(scope, itemId),
+        )
+    }
+
+    /**
+     * The caller's newest complete personal import of [gameVersion] (characters, holdings, warband bank, income) and
+     * every ledger and salvage entry kept for them, in the upload's shapes.
+     */
+    @Transactional(readOnly = true)
+    fun export(
+        subject: String,
+        gameVersion: String,
+    ): AddonDataExport {
+        val scope = scope(subject, gameVersion)
+        val latest = dataRepository.latestImport(subject, scope.gameVersionId) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "No personal import")
+        val rows = exportRepository.export(latest.id, subject, scope.gameVersionId)
+        return AddonDataExport(
+            gameVersion = AddonDataExport.GameVersion.forValue(gameVersion),
+            region = AddonDataExport.Region.forValue(latest.region),
+            exportedAt = OffsetDateTime.now(clock),
+            importId = latest.id,
+            uploadedAt = checkNotNull(latest.completedAt) { "Readable import ${latest.id} has no completion time" },
+            deviceId = latest.deviceId,
+            deviceName = latest.deviceName,
+            characters = rows.characters,
+            personal = rows.personal,
         )
     }
 

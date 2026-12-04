@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
+import net.jonasmf.auctionengine.addon.export.AddonMarketExportService
 import net.jonasmf.auctionengine.auction.stats.HourlyPriceStatisticsSummary
 import net.jonasmf.auctionengine.auction.stats.AuctionStatsHourlyService
 import net.jonasmf.auctionengine.health.RuntimeHealthTracker
@@ -10,6 +11,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.dbo.rds.auction.Auction
@@ -54,6 +56,7 @@ class BlizzardAuctionServiceTest {
     private val auctionHouseService = mockk<AuctionHouseService>()
     private val runtimeHealthTracker = RuntimeHealthTracker(Duration.ofMinutes(20))
     private val auctionStatsHourlyJDBCRepository = mockk<AuctionStatsHourlyJDBCRepository>()
+    private val addonMarketExportService = mockk<AddonMarketExportService>(relaxed = true)
 
     private fun createService() =
         BlizzardAuctionService(
@@ -65,6 +68,7 @@ class BlizzardAuctionServiceTest {
             auctionHouseService = auctionHouseService,
             runtimeHealthTracker = runtimeHealthTracker,
             auctionStatsHourlyJDBCRepository = auctionStatsHourlyJDBCRepository,
+            addonMarketExportService = addonMarketExportService,
         )
 
     @Test
@@ -152,6 +156,8 @@ class BlizzardAuctionServiceTest {
             ),
             events,
         )
+        verify { addonMarketExportService.requestExport(1, Region.Europe, firstRealm.gameVersion) }
+        verify { addonMarketExportService.requestExport(2, Region.Europe, secondRealm.gameVersion) }
     }
 
     @Test

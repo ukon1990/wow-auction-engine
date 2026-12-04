@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.repository.getNullableInt
+import net.jonasmf.auctionengine.repository.getNullableLong
 import org.springframework.jdbc.core.RowMapper
 import java.sql.ResultSet
 import java.time.LocalDate
@@ -146,16 +148,6 @@ internal object AuctionItemDetailRowMappers {
                 sampleCount = rs.getInt("sample_count"),
             )
         }
-}
-
-internal fun ResultSet.getNullableInt(column: String): Int? {
-    val value = getInt(column)
-    return if (wasNull()) null else value
-}
-
-internal fun ResultSet.getNullableLong(column: String): Long? {
-    val value = getLong(column)
-    return if (wasNull()) null else value
 }
 
 internal fun ResultSet.getNullableDouble(column: String): Double? {

@@ -1,4 +1,4 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -7,37 +7,35 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { AddonDataApiService, AddonImport, AddonImportRequest } from '@api/generated';
 import {
-  AddonCharacterRequest,
-  AddonDataApiService,
-  AddonImport,
-  AddonImportRequest,
-} from '@api/generated';
+  AddonUploadService,
+  fileRulesets,
+  readErrorMessage,
+  rulesetOptions,
+  uploadErrorMessage,
+} from '@core/services/addon-upload.service';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { ToastService } from '@core/services/toast.service';
-import { foreverHouseOptions, gameVersionOptions } from '@core/utils/forever-realm';
+import { foreverHouseOptions, gameVersionLabel } from '@core/utils/forever-realm';
 import {
   EE_FORMAT_LOCALE,
   formatLocaleDate,
   IconButtonComponent,
   LocaleDatePipe,
   SelectInputComponent,
+  SwitchComponent,
 } from '@ui';
 import {
   TRADEWRIGHT_ERRORS,
-  TradewrightCharacter,
   TradewrightUpload,
   TradewrightUploadError,
-  contributionSection,
   foreverScanHouse,
-  gameVersionErrorMessage,
   isTradewrightFile,
-  personalSection,
   readTradewrightFilesInWorker,
 } from '../../../utilities/process';
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
@@ -52,10 +50,10 @@ const REGIONS = Object.values(AddonImportRequest.RegionEnum);
     DecimalPipe,
     IconButtonComponent,
     LocaleDatePipe,
-    NgTemplateOutlet,
     AddonDataFrameComponent,
     RouterLink,
     SelectInputComponent,
+    SwitchComponent,
   ],
   templateUrl: './addon-data.page.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
@@ -66,6 +64,7 @@ export class AddonDataPage {
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
   private readonly toast = inject(ToastService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly uploader = inject(AddonUploadService);
 
   protected readonly files = signal<readonly File[]>([]);
   protected readonly upload = signal<TradewrightUpload | null>(null);
@@ -91,13 +90,7 @@ export class AddonDataPage {
   protected readonly preferOwnSaleRates = signal<boolean | null>(null);
 
   protected readonly regionOptions = REGIONS.map((id) => ({ id, label: id.toUpperCase() }));
-  protected readonly rulesetOptions = [
-    { id: 'normal', label: $localize`:@@addonData.ruleset.normal:Normal` },
-    { id: 'pvp', label: $localize`:@@addonData.ruleset.pvp:PvP` },
-    { id: 'rp', label: $localize`:@@addonData.ruleset.rp:Roleplay` },
-    { id: 'rp-pvp', label: $localize`:@@addonData.ruleset.rpPvp:Roleplay PvP` },
-    { id: 'hardcore', label: $localize`:@@addonData.ruleset.hardcore:Hardcore` },
-  ];
+  protected readonly rulesetOptions = rulesetOptions();
   protected readonly foreverRealms = computed(() => {
     const upload = this.upload();
     return upload?.gameVersion === 'forever' && this.personal()
@@ -124,8 +117,8 @@ export class AddonDataPage {
       this.contributes() &&
       !this.derivedHouse(),
   );
-  protected readonly uploadSteps = computed(
-    () => 2 + Number(this.personal()) + Number(this.contributes()),
+  protected readonly uploadSteps = computed(() =>
+    AddonUploadService.steps({ personal: this.personal(), contribute: this.contributes() }),
   );
   protected readonly canUpload = computed(
     () =>
@@ -162,9 +155,7 @@ export class AddonDataPage {
     }
   }
 
-  protected gameVersionLabel(version: string): string {
-    return gameVersionOptions().find((option) => option.id === version)?.label ?? version;
-  }
+  protected readonly gameVersionLabel = gameVersionLabel;
 
   protected formatOf(fileName: string): string {
     const format = this.upload()?.files.find((file) => file.name === fileName)?.format;
@@ -212,30 +203,21 @@ export class AddonDataPage {
     const upload = this.upload();
     if (!upload || !this.canUpload()) return;
     this.uploadError.set(null);
-    let created: AddonImport | null = null;
     try {
-      this.uploadStep.set(1);
-      created = await firstValueFrom(this.api.createAddonImport(this.importRequest(upload)));
-      if (this.personal()) {
-        this.uploadStep.update((step) => step + 1);
-        const section = personalSection(upload.sections, upload.characters);
-        await firstValueFrom(this.api.putAddonImportPersonal(created.id, section));
-      }
-      if (this.contributes()) {
-        this.uploadStep.update((step) => step + 1);
-        const section = contributionSection(upload.sections, {
+      await this.uploader.upload(
+        upload,
+        {
+          personal: this.personal(),
+          contribute: this.contributes(),
           region: this.region(),
-          foreverHouse:
-            upload.gameVersion === 'forever' ? (this.derivedHouse() ?? this.chosenHouse()) : null,
-        });
-        await firstValueFrom(this.api.putAddonImportContribution(created.id, section));
-      }
-      this.uploadStep.set(this.uploadSteps());
-      await firstValueFrom(this.api.completeAddonImport(created.id));
+          rulesets: this.rulesets(),
+          foreverHouse: this.derivedHouse() ?? this.chosenHouse(),
+        },
+        (step) => this.uploadStep.set(step),
+      );
       this.files.set([]);
       this.upload.set(null);
     } catch (cause) {
-      if (created) await firstValueFrom(this.api.deleteAddonImport(created.id)).catch(() => null);
       this.uploadError.set(uploadErrorMessage(cause));
     } finally {
       this.uploadStep.set(0);
@@ -260,33 +242,6 @@ export class AddonDataPage {
     }
   }
 
-  private importRequest(upload: TradewrightUpload): AddonImportRequest {
-    const personal = this.personal();
-    const contribute = this.contributes();
-    return {
-      gameVersion: upload.gameVersion,
-      region: this.region() as AddonImportRequest.RegionEnum,
-      addonVersion: upload.addonVersion,
-      formats: upload.formats,
-      personal,
-      contribute,
-      ...(contribute && upload.collectorId ? { collectorId: upload.collectorId } : {}),
-      characters: (personal ? upload.characters : []).map(
-        ({ name, realm, faction, professions }) => ({
-          name,
-          realm,
-          faction: faction as AddonCharacterRequest.FactionEnum,
-          professions,
-          ...(upload.gameVersion === 'forever'
-            ? {
-                foreverRuleset: this.rulesets()[realm] as AddonCharacterRequest.ForeverRulesetEnum,
-              }
-            : {}),
-        }),
-      ),
-    };
-  }
-
   private async loadImports(): Promise<void> {
     try {
       this.imports.set(await firstValueFrom(this.api.listAddonImports()));
@@ -296,57 +251,5 @@ export class AddonDataPage {
         $localize`:@@addonData.history.loadError:Your imports could not be loaded.`,
       );
     }
-  }
-}
-
-/** The ruleset of each realm whose characters all carry the same one in the files. */
-export function fileRulesets(
-  characters: readonly TradewrightCharacter[],
-): Readonly<Partial<Record<string, string>>> {
-  const byRealm = new Map<string, Set<string | undefined>>();
-  for (const { realm, ruleset } of characters) {
-    byRealm.set(realm, (byRealm.get(realm) ?? new Set()).add(ruleset));
-  }
-  return Object.fromEntries(
-    [...byRealm].flatMap(([realm, rulesets]) => {
-      const [ruleset] = rulesets;
-      return rulesets.size === 1 && ruleset ? [[realm, ruleset]] : [];
-    }),
-  );
-}
-
-/** The translated message for a failed upload; nothing of it is kept. */
-export function uploadErrorMessage(cause: unknown): string {
-  // The backend's detail when the addon's collector id is linked to another account.
-  if (
-    cause instanceof HttpErrorResponse &&
-    cause.status === 400 &&
-    /another account/i.test(String(cause.error?.detail))
-  ) {
-    return $localize`:@@addonData.upload.collectorTaken:These files contribute under a contributor id that belongs to another account. Turn off Contribute game data to save only your own data.`;
-  }
-  if (cause instanceof HttpErrorResponse && cause.status === 403) {
-    return $localize`:@@addonData.upload.blocked:Contributions from this account are blocked. Turn off Contribute game data to save only your own data.`;
-  }
-  return $localize`:@@addonData.upload.error:The upload failed. Nothing was saved; try again.`;
-}
-
-/** The translated message for a refused folder. */
-export function readErrorMessage(cause: unknown): string {
-  const fileName = cause instanceof TradewrightUploadError ? cause.fileName : null;
-  switch (cause instanceof Error ? cause.message : null) {
-    case TRADEWRIGHT_ERRORS.noFiles:
-      return $localize`:@@addonData.error.noFiles:No Tradewright files in this folder. Choose the SavedVariables folder of your account.`;
-    case TRADEWRIGHT_ERRORS.professionsMissing:
-      return $localize`:@@addonData.error.professionsMissing:Tradewright_Professions.lua is missing. Log in to a character with Tradewright, then try again.`;
-    case TRADEWRIGHT_ERRORS.duplicateFile:
-      return $localize`:@@addonData.error.duplicateFile:${fileName}:fileName: was found twice. Choose one SavedVariables folder.`;
-    case TRADEWRIGHT_ERRORS.unsupportedFormat:
-      return $localize`:@@addonData.error.unsupportedFormat:${fileName}:fileName: uses a Tradewright file format this site does not support. Use the current Tradewright release and log in once so it saves the file again.`;
-    default:
-      return (
-        gameVersionErrorMessage(cause) ??
-        $localize`:@@addonData.error.unreadable:These files could not be read. Log in once with Tradewright so it saves them again, then try again.`
-      );
   }
 }

@@ -100,7 +100,25 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   withdrawn by users (only an admin block removes them). Profile's "Your data" section has "Delete all my personal
   data" (`DELETE /profile/addon-data`, confirm dialog): every game version's characters, holdings, ledger, income,
   salvage log, import history and addon settings go, and the kept contributions get a random owner, unlinked from
-  the account.
+  the account. `GET /profile/addon-data/export?gameVersion=` gives the caller's own private data back in the upload's
+  shapes (characters plus the personal section, 6 per account and minute, `wae.addon.exports-per-minute`) for the
+  desktop app's restore ([`docs/desktop-app.md`](docs/desktop-app.md)).
+- **Desktop app** (`desktop/`, [`docs/desktop-app.md`](docs/desktop-app.md)): Kotlin/Compose Desktop shell showing the
+  live site in an embedded Chromium (KCEF) for Windows, macOS and Linux. The player picks the WoW folder (Retail and
+  Forever installs are found, Classic listed as unsupported); the app installs and updates the whole addon suite from
+  a signed manifest on S3 (`releases/addons/`), keeps the data addon `Tradewright_Data` filled with the per-house
+  market files and the community file the backend exports (`addon-data/v1/`), watches SavedVariables and updates
+  itself (signed `releases/desktop/` manifest). Signing in is required and happens once, on the site
+  inside the app: signed out, every page but sign-in and privacy goes to `/login`, and the app only updates itself. Inside the app the
+  site header gets an **App | Website** switch (disabled while signed out; Ctrl+1/Ctrl+2) and a sync chip; Website
+  returns to the last site page. The App view (`/app`, `desktopAppGuard`, otherwise redirects to `/`) has a side
+  menu: Overview (status cards, installs, recent activity), Sync (two-way sync of the player's addon data, on by
+  default, with a conflict dialog "Choose which data to keep" shown on any page; contribute anonymously, opt-in),
+  Market data (houses per install, from the characters plus added realms), Addons (install/update; automatic while
+  the game is closed), Settings (account and computer name, sync, WoW folder, start with the computer, tray,
+  notifications, language, restore, delete all personal data), and a first-run setup (`/app/setup`: WoW folder,
+  addons, synced account). Restore uses `GET /profile/addon-data/export` → `Data_Personal.lua`, merged at the next
+  login; in the app, deleting all personal data also empties that file.
 - **Privacy** (`/privacy`): public notice for the cookieless analytics and the essential cookies; linked from realm
   select.
 - **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees,dashboards,addon-contributors}`):
@@ -119,7 +137,10 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   on their own 3-thread lane, all other jobs one at a time, stats before maintenance: `schedules/BackgroundWorkLauncher.kt`), a nightly
   refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
   `contrib_salvage_stat`)
-  (`schedules/`, `auction/`), health at `GET /api/health`. Seeds the preset default dashboards on start when none
+  (`schedules/`, `auction/`), health at `GET /api/health`. After each Retail or Forever house update a public gzip
+  Lua file of its market (`addon-data/v1/…` on S3) is written for the `Tradewright_Data` addon, and nightly one
+  community file per game version from the contributed sightings
+  ([`docs/addon-data-export.md`](docs/addon-data-export.md)). Seeds the preset default dashboards on start when none
   exist (`app.dashboards.seed-presets`). WoW Forever and MoP Classic houses update in their own
   loops; item catalogues sync once per game version, profession/recipe catalogues for retail and Forever
   ([`docs/wow-forever-api.md`](docs/wow-forever-api.md), [`docs/wow-classic-api.md`](docs/wow-classic-api.md)).
@@ -136,6 +157,7 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 | MariaDB + Floci (DynamoDB/S3) | repo root   | `docker compose -f docker-compose-db.yml up -d`                                   | MariaDB `59000` (root/root, db `dbo`), Floci `4566` |
 | Backend                       | `backend/`  | `bun run start:backend` (`./mvnw spring-boot:run`), env from `backend/.env.local` | `http://localhost:8080/api`, health `/api/health`   |
 | Frontend (SSR dev)            | `frontend/` | `bun run start:frontend` (`ng serve`)                                             | `http://localhost:4200/en`                          |
+| Desktop app                   | `desktop/`  | `./gradlew run -Psite=http://localhost:4200/en/app` (or `--site <url>`)           | DevTools on `TRADEWRIGHT_DEBUG_PORT` (optional)     |
 | Storybook (`ethereal-ui`)     | `frontend/` | `bun run start:storybook`                                                         | `6006`                                              |
 
 - The frontend dev server runs `frontend/src/server.ts`, which proxies `/api` to `BACKEND_ORIGIN`
@@ -159,6 +181,10 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - `WAE_WOWHEAD_NPC_NAMES_ENABLED` (backend, default true): hourly Wowhead lookup of names, levels and
   classification of contributed NPCs the addon could not name (dungeon mobs); outbound HTTPS to
   `nether.wowhead.com`, 1 request a second ([`docs/game-maps.md`](docs/game-maps.md)).
+- Desktop app (`desktop/`, details in [`docs/desktop-app.md`](docs/desktop-app.md)): `--site <url>` / `-Psite=<url>` or `TRADEWRIGHT_URL` (site, default
+  production; the argument wins), `TRADEWRIGHT_HOME` (app folder, default `~/.tradewright-app`), `TRADEWRIGHT_DEBUG_PORT` (DevTools port,
+  development only), `TRADEWRIGHT_RELEASES_URL` (release feed, `file://` works) and `TRADEWRIGHT_DATA_BASE_<REGION>`
+  (market/community file base per region, e.g. Floci).
 - Pages need synced data: the first Blizzard sync starts about 30 s after backend start and needs
   `BLIZZARD_CLIENT_ID`/`BLIZZARD_CLIENT_SECRET`.
 
@@ -181,6 +207,9 @@ drop schemas of deleted branches with `bun run db:branch:prune`. Parallel worktr
       `./mvnw -B -ntp antrun:run@detekt -Ddetekt.input=<file>`.
     - Limits: complexity 15 (detekt), files 600 lines in `src/main`, 1000 in `src/test`
       (`tools/check-kotlin-file-size.mjs`).
+- Desktop app: Gradle wrapper (`desktop/gradlew`, JDK 25 toolchain), Compose Desktop, KCEF;
+  `cd desktop && ./gradlew test createDistributable` (CI `.github/workflows/desktop.yml`). The repo's detekt, ktlint
+  and file-size checks do not cover `desktop/` yet; keep its files under the same limits.
 - Frontend quality (`cd frontend && bun run …`): `lint`, `format:check`, `test:ci`, `build`, `i18n:check`.
   Root `bun run lint:check` runs frontend and backend lint; `bun run format` formats both.
 - OpenAPI: edit split YAML in `openapi/` (`openapi.yml`, `paths/`, `components/`).
@@ -252,6 +281,9 @@ Issues live on GitHub; skills use `gh` and the helpers in `scripts/github-issues
 Never create, edit or close issues without the user's confirmation.
 
 ## Deploy
+
+Desktop-only changes (`desktop/**`, `desktop.yml`, `docs/desktop-app.md`) skip `ci.yml` and therefore the deploy; a
+tag `desktop-v<x.y.z>` builds and publishes the installers through `desktop.yml` (environment `desktop-release`).
 
 Production runs on small regional EC2 instances with Docker; CI classifies changes and deploys from `master`
 (`.github/workflows/deploy-production.yml`, details in [`infra/README.md`](infra/README.md)). Agents do not deploy,

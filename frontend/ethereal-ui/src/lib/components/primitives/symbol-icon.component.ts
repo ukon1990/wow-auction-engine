@@ -11,19 +11,25 @@ export const SYMBOL_ICON_NAMES = [
   'auto_stories',
   'category',
   'check',
+  'check_circle',
   'chevron_left',
   'chevron_right',
   'close',
+  'cloud',
+  'computer',
   'construction',
   'content_copy',
   'dashboard',
   'delete',
   'deployed_code',
+  'desktop_windows',
   'diamond',
   'drag_indicator',
   'edit',
   'expand_more',
+  'extension',
   'filter_alt',
+  'folder',
   'groups',
   'handyman',
   'help',
@@ -46,13 +52,17 @@ export const SYMBOL_ICON_NAMES = [
   'public',
   'query_stats',
   'receipt_long',
+  'refresh',
   'restaurant',
   'schema',
   'search',
   'settings',
   'show_chart',
+  'space_dashboard',
   'stacked_line_chart',
+  'storefront',
   'swords',
+  'sync',
   'travel_explore',
   'visibility_off',
   'water_medium',
@@ -110,6 +120,10 @@ export type SymbolIconName = (typeof SYMBOL_ICON_NAMES)[number];
         @case ('deployed_code') {
           <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
           <path d="M12 12 4.4 7.7M12 12l7.6-4.3M12 12v8.7" />
+        }
+        @case ('desktop_windows') {
+          <rect x="3" y="4" width="18" height="12" rx="1.5" />
+          <path d="M9 20h6M12 16v4" />
         }
         @case ('diamond') {
           <path d="M6.5 4h11L22 9l-10 11L2 9l4.5-5Z" />
@@ -210,6 +224,44 @@ export type SymbolIconName = (typeof SYMBOL_ICON_NAMES)[number];
           <path
             d="M11 4c2 2.2 3 4.5 3 7s-1 4.8-3 7M11 4c-2 2.2-3 4.5-3 7s1 4.8 3 7M4 11h14M16.5 16.5 21 21"
           />
+        }
+        @case ('check_circle') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12.5 2.8 2.8L16.5 9.5" />
+        }
+        @case ('cloud') {
+          <path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18Z" />
+        }
+        @case ('computer') {
+          <rect x="3" y="4" width="18" height="12" rx="1.5" />
+          <path d="M8 20h8M12 16v4" />
+        }
+        @case ('extension') {
+          <path
+            d="M10 4a2 2 0 0 1 4 0v2h4v4h-1.5a2 2 0 0 0 0 4H18v5H6v-5h1.5a2 2 0 0 0 0-4H6V6h4V4Z"
+          />
+        }
+        @case ('folder') {
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+        }
+        @case ('refresh') {
+          <path d="M19 12a7 7 0 1 1-2.05-4.95" />
+          <path d="M19 4v4h-4" />
+        }
+        @case ('space_dashboard') {
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M10 3v18M10 12h11" />
+        }
+        @case ('storefront') {
+          <path d="M4 9 5.5 4h13L20 9" />
+          <path d="M4 9a2.67 2.67 0 0 0 5.33 0 2.67 2.67 0 0 0 5.34 0A2.67 2.67 0 0 0 20 9" />
+          <path d="M5 11.5V20h14v-8.5M10 20v-5h4v5" />
+        }
+        @case ('sync') {
+          <path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5" />
+          <path d="M20 4v4.5h-4.5" />
+          <path d="M20 12a8 8 0 0 1-13.66 5.66L4 15.5" />
+          <path d="M4 20v-4.5h4.5" />
         }
         @case ('water_medium') {
           <path d="M12 3s6 6.2 6 11a6 6 0 0 1-12 0c0-4.8 6-11 6-11Z" />

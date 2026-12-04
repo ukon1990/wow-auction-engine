@@ -26,8 +26,10 @@ import { CraftingItemService } from '@core/services/crafting-item.service';
 import { UserRole } from '@api/auth/auth.model';
 import { userHasRoleGuard } from '@core/guards/user-has-role-guard';
 import { authenticatedGuard } from '@core/guards/authenticated.guard';
+import { DESKTOP_PUBLIC_PATHS, desktopSignInGuard } from '@core/guards/desktop-sign-in.guard';
 import { pendingProfessionProfileChangesGuard } from '@features/profile/professions/profession-profiles.guard';
 import { pendingDashboardChangesGuard } from '@features/dashboards/dashboard-pending-changes.guard';
+import { desktopAppGuard } from '@features/desktop-app/desktop-app.guard';
 import { AuctionHouseService } from '@features/admin/auction-house/auction-house.service';
 import {
   readAuctionHouseQueryState,
@@ -40,7 +42,7 @@ export type TitledRoutes = (Route & {
   children?: TitledRoutes;
 })[];
 
-export const routes: TitledRoutes = [
+const appRoutes: TitledRoutes = [
   {
     path: '',
     pathMatch: 'full',
@@ -73,6 +75,15 @@ export const routes: TitledRoutes = [
     loadComponent: () =>
       import('./features/profile/professions/profession-profiles.page').then(
         (module) => module.ProfessionProfilesPage,
+      ),
+  },
+  {
+    // The desktop app's own view; the header's App | Website switch opens it (no nav item).
+    path: 'app',
+    canActivate: [desktopAppGuard],
+    loadChildren: () =>
+      import('./features/desktop-app/desktop-app.routes').then(
+        (module) => module.DESKTOP_APP_ROUTES,
       ),
   },
   {
@@ -421,3 +432,10 @@ export const routes: TitledRoutes = [
     ],
   },
 ];
+
+/** Every route but the sign-in flows and the privacy notice needs a signed-in player inside the desktop app. */
+export const routes: TitledRoutes = appRoutes.map((route) =>
+  DESKTOP_PUBLIC_PATHS.has(route.path ?? '')
+    ? route
+    : { ...route, canActivate: [desktopSignInGuard, ...(route.canActivate ?? [])] },
+);

@@ -1,0 +1,16 @@
+type: object
+additionalProperties: false
+description: The caller's private addon data in the shapes the website uploads, for restoring it in the game.
+required: [gameVersion, region, exportedAt, importId, uploadedAt, characters, personal]
+properties:
+  gameVersion: { type: string, enum: [retail, forever] }
+  region: { type: string, enum: [us, eu, kr, tw] }
+  exportedAt: { type: string, format: date-time }
+  importId: { type: integer, format: int64, description: The newest complete personal import the characters and holdings come from. }
+  uploadedAt: { type: string, format: date-time, description: When that import was completed. }
+  deviceId: { type: string, nullable: true, description: The device that uploaded that import; null for browser uploads. }
+  deviceName: { type: string, nullable: true }
+  characters:
+    type: array
+    items: { $ref: ./addon-character-request.yml }
+  personal: { $ref: ./addon-personal-section.yml }

@@ -21,7 +21,7 @@ data class AddonCharacterRow(
     val skillLineIds: List<Int>,
 )
 
-private const val READABLE_PERSONAL = "personal AND status IN ('complete', 'replaced')"
+private const val READABLE_PERSONAL = "personal AND $READABLE_IMPORT"
 
 /** The owner's imports, or only the one with the id when it is given: bind subject, id, id. */
 private const val OWN_IMPORTS = "owner_subject = ? AND (? IS NULL OR id = ?)"
@@ -35,7 +35,7 @@ class AddonImportRepository(
     private val importInsert =
         SimpleJdbcInsert(jdbcTemplate)
             .withTableName("addon_import")
-            .usingColumns("owner_subject", "game_version_id", "region", "addon_version", "format_versions", "personal", "contribute", "collector_id", "status")
+            .usingColumns("owner_subject", "game_version_id", "region", "addon_version", "format_versions", "personal", "contribute", "collector_id", "status", "device_id", "device_name", "expected_import_id")
             .usingGeneratedKeyColumns("id")
 
     /** The collector with [hash], created for [subject] when nobody has sent it yet. */
@@ -67,6 +67,9 @@ class AddonImportRepository(
                     "contribute" to request.contribute,
                     "collector_id" to collectorId,
                     "status" to "uploading",
+                    "device_id" to request.deviceId,
+                    "device_name" to request.deviceName,
+                    "expected_import_id" to request.expectedImportId,
                 ),
             ).toLong()
 
@@ -131,6 +134,29 @@ class AddonImportRepository(
             id,
             subject,
         ) > 0
+
+    /**
+     * Locks [subject]'s imports of the game version, so their completes run one at a time, and returns the newest
+     * complete personal one and the `expectedImportId` import [id] was created with.
+     */
+    fun lockForComplete(
+        subject: String,
+        gameVersionId: Int,
+        id: Long,
+    ): SyncState {
+        var newest: Long? = null
+        var expected: Long? = null
+        jdbcTemplate.query(
+            "SELECT id, personal, status, expected_import_id FROM addon_import WHERE owner_subject = ? AND game_version_id = ? ORDER BY id FOR UPDATE",
+            { rs ->
+                if (rs.getBoolean("personal") && rs.getString("status") == "complete") newest = rs.getLong("id")
+                if (rs.getLong("id") == id) expected = rs.getObject("expected_import_id", Long::class.javaObjectType)
+            },
+            subject,
+            gameVersionId,
+        )
+        return SyncState(newest, expected)
+    }
 
     /** Only the newest complete personal import per owner and game version stays complete; older ones become `replaced`. */
     fun replaceOlderPersonalImports(
@@ -236,6 +262,11 @@ class AddonImportRepository(
             *args,
         )
 
+    data class SyncState(
+        val newestCompletePersonalImportId: Long?,
+        val expectedImportId: Long?,
+    )
+
     data class Collector(
         val id: Long,
         val ownerSubject: String,
@@ -256,4 +287,6 @@ private fun ResultSet.toAddonImport() =
         counts = JsonMappers.storage.readValue(getString("counts")),
         createdAt = getTimestamp("created_at").toInstant().atOffset(ZoneOffset.UTC),
         completedAt = getTimestamp("completed_at")?.toInstant()?.atOffset(ZoneOffset.UTC),
+        deviceId = getString("device_id"),
+        deviceName = getString("device_name"),
     )

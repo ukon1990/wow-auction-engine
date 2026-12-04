@@ -347,6 +347,7 @@ cd backend && ./mvnw ktlint:format
 - [Auction snapshot storage and query patterns](docs/auction-snapshot-storage.md)
 - [Production memory footprint and cost action criteria](docs/production-memory-footprint.md)
 - [AWS deployment and regional operations](infra/README.md)
+- [Desktop app](docs/desktop-app.md) and its dev commands ([`desktop/README.md`](desktop/README.md))
 - [Flyway reset/bootstrap runbook](docs/flyway-reset-bootstrap-runbook.md)
 - [Documentation index](docs/README.md), including testing strategy and manual test reports
 - [Agent guide](AGENTS.md) for AI coding agents
@@ -366,6 +367,8 @@ At a high level:
 - infra-affecting changes also run CloudFormation before the app rollout
 - clearly irrelevant changes leave the expensive jobs in a real `skipped` state
 - manual infrastructure-only syncs can be triggered with `.github/workflows/manual-infra-sync.yml`
+
+Desktop-only changes skip this flow entirely; the desktop app has its own workflow (`.github/workflows/desktop.yml`, releases from `desktop-v<x.y.z>` tags, see [docs/desktop-app.md](docs/desktop-app.md)).
 
 Forks can use the same flow, but must create their own AWS IAM role, GitHub secrets, and environment configuration.
 

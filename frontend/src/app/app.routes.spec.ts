@@ -1,4 +1,5 @@
 import { authenticatedGuard } from '@core/guards/authenticated.guard';
+import { desktopSignInGuard } from '@core/guards/desktop-sign-in.guard';
 import { pendingDashboardChangesGuard } from '@features/dashboards/dashboard-pending-changes.guard';
 
 import { routes, TitledRoutes } from './app.routes';
@@ -35,7 +36,7 @@ describe('routes', () => {
     expect(navPaths.at(-1)).toBe('dashboards');
     expect(children.find((route) => route.path === 'dashboards/new')?.icon).toBeUndefined();
     expect(editRoute?.canDeactivate).toContain(pendingDashboardChangesGuard);
-    expect(adminRoute?.canActivate).toHaveLength(1);
+    expect(adminRoute?.canActivate).toHaveLength(2);
   });
 
   it('lists dashboards first under the realm, with guarded editor routes before the dashboard id', () => {
@@ -50,5 +51,12 @@ describe('routes', () => {
     expect(paths.indexOf('dashboards/new')).toBeLessThan(paths.indexOf('dashboards/:id'));
     expect(editRoute?.canActivate).toContain(authenticatedGuard);
     expect(editRoute?.canDeactivate).toContain(pendingDashboardChangesGuard);
+  });
+
+  it('requires sign-in inside the desktop app everywhere but login and privacy', () => {
+    const open = routes.filter((route) => !route.canActivate?.includes(desktopSignInGuard));
+
+    expect(open.map(({ path }) => path)).toEqual(['login', 'privacy']);
+    expect(routes.find((route) => route.path === '')?.canActivate?.[0]).toBe(desktopSignInGuard);
   });
 });

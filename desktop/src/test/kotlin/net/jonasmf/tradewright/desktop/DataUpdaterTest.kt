@@ -1,0 +1,101 @@
+package net.jonasmf.tradewright.desktop
+
+import com.sun.net.httpserver.HttpServer
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.net.InetSocketAddress
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Conditional GETs against a real HTTP server: 200 with ETag, 304, 404 and 500. */
+class DataUpdaterTest {
+    @TempDir
+    lateinit var temp: Path
+
+    private lateinit var server: HttpServer
+    private var marketStatus = 200
+    private var marketBody = market(1)
+
+    private fun market(updatedAt: Long) = "TradewrightData.Load(\"market\", \"3:1305\", $updatedAt, \"1,2,3,,,\")"
+
+    @BeforeEach
+    fun startServer() {
+        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/addon-data/v1/retail/eu/1305.lua.gz") { exchange ->
+            val etag = "\"${marketBody.hashCode()}\""
+            when {
+                marketStatus != 200 -> exchange.sendResponseHeaders(marketStatus, -1)
+                exchange.requestHeaders.getFirst("If-None-Match") == etag -> exchange.sendResponseHeaders(304, -1)
+                else -> {
+                    val body = gzip(marketBody)
+                    exchange.responseHeaders.add("ETag", etag)
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.write(body)
+                }
+            }
+            exchange.close()
+        }
+        server.createContext("/") { exchange ->
+            exchange.sendResponseHeaders(404, -1)
+            exchange.close()
+        }
+        server.start()
+    }
+
+    @AfterEach
+    fun stopServer() = server.stop(0)
+
+    private fun setUp(): Triple<DataUpdater, SettingsStore, WowInstall> {
+        val base = "http://127.0.0.1:${server.address.port}/"
+        val config = testConfig(temp.resolve("home")).copy(dataBases = REGIONS.associateWith { URI(base) })
+        val store = SettingsStore(config.settingsFile)
+        store.update { it.copy(houses = mapOf("retail" to listOf(House("eu", 1305)))) }
+        val install = findInstalls(fakeWowFolder(temp)).first()
+        Files.createDirectories(install.dataAddon)
+        return Triple(DataUpdater(config, store, Downloader()), store, install)
+    }
+
+    @Test
+    fun `304 keeps the cache, 500 keeps the old file and forceWrite rewrites the install's files`() {
+        val (updater, store, install) = setUp()
+        val marketFile = install.dataAddon.resolve(MARKET_FILE)
+
+        assertEquals(listOf("retail"), updater.refresh(listOf(install)))
+
+        assertEquals(emptyList(), updater.refresh(listOf(install)), "304")
+        assertTrue(marketFile.readText().contains(market(1)))
+
+        marketBody = market(2)
+        marketStatus = 500
+        assertEquals(emptyList(), updater.refresh(listOf(install)), "an IOException keeps the old file")
+        assertTrue(marketFile.readText().contains(market(1)))
+        assertEquals(1L, store.current.dataFiles["retail/eu/1305"]?.updatedAt)
+
+        marketStatus = 200
+        marketBody = market(1)
+        Files.delete(marketFile)
+        assertEquals(listOf("retail"), updater.refresh(listOf(install), forceWrite = setOf("retail")), "forceWrite after 304")
+        assertTrue(marketFile.readText().contains(market(1)))
+    }
+
+    @Test
+    fun `a missing file counts as no file yet`() {
+        val (updater, _, install) = setUp()
+        updater.refresh(listOf(install))
+
+        val community = updater.status(listOf(install)).single { it.auctionHouseId == null }
+        assertNull(community.updatedAt)
+        assertNotNull(community.checkedAt)
+        assertFalse(cachedDataFile(temp.resolve("home/data"), "retail/community").exists())
+    }
+}

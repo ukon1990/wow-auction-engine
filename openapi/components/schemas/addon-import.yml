@@ -15,3 +15,5 @@ properties:
     additionalProperties: { type: integer, format: int32 }
   createdAt: { type: string, format: date-time }
   completedAt: { type: string, format: date-time, nullable: true }
+  deviceId: { type: string, nullable: true, description: The uploading device's id; null for browser uploads. }
+  deviceName: { type: string, nullable: true }

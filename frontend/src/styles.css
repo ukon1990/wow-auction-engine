@@ -31,6 +31,8 @@ fieldset {
   --color-tertiary: #b3e2ff;
   --color-tertiary-container: #63cbff;
   --color-error: #ffb4ab;
+  /* Done / in sync (the desktop app's sync dot and finished setup steps). */
+  --color-success: #7fd6a3;
   /* WoW Forever faction badges: fill and text (AA on each other). */
   --color-faction-alliance: #004c68;
   --color-on-faction-alliance: #c3e8ff;

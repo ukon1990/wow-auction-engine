@@ -7,12 +7,12 @@ import net.jonasmf.auctionengine.generated.model.AddonItemSummarySalvageInnerRes
 import net.jonasmf.auctionengine.generated.model.AddonLedgerPageEventsInner
 import net.jonasmf.auctionengine.auction.repository.currentUnitPriceSql
 import net.jonasmf.auctionengine.auction.snapshot.ForeverHouses
+import net.jonasmf.auctionengine.repository.getNullableLong
 import net.jonasmf.auctionengine.repository.itemColumns
 import net.jonasmf.auctionengine.repository.itemJoin
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.stereotype.Repository
-import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -21,6 +21,8 @@ data class LatestPersonalImport(
     val id: Long,
     val region: String,
     val completedAt: OffsetDateTime?,
+    val deviceId: String? = null,
+    val deviceName: String? = null,
 )
 
 /** Who and what a read is for; [locale] is a `locale` table column such as `en_gb`. */
@@ -59,8 +61,6 @@ data class ItemTradeRow(
     val buyPriced: Int,
 )
 
-/** Statuses whose data is shown: the newest upload and the ones it replaced. */
-private const val READABLE = "('complete', 'replaced')"
 private const val SALVAGE_EVENTS = 100
 private const val EVENT_TOTAL = "COALESCE(e.total_copper, e.unit_copper * e.quantity)"
 
@@ -78,12 +78,20 @@ class AddonDataRepository(
         jdbc
             .query(
                 """
-                SELECT id, region, completed_at FROM addon_import
-                WHERE owner_subject = :subject AND game_version_id = :gameVersionId AND personal AND status IN $READABLE
+                SELECT id, region, completed_at, device_id, device_name FROM addon_import
+                WHERE owner_subject = :subject AND game_version_id = :gameVersionId AND personal AND $READABLE_IMPORT
                 ORDER BY id DESC LIMIT 1
                 """.trimIndent(),
                 mapOf("subject" to subject, "gameVersionId" to gameVersionId),
-            ) { rs, _ -> LatestPersonalImport(rs.getLong("id"), rs.getString("region"), rs.getTimestamp("completed_at")?.toInstant()?.atOffset(ZoneOffset.UTC)) }
+            ) { rs, _ ->
+                LatestPersonalImport(
+                    id = rs.getLong("id"),
+                    region = rs.getString("region"),
+                    completedAt = rs.getTimestamp("completed_at")?.toInstant()?.atOffset(ZoneOffset.UTC),
+                    deviceId = rs.getString("device_id"),
+                    deviceName = rs.getString("device_name"),
+                )
+            }
             .firstOrNull()
 
     fun characters(importId: Long): List<AddonInventoryCharactersInner> =
@@ -296,7 +304,7 @@ class AddonDataRepository(
                 FROM (
                     SELECT * FROM addon_salvage_event e
                     WHERE e.owner_subject = :subject AND e.game_version_id = :gameVersionId AND e.item_id = :itemId
-                      AND e.import_id IN (SELECT id FROM addon_import WHERE owner_subject = :subject AND status IN $READABLE)
+                      AND e.import_id IN (SELECT id FROM addon_import WHERE owner_subject = :subject AND $READABLE_IMPORT)
                     ORDER BY e.ts_ms DESC, e.id DESC LIMIT $SALVAGE_EVENTS
                 ) e
                     JOIN addon_salvage_result r ON r.event_id = e.id
@@ -338,7 +346,7 @@ class AddonDataRepository(
     private fun ledgerWhere(filter: LedgerFilter): String =
         listOfNotNull(
             "e.owner_subject = :subject AND e.game_version_id = :gameVersionId AND e.ts_ms >= :sinceMs",
-            "e.import_id IN (SELECT id FROM addon_import WHERE owner_subject = :subject AND status IN $READABLE)",
+            "e.import_id IN (SELECT id FROM addon_import WHERE owner_subject = :subject AND $READABLE_IMPORT)",
             filter.character?.let { "e.character_key = :character" },
             filter.itemId?.let { "e.item_id = :itemId" },
         ).joinToString(" AND ")
@@ -356,7 +364,5 @@ class AddonDataRepository(
             "kinds" to filter.kinds,
         )
 }
-
-private fun ResultSet.getNullableLong(column: String): Long? = getLong(column).takeUnless { wasNull() }
 
 private fun Long.toOffsetDateTime(): OffsetDateTime = Instant.ofEpochSecond(this).atOffset(ZoneOffset.UTC)

@@ -68,6 +68,7 @@
         </div>
       }
     </div>
+    <ng-content select="[eeBrandAddon]" />
     <nav
       #desktopNav
       [class.flex]="!useMobileNavigation()"
@@ -102,6 +103,7 @@
     [class.hidden]="useMobileNavigation()"
     class="shrink-0 items-center gap-1 sm:gap-3"
   >
+    <ng-content select="[eeActionsAddon]" />
     <label class="sr-only" for="ee-locale-select" i18n="@@topNav.language">Language</label>
     <select
       id="ee-locale-select"

@@ -30,7 +30,7 @@ internal fun ownSalesSql(gameVersionId: Int): String {
         FROM addon_ledger_event e
         WHERE e.owner_subject = ? AND e.game_version_id = $gameVersionId AND e.ts_ms >= $sinceMs
           AND e.kind IN ('sell', 'expired', 'cancel')
-          AND e.import_id IN (SELECT id FROM addon_import WHERE owner_subject = ? AND status IN ('complete', 'replaced'))
+          AND e.import_id IN ($OWN_READABLE_IMPORT_IDS)
         GROUP BY e.item_id
     """.trimIndent()
 }

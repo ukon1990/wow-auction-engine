@@ -23,7 +23,12 @@ import { ToastRegion } from '@core/components/toast-region/toast-region';
 import { ItemDetailModalHostComponent } from '@shared/item-detail-modal/item-detail-modal.host';
 import { AdminMonitorWidgetComponent } from '@features/admin/status/admin-monitor-widget.component';
 import { FactionSwitcherComponent } from '@core/components/faction-switcher/faction-switcher.component';
-import { relativeTime } from '@features/dashboards/dashboard-labels';
+import { relativeTime } from '@core/utils/relative-time';
+import { DesktopViewSwitchComponent } from '@core/components/desktop-view-switch/desktop-view-switch.component';
+import { DesktopBridgeService } from '@core/services/desktop-bridge.service';
+import { DesktopViewService } from '@core/services/desktop-view.service';
+import { DesktopSyncChipComponent } from '@features/desktop-app/desktop-sync-chip.component';
+import { DesktopConflictDialogComponent } from '@features/desktop-app/desktop-conflict-dialog.component';
 
 const FALLBACK_CHARACTER: CharacterSummary = {
   name: $localize`:@@app.fallbackCharacter.name:Adventurer`,
@@ -43,6 +48,9 @@ const FALLBACK_CHARACTER: CharacterSummary = {
     AdminMonitorWidgetComponent,
     FactionSwitcherComponent,
     RealmSwitcherComponent,
+    DesktopViewSwitchComponent,
+    DesktopSyncChipComponent,
+    DesktopConflictDialogComponent,
   ],
   template: `
     <div
@@ -75,6 +83,16 @@ const FALLBACK_CHARACTER: CharacterSummary = {
         (navSelected)="onPrimaryNavSelected($event)"
         (localeSelected)="onLocaleSelected($event)"
       >
+        @if (desktopView.inApp()) {
+          <app-desktop-view-switch eeBrandAddon />
+        }
+        @if (desktopView.inApp() && signedIn()) {
+          <span eeActionsAddon class="contents">
+            @defer {
+              <app-desktop-sync-chip />
+            }
+          </span>
+        }
         <app-realm-switcher eeRealmSwitcher [freshness]="lastModifiedSubText()" />
         <app-faction-switcher eeRealmAddon />
         <app-realm-switcher
@@ -102,6 +120,11 @@ const FALLBACK_CHARACTER: CharacterSummary = {
       <div class="flex min-h-0 min-w-0 flex-1 flex-col phone:flex-auto">
         <router-outlet />
       </div>
+      @if (desktopView.inApp() && signedIn()) {
+        @defer {
+          <app-desktop-conflict-dialog />
+        }
+      }
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,6 +136,10 @@ export class App {
   protected readonly locale = inject(LocaleService);
   private readonly formatLocale = inject(EE_FORMAT_LOCALE);
   protected readonly mobileNavOpen = signal(false);
+  /** Inside the desktop app: the App | Website switch, the sync chip and the conflict question. */
+  protected readonly desktopView = inject(DesktopViewService);
+  private readonly desktopBridge = inject(DesktopBridgeService);
+  protected readonly signedIn = computed(() => !!this.auth.user());
   readonly commodityDetails = this.realmSelection.commodityDetails.asReadonly();
   readonly auctionHouseDetails = this.realmSelection.auctionHouseDetails.asReadonly();
   protected readonly realmInactive = this.realmSelection.inactive.asReadonly();
@@ -214,10 +241,13 @@ export class App {
     console.log(id);
   }
 
-  protected onLocaleSelected(locale: string): void {
-    if (isAppLocale(locale)) {
-      this.locale.switchLocale(locale as AppLocale);
+  protected async onLocaleSelected(locale: string): Promise<void> {
+    if (!isAppLocale(locale)) return;
+    // The desktop app opens the chosen language next time too.
+    if (this.desktopView.inApp()) {
+      await this.desktopBridge.setSettings({ siteLocale: locale }).catch(() => undefined);
     }
+    this.locale.switchLocale(locale as AppLocale);
   }
 
   private age(value: string | null | undefined): string {

@@ -138,4 +138,13 @@
       </button>
     }
   </form>
+  @if (inApp()) {
+    <p
+      class="mx-auto mt-4 flex w-full max-w-md gap-3 rounded-lg border border-white/10 bg-surface-container-lowest px-4 py-3 text-xs text-on-surface-variant"
+      i18n="@@login.desktopApp"
+    >
+      Until you sign in, the app only checks for its own updates. It does not read your game folder
+      or download market data.
+    </p>
+  }
 </main>

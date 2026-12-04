@@ -7240,6 +7240,7 @@
       <trans-unit id="profile.addonData" datatype="html"><source>Addon data</source><target>Addon-Daten</target></trans-unit>
       <trans-unit id="profile.addonDataHint" datatype="html"><source>Upload what the Tradewright addon saved: your inventory, sales and game data.</source><target>Lade hoch, was das Tradewright-Addon gespeichert hat: dein Inventar, Verkäufe und Spieldaten.</target></trans-unit>
       <trans-unit id="addonData.upload.blocked" datatype="html"><source>Contributions from this account are blocked. Turn off Contribute game data to save only your own data.</source><target>Beiträge von diesem Konto sind gesperrt. Schalte „Spieldaten beitragen“ aus, um nur deine eigenen Daten zu speichern.</target></trans-unit>
+      <trans-unit id="addonData.upload.sessionEnded" datatype="html"><source>Your session ended. Sign in again.</source><target>Deine Sitzung ist abgelaufen. Melde dich erneut an.</target></trans-unit>
       <trans-unit id="addonData.character" datatype="html"><source>Character</source><target>Charakter</target></trans-unit>
       <trans-unit id="addonData.character.all" datatype="html"><source>All characters</source><target>Alle Charaktere</target></trans-unit>
       <trans-unit id="addonData.column.item" datatype="html"><source>Item</source><target>Gegenstand</target></trans-unit>
@@ -7798,6 +7799,210 @@
       </trans-unit>
       <trans-unit id="crafting.depositLoss" datatype="html"><source>Deposit loss (expected)</source><target>Anzahlungsverlust (erwartet)</target></trans-unit>
       <trans-unit id="crafting.depositLossHint" datatype="html"><source>Deposit × unsold postings per sale, from the sale rate</source><target>Anzahlung × unverkaufte Auktionen pro Verkauf, aus der Verkaufsrate</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.legend" datatype="html"><source> Add a realm </source><target> Realm hinzufügen </target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.region" datatype="html"><source>Region</source><target>Region</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.faction" datatype="html"><source>Faction</source><target>Fraktion</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.search" datatype="html"><source>Realm</source><target>Realm</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.searchPlaceholder" datatype="html"><source>Search realms</source><target>Realms suchen</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.results" datatype="html"><source>Realms</source><target>Realms</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.add" datatype="html"><source>Add <x id="INTERPOLATION" equiv-text="{{ name(realm) }}"/></source><target><x id="INTERPOLATION" equiv-text="{{ name(realm) }}"/> hinzufügen</target></trans-unit>
+      <trans-unit id="desktopApp.addRealm.none" datatype="html"><source> No realm matches. </source><target> Kein Realm passt. </target></trans-unit>
+      <trans-unit id="desktopApp.eyebrow" datatype="html"><source>Tradewright desktop</source><target>Tradewright Desktop</target></trans-unit>
+      <trans-unit id="desktopApp.checkUpdates" datatype="html"><source>Check for updates</source><target>Nach Updates suchen</target></trans-unit>
+      <trans-unit id="desktopApp.app.title" datatype="html"><source>App</source><target>App</target></trans-unit>
+      <trans-unit id="desktopApp.app.version" datatype="html"><source>Version</source><target>Version</target></trans-unit>
+      <trans-unit id="desktopApp.app.install" datatype="html"><source> Install update <x id="INTERPOLATION" equiv-text="{{ current.latestAppVersion }}"/> </source><target> Update <x id="INTERPOLATION" equiv-text="{{ current.latestAppVersion }}"/> installieren </target></trans-unit>
+      <trans-unit id="desktopApp.app.current" datatype="html"><source>This is the latest version.</source><target>Das ist die neueste Version.</target></trans-unit>
+      <trans-unit id="desktopApp.app.startWithSystem" datatype="html"><source>Start with your computer</source><target>Mit dem Computer starten</target></trans-unit>
+      <trans-unit id="desktopApp.wow.title" datatype="html"><source> World of Warcraft </source><target> World of Warcraft </target></trans-unit>
+      <trans-unit id="desktopApp.wow.choose" datatype="html"><source> Choose World of Warcraft folder </source><target> World-of-Warcraft-Ordner wählen </target></trans-unit>
+      <trans-unit id="desktopApp.wow.change" datatype="html"><source> Change </source><target> Ändern </target></trans-unit>
+      <trans-unit id="desktopApp.wow.noSupported" datatype="html"><source> This folder has no Retail or Forever install. Tradewright does not support MoP Classic yet. Choose another folder with Change. </source><target> Dieser Ordner hat keine Retail- oder Forever-Installation. Tradewright unterstützt MoP Classic noch nicht. Wähle mit Ändern einen anderen Ordner. </target></trans-unit>
+      <trans-unit id="desktopApp.market.intro" datatype="html"><source> The app downloads prices for these auction houses into Tradewright. The game reads them at login or /reload. </source><target> Die App lädt die Preise dieser Auktionshäuser in Tradewright. Das Spiel liest sie beim Einloggen oder bei /reload. </target></trans-unit>
+      <trans-unit id="desktopApp.restore.title" datatype="html"><source> Restore on this computer </source><target> Auf diesem Computer wiederherstellen </target></trans-unit>
+      <trans-unit id="desktopApp.restore.install" datatype="html"><source>Install</source><target>Installation</target></trans-unit>
+      <trans-unit id="desktopApp.restore.button" datatype="html"><source> Restore </source><target> Wiederherstellen </target></trans-unit>
+      <trans-unit id="desktopApp.restore.applied" datatype="html"><source>Applied at next login or /reload</source><target>Wird beim nächsten Einloggen oder /reload übernommen</target></trans-unit>
+      <trans-unit id="desktopApp.market.installTitle" datatype="html"><source><x id="version" equiv-text="version"/> realms</source><target><x id="version" equiv-text="version"/>-Realms</target></trans-unit>
+      <trans-unit id="desktopApp.checked" datatype="html"><source>Checked for updates.</source><target>Nach Updates gesucht.</target></trans-unit>
+      <trans-unit id="desktopApp.app.installConfirm" datatype="html"><source>Install Tradewright <x id="version" equiv-text="version"/>? The app closes and the installer starts.</source><target>Tradewright <x id="version" equiv-text="version"/> installieren? Die App schließt sich und das Installationsprogramm startet.</target></trans-unit>
+      <trans-unit id="desktopApp.app.installConfirmLabel" datatype="html"><source>Install and restart</source><target>Installieren und neu starten</target></trans-unit>
+      <trans-unit id="desktopApp.install.updated" datatype="html"><source>The addons are up to date.</source><target>Die Addons sind aktuell.</target></trans-unit>
+      <trans-unit id="desktopApp.market.addError" datatype="html"><source>This realm could not be added. Try again.</source><target>Dieser Realm konnte nicht hinzugefügt werden. Versuche es erneut.</target></trans-unit>
+      <trans-unit id="desktopApp.market.added" datatype="html"><source>Added <x id="realm" equiv-text="name"/>.</source><target><x id="realm" equiv-text="name"/> hinzugefügt.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.confirmLabel" datatype="html"><source>Restore</source><target>Wiederherstellen</target></trans-unit>
+      <trans-unit id="desktopApp.restore.done" datatype="html"><source>Restored. Tradewright applies it at the next login or /reload.</source><target>Wiederhergestellt. Tradewright übernimmt es beim nächsten Einloggen oder /reload.</target></trans-unit>
+      <trans-unit id="desktopApp.bridgeError" datatype="html"><source>The app could not do this. Try again; if it keeps failing, restart Tradewright.</source><target>Die App konnte das nicht ausführen. Versuche es erneut; wenn es weiter fehlschlägt, starte Tradewright neu.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.none" datatype="html"><source>There is nothing to restore yet: upload this game version&apos;s data first.</source><target>Es gibt noch nichts wiederherzustellen: Lade zuerst die Daten dieser Spielversion hoch.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.tooMany" datatype="html"><source>Too many restores. Try again in a minute.</source><target>Zu viele Wiederherstellungen. Versuche es in einer Minute erneut.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.error" datatype="html"><source>Your data could not be loaded. Try again.</source><target>Deine Daten konnten nicht geladen werden. Versuche es erneut.</target></trans-unit>
+      <trans-unit id="desktopApp.houses.foreverCommodities" datatype="html"><source><x id="house" equiv-text="realmDisplayName(realm)"/> commodities</source><target><x id="house" equiv-text="realmDisplayName(realm)"/> Handelswaren</target></trans-unit>
+      <trans-unit id="desktopApp.houses.commodities" datatype="html"><source>Commodities <x id="region" equiv-text="region"/></source><target>Handelswaren <x id="region" equiv-text="region"/></target></trans-unit>
+      <trans-unit id="desktopApp.sync.done" datatype="html"><source>Uploaded <x id="count" equiv-text="count"/> characters.</source><target><x id="count" equiv-text="count"/> Charaktere hochgeladen.</target></trans-unit>
+      <trans-unit id="desktopApp.houses.house" datatype="html"><source>House</source><target>Auktionshaus</target></trans-unit>
+      <trans-unit id="desktopApp.houses.region" datatype="html"><source> Region </source><target> Region </target></trans-unit>
+      <trans-unit id="desktopApp.houses.source" datatype="html"><source> Source </source><target> Quelle </target></trans-unit>
+      <trans-unit id="desktopApp.houses.updated" datatype="html"><source> Last update </source><target> Letzte Aktualisierung </target></trans-unit>
+      <trans-unit id="desktopApp.houses.actions" datatype="html"><source>Actions</source><target>Aktionen</target></trans-unit>
+      <trans-unit id="desktopApp.houses.added" datatype="html"><source>Added</source><target>Hinzugefügt</target></trans-unit>
+      <trans-unit id="desktopApp.houses.fromCharacters" datatype="html"><source>From your characters</source><target>Von deinen Charakteren</target></trans-unit>
+      <trans-unit id="desktopApp.houses.community" datatype="html"><source>Community data</source><target>Community-Daten</target></trans-unit>
+      <trans-unit id="desktopApp.houses.allPlayers" datatype="html"><source>All players</source><target>Alle Spieler</target></trans-unit>
+      <trans-unit id="desktopApp.houses.empty" datatype="html"><source> No realms yet. They come from your characters after the next sync, or add one below. </source><target> Noch keine Realms. Sie kommen nach der nächsten Synchronisierung von deinen Charakteren, oder füge unten einen hinzu. </target></trans-unit>
+      <trans-unit id="desktopApp.houses.checked" datatype="html"><source>Checked <x id="INTERPOLATION" equiv-text="{{ status.checkedAt | eeDate: &apos;short&apos; }}"/></source><target>Geprüft <x id="INTERPOLATION" equiv-text="{{ status.checkedAt | eeDate: &apos;short&apos; }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.houses.waiting" datatype="html"><source>Not downloaded yet</source><target>Noch nicht heruntergeladen</target></trans-unit>
+      <trans-unit id="desktopApp.houses.remove" datatype="html"><source>Remove <x id="house" equiv-text="name"/></source><target><x id="house" equiv-text="name"/> entfernen</target></trans-unit>
+      <trans-unit id="desktopApp.install.notSupported" datatype="html"><source>Not supported yet</source><target>Noch nicht unterstützt</target></trans-unit>
+      <trans-unit id="desktopApp.install.gameRunning" datatype="html"><source>Game running</source><target>Spiel läuft</target></trans-unit>
+      <trans-unit id="desktopApp.install.accounts" datatype="html"><source>Accounts</source><target>Accounts</target></trans-unit>
+      <trans-unit id="desktopApp.install.noAccounts" datatype="html"><source> No accounts yet. Log in to the game once, then check again. </source><target> Noch keine Accounts. Logge dich einmal ins Spiel ein und prüfe dann erneut. </target></trans-unit>
+      <trans-unit id="desktopApp.install.accountHint" datatype="html"><source>Its characters choose the market data, and its files are uploaded.</source><target>Seine Charaktere bestimmen die Marktdaten, und seine Dateien werden hochgeladen.</target></trans-unit>
+      <trans-unit id="desktopApp.install.region" datatype="html"><source>Region</source><target>Region</target></trans-unit>
+      <trans-unit id="desktopApp.install.regionHint" datatype="html"><source>The files do not say which region you play in.</source><target>Die Dateien verraten nicht, in welcher Region du spielst.</target></trans-unit>
+      <trans-unit id="desktopApp.install.regionPlaceholder" datatype="html"><source>Choose a region</source><target>Region wählen</target></trans-unit>
+      <trans-unit id="desktopApp.install.addonMissing" datatype="html"><source>Tradewright is not installed</source><target>Tradewright ist nicht installiert</target></trans-unit>
+      <trans-unit id="desktopApp.install.addonUpdate" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/> → <x id="INTERPOLATION_1" equiv-text="{{ addon().latestVersion }}"/></source><target>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/> → <x id="INTERPOLATION_1" equiv-text="{{ addon().latestVersion }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.install.addonCurrent" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/>, up to date</source><target>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/>, aktuell</target></trans-unit>
+      <trans-unit id="desktopApp.install.update" datatype="html"><source>Update</source><target>Aktualisieren</target></trans-unit>
+      <trans-unit id="desktopApp.install.install" datatype="html"><source>Install</source><target>Installieren</target></trans-unit>
+      <trans-unit id="desktopApp.install.closeGame" datatype="html"><source>Close World of Warcraft to update the addons</source><target>Schließe World of Warcraft, um die Addons zu aktualisieren</target></trans-unit>
+      <trans-unit id="desktopApp.sync.last" datatype="html"><source>Last upload <x id="INTERPOLATION" equiv-text="{{ last.createdAt | eeDate: &apos;short&apos; }}"/>, <x id="INTERPOLATION_1" equiv-text="{{ last.characterCount }}"/> characters</source><target>Letzter Upload <x id="INTERPOLATION" equiv-text="{{ last.createdAt | eeDate: &apos;short&apos; }}"/>, <x id="INTERPOLATION_1" equiv-text="{{ last.characterCount }}"/> Charaktere</target></trans-unit>
+      <trans-unit id="desktopApp.sync.never" datatype="html"><source>No upload yet</source><target>Noch kein Upload</target></trans-unit>
+      <trans-unit id="desktopApp.sync.now" datatype="html"><source> Sync now </source><target> Jetzt synchronisieren </target></trans-unit>
+      <trans-unit id="desktopApp.sync.reading" datatype="html"><source>Reading the saved files…</source><target>Lese die gespeicherten Dateien…</target></trans-unit>
+      <trans-unit id="desktopApp.sync.progress" datatype="html"><source>Sending part <x id="INTERPOLATION" equiv-text="{{ state.step }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ state.steps }}"/></source><target>Sende Teil <x id="INTERPOLATION" equiv-text="{{ state.step }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ state.steps }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.sync.uploaded" datatype="html"><source>Uploaded.</source><target>Hochgeladen.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.needsAnswers" datatype="html"><source>Answer the questions below, then choose Sync now.</source><target>Beantworte die Fragen unten und wähle dann Jetzt synchronisieren.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.history" datatype="html"><source> Recent uploads </source><target> Letzte Uploads </target></trans-unit>
+      <trans-unit id="desktopApp.sync.loadError" datatype="html"><source> Your uploads could not be loaded. </source><target> Deine Uploads konnten nicht geladen werden. </target></trans-unit>
+      <trans-unit id="desktopApp.sync.time" datatype="html"><source>Time</source><target>Zeit</target></trans-unit>
+      <trans-unit id="desktopApp.sync.characters" datatype="html"><source> Characters </source><target> Charaktere </target></trans-unit>
+      <trans-unit id="desktopApp.sync.result" datatype="html"><source>Result</source><target>Ergebnis</target></trans-unit>
+      <trans-unit id="profile.clearRestoreError" datatype="html"><source>The restored copy on this computer could not be emptied. Restart the Tradewright app and delete again.</source><target>Die wiederhergestellte Kopie auf diesem Computer konnte nicht geleert werden. Starte die Tradewright-App neu und lösche erneut.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.addonMissing" datatype="html"><source>Install or update the Tradewright addons first.</source><target>Installiere oder aktualisiere zuerst die Tradewright-Addons.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.confirmReplace" datatype="html"><source>Replace Tradewright&apos;s characters, bags, ledger, income and salvage log on this computer with your uploaded data? It applies at the next login or /reload.</source><target>Tradewrights Charaktere, Taschen, Kassenbuch, Einnahmen und Zerlegungsprotokoll auf diesem Computer durch deine hochgeladenen Daten ersetzen? Das gilt ab dem nächsten Login oder /reload.</target></trans-unit>
+      <trans-unit id="desktopApp.restore.introReplace" datatype="html"><source> New computer or wiped WTF folder? Restore replaces Tradewright&apos;s data on this computer with your uploaded characters, bags and bank, ledger, income and salvage log. </source><target> Neuer Computer oder WTF-Ordner gelöscht? Wiederherstellen ersetzt Tradewrights Daten auf diesem Computer durch deine hochgeladenen Charaktere, Taschen und Bank, Kassenbuch, Einnahmen und Zerlegungsprotokoll. </target></trans-unit>
+      <trans-unit id="desktopApp.sync.conflict" datatype="html"><source>Your addon data changed on this computer and on the server.</source><target>Deine Addon-Daten haben sich auf diesem Computer und auf dem Server geändert.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.conflictBody" datatype="html"><source><x id="message" equiv-text="message"/> The server&apos;s data is from <x id="device" equiv-text="device"/>, <x id="time" equiv-text="when"/>. Open the app to choose.</source><target><x id="message" equiv-text="message"/> Die Daten des Servers stammen von <x id="device" equiv-text="device"/>, <x id="time" equiv-text="when"/>. Öffne die App, um zu wählen.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.conflictTitle" datatype="html"><source>Tradewright: choose which data to keep</source><target>Tradewright: Wähle, welche Daten du behältst</target></trans-unit>
+      <trans-unit id="desktopApp.sync.downloadError" datatype="html"><source>Your data could not be downloaded. The next check tries again.</source><target>Deine Daten konnten nicht heruntergeladen werden. Die nächste Prüfung versucht es erneut.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.downloaded" datatype="html"><source>Downloaded. Applied at next login or /reload.</source><target>Heruntergeladen. Gilt ab dem nächsten Login oder /reload.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.downloadedAnnounce" datatype="html"><source>Downloaded your addon data. Tradewright applies it at the next login or /reload.</source><target>Deine Addon-Daten wurden heruntergeladen. Tradewright übernimmt sie beim nächsten Login oder /reload.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.downloading" datatype="html"><source>Downloading your data…</source><target>Deine Daten werden heruntergeladen …</target></trans-unit>
+      <trans-unit id="desktopApp.sync.inSync" datatype="html"><source>In sync.</source><target>Synchron.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.keepLocal" datatype="html"><source> Keep this computer&apos;s data (changed <x id="INTERPOLATION" equiv-text="{{ conflict.localModifiedAt | eeDate: &apos;short&apos; }}"/>) </source><target> Daten dieses Computers behalten (geändert <x id="INTERPOLATION" equiv-text="{{ conflict.localModifiedAt | eeDate: &apos;short&apos; }}"/>) </target></trans-unit>
+      <trans-unit id="desktopApp.sync.off" datatype="html"><source>Sync of your addon data is off.</source><target>Die Synchronisierung deiner Addon-Daten ist aus.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.personal" datatype="html"><source>Sync my addon data between computers</source><target>Meine Addon-Daten zwischen Computern synchronisieren</target></trans-unit>
+      <trans-unit id="desktopApp.sync.personalDescription" datatype="html"><source>Bags, bank, ledger, income and salvage log. Uploads after each play session and downloads what your other computers uploaded.</source><target>Taschen, Bank, Kassenbuch, Einnahmen und Zerlegungsprotokoll. Lädt nach jeder Spielsitzung hoch und lädt herunter, was deine anderen Computer hochgeladen haben.</target></trans-unit>
+      <trans-unit id="desktopApp.sync.useServer" datatype="html"><source> Use the server&apos;s data (from <x id="INTERPOLATION" equiv-text="{{ deviceName(conflict.server.deviceName) }}"/>, <x id="INTERPOLATION_1" equiv-text="{{ conflict.server.completedAt ?? conflict.server.createdAt | eeDate: &apos;short&apos; }}"/>) </source><target> Daten des Servers verwenden (von <x id="INTERPOLATION" equiv-text="{{ deviceName(conflict.server.deviceName) }}"/>, <x id="INTERPOLATION_1" equiv-text="{{ conflict.server.completedAt ?? conflict.server.createdAt | eeDate: &apos;short&apos; }}"/>) </target></trans-unit>
+      <trans-unit id="desktopApp.sync.website" datatype="html"><source>the website</source><target>der Website</target></trans-unit>
+      <trans-unit id="desktopApp.activity.addons" datatype="html"><source>Addons updated <x id="version" equiv-text="version"/></source><target>Addons aktualisiert <x id="version" equiv-text="version"/></target></trans-unit>
+      <trans-unit id="desktopApp.activity.download" datatype="html"><source>Downloaded <x id="version" equiv-text="version"/> from <x id="device" equiv-text="device"/></source><target><x id="version" equiv-text="version"/> von <x id="device" equiv-text="device"/> heruntergeladen</target></trans-unit>
+      <trans-unit id="desktopApp.activity.market" datatype="html"><source>Market data updated</source><target>Marktdaten aktualisiert</target></trans-unit>
+      <trans-unit id="desktopApp.activity.upload" datatype="html"><source>Uploaded <x id="version" equiv-text="version"/> from <x id="device" equiv-text="device"/> (<x id="count" equiv-text="count"/> characters)</source><target><x id="version" equiv-text="version"/> von <x id="device" equiv-text="device"/> hochgeladen (<x id="count" equiv-text="count"/> Charaktere)</target></trans-unit>
+      <trans-unit id="desktopApp.addons.intro" datatype="html"><source> Installs the whole Tradewright pack, including Tradewright_Data, which holds the website&apos;s prices for the game. Close World of Warcraft first. </source><target> Installiert das ganze Tradewright-Paket, auch Tradewright_Data mit den Preisen der Website für das Spiel. Schließe zuerst World of Warcraft. </target></trans-unit>
+      <trans-unit id="desktopApp.addons.route" datatype="html"><source> Addons </source><target> Addons </target></trans-unit>
+      <trans-unit id="desktopApp.app.upToDate" datatype="html"><source>Up to date</source><target>Aktuell</target></trans-unit>
+      <trans-unit id="desktopApp.app.updateAvailable" datatype="html"><source>Update <x id="INTERPOLATION" equiv-text="{{ current.latestAppVersion }}"/> available</source><target>Update <x id="INTERPOLATION" equiv-text="{{ current.latestAppVersion }}"/> verfügbar</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.account" datatype="html"><source>account <x id="INTERPOLATION" equiv-text="{{ sync.accountOf(item.install)?.name }}"/></source><target>Account <x id="INTERPOLATION" equiv-text="{{ sync.accountOf(item.install)?.name }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.conflict.characters" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ item.conflict.server.characterCount }}"/> characters</source><target><x id="INTERPOLATION" equiv-text="{{ item.conflict.server.characterCount }}"/> Charaktere</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.later" datatype="html"><source> Decide later </source><target> Später entscheiden </target></trans-unit>
+      <trans-unit id="desktopApp.conflict.local" datatype="html"><source>This computer</source><target>Dieser Computer</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.localEffect" datatype="html"><source>Uploads this computer&apos;s copy. Your other computers get it at their next sync.</source><target>Lädt die Kopie dieses Computers hoch. Deine anderen Computer erhalten sie bei ihrer nächsten Synchronisierung.</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.localWhen" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ sync.status()?.deviceName }}"/> · changed <x id="INTERPOLATION_1" equiv-text="{{ item.conflict.localModifiedAt | eeDate: &apos;short&apos; }}"/></source><target><x id="INTERPOLATION" equiv-text="{{ sync.status()?.deviceName }}"/> · geändert <x id="INTERPOLATION_1" equiv-text="{{ item.conflict.localModifiedAt | eeDate: &apos;short&apos; }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.conflict.nothingMoves" datatype="html"><source>Nothing is uploaded or downloaded until you choose.</source><target>Nichts wird hoch- oder heruntergeladen, bis du wählst.</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.server" datatype="html"><source>Server</source><target>Server</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.serverEffect" datatype="html"><source>Replaces this computer&apos;s copy at your next login or /reload.</source><target>Ersetzt die Kopie dieses Computers beim nächsten Login oder /reload.</target></trans-unit>
+      <trans-unit id="desktopApp.conflict.serverWhen" datatype="html"><source>From <x id="INTERPOLATION" equiv-text="{{ deviceName(item.conflict.server.deviceName) }}"/> · uploaded <x id="INTERPOLATION_1" equiv-text="{{
+                item.conflict.server.completedAt ?? item.conflict.server.createdAt | eeDate: &apos;short&apos;
+              }}"/></source><target>Von <x id="INTERPOLATION" equiv-text="{{ deviceName(item.conflict.server.deviceName) }}"/> · hochgeladen <x id="INTERPOLATION_1" equiv-text="{{
+                item.conflict.server.completedAt ?? item.conflict.server.createdAt | eeDate: &apos;short&apos;
+              }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.conflict.text" datatype="html"><source> Your addon data changed on this computer and on another one since they last synced. Pick the version to keep for bags, bank, ledger, income and salvage log. </source><target> Deine Addon-Daten haben sich auf diesem und einem anderen Computer seit der letzten Synchronisierung geändert. Wähle die Version für Taschen, Bank, Kassenbuch, Einnahmen und Zerlegungsprotokoll. </target></trans-unit>
+      <trans-unit id="desktopApp.conflict.title" datatype="html"><source> Choose which data to keep </source><target> Wähle, welche Daten du behältst </target></trans-unit>
+      <trans-unit id="desktopApp.market.route" datatype="html"><source>Market data</source><target>Marktdaten</target></trans-unit>
+      <trans-unit id="desktopApp.nav.label" datatype="html"><source>App sections</source><target>App-Bereiche</target></trans-unit>
+      <trans-unit id="desktopApp.overview.account" datatype="html"><source> Synced account </source><target> Synchronisierter Account </target></trans-unit>
+      <trans-unit id="desktopApp.overview.activity" datatype="html"><source> Recent activity </source><target> Letzte Aktivität </target></trans-unit>
+      <trans-unit id="desktopApp.overview.addonData" datatype="html"><source>Addon data</source><target>Addon-Daten</target></trans-unit>
+      <trans-unit id="desktopApp.overview.addonsCurrent" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ addonVersion() }}"/> on all installs</source><target><x id="INTERPOLATION" equiv-text="{{ addonVersion() }}"/> auf allen Installationen</target></trans-unit>
+      <trans-unit id="desktopApp.overview.addonsUpdate" datatype="html"><source>Update available</source><target>Update verfügbar</target></trans-unit>
+      <trans-unit id="desktopApp.overview.decide" datatype="html"><source> Choose which data to keep </source><target> Wähle, welche Daten du behältst </target></trans-unit>
+      <trans-unit id="desktopApp.overview.game" datatype="html"><source> Game </source><target> Spiel </target></trans-unit>
+      <trans-unit id="desktopApp.overview.houseCount" datatype="html"><source> Houses </source><target> Häuser </target></trans-unit>
+      <trans-unit id="desktopApp.overview.houses" datatype="html"><source><x id="INTERPOLATION" equiv-text="{{ houseCount() }}"/> houses current</source><target><x id="INTERPOLATION" equiv-text="{{ houseCount() }}"/> Häuser aktuell</target></trans-unit>
+      <trans-unit id="desktopApp.overview.installs" datatype="html"><source> Your installs </source><target> Deine Installationen </target></trans-unit>
+      <trans-unit id="desktopApp.overview.lastUpload" datatype="html"><source>Uploaded <x id="INTERPOLATION" equiv-text="{{ last.createdAt | eeDate: &apos;short&apos; }}"/> from <x id="INTERPOLATION_1" equiv-text="{{ deviceName(last.deviceName) }}"/></source><target>Hochgeladen <x id="INTERPOLATION" equiv-text="{{ last.createdAt | eeDate: &apos;short&apos; }}"/> von <x id="INTERPOLATION_1" equiv-text="{{ deviceName(last.deviceName) }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.overview.latest" datatype="html"><source>Latest version</source><target>Neueste Version</target></trans-unit>
+      <trans-unit id="desktopApp.overview.newestPrices" datatype="html"><source>Newest prices from <x id="INTERPOLATION" equiv-text="{{ newest | eeDate: &apos;short&apos; }}"/></source><target>Neueste Preise von <x id="INTERPOLATION" equiv-text="{{ newest | eeDate: &apos;short&apos; }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.overview.noActivity" datatype="html"><source> Nothing happened yet. </source><target> Noch nichts passiert. </target></trans-unit>
+      <trans-unit id="desktopApp.overview.noPrices" datatype="html"><source>No prices downloaded yet</source><target>Noch keine Preise heruntergeladen</target></trans-unit>
+      <trans-unit id="desktopApp.overview.openAddons" datatype="html"><source>Open Addons</source><target>Addons öffnen</target></trans-unit>
+      <trans-unit id="desktopApp.overview.route" datatype="html"><source>Overview</source><target>Übersicht</target></trans-unit>
+      <trans-unit id="desktopApp.path.copied" datatype="html"><source>Path copied.</source><target>Pfad kopiert.</target></trans-unit>
+      <trans-unit id="desktopApp.path.copy" datatype="html"><source>Copy full path</source><target>Vollständigen Pfad kopieren</target></trans-unit>
+      <trans-unit id="desktopApp.path.copyFailed" datatype="html"><source>The path could not be copied.</source><target>Der Pfad konnte nicht kopiert werden.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.account" datatype="html"><source> Account </source><target> Konto </target></trans-unit>
+      <trans-unit id="desktopApp.settings.accounts" datatype="html"><source>Synced account per game</source><target>Synchronisierter Account pro Spiel</target></trans-unit>
+      <trans-unit id="desktopApp.settings.accountsHint" datatype="html"><source>One WoW account per game is synced; its characters also choose the market data.</source><target>Pro Spiel wird ein WoW-Account synchronisiert; seine Charaktere bestimmen auch die Marktdaten.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.autoUpdateAddons" datatype="html"><source>Update addons automatically</source><target>Addons automatisch aktualisieren</target></trans-unit>
+      <trans-unit id="desktopApp.settings.autoUpdateAddonsDescription" datatype="html"><source>Installs new Tradewright versions while the game is closed.</source><target>Installiert neue Tradewright-Versionen, während das Spiel geschlossen ist.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.closeToTray" datatype="html"><source>Keep running in the tray when the window closes</source><target>Beim Schließen des Fensters im Infobereich weiterlaufen</target></trans-unit>
+      <trans-unit id="desktopApp.settings.closeToTrayDescription" datatype="html"><source>Off: closing the window quits the app.</source><target>Aus: Schließen des Fensters beendet die App.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.contribute" datatype="html"><source>Contribute anonymously</source><target>Anonym beitragen</target></trans-unit>
+      <trans-unit id="desktopApp.settings.contributeDescription" datatype="html"><source>Share drops, vendors and auction scans with all players, without your name. Off until you turn it on.</source><target>Teilt Beute, Händler und Auktionsscans mit allen Spielern, ohne deinen Namen. Aus, bis du es einschaltest.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.data" datatype="html"><source> Your data </source><target> Deine Daten </target></trans-unit>
+      <trans-unit id="desktopApp.settings.delete" datatype="html"><source> Delete… </source><target> Löschen… </target></trans-unit>
+      <trans-unit id="desktopApp.settings.deleteHint" datatype="html"><source>Deletes your addon data on the server for every game, and the restored copy on this computer. Contributions stay, without your name. Cannot be undone.</source><target>Löscht deine Addon-Daten auf dem Server für jedes Spiel und die wiederhergestellte Kopie auf diesem Computer. Beiträge bleiben, ohne deinen Namen. Kann nicht rückgängig gemacht werden.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.deviceName" datatype="html"><source>This computer is called <x id="INTERPOLATION" equiv-text="{{ deviceName() }}"/>. Other computers show it by this name in sync questions.</source><target>Dieser Computer heißt <x id="INTERPOLATION" equiv-text="{{ deviceName() }}"/>. Andere Computer zeigen ihn unter diesem Namen bei Synchronisierungsfragen.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.deviceNameError" datatype="html"><source>Use 1 to 64 characters.</source><target>Verwende 1 bis 64 Zeichen.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.deviceNameLabel" datatype="html"><source>Computer name</source><target>Computername</target></trans-unit>
+      <trans-unit id="desktopApp.settings.folder" datatype="html"><source>Game folder</source><target>Spielordner</target></trans-unit>
+      <trans-unit id="desktopApp.settings.languageHint" datatype="html"><source>The same choice as the website&apos;s language menu.</source><target>Dieselbe Wahl wie im Sprachmenü der Website.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.notifications" datatype="html"><source>Notifications</source><target>Benachrichtigungen</target></trans-unit>
+      <trans-unit id="desktopApp.settings.notificationsDescription" datatype="html"><source>Sync questions always notify. This adds addon and app updates.</source><target>Synchronisierungsfragen benachrichtigen immer. Dies fügt Addon- und App-Updates hinzu.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.rename" datatype="html"><source> Rename computer </source><target> Computer umbenennen </target></trans-unit>
+      <trans-unit id="desktopApp.settings.restore" datatype="html"><source>Restore from the server</source><target>Vom Server wiederherstellen</target></trans-unit>
+      <trans-unit id="desktopApp.settings.restoreButton" datatype="html"><source>Restore…</source><target>Wiederherstellen…</target></trans-unit>
+      <trans-unit id="desktopApp.settings.restoreHint" datatype="html"><source>Replaces Tradewright&apos;s data on this computer with your uploaded copy at the next login.</source><target>Ersetzt Tradewrights Daten auf diesem Computer beim nächsten Login durch deine hochgeladene Kopie.</target></trans-unit>
+      <trans-unit id="desktopApp.settings.route" datatype="html"><source>Settings</source><target>Einstellungen</target></trans-unit>
+      <trans-unit id="desktopApp.settings.save" datatype="html"><source>Save</source><target>Speichern</target></trans-unit>
+      <trans-unit id="desktopApp.settings.signOut" datatype="html"><source> Sign out </source><target> Abmelden </target></trans-unit>
+      <trans-unit id="desktopApp.settings.signedInAs" datatype="html"><source>Signed in as <x id="INTERPOLATION" equiv-text="{{ email() }}"/></source><target>Angemeldet als <x id="INTERPOLATION" equiv-text="{{ email() }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.settings.startWithSystemDescription" datatype="html"><source>Starts in the tray, so prices are current before you play.</source><target>Startet im Infobereich, damit die Preise aktuell sind, bevor du spielst.</target></trans-unit>
+      <trans-unit id="desktopApp.setup.account" datatype="html"><source>Account <x id="INTERPOLATION" equiv-text="{{ install.accounts[0].name }}"/></source><target>Account <x id="INTERPOLATION" equiv-text="{{ install.accounts[0].name }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.setup.addonCurrent" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ install.addon.installedVersion }}"/>, up to date</source><target>Addon <x id="INTERPOLATION" equiv-text="{{ install.addon.installedVersion }}"/>, aktuell</target></trans-unit>
+      <trans-unit id="desktopApp.setup.back" datatype="html"><source> Back </source><target> Zurück </target></trans-unit>
+      <trans-unit id="desktopApp.setup.continue" datatype="html"><source> Continue </source><target> Weiter </target></trans-unit>
+      <trans-unit id="desktopApp.setup.finish" datatype="html"><source> Finish </source><target> Fertig </target></trans-unit>
+      <trans-unit id="desktopApp.setup.folder" datatype="html"><source> World of Warcraft folder </source><target> World-of-Warcraft-Ordner </target></trans-unit>
+      <trans-unit id="desktopApp.setup.folderHint" datatype="html"><source>The folder that holds _retail_ and _forever_.</source><target>Der Ordner, der _retail_ und _forever_ enthält.</target></trans-unit>
+      <trans-unit id="desktopApp.setup.install" datatype="html"><source> Install addons </source><target> Addons installieren </target></trans-unit>
+      <trans-unit id="desktopApp.setup.installs" datatype="html"><source> Installs found </source><target> Gefundene Installationen </target></trans-unit>
+      <trans-unit id="desktopApp.setup.noFolder" datatype="html"><source>No folder found yet.</source><target>Noch kein Ordner gefunden.</target></trans-unit>
+      <trans-unit id="desktopApp.setup.route" datatype="html"><source>Set up the app</source><target>App einrichten</target></trans-unit>
+      <trans-unit id="desktopApp.setup.step" datatype="html"><source>Step <x id="INTERPOLATION" equiv-text="{{ step() }}"/> of 3</source><target>Schritt <x id="INTERPOLATION" equiv-text="{{ step() }}"/> von 3</target></trans-unit>
+      <trans-unit id="desktopApp.setup.stepFolder" datatype="html"><source>WoW folder</source><target>WoW-Ordner</target></trans-unit>
+      <trans-unit id="desktopApp.setup.steps" datatype="html"><source>Setup steps</source><target>Einrichtungsschritte</target></trans-unit>
+      <trans-unit id="desktopApp.setup.update" datatype="html"><source> Update addons </source><target> Addons aktualisieren </target></trans-unit>
+      <trans-unit id="desktopApp.state.conflict" datatype="html"><source>Choose which data to keep</source><target>Wähle, welche Daten du behältst</target></trans-unit>
+      <trans-unit id="desktopApp.state.downloaded" datatype="html"><source>Downloaded, applies at next login</source><target>Heruntergeladen, gilt ab dem nächsten Login</target></trans-unit>
+      <trans-unit id="desktopApp.state.downloading" datatype="html"><source>Downloading…</source><target>Wird heruntergeladen …</target></trans-unit>
+      <trans-unit id="desktopApp.state.error" datatype="html"><source>Sync failed</source><target>Synchronisierung fehlgeschlagen</target></trans-unit>
+      <trans-unit id="desktopApp.state.idle" datatype="html"><source>Not checked yet</source><target>Noch nicht geprüft</target></trans-unit>
+      <trans-unit id="desktopApp.state.inSync" datatype="html"><source>In sync</source><target>Synchron</target></trans-unit>
+      <trans-unit id="desktopApp.state.needsAnswers" datatype="html"><source>Needs your answers</source><target>Braucht deine Antworten</target></trans-unit>
+      <trans-unit id="desktopApp.state.off" datatype="html"><source>Sync off</source><target>Synchronisierung aus</target></trans-unit>
+      <trans-unit id="desktopApp.state.reading" datatype="html"><source>Reading files…</source><target>Dateien werden gelesen …</target></trans-unit>
+      <trans-unit id="desktopApp.state.uploaded" datatype="html"><source>Uploaded</source><target>Hochgeladen</target></trans-unit>
+      <trans-unit id="desktopApp.state.uploading" datatype="html"><source>Uploading…</source><target>Wird hochgeladen …</target></trans-unit>
+      <trans-unit id="desktopApp.sync.route" datatype="html"><source>Sync</source><target>Synchronisierung</target></trans-unit>
+      <trans-unit id="desktopView.app" datatype="html"><source>App</source><target>App</target></trans-unit>
+      <trans-unit id="desktopView.label" datatype="html"><source>View</source><target>Ansicht</target></trans-unit>
+      <trans-unit id="desktopView.shortcuts" datatype="html"><source>Ctrl+1 App · Ctrl+2 Website</source><target>Strg+1 App · Strg+2 Website</target></trans-unit>
+      <trans-unit id="desktopView.signIn" datatype="html"><source>Sign in to use the app</source><target>Melde dich an, um die App zu nutzen</target></trans-unit>
+      <trans-unit id="desktopView.website" datatype="html"><source>Website</source><target>Website</target></trans-unit>
+      <trans-unit id="login.desktopApp" datatype="html"><source> Until you sign in, the app only checks for its own updates. It does not read your game folder or download market data. </source><target> Bis du dich anmeldest, prüft die App nur ihre eigenen Updates. Sie liest weder deinen Spielordner noch lädt sie Marktdaten herunter. </target></trans-unit>
     </body>
   </file>
 </xliff>

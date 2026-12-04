@@ -13,7 +13,8 @@ import {
   TradewrightUpload,
   TradewrightUploadError,
 } from '../../../utilities/process';
-import { AddonDataPage, readErrorMessage } from './addon-data.page';
+import { readErrorMessage } from '@core/services/addon-upload.service';
+import { AddonDataPage } from './addon-data.page';
 
 function tradewrightUpload(overrides: Partial<TradewrightUpload> = {}): TradewrightUpload {
   return {

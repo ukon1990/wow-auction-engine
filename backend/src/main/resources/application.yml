@@ -159,6 +159,8 @@ wae:
     # Players (accounts) who must have contributed sales of an item in 30 days before community sale rate and
     # average sale price are shown or replace TSM. A change applies at the next nightly sale stats refresh.
     min-sale-players: 3
+    # Personal data exports (GET /profile/addon-data/export) per account and minute.
+    exports-per-minute: 6
   world:
     npc-names:
       # Hourly Wowhead lookup of contributed NPCs without a name (docs/game-maps.md), 1 request a second.

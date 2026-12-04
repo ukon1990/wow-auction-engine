@@ -4,7 +4,7 @@ import { injectFlexRenderContext } from '@tanstack/angular-table';
 import type { CellContext } from '@tanstack/table-core';
 
 import { Dashboard } from '@api/generated';
-import { gameVersionLabel } from '@features/dashboards/dashboard-labels';
+import { gameVersionLabel } from '@core/utils/forever-realm';
 import { DASHBOARD_BUTTON, DASHBOARD_CHIP } from '@features/dashboards/dashboard-styles';
 import { IconButtonComponent, SymbolIconComponent } from '@ui';
 

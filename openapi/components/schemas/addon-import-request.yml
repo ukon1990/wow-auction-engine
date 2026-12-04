@@ -20,6 +20,21 @@ properties:
     type: string
     pattern: '^[A-Za-z0-9_-]{1,64}$'
     description: Tradewright's collectorID; only its hash is stored.
+  deviceId:
+    type: string
+    maxLength: 64
+    pattern: '^[A-Za-z0-9-]+$'
+    description: The uploading device's id (desktop app), for telling devices apart when syncing.
+  deviceName: { type: string, maxLength: 64, description: The uploading device's name for people. }
+  expectedImportId:
+    type: integer
+    format: int64
+    minimum: 0
+    description: >-
+      Optimistic concurrency for two-way sync (desktop app): the id of the newest complete personal import of this game
+      version the client last synced with, 0 when it has none. Completing a personal import then answers 409
+      `sync-conflict` when that is no longer the newest one. Omitted: no check (the website upload page). 0 stands
+      for "none" because an absent key and null cannot be told apart.
   characters:
     type: array
     maxItems: 100

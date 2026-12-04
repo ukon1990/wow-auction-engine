@@ -14,7 +14,7 @@ type Source = AddonPersonalSectionIncomeInner.SourceEnum;
 type Action = AddonPersonalSectionSalvageLogInner.ActionEnum;
 
 /** The addon's ledger kinds and the API's; other kinds are not sent. */
-const KINDS: Readonly<Record<string, Kind>> = {
+export const LEDGER_KINDS: Readonly<Record<string, Kind>> = {
   sell: 'sell',
   buy: 'buy',
   expired: 'expired',
@@ -83,7 +83,7 @@ function ledgerEvent(
   included: ReadonlySet<string>,
 ): AddonPersonalSectionLedgerEventsInner[] {
   const character = String(event['characterKey']);
-  const kind = KINDS[String(event['kind'])];
+  const kind = LEDGER_KINDS[String(event['kind'])];
   const itemId = whole(event['itemID']);
   if (!included.has(character) || !kind || itemId < 1) return [];
   return [

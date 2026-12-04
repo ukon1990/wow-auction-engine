@@ -49,7 +49,10 @@ addonImportComplete:
     summary: Finish an upload after all sections were sent
     description: >-
       Marks the import complete. A complete personal import replaces the caller's earlier personal imports of the
-      same game version (they are marked replaced).
+      same game version (they are marked replaced). When the import was created with `expectedImportId` and the
+      caller's newest complete personal import of the game version is another one, it answers 409 with a problem
+      detail whose `code` is `sync-conflict` and whose `currentImportId` is that import's id (null when none); the
+      import stays uploading and nothing is replaced. Completes of one caller and game version run one at a time.
     parameters:
       - $ref: "#/components/parameters/ImportId"
     responses:
@@ -58,7 +61,7 @@ addonImportComplete:
         content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonImport" } } }
       "401": { description: Authentication required. }
       "404": { description: Import is missing or not owned by the caller. }
-      "409": { description: Import is not uploading. }
+      "409": { description: "Import is not uploading, or a sync conflict (`code` `sync-conflict`, `currentImportId`)." }
 
 addonImportPersonal:
   put:
@@ -172,6 +175,26 @@ addonPersonalData:
     responses:
       "204": { description: Deleted. }
       "401": { description: Authentication required. }
+
+addonPersonalExport:
+  get:
+    tags: [AddonData]
+    operationId: exportAddonPersonalData
+    summary: The caller's private addon data of a game version, in the upload's shapes
+    description: >-
+      Characters, holdings and warband bank of the newest complete personal import, plus every ledger, income and
+      salvage entry kept for the caller, so the desktop app can restore them on a new or wiped computer. Limited per
+      account and minute.
+    parameters:
+      - $ref: "#/components/parameters/AddonGameVersion"
+    responses:
+      "200":
+        description: The caller's own data only.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/AddonDataExport" } } }
+      "400": { description: Unsupported game version. }
+      "401": { description: Authentication required. }
+      "404": { description: No complete personal import of the game version. }
+      "429": { description: Too many exports; try again in a minute. }
 
 adminAddonContributors:
   get:

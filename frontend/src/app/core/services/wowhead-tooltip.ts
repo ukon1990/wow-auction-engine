@@ -6,6 +6,7 @@ import { filter, firstValueFrom } from 'rxjs';
 
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import { LocaleService } from '@core/services/locale.service';
+import { sanitizeTooltipHtml } from '@core/utils/sanitize-tooltip-html';
 import {
   getWowheadTooltipUrl,
   wowheadLocaleFromBlizzardLocale,
@@ -99,8 +100,11 @@ export class WowheadTooltipService {
     }
 
     this.tooltipLayer.move(options.event);
+    // Wowhead's markup is sanitized first; only the buyout line we render ourselves is trusted as is.
     const composeTooltipHtml = (html: string): SafeHtml =>
-      this.sanitizer.bypassSecurityTrustHtml(appendCurrentBuyout(html, options.currentBuyout));
+      this.sanitizer.bypassSecurityTrustHtml(
+        appendCurrentBuyout(sanitizeTooltipHtml(html), options.currentBuyout),
+      );
 
     const publish = (rawHtml: string): void => {
       if (myOverlayId !== this.latestOverlayId) return;

@@ -12,10 +12,8 @@ import { Router, RouterLink } from '@angular/router';
 import { PageFrameComponent, SkeletonDirective } from '@ui';
 import { firstValueFrom } from 'rxjs';
 
-import { AddonDataApiService } from '@api/generated';
 import { AuthService } from '@core/services/auth.service';
-import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
-import { ToastService } from '@core/services/toast.service';
+import { AccountActionsService } from '@core/services/account-actions.service';
 import {
   validatePasswordMatch,
   validatePasswordRules,
@@ -35,9 +33,7 @@ export class ProfilePage {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly addonData = inject(AddonDataApiService);
-  private readonly confirmDialog = inject(ConfirmDialogService);
-  private readonly toast = inject(ToastService);
+  private readonly accountActions = inject(AccountActionsService);
 
   protected readonly user = this.auth.user;
   protected readonly loading = signal(true);
@@ -50,7 +46,7 @@ export class ProfilePage {
   protected readonly changingPassword = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
-  protected readonly deletingData = signal(false);
+  protected readonly deletingData = this.accountActions.deletingData;
 
   protected readonly currentPasswordLabel = $localize`:@@profile.currentPassword:Current password`;
   protected readonly newPasswordLabel = $localize`:@@login.newPassword:New password`;
@@ -116,35 +112,12 @@ export class ProfilePage {
     }
   }
 
-  protected async signOut(): Promise<void> {
-    this.auth.setSignedOut();
-    try {
-      await firstValueFrom(this.http.post<void>('/auth/logout', null));
-      window.location.assign('/');
-    } catch {
-      // Direct navigation remains a compatibility fallback if the POST cannot reach the BFF.
-      window.location.assign('/auth/logout');
-    }
+  protected signOut(): Promise<void> {
+    return this.accountActions.signOut();
   }
 
-  protected async deletePersonalData(): Promise<void> {
-    const confirmed = await this.confirmDialog.confirm({
-      message: $localize`:@@profile.deleteDataConfirm:Delete all your personal addon data in every game version: characters, inventory, ledger and sales, income, salvage log, upload history and addon settings? Anonymous game data you contributed stays and is no longer linked to you. This cannot be undone.`,
-      confirmLabel: $localize`:@@profile.deleteDataConfirmLabel:Delete all`,
-      destructive: true,
-    });
-    if (!confirmed || this.deletingData()) return;
-    this.deletingData.set(true);
-    try {
-      await firstValueFrom(this.addonData.deleteAddonPersonalData());
-      this.toast.success($localize`:@@profile.dataDeleted:Your personal data was deleted.`);
-    } catch {
-      this.toast.error(
-        $localize`:@@profile.deleteDataError:Your personal data could not be deleted. Try again.`,
-      );
-    } finally {
-      this.deletingData.set(false);
-    }
+  protected deletePersonalData(): Promise<void> {
+    return this.accountActions.deletePersonalData();
   }
 
   private async loadUser(): Promise<void> {

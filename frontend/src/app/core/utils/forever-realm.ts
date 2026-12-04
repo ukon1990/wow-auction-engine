@@ -8,6 +8,11 @@ export const gameVersionOptions = (): { readonly id: GameVersion; readonly label
   { id: Realm.GameVersionEnum.Forever, label: $localize`:@@gameVersion.forever:Forever` },
 ];
 
+/** The translated name of a game version ("Retail", "MoP Classic", "Forever"); unknown ids as they are. */
+export function gameVersionLabel(version: string): string {
+  return gameVersionOptions().find((option) => option.id === version)?.label ?? version;
+}
+
 /** The realm's game version, or retail when no realm is selected. */
 export function gameVersionOf(realm: Realm | null | undefined): GameVersion {
   return realm?.gameVersion ?? Realm.GameVersionEnum.Retail;

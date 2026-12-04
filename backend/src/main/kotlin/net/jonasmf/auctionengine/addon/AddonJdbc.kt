@@ -4,6 +4,12 @@ import net.jonasmf.auctionengine.config.JsonMappers
 import net.jonasmf.auctionengine.repository.JdbcBatchSupport
 import org.springframework.jdbc.core.JdbcTemplate
 
+/** Import statuses whose private data is shown: the newest upload and the ones it replaced. */
+internal const val READABLE_IMPORT = "status IN ('complete', 'replaced')"
+
+/** Ids of the owner's imports whose private data is shown: bind the owner subject. */
+internal const val OWN_READABLE_IMPORT_IDS = "SELECT id FROM addon_import WHERE owner_subject = ? AND $READABLE_IMPORT"
+
 /**
  * Chunked multi-row INSERT into `table (columns)`. Conflicting rows are ignored, or updated with the
  * [onDuplicate] assignments. Returns the affected row count.

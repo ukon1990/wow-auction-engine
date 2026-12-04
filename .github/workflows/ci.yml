@@ -7,11 +7,17 @@ concurrency:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
+# Changes to only the desktop app (desktop.yml) skip this workflow and therefore the deploy that follows it.
 on:
   push:
     branches:
       - master
+    paths-ignore: &desktop-only
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      - "docs/desktop-app.md"
   pull_request:
+    paths-ignore: *desktop-only
   workflow_dispatch:
     inputs:
       force_full_verify:

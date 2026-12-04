@@ -6,7 +6,7 @@ import {
   DashboardRuleTarget,
   Realm,
 } from '@api/generated';
-import { gameVersionOf, gameVersionOptions, realmDisplayName } from '@core/utils/forever-realm';
+import { gameVersionLabel, gameVersionOf, realmDisplayName } from '@core/utils/forever-realm';
 import { formatCopperCurrency } from '@ui';
 
 type Labels = Readonly<Record<string, () => string>>;
@@ -94,10 +94,6 @@ export function realmLabel(realm: Realm | null): string {
   return realm ? `${realmDisplayName(realm)} (${realm.region.toUpperCase()})` : '';
 }
 
-export function gameVersionLabel(version: Realm.GameVersionEnum): string {
-  return gameVersionOptions().find((option) => option.id === version)?.label ?? version;
-}
-
 /** The realm's game version when the dashboard uses a field it lacks (crafting on MoP Classic), else null. */
 export function unsupportedVersion(dashboard: Dashboard, realm: Realm | null): string | null {
   const version = gameVersionOf(realm);
@@ -160,23 +156,4 @@ function describeTarget(target: DashboardRuleTarget, field: DashboardField | und
   if (field?.type === 'gold' && /^\d+$/.test(value)) return formatCopperCurrency(Number(value));
   if (field?.type === 'enum') return optionLabel(field, value);
   return field?.type === 'percent' ? `${value}%` : value;
-}
-
-/** "3 days ago" in the app's format locale. */
-export function relativeTime(iso: string, now: number, locale: string): string {
-  const seconds = (Date.parse(iso) - now) / 1000;
-  const units: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['year', 31_536_000],
-    ['month', 2_592_000],
-    ['week', 604_800],
-    ['day', 86_400],
-    ['hour', 3_600],
-    ['minute', 60],
-  ];
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  const [unit, size] = units.find(([, unitSeconds]) => Math.abs(seconds) >= unitSeconds) ?? [
-    'second',
-    1,
-  ];
-  return format.format(Math.round(seconds / size), unit);
 }

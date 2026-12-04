@@ -9,10 +9,12 @@ import net.jonasmf.auctionengine.generated.model.AddonImport
 import net.jonasmf.auctionengine.generated.model.AddonImportRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import org.springframework.web.ErrorResponseException
 import org.springframework.web.server.ResponseStatusException
 import java.security.MessageDigest
 import java.util.UUID
@@ -67,12 +69,11 @@ class AddonImportService(
         subject: String,
         id: Long,
     ): AddonImport {
-        if (!repository.complete(subject, id)) {
-            repository.find(subject, id) ?: notFound()
-            throw ResponseStatusException(HttpStatus.CONFLICT, "Import is not uploading")
-        }
+        val uploading = repository.find(subject, id) ?: notFound()
+        val gameVersion = requireNotNull(GameVersion.fromCode(uploading.gameVersion.value))
+        if (uploading.personal && uploading.status == AddonImport.Status.UPLOADING) checkSyncBaseline(subject, gameVersion.id, id)
+        if (!repository.complete(subject, id)) throw ResponseStatusException(HttpStatus.CONFLICT, "Import is not uploading")
         val import = requireNotNull(repository.find(subject, id))
-        val gameVersion = requireNotNull(GameVersion.fromCode(import.gameVersion.value))
         repository.replaceOlderPersonalImports(subject, gameVersion.id)
         // Ledger and salvage history follow the newest complete import; an abandoned upload never touches it.
         if (import.personal) repository.newestReadablePersonalImport(subject, gameVersion.id)?.let { repository.moveEvents(subject, gameVersion.id, it) }
@@ -89,6 +90,26 @@ class AddonImportService(
         }
         log.info("Completed addon import {} for {}", id, gameVersion.code)
         return requireNotNull(repository.find(subject, id))
+    }
+
+    /** A client that synced with another newest personal import than the current one would overwrite newer data. */
+    private fun checkSyncBaseline(
+        subject: String,
+        gameVersionId: Int,
+        id: Long,
+    ) {
+        val state = repository.lockForComplete(subject, gameVersionId, id)
+        val expected = state.expectedImportId ?: return
+        val current = state.newestCompletePersonalImportId
+        if (current == expected.takeIf { it > 0 }) return
+        log.info("Sync conflict completing addon import {}: expected {}, newest {}", id, expected, current)
+        val problem =
+            ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Another device synced newer data").apply {
+                title = "Sync conflict"
+                setProperty("code", "sync-conflict")
+                setProperty("currentImportId", current)
+            }
+        throw ErrorResponseException(HttpStatus.CONFLICT, problem, null)
     }
 
     /**

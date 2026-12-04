@@ -1,7 +1,7 @@
 import { DashboardField } from '@api/generated';
 
 import { dashboard, testRealm } from './dashboard-test-fixtures';
-import { describeRule, problemMessage, relativeTime, unsupportedVersion } from './dashboard-labels';
+import { describeRule, problemMessage, unsupportedVersion } from './dashboard-labels';
 
 const price: DashboardField = {
   id: 'price',
@@ -36,13 +36,6 @@ describe('dashboard labels', () => {
         [price],
       ),
     ).toBe('Price less than (<) 90% of Market value (TSM)');
-  });
-
-  it('says how long ago a time was', () => {
-    const now = Date.parse('2026-11-04T10:00:00Z');
-
-    expect(relativeTime('2026-11-01T10:00:00Z', now, 'en')).toBe('3 days ago');
-    expect(relativeTime('2026-11-04T09:59:50Z', now, 'en')).toBe('10 seconds ago');
   });
 
   it('names the game version a dashboard does not work on', () => {

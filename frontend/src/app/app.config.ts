@@ -16,11 +16,13 @@ import { routes } from './app.routes';
 import { LocaleService, selectedRealmFormatLocale } from './core/services/locale.service';
 import { RealmSelectionService } from './core/services/realm-selection.service';
 import { PageTitleStrategy } from './core/services/page-title.strategy';
+import { desktopSessionInterceptor } from './core/http/desktop-session.interceptor';
 import { requestIdentifiersInterceptor } from './core/http/request-identifiers.interceptor';
 import { ClientSessionIdService } from './core/http/client-session-id.service';
 import { AnalyticsService } from './core/analytics/analytics.service';
 import { analyticsInterceptor } from './core/analytics/analytics.interceptor';
 import { AnalyticsErrorHandler } from './core/analytics/analytics-error-handler';
+import { startDesktopSyncWhenAvailable } from './features/desktop-app/desktop-sync.initializer';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -40,9 +42,14 @@ export const appConfig: ApplicationConfig = {
       },
     },
     provideAppInitializer(() => inject(RealmSelectionService).hydrateStoredSelectionFromApi()),
+    provideAppInitializer(startDesktopSyncWhenAvailable),
     provideHttpClient(
       withFetch(),
-      withInterceptors([requestIdentifiersInterceptor, analyticsInterceptor]),
+      withInterceptors([
+        requestIdentifiersInterceptor,
+        analyticsInterceptor,
+        desktopSessionInterceptor,
+      ]),
     ),
     provideApi('/api'),
     provideRouter(

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.repository
 
+import net.jonasmf.auctionengine.addon.OWN_READABLE_IMPORT_IDS
 import net.jonasmf.auctionengine.addon.currentVersionJoin
 import net.jonasmf.auctionengine.addon.storedScopeSql
 import net.jonasmf.auctionengine.constant.GameVersion
@@ -160,7 +161,7 @@ internal class DestroyValueSql(
             FROM addon_salvage_event e
                 ${itemJoins("e.item_id", "dvi", joinItem = true)}
             WHERE e.owner_subject = ? AND e.game_version_id = $gv
-              AND e.import_id IN (SELECT id FROM addon_import WHERE owner_subject = ? AND status IN ('complete', 'replaced'))
+              AND e.import_id IN ($OWN_READABLE_IMPORT_IDS)
         )
         """.trimIndent()
 

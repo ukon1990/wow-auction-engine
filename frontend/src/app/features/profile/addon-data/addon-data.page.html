@@ -158,13 +158,13 @@
           2. What to upload
         </h2>
         <div class="flex gap-4 rounded-lg border border-white/10 bg-surface-container-highest p-4">
-          <ng-container
-            [ngTemplateOutlet]="switchTemplate"
-            [ngTemplateOutletContext]="{
-              on: personal,
-              id: 'addon-personal',
-              describedBy: 'addon-personal-description',
-            }"
+          <ee-switch
+            class="shrink-0"
+            switchId="addon-personal"
+            labelledBy="addon-personal-label"
+            describedBy="addon-personal-description"
+            [checked]="personal()"
+            (checkedChange)="personal.set($event)"
           />
           <div class="grid gap-2">
             <span id="addon-personal-label" class="font-semibold" i18n="@@addonData.personal.label"
@@ -205,16 +205,18 @@
           </div>
         </div>
         <div class="flex gap-4 rounded-lg border border-white/10 bg-surface-container-highest p-4">
-          <ng-container
-            [ngTemplateOutlet]="switchTemplate"
-            [ngTemplateOutletContext]="{
-              on: contribute,
-              disabled: !canContribute(),
-              id: 'addon-contribute',
-              describedBy: canContribute()
+          <ee-switch
+            class="shrink-0"
+            switchId="addon-contribute"
+            labelledBy="addon-contribute-label"
+            [describedBy]="
+              canContribute()
                 ? 'addon-contribute-shares addon-contribute-recipes addon-contribute-faction addon-contribute-anonymous'
-                : 'addon-contribute-missing',
-            }"
+                : 'addon-contribute-missing'
+            "
+            [disabled]="!canContribute()"
+            [checked]="contribute()"
+            (checkedChange)="contribute.set($event)"
           />
           <div class="grid gap-2 text-on-surface-variant">
             <span
@@ -405,32 +407,3 @@
     </section>
   </div>
 </app-addon-data-frame>
-
-<ng-template
-  #switchTemplate
-  let-on="on"
-  let-id="id"
-  let-describedBy="describedBy"
-  let-disabled="disabled"
->
-  <button
-    type="button"
-    role="switch"
-    class="flex min-h-11 shrink-0 items-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container disabled:opacity-60"
-    [disabled]="disabled"
-    [attr.aria-checked]="on() && !disabled"
-    [attr.aria-labelledby]="id + '-label'"
-    [attr.aria-describedby]="describedBy"
-    (click)="on.set(!on())"
-  >
-    <span
-      class="relative h-6 w-11 rounded-full transition"
-      [class]="on() && !disabled ? 'bg-primary' : 'bg-outline-variant'"
-    >
-      <span
-        class="absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all"
-        [class]="on() && !disabled ? 'left-[23px] bg-on-primary' : 'left-[3px] bg-on-surface'"
-      ></span>
-    </span>
-  </button>
-</ng-template>

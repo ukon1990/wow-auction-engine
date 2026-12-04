@@ -4,6 +4,7 @@ import net.jonasmf.auctionengine.config.requireSubject
 import net.jonasmf.auctionengine.generated.api.AddonDataApi
 import net.jonasmf.auctionengine.generated.model.AddonContributionSection
 import net.jonasmf.auctionengine.generated.model.AddonContributor
+import net.jonasmf.auctionengine.generated.model.AddonDataExport
 import net.jonasmf.auctionengine.generated.model.AddonImport
 import net.jonasmf.auctionengine.generated.model.AddonImportRequest
 import net.jonasmf.auctionengine.generated.model.AddonInventory
@@ -26,6 +27,7 @@ class AddonDataController(
     private val contribution: AddonContributionService,
     private val saleStats: SaleStatsService,
     private val recipeProposals: RecipeProposalService,
+    private val exportLimiter: AddonExportRateLimiter,
 ) : AddonDataApi {
     override suspend fun listAddonImports(): ResponseEntity<List<AddonImport>> = ResponseEntity.ok(service.list(requireSubject()))
 
@@ -93,6 +95,12 @@ class AddonDataController(
         gameVersion: String,
         itemId: Int,
     ): ResponseEntity<AddonItemSummary> = ResponseEntity.ok(personal.itemSummary(requireSubject(), gameVersion, itemId))
+
+    override suspend fun exportAddonPersonalData(gameVersion: String): ResponseEntity<AddonDataExport> {
+        val subject = requireSubject()
+        exportLimiter.acquireExport(subject)
+        return ResponseEntity.ok(personal.export(subject, gameVersion))
+    }
 
     override suspend fun getAddonSettings(): ResponseEntity<AddonSettings> = ResponseEntity.ok(saleStats.settings(requireSubject()))
 
