@@ -97,6 +97,8 @@ data class ZoneLootRow(
     val sourceKind: String,
     val itemId: Int,
     val item: LootedItem,
+    /** Loots that held the item. */
+    val held: Int = 0,
 )
 
 data class LootTotal(
@@ -266,7 +268,7 @@ class WorldRepository(
             WITH $CAPPED_PLACES,
             ${lootScopeCte(PLACE_SOURCES)},
             li AS (
-                SELECT r.kind, r.ref_id, li.source_kind, li.item_id, SUM(${countedSql("li", "amount")}) AS amount
+                SELECT r.kind, r.ref_id, li.source_kind, li.item_id, SUM(${countedSql("li", "held")}) AS held, SUM(${countedSql("li", "amount")}) AS amount
                 FROM (SELECT DISTINCT kind, ref_id FROM p) r
                 JOIN ($LOOT_KINDS) k ON k.kind = r.kind AND k.source_kind <> 'fishing'
                 JOIN contrib_loot_item li ON li.game_version_id = :gameVersionId AND li.source_kind = k.source_kind AND li.source_id = r.ref_id
@@ -275,7 +277,7 @@ class WorldRepository(
                 GROUP BY r.kind, r.ref_id, li.source_kind, li.item_id
             ),
             ${pricesCte("SELECT DISTINCT item_id FROM li", gameVersionId, house)}
-            SELECT li.kind, li.ref_id, li.source_kind, li.amount, prices.* FROM li JOIN prices ON prices.item_id = li.item_id
+            SELECT li.kind, li.ref_id, li.source_kind, li.held, li.amount, prices.* FROM li JOIN prices ON prices.item_id = li.item_id
             """.trimIndent(),
             mapOf("gameVersionId" to gameVersionId, "mapId" to mapId) + house.params(),
         ) { rs, _ ->
@@ -285,6 +287,7 @@ class WorldRepository(
                 sourceKind = rs.getString("source_kind"),
                 itemId = rs.getInt("item_id"),
                 item = LootedItem(rs.getInt("amount"), rs.itemPrice(), rs.gatherProfession()),
+                held = rs.getInt("held"),
             )
         }
 

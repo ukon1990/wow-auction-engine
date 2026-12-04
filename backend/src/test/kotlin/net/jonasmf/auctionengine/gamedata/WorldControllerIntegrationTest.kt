@@ -437,13 +437,13 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     }
 
     @Test
-    fun `routes rank maps by gold per hour, and professions decide which loot counts`() {
+    fun `routes rank maps by worth per loot like the addon, and professions decide which loot counts`() {
         seedWorthPrices()
         upload(farms())
         val routes = "/api/world/retail/routes?$HOUSE"
 
         // 2 potions × 950 / 20 kills → 95 a kill; two stops 320 yards apart (the zone is 533 yards wide): a 107 s lap,
-        // so the 300 s respawn caps it at 12 laps an hour.
+        // so the 300 s respawn caps it at 12 laps an hour. The cave's wolf is worth nothing without skinning: no route.
         mvcGet("$routes&professions=", actor = null)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.goal").value("gold"))
@@ -457,6 +457,11 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.routes[0].lapSeconds").value(107))
             .andExpect(jsonPath("$.routes[0].perHour").value(2280.0))
             .andExpect(jsonPath("$.routes[0].loots").value(20))
+            .andExpect(jsonPath("$.routes[0].perLoot").value(95))
+            .andExpect(jsonPath("$.routes[0].wantedPerLoot").value(nullValue()))
+            .andExpect(jsonPath("$.routes[0].onTheWay", hasSize<Any>(0)))
+            .andExpect(jsonPath("$.routes[0].stops[0].targets[0].perLoot").value(95))
+            .andExpect(jsonPath("$.routes[0].stops[0].targets[0].loots").value(20))
             .andExpect(jsonPath("$.routes[0].rating").value("good"))
         // Skinning: 400 hides × 30 / 20 kills → 600 a kill in the cave, one stop of 8 + 3 seconds.
         mvcGet("$routes&professions=skinning", actor = null)
@@ -464,6 +469,19 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.routes[*].mapId", contains(CAVE, ZONE)))
             .andExpect(jsonPath("$.routes[0].lapSeconds").value(11))
             .andExpect(jsonPath("$.routes[0].perHour").value(7200.0))
+            .andExpect(jsonPath("$.routes[*].perLoot", contains(600, 95)))
+            .andExpect(jsonPath("$.routes[*].rating", contains("good", "ok")))
+    }
+
+    @Test
+    fun `per hour is only an estimate, so a map of many cheap spots ranks below the richer loot`() {
+        seedWorthPrices()
+        // Ten imp spots 107 yards apart: 950 copper a lap under the respawn, 11400 an hour against the cave's 7200.
+        upload(farms(impSpots = listOf(0.1, 0.3, 0.5, 0.7, 0.9).flatMap { x -> listOf(x to 0.2, x to 0.8) }))
+
+        mvcGet("/api/world/retail/routes?$HOUSE&professions=skinning", actor = null)
+            .andExpect(jsonPath("$.routes[*].mapId", contains(CAVE, ZONE)))
+            .andExpect(jsonPath("$.routes[*].perHour", contains(7200.0, 11400.0)))
             .andExpect(jsonPath("$.routes[*].rating", contains("good", "ok")))
     }
 
@@ -488,9 +506,15 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.itemId").value(POTION))
             .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
             .andExpect(jsonPath("$.routes[0].stops[0].targets[0].perKill").value(0.1))
+            .andExpect(jsonPath("$.routes[0].wantedPerLoot").value(closeTo(0.1, 1e-9)))
+            .andExpect(jsonPath("$.routes[0].share").value(closeTo(0.1, 1e-9)))
+            .andExpect(jsonPath("$.routes[0].perLoot").value(95))
             .andExpect(jsonPath("$.routes[0].perHour").value(closeTo(2.4, 1e-9)))
         mvcGet("$routes&itemId=$HIDE&professions=skinning", actor = null)
             .andExpect(jsonPath("$.routes[*].mapId", contains(CAVE)))
+            .andExpect(jsonPath("$.routes[0].wantedPerLoot").value(20.0))
+            .andExpect(jsonPath("$.routes[0].share").value(1.0))
+            .andExpect(jsonPath("$.routes[0].perLoot").value(600))
             .andExpect(jsonPath("$.routes[0].perHour").value(240.0))
         mvcGet("$routes&itemId=$HIDE&professions=", actor = null).andExpect(jsonPath("$.routes", hasSize<Any>(0)))
     }
@@ -507,6 +531,23 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         mvcGet("$routes&goal=item", actor = null).andExpect(status().isBadRequest)
         mvcGet("$routes&goal=xp", actor = null).andExpect(status().isBadRequest)
         mvcGet("/api/world/retail/routes?region=eu&realmSlug=nowhere", actor = null).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `item routes list the map's nodes on the way without counting them`() {
+        seedWorthPrices()
+        upload(world())
+
+        // The imp gives potions (2 in 4 kills); the vein on the zone, opened 3 times, is on the way.
+        mvcGet("/api/world/retail/routes?$HOUSE&goal=item&itemId=$POTION&professions=", actor = null)
+            .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+            .andExpect(jsonPath("$.routes[0].loots").value(4))
+            .andExpect(jsonPath("$.routes[0].wantedPerLoot").value(0.5))
+            .andExpect(jsonPath("$.routes[0].stops[*].targets[*].refId", contains(MOB)))
+            .andExpect(jsonPath("$.routes[0].onTheWay[*].refId", contains(VEIN)))
+            .andExpect(jsonPath("$.routes[0].onTheWay[0].kind").value("object"))
+            .andExpect(jsonPath("$.routes[0].onTheWay[0].loots").value(3))
+            .andExpect(jsonPath("$.routes[0].onTheWay[0].spots[0].x").value(0.4))
     }
 
     @Test
@@ -589,7 +630,10 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
     ) = mapOf("epoch" to epoch, "sourceKind" to kind, "sourceId" to id, "opened" to opened, "items" to items)
 
     /** [MOB] (level [level]) on two far spots of the zone drops potions; [OTHER_MOB] in the cave only gives skinned hides. */
-    private fun farms(level: Int = 10) =
+    private fun farms(
+        level: Int = 10,
+        impSpots: List<Pair<Double, Double>> = listOf(0.2 to 0.5, 0.8 to 0.5),
+    ) =
         contribution(
             "npcs" to
                 listOf(
@@ -597,7 +641,7 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
                         "npcId" to MOB,
                         "name" to "Imp",
                         "facts" to mapOf("levelMin" to level, "levelMax" to level),
-                        "places" to listOf(0.2, 0.8).map { mapOf("mapId" to ZONE, "x" to it, "y" to 0.5) },
+                        "places" to impSpots.map { (x, y) -> mapOf("mapId" to ZONE, "x" to x, "y" to y) },
                     ),
                     mapOf("npcId" to OTHER_MOB, "name" to "Wolf", "places" to listOf(mapOf("mapId" to CAVE, "x" to 0.5, "y" to 0.5))),
                 ),
