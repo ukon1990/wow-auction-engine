@@ -19,13 +19,14 @@ private val RATING_ORDER = listOf(Rating.GOOD, Rating.OK, Rating.FEW_LOOTS)
 /**
  * What one loot of a target gives over its counting sources (`RouteLogic.Targets`): [perLoot] copper (their worth
  * added up), [loots] the most opened of any of them, and of the wanted item (`RouteLogic.WantedPerLoot`) the amount per
- * loot added up and the largest share of loots that held it.
+ * loot added up and the largest share of loots that held it; [kinds] are the counting loot kinds.
  */
 data class TargetWorth(
     val loots: Int,
     val perLoot: Long,
     val wantedPerLoot: Double = 0.0,
     val share: Double = 0.0,
+    val kinds: Set<String> = emptySet(),
 )
 
 /** A route's figures (`RouteLogic` addUp): its targets' loots added up, the rest weighted by each target's loots. */
@@ -44,10 +45,12 @@ fun routeFigures(targets: Collection<TargetWorth>): RouteFigures {
 
 /**
  * `RouteLogic.RateRoutes` and the order of `ItemRoutes`: few loots under [FEW_LOOTS], else good at [GOOD_SHARE] of the
- * best per loot among the others, else ok; sorted by rating, then per loot, at most [MAX_ROUTES].
+ * best per loot among the others, else ok; sorted by rating, then per loot, then [mapId] (the addon leaves ties to
+ * Lua's table order), at most [MAX_ROUTES].
  */
 fun <R> rankRoutes(
     routes: List<R>,
+    mapId: (R) -> Int,
     figures: (R) -> RouteFigures,
 ): List<Pair<R, Rating>> {
     val best = routes.map(figures).filter { it.loots >= FEW_LOOTS }.maxOfOrNull { it.perLoot } ?: 0
@@ -60,6 +63,6 @@ fun <R> rankRoutes(
                     figured.perLoot >= best * GOOD_SHARE -> Rating.GOOD
                     else -> Rating.OK
                 }
-        }.sortedWith(compareBy({ RATING_ORDER.indexOf(it.second) }, { -figures(it.first).perLoot }))
+        }.sortedWith(compareBy({ RATING_ORDER.indexOf(it.second) }, { -figures(it.first).perLoot }, { mapId(it.first) }))
         .take(MAX_ROUTES)
 }

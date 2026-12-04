@@ -50,7 +50,7 @@ data class PriceHouse(
 )
 
 /** Parameters of [pricesCte]; without a house every price is null. */
-private fun PriceHouse?.params(): Map<String, Any?> =
+internal fun PriceHouse?.params(): Map<String, Any?> =
     mapOf("houseId" to this?.houseId, "commodityId" to this?.commodityId, "tsmRegion" to this?.tsmRegion)
 
 /**
@@ -58,7 +58,7 @@ private fun PriceHouse?.params(): Map<String, Any?> =
  * price, the current unit price and sold per day as the market search has it (TSM's, else the house's estimate), the
  * gathering profession of gathering materials and, with [disenchantOn], gear's community disenchant value there.
  */
-private fun pricesCte(
+internal fun pricesCte(
     items: String,
     gameVersionId: Int,
     disenchantOn: PriceHouse? = null,
@@ -80,7 +80,7 @@ private fun pricesCte(
         """.trimIndent()
 }
 
-private fun ResultSet.itemPrice() =
+internal fun ResultSet.itemPrice() =
     ItemPrice(
         vendor = getLong("vendor_price").takeUnless { wasNull() },
         usual = getLong("unit_price").takeUnless { wasNull() },
@@ -88,7 +88,7 @@ private fun ResultSet.itemPrice() =
         disenchant = getLong("disenchant_value").takeUnless { wasNull() },
     )
 
-private fun ResultSet.gatherProfession() = getString("gather_profession")?.let(WorldProfession::forValue)
+internal fun ResultSet.gatherProfession() = getString("gather_profession")?.let(WorldProfession::forValue)
 
 /** Items a place's NPC or object dropped per loot kind (fishing aside). */
 data class ZoneLootRow(
@@ -519,7 +519,7 @@ private const val CAPPED_PLACES = """p AS (
 )"""
 
 /** Loot kinds of each place kind, as rows `(kind, source_kind)`. */
-private val LOOT_KINDS =
+internal val LOOT_KINDS =
     WorldSourceKind.entries
         .flatMap { kind -> kind.lootKinds.map { "SELECT '${kind.place}' AS kind, '$it' AS source_kind" } }
         .joinToString(" UNION ALL ")

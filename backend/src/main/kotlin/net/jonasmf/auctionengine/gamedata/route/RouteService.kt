@@ -1,22 +1,15 @@
 package net.jonasmf.auctionengine.gamedata.route
 
-import net.jonasmf.auctionengine.gamedata.ItemSourceQuery
-import net.jonasmf.auctionengine.gamedata.ItemSourceRepository
 import net.jonasmf.auctionengine.gamedata.NpcFactsRepository
 import net.jonasmf.auctionengine.gamedata.PriceHouse
 import net.jonasmf.auctionengine.gamedata.WorldRepository
 import net.jonasmf.auctionengine.gamedata.WorldService
 import net.jonasmf.auctionengine.gamedata.WorldSourceKind
-import net.jonasmf.auctionengine.gamedata.ZoneLootRow
-import net.jonasmf.auctionengine.gamedata.ZonePlaceRow
 import net.jonasmf.auctionengine.gamedata.contributedGameVersion
 import net.jonasmf.auctionengine.gamedata.localeColumn
 import net.jonasmf.auctionengine.gamedata.map.GameMapCatalog
 import net.jonasmf.auctionengine.gamedata.map.GameMapService
-import net.jonasmf.auctionengine.gamedata.sourceLoot
-import net.jonasmf.auctionengine.gamedata.with
-import net.jonasmf.auctionengine.gamedata.worthByProfession
-import net.jonasmf.auctionengine.generated.model.ItemSourcesDroppedByInner.SourceKind
+import net.jonasmf.auctionengine.generated.model.DataBuild
 import net.jonasmf.auctionengine.generated.model.NpcFacts
 import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.WorldRoutes
@@ -34,8 +27,6 @@ import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /** Assumptions of the estimates (docs/game-maps.md "Farming routes"): running speed, a typical open-world respawn. */
@@ -53,7 +44,9 @@ private const val FALLBACK_SHAPE = 1.5
 /** Mobs more than this many levels above the character are left out. */
 private const val LEVEL_GAP = 3
 
-private val NODE_PROFESSIONS = setOf(WorldProfession.HERBALISM, WorldProfession.MINING)
+/** Routes and maps' raw inputs kept at most; a map's inputs are its places, tallies, priced loot and NPC facts. */
+private const val MAX_CACHED_ROUTES = 500
+private const val MAX_CACHED_MAPS = 1000
 
 private typealias SourceKey = Pair<WorldSourceKind, Int>
 
@@ -67,41 +60,60 @@ private data class RouteKey(
     val locale: String,
 )
 
-/** A source whose loot counts for the professions: its worth per loot and, for the loop, what one kill gives. */
-private class MapTarget(
-    val worth: TargetWorth,
-    val target: RouteTarget<SourceKey>,
+private data class MapKey(
+    val gameVersionId: Int,
+    val house: PriceHouse,
+    val mapId: Int,
+)
+
+/** An NPC or object with places on a map: its spots, its tallies and the patch rule of its main loot. */
+private class MapSource(
+    val spots: List<RoutePlaceRow>,
+    val tallies: List<SourceTally>,
+    val dataBuild: DataBuild?,
+) {
+    val name get() = spots.first().name
+}
+
+/** What a map's routes are computed from, for any professions, level and goal. */
+private class MapInputs(
+    val sources: Map<SourceKey, MapSource>,
+    val facts: Map<Int, NpcFacts>,
 )
 
 /** A map's route: its [targets] (whose figures rank it), [onTheWay] targets and the loop through the targets. */
 private class MapRoute(
     val mapId: Int,
     val loop: RouteLoop<SourceKey>,
-    val rows: Map<SourceKey, List<ZonePlaceRow>>,
+    val sources: Map<SourceKey, MapSource>,
     val targets: Map<SourceKey, TargetWorth>,
     val onTheWay: Map<SourceKey, TargetWorth>,
 ) {
     val figures = routeFigures(targets.values)
 }
 
+/** The addon's target key (`npc:12`), its tie-break after worth. */
+private val SourceKey.addonKey get() = "${first.place}:$second"
+
 /**
- * Farming routes (issue #151): per map, the mobs and nodes whose counted loot gives the goal, rated and ranked like the
- * addon's `RouteLogic` (RouteRating.kt), with their contributed spots clustered into stops and ordered into a loop for
- * the per-hour estimate. Cached per house, goal and options.
+ * Farming routes (issue #151): per map, the mobs and nodes whose counting loot gives the goal, rated and ranked like the
+ * addon's `RouteLogic` (RouteTargets.kt, RouteRating.kt), with their contributed spots clustered into stops and ordered
+ * into a loop for the per-hour estimate. Each map's raw inputs are cached per house, the routes per goal and options.
  */
 @Service
 class RouteService(
     private val world: WorldService,
-    private val repository: WorldRepository,
-    private val itemSources: ItemSourceRepository,
+    private val worldRepository: WorldRepository,
+    private val repository: RouteRepository,
     private val npcFacts: NpcFactsRepository,
     private val portraits: NpcPortraitRepository,
     private val maps: GameMapService,
     private val catalog: GameMapCatalog,
-    private val clock: Clock,
-    @param:Value("\${wae.world.routes-cache:PT5M}") private val cacheFor: Duration,
+    clock: Clock,
+    @param:Value("\${wae.world.routes-cache:PT5M}") cacheFor: Duration,
 ) {
-    private val cache = ConcurrentHashMap<RouteKey, Pair<Instant, WorldRoutes>>()
+    private val results = RouteCache<RouteKey, WorldRoutes>(cacheFor, MAX_CACHED_ROUTES, clock)
+    private val inputs = RouteCache<MapKey, MapInputs>(cacheFor, MAX_CACHED_MAPS, clock)
 
     @Suppress("LongParameterList")
     fun routes(
@@ -125,30 +137,30 @@ class RouteService(
             }
         val house = world.priceHouse(version, region, realmSlug) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown realm")
         val key = RouteKey(version.id, house, wanted, mapId, world.professions(version, requested, subject), level, localeColumn(locale))
-        val now = clock.instant()
-        cache[key]?.takeIf { it.first.plus(cacheFor).isAfter(now) }?.let { return it.second }
-        cache.entries.removeIf { !it.value.first.plus(cacheFor).isAfter(now) }
-        return compute(gameVersion, key).also { cache[key] = now to it }
+        // Map names take the request's locale; the key's column only tells cached results apart.
+        return results.get(key) { compute(gameVersion, locale, key) }
     }
 
     private fun compute(
         gameVersion: String,
+        locale: String?,
         key: RouteKey,
     ): WorldRoutes {
         val mapIds =
             when {
                 key.mapId != null -> listOf(key.mapId)
-                key.itemId != null -> itemMaps(key)
-                else -> repository.placesPerMap(key.gameVersionId).keys.toList()
+                key.itemId != null -> repository.itemMaps(key.gameVersionId, key.itemId)
+                else -> worldRepository.placesPerMap(key.gameVersionId).keys.sorted()
             }
         val tables = catalog.tables(contributedGameVersion(gameVersion))
         val routes =
             mapIds.mapNotNull { mapId ->
                 val yards = tables?.mainAssignment(mapId)?.let { (it.maxY - it.minY) / (it.uiMax.first - it.uiMin.first) to (it.maxX - it.minX) / (it.uiMax.second - it.uiMin.second) }
-                mapRoute(key, mapId, yards ?: (FALLBACK_WIDTH_YARDS to FALLBACK_WIDTH_YARDS / (tables?.shape(mapId) ?: FALLBACK_SHAPE)))
+                val mapKey = MapKey(key.gameVersionId, key.house, mapId)
+                mapRoute(key, mapId, inputs.get(mapKey) { load(mapKey) }, yards ?: (FALLBACK_WIDTH_YARDS to FALLBACK_WIDTH_YARDS / (tables?.shape(mapId) ?: FALLBACK_SHAPE)))
             }
-        val rated = rankRoutes(routes) { it.figures }
-        val names = maps.maps(gameVersion, rated.map { it.first.mapId }, key.locale).associate { it.id to it.name }
+        val rated = rankRoutes(routes, { it.mapId }) { it.figures }
+        val names = maps.maps(gameVersion, rated.map { it.first.mapId }, locale).associate { it.id to it.name }
         val npcIds = rated.flatMap { (route) -> (route.targets.keys + route.onTheWay.keys).filter { it.first == WorldSourceKind.NPC }.map { it.second } }
         val portraitUrls = portraits.urls(key.gameVersionId, npcIds)
         return WorldRoutes(
@@ -160,11 +172,22 @@ class RouteService(
         )
     }
 
-    /** Maps with places of the sources that dropped the item. */
-    private fun itemMaps(key: RouteKey): List<Int> {
-        val sources = itemSources.droppedBy(ItemSourceQuery(key.itemId!!, key.gameVersionId, key.locale))
-        val (objects, npcs) = sources.partition { it.sourceKind == SourceKind.OBJECT }
-        return itemSources.places(key.gameVersionId, npcs.map { it.sourceId }.toSet(), objects.map { it.sourceId }.toSet()).map { it.mapId }.distinct()
+    /** The map's sources with their spots, tallies and priced loot, and its NPCs' facts. */
+    private fun load(map: MapKey): MapInputs {
+        val places = repository.places(map.gameVersionId, map.mapId).groupBy { row -> row.kind to row.refId }
+        if (places.isEmpty()) return MapInputs(emptyMap(), emptyMap())
+        val tallies = repository.tallies(map.gameVersionId, map.mapId).groupBy { row -> row.kind to row.refId }
+        val loot = repository.loot(map.gameVersionId, map.mapId, map.house).groupBy { row -> Triple(row.kind, row.refId, row.sourceKind) }
+        val sources =
+            places.mapValues { (source, spots) ->
+                val rows = tallies[source].orEmpty().sortedBy { row -> row.sourceKind != source.first.lootKinds.first() }
+                MapSource(
+                    spots,
+                    rows.map { row -> SourceTally(row.sourceKind, row.opened, row.coin, loot[Triple(source.first, source.second, row.sourceKind)].orEmpty()) },
+                    rows.firstNotNullOfOrNull { row -> row.dataBuild },
+                )
+            }
+        return MapInputs(sources, npcFacts.facts(map.gameVersionId, places.keys.filter { source -> source.first == WorldSourceKind.NPC }.map { source -> source.second }))
     }
 
     /**
@@ -175,67 +198,24 @@ class RouteService(
     private fun mapRoute(
         key: RouteKey,
         mapId: Int,
+        inputs: MapInputs,
         yards: Pair<Double, Double>,
     ): MapRoute? {
-        val rows = repository.zonePlaces(key.gameVersionId, mapId).filter { it.kills > 0 }.groupBy { it.kind to it.refId }
-        if (rows.isEmpty()) return null
-        val loot = repository.zoneLoot(key.gameVersionId, mapId, key.house).groupBy { it.kind to it.refId }
-        val facts = npcFacts.facts(key.gameVersionId, rows.keys.filter { it.first == WorldSourceKind.NPC }.map { it.second })
-        val counting = rows.mapNotNull { (source, spots) -> target(key, source, spots.first(), loot[source].orEmpty(), facts[source.second]) }
-        val inLevel = { it: MapTarget -> key.level == null || facts[it.target.key.second].inRange(key.level) }
-        val (inRange, outOfRange) = counting.filter { key.itemId == null || it.worth.wantedPerLoot > 0 }.partition(inLevel)
-        if (inRange.isEmpty() || outOfRange.size > inRange.size || (key.itemId == null && inRange.all { it.worth.perLoot <= 0 })) return null
-        val types = inRange.map { it.target.key.first }.toSet()
-        val onTheWay = if (key.itemId == null) emptyList() else counting.filter { it.target.key.first !in types && inLevel(it) }
-        val spots = inRange.map { it.target }.flatMap { target -> rows.getValue(target.key).map { RouteSpot(target, it.x * yards.first, it.y * yards.second) } }
-        val loop = PACE.bestLoop(clusterStops(spots, STOP_RADIUS_YARDS))
-        val byKey = { targets: List<MapTarget> -> targets.associate { it.target.key to it.worth } }
-        return MapRoute(mapId, loop.copy(stops = loop.stops.map { it.copy(x = it.x / yards.first, y = it.y / yards.second) }), rows, byKey(inRange), byKey(onTheWay))
-    }
-
-    /**
-     * The source as a target when its loot counts for the professions (`RouteLogic.SourceCounts`: a herb or ore node
-     * needs its profession). Kill loot always counts, gathering with its profession, pockets with Pickpocket.
-     */
-    private fun target(
-        key: RouteKey,
-        source: SourceKey,
-        row: ZonePlaceRow,
-        loot: List<ZoneLootRow>,
-        facts: NpcFacts?,
-    ): MapTarget? {
-        val needs = loot.filter { it.sourceKind == source.first.lootKinds.first() }.mapNotNull { it.item.profession }.filter { it in NODE_PROFESSIONS }
-        if (source.first == WorldSourceKind.OBJECT && needs.isNotEmpty() && needs.none { it in key.professions }) return null
-        val gathers = loot.any { it.sourceKind == "gather" && it.item.profession in key.professions }
-        val pickpockets = WorldProfession.PICKPOCKET in key.professions
-        val parts =
-            listOfNotNull(
-                source.first.lootKinds.first() to row.kills,
-                ("gather" to row.gatherKills).takeIf { gathers },
-                ("pickpocket" to row.pickpockets).takeIf { pickpockets },
-            ).filter { it.second > 0 }
-        val (wanted, share) = key.itemId?.let { wanted(it, key.professions, parts, loot) } ?: (0.0 to 0.0)
-        val worth = TargetWorth(parts.maxOf { it.second }, row.sourceLoot(loot).worthByProfession().with(key.professions), wanted, share)
-        val perKill = if (key.itemId == null) worth.perLoot.toDouble() else wanted
-        return MapTarget(worth, RouteTarget(source, perKill, SECONDS_PER_KILL + if (gathers) SECONDS_PER_GATHER else 0, facts?.seenAtOnce))
-    }
-
-    /**
-     * `RouteLogic.WantedPerLoot` over the counting [parts] (loot kind and loots): the item's amount per loot added up, and
-     * the largest share of loots that held it. Gathering counts only results of an applied profession.
-     */
-    private fun wanted(
-        itemId: Int,
-        professions: List<WorldProfession>,
-        parts: List<Pair<String, Int>>,
-        loot: List<ZoneLootRow>,
-    ): Pair<Double, Double> {
-        val perPart =
-            parts.map { (kind, opened) ->
-                val items = loot.filter { it.sourceKind == kind && it.itemId == itemId && (kind != "gather" || it.item.profession in professions) }
-                items.sumOf { it.item.amount }.toDouble() / opened to items.sumOf { it.held }.toDouble() / opened
+        val counting = inputs.sources.mapNotNull { (source, input) -> targetWorth(input.tallies, key.professions, key.itemId)?.let { source to it } }
+        val inLevel = { source: SourceKey -> key.level == null || source.first != WorldSourceKind.NPC || inputs.facts[source.second].inRange(key.level) }
+        val (inRange, outOfRange) = counting.filter { key.itemId == null || it.second.wantedPerLoot > 0 }.partition { inLevel(it.first) }
+        if (inRange.isEmpty() || outOfRange.size > inRange.size || (key.itemId == null && inRange.all { it.second.perLoot <= 0 })) return null
+        val types = inRange.map { it.first.first }.toSet()
+        val onTheWay = if (key.itemId == null) emptyList() else counting.filter { it.first.first !in types && inLevel(it.first) }
+        val spots =
+            inRange.flatMap { (source, worth) ->
+                val perKill = if (key.itemId == null) worth.perLoot.toDouble() else worth.wantedPerLoot
+                val seconds = SECONDS_PER_KILL + if ("gather" in worth.kinds) SECONDS_PER_GATHER else 0
+                val target = RouteTarget(source, perKill, seconds, inputs.facts[source.second]?.seenAtOnce.takeIf { source.first == WorldSourceKind.NPC })
+                inputs.sources.getValue(source).spots.map { RouteSpot(target, it.x * yards.first, it.y * yards.second) }
             }
-        return perPart.sumOf { it.first } to (perPart.maxOfOrNull { it.second } ?: 0.0)
+        val loop = PACE.bestLoop(clusterStops(spots, STOP_RADIUS_YARDS))
+        return MapRoute(mapId, loop.copy(stops = loop.stops.map { it.copy(x = it.x / yards.first, y = it.y / yards.second) }), inputs.sources, inRange.toMap(), onTheWay.toMap())
     }
 }
 
@@ -251,8 +231,8 @@ private fun MapRoute.toModel(
     portraitUrls: Map<Int, String>,
     item: Boolean,
 ): WorldRoutesRoutesInner {
-    val places = targets.keys.flatMap { rows.getValue(it) }
-    val name = { source: SourceKey -> rows.getValue(source).first().name }
+    val places = targets.keys.flatMap { sources.getValue(it).spots }
+    val name = { source: SourceKey -> sources.getValue(source).name }
     val portrait = { (kind, refId): SourceKey -> portraitUrls[refId].takeIf { kind == WorldSourceKind.NPC } }
     return WorldRoutesRoutesInner(
         mapId = mapId,
@@ -290,17 +270,17 @@ private fun MapRoute.toModel(
                 )
             },
         onTheWay =
-            onTheWay.map { (source, worth) ->
+            onTheWay.entries.sortedWith(compareByDescending<Map.Entry<SourceKey, TargetWorth>> { it.value.perLoot }.thenBy { it.key.addonKey }).map { (source, worth) ->
                 WorldRoutesRoutesInnerOnTheWayInner(
                     kind = WorldRoutesRoutesInnerOnTheWayInner.Kind.forValue(source.first.place),
                     refId = source.second,
                     perLoot = worth.perLoot,
                     loots = worth.loots,
-                    spots = rows.getValue(source).map { WorldRoutesRoutesInnerOnTheWayInnerSpotsInner(it.x, it.y) },
+                    spots = sources.getValue(source).spots.map { WorldRoutesRoutesInnerOnTheWayInnerSpotsInner(it.x, it.y) },
                     name = name(source),
                     portraitUrl = portrait(source),
                 )
-            }.sortedByDescending { it.perLoot },
-        dataBuild = targets.keys.mapNotNull { rows.getValue(it).first().dataBuild }.maxByOrNull { it.scope.ordinal },
+            },
+        dataBuild = targets.keys.mapNotNull { sources.getValue(it).dataBuild }.maxByOrNull { it.scope.ordinal },
     )
 }

@@ -245,31 +245,46 @@ on the NPC page is diluted; the per-kill values do not depend on it.
 
 `GET /api/world/{gameVersion}/routes` (#151, `gamedata/route/`; `region` and `realmSlug` required, `goal=gold|item`
 with `itemId`, optional `mapId`, `professions` as for zone places, `level`): one route per map, up to 10, best first.
-`RouteService` reads each map's places and loot through `WorldRepository.zonePlaces`/`zoneLoot` (so the gathering
-filter and the patch rule apply); `RoutePlanner` is the pure loop maths, `RouteRating` the addon's rating. The item goal only looks at maps with places of
-the item's loot sources (`ItemSourceRepository`).
+`RouteRepository` reads each map's places, loot tallies (loots opened and coin per loot kind) and priced loot whole,
+without the World page's place cap, under the gathering filter and the patch rule; `RouteTargets` and `RouteRating`
+port the addon's maths, `RoutePlanner` is the loop. The item goal looks at every map with a place of an NPC or object
+whose counted loot held the item.
 
-Routes are **rated and ranked exactly like the Tradewright addon** (`RouteLogic.Targets`, `WantedPerLoot`, `ItemRoutes`,
-`RateRoutes`); the constants (`FEW_LOOTS`, `GOOD_SHARE`, `MAX_ROUTES`) and the maths live in `RouteRating.kt`. Item
-values follow the website's rules (World value: `worthByProfession`, the patch rule); the per-loot structure is the
-addon's.
+Which targets count, what they are worth per loot, and how routes are rated and ranked follow the Tradewright addon's
+`RouteLogic` (`Targets`, `SourceCounts`, `GatheringProfession`, `SourceWorth`, `WantedPerLoot`, `ItemRoutes`,
+`RateRoutes`); the constants (`FEW_LOOTS`, `GOOD_SHARE`, `MAX_ROUTES`) live in `RouteRating.kt`.
 
-- **Targets** (as `SourceCounts`): mobs and nodes with kills or loots seen. Kill loot always counts, gathering from
-  the corpse only results of an applied profession, pockets only with Pickpocket; a node whose loot holds herbs or ore
-  (Herb, Metal & Stone) needs Herbalism or Mining, a chest counts for everyone. A target's `perLoot` is its counting
-  worth per loot (`worthWithProfessions`), its `loots` the most loots of any counting source.
-- **Item goal:** a map's route has the targets whose wanted amount per loot is above 0 (`wantedPerLoot`: amount ÷
-  opened added up over the counting sources; `share`: the largest held ÷ opened of them). The map's targets of a type
-  (mob or node) the route has none of are listed in `onTheWay` ("Mobs on the way"); they are not in the stops, the
-  figures, the rating or the order. **Gold goal:** every counting target on the map (the addon has no per-map gold
-  route, so the same sums are used); a map whose targets are worth nothing has no route.
+- **Tallies:** a mob is up to three tallies (kills, gathering from its corpse, pickpocketing), a node or chest one.
+  Each tally's worth per loot is its coin and items over **its own** loots opened (`SourceWorth`): gathering is divided
+  by the gathers done, not by the gatherers' kills as on the World page.
+- **Which count** (`SourceCounts`): kills always, pockets with Pickpocket. A corpse's and an object's gathering
+  profession is the one whose materials (Trade Goods 6 Leather, 7 Metal & Stone, 9 Herb) most of its loots held
+  (`GatheringProfession`); with that profession the **whole** tally counts (elemental, parts and other items too),
+  without it none of it. An object with no gathering materials is a chest and counts for everyone; as in the addon,
+  one held herb or ore makes it a node. Every tally needs loots opened; a mob that was only skinned or only
+  pickpocketed is still a target.
+- **Target:** `perLoot` is its counting tallies' worth added up, `loots` the most loots opened of any of them; the
+  wanted item's `wantedPerLoot` is its amount per loot added up over them and `share` the largest held ÷ opened.
+  Disenchanting is not part of it (the addon's `SourceWorth` has no such term), so Enchanting changes no route.
+- **Item goal:** a map's route has the targets with the item; the map's targets of a type (mob or node) the route has
+  none of are `onTheWay`, ordered by worth per loot and then the addon's key (`npc:12`, compared as text); they are
+  not in the stops, figures, rating or order.
 - **Figures:** `loots` = Σ target loots; `perLoot` = round(Σ target perLoot × loots ÷ loots); `wantedPerLoot` and
   `share` weighted the same way. For the item goal `perLoot` is still the whole worth per loot, as in the addon.
 - **Rating:** `fewLoots` under 20 loots (`FEW_LOOTS`), else `good` at 75% (`GOOD_SHARE`) or more of the best
-  `perLoot` among routes that are not `fewLoots`, else `ok`. Sorted by rating (good, ok, fewLoots), then `perLoot`;
-  at most 10. `dataBuild` is the oldest patch rule among the targets; `players` the most accounts behind any one spot.
-- **Level (website only):** with `level`, mobs whose lowest seen level is more than 3 above it, and "??" bosses, are
-  left out; a map loses its route when more of its targets are out of range than in. Unknown levels count as in range.
+  `perLoot` among routes that are not `fewLoots`, else `ok`. Sorted by rating (good, ok, fewLoots), then `perLoot`,
+  then map id (the addon leaves ties to table order). `dataBuild` is the oldest patch rule among the targets; `players`
+  the most accounts behind any one spot.
+
+What the website adds to the addon's routes:
+
+- **Gold goal:** the addon only routes items; the gold route of a map takes every counting target with the same sums,
+  and a map whose targets are all worth nothing has none.
+- **Level:** with `level`, mobs whose lowest seen level is more than 3 above it, and "??" bosses, are left out; a map
+  loses its route when more of its targets are out of range than in. Unknown levels count as in range.
+- **Item values:** the website's item value (`FarmLogic.ItemValue` on the requested house's prices) and community
+  loot under the patch rule (#149) instead of the player's own loot.
+- **Loop and per hour:** below; display only.
 
 The loop and per hour are **website-only estimates** for display; they never change the rating or the order:
 
@@ -283,9 +298,14 @@ The loop and per hour are **website-only estimates** for display; they never cha
   applied profession gathers from the corpse. Per hour = per lap × 3600 ÷ max(lap, 300 s respawn): a short lap waits
   for its spawns; copper for gold, the item for the item goal. The response states these assumptions
   (`assumptions`).
-- **Cost:** two queries per map plus NPC facts, so a cold request over every map of a game version takes about a
-  second on the branch data (14 Forever maps); results are cached per game version, house, goal, item, map,
-  professions, level and locale for `wae.world.routes-cache` (default 5 minutes).
+- **Cost:** three queries per map (places, tallies, priced loot) plus its NPC facts, cached per game version, house
+  and map; professions, level and goal are applied in memory, so other options on a house reuse them. Finished
+  responses are cached per game version, house, goal, item, map, professions, level and locale. Both caches keep
+  entries for `wae.world.routes-cache` (default 5 minutes), are bounded (500 responses, 1000 maps) and compute a key
+  once when requests for it arrive together. Measured on the branch data (Forever, 14 maps, at most 357 places on
+  one): the gold goal for a new house takes about 0.45–0.55 s (3.8 s for the very first request after a start, which
+  also loads the game's map tables); other professions, levels or an item on that house then take 25–90 ms, and a
+  repeated request about 10 ms. Without the place cap, a map's cost grows with its places.
 
 ## Decisions
 
