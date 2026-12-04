@@ -12,6 +12,11 @@ data class AnalyticsProperties(
     /** Log lines of failed requests (`request_log`): kept this long and never more than [requestLogMaxRows]. */
     val requestLogRetention: Duration = Duration.ofDays(7),
     val requestLogMaxRows: Int = 200_000,
+    /** Trace spans (`request_trace_span`) of failed, slow (over [traceSlowMs]) or sampled requests. */
+    val traceRetention: Duration = Duration.ofDays(7),
+    val traceMaxRows: Int = 300_000,
+    val traceSlowMs: Long = 1_000,
+    val traceSampleRate: Double = 0.01,
     val maxEventsPerMinute: Int = 120,
     /** Optional DB-IP / MaxMind country `.mmdb` file; without it the country is not recorded. */
     val geoIpDatabase: String? = null,
@@ -22,6 +27,7 @@ data class AnalyticsProperties(
             "Server metrics retention must be positive"
         }
         require(requestLogMaxRows > 0) { "requestLogMaxRows must be positive" }
+        require(traceMaxRows > 0) { "traceMaxRows must be positive" }
         require(maxEventsPerMinute > 0) { "maxEventsPerMinute must be positive" }
     }
 }

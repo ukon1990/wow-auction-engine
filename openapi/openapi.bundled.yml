@@ -473,6 +473,29 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/admin-request-log-line'
+  /admin/analytics/traces/{correlationId}:
+    get:
+      tags:
+        - AdminAnalytics
+      operationId: getAdminTrace
+      summary: Gets the trace spans of one request by its correlation id
+      description: Only requests that failed, logged a warning or error, took longer than app.tracing.slow-ms or were sampled keep their spans, for app.analytics.trace-retention (7 days by default). An unknown id returns an empty list.
+      parameters:
+        - name: correlationId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        '200':
+          description: Spans ordered by start, at most 500
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/admin-trace-span'
   /analytics/events:
     post:
       tags:
@@ -4033,6 +4056,8 @@ components:
       $ref: '#/components/schemas/admin-analytics-minute'
     AdminRequestLogLine:
       $ref: '#/components/schemas/admin-request-log-line'
+    AdminTraceSpan:
+      $ref: '#/components/schemas/admin-trace-span'
     AdminAnalyticsBreakdowns:
       $ref: '#/components/schemas/admin-analytics-breakdowns'
     AdminAnalyticsVital:
@@ -5991,12 +6016,46 @@ components:
         message:
           type: string
           description: The message with its stack trace, cut at 4000 characters.
+    admin-trace-span:
+      type: object
+      description: One span of a traced request or background job (HTTP request, SQL statement, outbound call, service method), kept only when the request failed, logged a warning or error, was slow, or was sampled.
+      required:
+        - correlationId
+        - traceId
+        - spanId
+        - name
+        - startedAt
+        - durationMicros
+        - attributes
+      properties:
+        correlationId:
+          type: string
+          description: The request's correlation id; the trace id for background jobs.
+        traceId:
+          type: string
+        spanId:
+          type: string
+        parentId:
+          type: string
+          description: Parent span id; absent on the trace's root span.
+        name:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        durationMicros:
+          type: integer
+          format: int64
+        attributes:
+          type: string
+          description: A few safe attributes as `key=value` pairs separated by `, ` (route, status, masked SQL, host).
     admin-analytics-minute:
       type: object
-      description: 'Drilldown of one server minute: API routes of the surrounding hour (route timings are kept per hour) and the log lines of failed requests in that minute.'
+      description: 'Drilldown of one server minute: API routes of the surrounding hour (route timings are kept per hour) and the log lines and trace spans of failed or slow requests in that minute.'
       required:
         - apiRoutes
         - logs
+        - spans
       properties:
         apiRoutes:
           type: array
@@ -6006,6 +6065,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/admin-request-log-line'
+        spans:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-trace-span'
     analytics-event:
       type: object
       description: One anonymous event. Free text is never sent; `name` is a route template, event, metric or error name.

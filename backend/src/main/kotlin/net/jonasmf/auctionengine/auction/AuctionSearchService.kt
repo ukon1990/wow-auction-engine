@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction
 
+import io.micrometer.observation.annotation.Observed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -69,6 +70,7 @@ class AuctionSearchService(
 ) {
     private val log = LoggerFactory.getLogger(AuctionSearchService::class.java)
 
+    @Observed(name = "auction.search")
     fun search(
         regionCode: String,
         realmSlug: String,

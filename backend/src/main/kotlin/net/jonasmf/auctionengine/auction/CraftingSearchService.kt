@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction
 
+import io.micrometer.observation.annotation.Observed
 import net.jonasmf.auctionengine.auction.repository.AuctionSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRepository
 import net.jonasmf.auctionengine.auction.repository.CraftingSearchRequest
@@ -56,6 +57,7 @@ class CraftingSearchService(
             "destroyMargin",
         )
 
+    @Observed(name = "crafting.search")
     fun search(
         regionCode: String,
         realmSlug: String,

@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { map, of } from 'rxjs';
+import { forkJoin, map, of } from 'rxjs';
 
 import {
   AdminAnalyticsApiService,
   AdminAnalyticsMinute,
   AdminRequestLogLine,
+  AdminTraceSpan,
 } from '@api/generated';
 import { AdminCopyTextComponent } from '../shared/admin-copy-text.component';
 import { AdminModalComponent } from '../shared/admin-modal.component';
 import { AdminPagedTableComponent } from '../status/admin-paged-table.component';
+import { AdminTraceWaterfallComponent } from './admin-trace-waterfall.component';
 import {
   ErrorRow,
   MinuteRow,
@@ -21,7 +23,12 @@ import {
 /** Drilldown of an error (its server log chain) or a slowest minute (its numbers, routes and failed requests). */
 @Component({
   selector: 'app-admin-analytics-detail',
-  imports: [AdminCopyTextComponent, AdminModalComponent, AdminPagedTableComponent],
+  imports: [
+    AdminCopyTextComponent,
+    AdminModalComponent,
+    AdminPagedTableComponent,
+    AdminTraceWaterfallComponent,
+  ],
   template: `
     <app-admin-modal
       [open]="!!error() || !!minute()"
@@ -98,6 +105,11 @@ import {
           />
         }
 
+        <h3 class="font-semibold">Trace</h3>
+        @if (!details.isLoading() && !details.error()) {
+          <app-admin-trace-waterfall [spans]="spans()" [emptyMessage]="emptyTrace()" />
+        }
+
         <h3 class="font-semibold">Server log</h3>
         @if (details.isLoading()) {
           <p class="text-sm text-on-surface-variant">Loading…</p>
@@ -147,9 +159,10 @@ export class AdminAnalyticsDetailComponent {
     stream: ({ params }) => {
       if (params.at) return this.api.getAdminAnalyticsMinute(params.at);
       if (params.correlationId) {
-        return this.api
-          .getAdminRequestLog(params.correlationId)
-          .pipe(map((logs): AdminAnalyticsMinute => ({ apiRoutes: [], logs })));
+        return forkJoin([
+          this.api.getAdminRequestLog(params.correlationId),
+          this.api.getAdminTrace(params.correlationId),
+        ]).pipe(map(([logs, spans]): AdminAnalyticsMinute => ({ apiRoutes: [], logs, spans })));
       }
       return of(null);
     },
@@ -167,6 +180,12 @@ export class AdminAnalyticsDetailComponent {
   protected readonly logs = computed<AdminRequestLogLine[]>(() => {
     return this.details.value()?.logs ?? [];
   });
+  protected readonly spans = computed<AdminTraceSpan[]>(() => this.details.value()?.spans ?? []);
+  protected readonly emptyTrace = computed(() =>
+    this.minute()
+      ? 'No failed, slow or sampled requests traced in that minute.'
+      : 'No trace for this id. Only requests that failed, logged a warning, were slow or were sampled keep their spans, for 7 days.',
+  );
   protected readonly routes = computed<RouteRow[]>(() => {
     return (this.details.value()?.apiRoutes ?? []).map(toRouteRow);
   });

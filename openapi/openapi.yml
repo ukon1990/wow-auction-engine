@@ -89,6 +89,8 @@ paths:
     $ref: ./paths/analytics.yml#/getMinute
   /admin/analytics/request-logs/{correlationId}:
     $ref: ./paths/analytics.yml#/getRequestLog
+  /admin/analytics/traces/{correlationId}:
+    $ref: ./paths/analytics.yml#/getTrace
   /analytics/events:
     $ref: ./paths/analytics.yml#/recordEvents
   /admin/sql/execute:
@@ -289,6 +291,8 @@ components:
       $ref: ./components/schemas/analytics/admin-analytics-minute.yml
     AdminRequestLogLine:
       $ref: ./components/schemas/analytics/admin-request-log-line.yml
+    AdminTraceSpan:
+      $ref: ./components/schemas/analytics/admin-trace-span.yml
     AdminAnalyticsBreakdowns:
       $ref: ./components/schemas/analytics/admin-analytics-breakdowns.yml
     AdminAnalyticsVital:

@@ -79,6 +79,31 @@ getRequestLog:
                             type: array
                             items:
                                 $ref: "../openapi.yml#/components/schemas/AdminRequestLogLine"
+getTrace:
+    get:
+        tags:
+            - AdminAnalytics
+        operationId: getAdminTrace
+        summary: Gets the trace spans of one request by its correlation id
+        description: >-
+            Only requests that failed, logged a warning or error, took longer than app.tracing.slow-ms or were sampled
+            keep their spans, for app.analytics.trace-retention (7 days by default). An unknown id returns an empty list.
+        parameters:
+            -   name: correlationId
+                in: path
+                required: true
+                schema:
+                    type: string
+                    maxLength: 36
+        responses:
+            "200":
+                description: Spans ordered by start, at most 500
+                content:
+                    application/json:
+                        schema:
+                            type: array
+                            items:
+                                $ref: "../openapi.yml#/components/schemas/AdminTraceSpan"
 getMinute:
     get:
         tags:

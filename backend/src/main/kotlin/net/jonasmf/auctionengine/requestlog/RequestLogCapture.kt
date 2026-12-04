@@ -8,6 +8,7 @@ import ch.qos.logback.core.AppenderBase
 import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
 import net.jonasmf.auctionengine.interceptor.CORRELATION_ID_MDC_KEY
+import net.jonasmf.auctionengine.tracing.TraceCapture
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -36,6 +37,7 @@ data class RequestLogLine(
 class RequestLogCapture(
     private val repository: RequestLogRepository,
     private val clock: Clock,
+    private val traces: TraceCapture,
 ) : AppenderBase<ILoggingEvent>() {
     private class Buffer(
         val startedAt: Instant,
@@ -69,9 +71,32 @@ class RequestLogCapture(
         val buffer =
             open[correlationId]
                 ?: if (open.size < MAX_OPEN_REQUESTS) open.computeIfAbsent(correlationId) { Buffer(clock.instant()) } else return
-        if (event.level.isGreaterOrEqual(Level.WARN)) buffer.important = true
+        if (event.level.isGreaterOrEqual(Level.WARN)) {
+            buffer.important = true
+            traces.markImportant(correlationId)
+        }
         if (buffer.size.incrementAndGet() > MAX_LINES_PER_REQUEST) return
         buffer.lines.add(event.toLine(correlationId))
+    }
+
+    /** Records an exception that escaped the handler, with its stack trace, since the container logs it without MDC. */
+    fun failed(
+        correlationId: String,
+        error: Throwable,
+    ) {
+        val buffer = open[correlationId] ?: if (open.size < MAX_OPEN_REQUESTS) open.computeIfAbsent(correlationId) { Buffer(clock.instant()) } else return
+        buffer.important = true
+        traces.markImportant(correlationId)
+        if (buffer.size.incrementAndGet() > MAX_LINES_PER_REQUEST) return
+        buffer.lines.add(
+            RequestLogLine(
+                correlationId = correlationId,
+                loggedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC),
+                level = Level.ERROR.toString(),
+                logger = "request",
+                message = ("Request failed: " + error.stackTraceToString()).take(MAX_MESSAGE_LENGTH),
+            ),
+        )
     }
 
     /** Called when the request's filter chain returns; keeps its lines when anything went wrong. */

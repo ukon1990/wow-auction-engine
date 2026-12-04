@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction
 
+import io.micrometer.observation.annotation.Observed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -93,6 +94,7 @@ class AuctionItemDetailService(
     private val detailRepository: AuctionItemDetailRepository,
     private val factionPriceRepository: FactionPriceRepository,
 ) {
+    @Observed(name = "item.detail")
     fun itemDetail(
         regionCode: String,
         realmSlug: String,

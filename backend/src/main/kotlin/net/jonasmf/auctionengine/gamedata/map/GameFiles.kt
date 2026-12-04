@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.gamedata.map
 
+import io.micrometer.observation.ObservationRegistry
 import net.jonasmf.auctionengine.interceptor.correlationHeadersFilter
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.stereotype.Component
@@ -44,10 +45,13 @@ interface GameFiles {
 
 /** [GameFiles] from wago.tools, which serves every build's tables and files without authentication. */
 @Component
-class WagoGameFiles : GameFiles {
+class WagoGameFiles(
+    observations: ObservationRegistry,
+) : GameFiles {
     private val webClient =
         WebClient
             .builder()
+            .observationRegistry(observations)
             .baseUrl(WAGO)
             .codecs { it.defaultCodecs().maxInMemorySize(MAX_IN_MEMORY_BYTES) }
             .filter(correlationHeadersFilter())

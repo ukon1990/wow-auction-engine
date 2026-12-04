@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.config
 
+import io.micrometer.observation.ObservationRegistry
 import net.jonasmf.auctionengine.integration.blizzard.authHeaderFilterFunction
 import net.jonasmf.auctionengine.interceptor.correlationHeadersFilter
 import net.jonasmf.auctionengine.integration.blizzard.AuthService
@@ -22,14 +23,16 @@ fun blizzardExchangeStrategies(): ExchangeStrategies =
             codecs.defaultCodecs().jacksonJsonEncoder(JacksonJsonEncoder(JsonMappers.blizzardApi))
         }.build()
 
-fun blizzardWebClientBuilder(): WebClient.Builder = WebClient.builder().exchangeStrategies(blizzardExchangeStrategies())
+fun blizzardWebClientBuilder(observations: ObservationRegistry = ObservationRegistry.NOOP): WebClient.Builder =
+    WebClient.builder().exchangeStrategies(blizzardExchangeStrategies()).observationRegistry(observations)
 
 @Configuration
 class WebClientConfig(
     private val blizzardApiProperties: BlizzardApiProperties,
+    private val observations: ObservationRegistry,
 ) {
     @Bean
-    fun webClientBuilder(): WebClient.Builder = blizzardWebClientBuilder()
+    fun webClientBuilder(): WebClient.Builder = blizzardWebClientBuilder(observations)
 
     @Bean
     fun webClientWithAuth(authService: AuthService): WebClient =

@@ -1,5 +1,7 @@
 package net.jonasmf.auctionengine.schedules
 
+import io.micrometer.observation.Observation
+import io.micrometer.observation.ObservationRegistry
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Component
@@ -17,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class BackgroundWorkLauncher(
     @Qualifier("auctionWorkExecutor") private val auctionLane: Executor,
     @Qualifier("backgroundWorkExecutor") private val workLane: PriorityLane,
+    private val observations: ObservationRegistry = ObservationRegistry.NOOP,
 ) {
     private val log = LoggerFactory.getLogger(BackgroundWorkLauncher::class.java)
     private val activeTasks = ConcurrentHashMap.newKeySet<String>()
@@ -61,7 +64,8 @@ class BackgroundWorkLauncher(
             Runnable {
                 activeTasks.add(taskName)
                 try {
-                    block()
+                    // A `job` trace root, kept only when the job fails (TraceCapture).
+                    Observation.createNotStarted("job", observations).contextualName(taskName).highCardinalityKeyValue("job", taskName).observe(Runnable { block() })
                 } catch (error: Exception) {
                     log.error("Background task {} failed.", taskName, error)
                 } finally {

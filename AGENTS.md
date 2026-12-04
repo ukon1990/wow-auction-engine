@@ -93,8 +93,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   Blizzard media fetches with retry, on-demand S3 storage per prefix), and an optional floating mini monitor on every page
   ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
-  per-minute server load, in searchable, sortable tables; errors and slow minutes open a drilldown with the server log
-  lines of failed requests (`request_log`); both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
+  per-minute server load, in searchable, sortable tables; errors and slow minutes open a drilldown with a trace waterfall
+  (`request_trace_span`) and the server log lines of failed requests (`request_log`); both can feed the mini monitor ([`docs/analytics.md`](docs/analytics.md)).
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup (auction updates
   on their own 3-thread lane, all other jobs one at a time, stats before maintenance: `schedules/BackgroundWorkLauncher.kt`), a nightly
   refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
@@ -133,7 +133,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   the stack trace of code holding a connection longer than that.
 - Analytics (`docs/analytics.md`): `WAE_ANALYTICS_ENABLED`, `WAE_ANALYTICS_RETENTION`,
   `WAE_ANALYTICS_SERVER_METRICS_RETENTION`, `WAE_ANALYTICS_REQUEST_LOG_RETENTION`, `WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS`,
-  `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
+  `WAE_ANALYTICS_TRACE_RETENTION`, `WAE_ANALYTICS_TRACE_MAX_ROWS`, `WAE_ANALYTICS_TRACE_SLOW_MS`,
+  `WAE_ANALYTICS_TRACE_SAMPLE_RATE`, `WAE_TRACING_ENABLED`, `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
   `WAE_ANALYTICS_GEOIP_DATABASE` (backend).
 - Pages need synced data: the first Blizzard sync starts about 30 s after backend start and needs
   `BLIZZARD_CLIENT_ID`/`BLIZZARD_CLIENT_SECRET`.

@@ -9,6 +9,9 @@ import net.jonasmf.auctionengine.generated.model.AnalyticsEventBatch
 import net.jonasmf.auctionengine.requestlog.RequestLogRepository
 import net.jonasmf.auctionengine.generated.model.AdminAnalyticsMinute
 import net.jonasmf.auctionengine.requestlog.RequestLogLine
+import net.jonasmf.auctionengine.generated.model.AdminTraceSpan
+import net.jonasmf.auctionengine.tracing.TraceSpan
+import net.jonasmf.auctionengine.tracing.TraceSpanRepository
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -26,6 +29,7 @@ class AnalyticsController(
     private val ingest: AnalyticsIngestService,
     private val reports: AnalyticsReportService,
     private val requestLogs: RequestLogRepository,
+    private val traceSpans: TraceSpanRepository,
 ) : AnalyticsApi,
     AdminAnalyticsApi {
     /** Runs on the request thread up to its first suspension, so the request and security context are still bound. */
@@ -47,12 +51,17 @@ class AnalyticsController(
         ResponseEntity.ok(requestLogs.find(correlationId.toString()).map { it.toApi() })
 
     @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminTrace(correlationId: String): ResponseEntity<List<AdminTraceSpan>> =
+        ResponseEntity.ok(traceSpans.find(correlationId).map { it.toApi() })
+
+    @PreAuthorize("hasAuthority('admin')")
     override suspend fun getAdminAnalyticsMinute(at: OffsetDateTime): ResponseEntity<AdminAnalyticsMinute> {
         val minute = at.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime().truncatedTo(ChronoUnit.MINUTES)
         return ResponseEntity.ok(
             AdminAnalyticsMinute(
                 apiRoutes = reports.routesAround(minute),
                 logs = requestLogs.findBetween(minute, minute.plusMinutes(1)).map { it.toApi() },
+                spans = traceSpans.findRootedBetween(minute, minute.plusMinutes(1)).map { it.toApi() },
             ),
         )
     }
@@ -73,3 +82,15 @@ private fun currentClient(): AnalyticsClient {
 
 private fun RequestLogLine.toApi() =
     AdminRequestLogLine(loggedAt.atOffset(ZoneOffset.UTC), level, logger, message, correlationId)
+
+private fun TraceSpan.toApi() =
+    AdminTraceSpan(
+        correlationId = correlationId,
+        traceId = traceId,
+        spanId = spanId,
+        name = name,
+        startedAt = startedAt.atOffset(ZoneOffset.UTC),
+        durationMicros = durationMicros,
+        attributes = attributes,
+        parentId = parentId,
+    )

@@ -80,7 +80,9 @@ Nothing is measured on the request path beyond what `RequestTimingFilter` alread
 `RequestLogCapture` is a Logback appender that buffers each request's log lines by correlation id (at most 500 open
 requests, 50 lines each, 4000 characters per line with the stack trace). When `RequestLogFilter` sees the request end,
 its lines are kept if it logged a warning or error or answered with a 5xx; otherwise they are dropped. Async (suspend)
-requests are decided after a minute, on their warnings alone. Kept lines are written to `request_log` every 5 seconds,
+requests are decided when their async dispatch ends (the filter restores the correlation id there). An exception
+that escapes the handler is recorded as an ERROR line with its stack trace and counts as a 5xx, since the container
+logs it later without the request's MDC. Kept lines are written to `request_log` every 5 seconds,
 at most 5000 per flush. Lines without a correlation id (background jobs) are never captured.
 
 The page opens them in a drilldown: clicking an error shows `GET /api/admin/analytics/request-logs/{correlationId}`;
@@ -89,6 +91,20 @@ are hourly, and the request log lines of that minute).
 
 Error messages lose every URL and query string at ingest, except the file name of a script or style asset, so a failed
 chunk load stays recognisable.
+
+### Traces
+
+Micrometer Observation with the OpenTelemetry bridge (`management.tracing.*`, nothing exported) records spans for
+incoming requests, every JDBC statement inside a traced request or job (`SqlObservationListener` on datasource-proxy,
+masked SQL only), outbound WebClient calls (Blizzard, TSM, wago.tools), `@Scheduled` methods, background jobs
+(`BackgroundWorkLauncher`, span `job`) and `@Observed` service methods (auction and crafting search, item detail,
+dashboard rows). `TraceCapture` is an OpenTelemetry `SpanProcessor` that buffers each trace in memory (at most 300
+open traces, 150 spans each) and, when its root span ends, keeps it if the request answered with a 5xx, logged a
+warning or error, took at least `WAE_ANALYTICS_TRACE_SLOW_MS`, or was sampled (`WAE_ANALYTICS_TRACE_SAMPLE_RATE`); jobs
+only when they fail. Kept spans go to `request_trace_span` every 5 seconds under the request's correlation id (a job's
+trace id), with only route templates, status, host, masked SQL and job or method names as attributes. The drilldowns
+show them as a waterfall above the server log (`GET /api/admin/analytics/traces/{correlationId}` and `spans` in the
+minute response). `WAE_TRACING_ENABLED=false` turns tracing off.
 
 ## Report
 
@@ -111,6 +127,11 @@ and the three busiest pages in the last 5 minutes.
 | `WAE_ANALYTICS_SERVER_METRICS_RETENTION` | `P90D`   | Keep `server_metrics_minute` and `analytics_route_hourly` rows this long |
 | `WAE_ANALYTICS_REQUEST_LOG_RETENTION`    | `P7D`    | Keep `request_log` lines this long                                       |
 | `WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS`     | `200000` | Delete the oldest `request_log` lines beyond this many                   |
+| `WAE_ANALYTICS_TRACE_RETENTION`          | `P7D`    | Keep `request_trace_span` rows this long                                 |
+| `WAE_ANALYTICS_TRACE_MAX_ROWS`           | `300000` | Delete the oldest `request_trace_span` rows beyond this many             |
+| `WAE_ANALYTICS_TRACE_SLOW_MS`            | `1000`   | Keep traces of requests at least this slow                               |
+| `WAE_ANALYTICS_TRACE_SAMPLE_RATE`        | `0.01`   | Share of other requests whose trace is kept                              |
+| `WAE_TRACING_ENABLED`                    | `true`   | Record spans at all                                                      |
 | `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE`    | `120`    | Per visitor hash                                                         |
 | `WAE_ANALYTICS_GEOIP_DATABASE`           | empty    | Path to a country `.mmdb` file; empty disables countries                 |
 

@@ -47,6 +47,19 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${WAE_COGNITO_ISSUER_URI:}
+# Boundary span tracing (docs/analytics.md, "Request logs"): spans stay in memory and only failed, slow or sampled
+# requests are written to request_trace_span (tracing/TraceCapture.kt). Nothing is exported.
+management:
+  tracing:
+    enabled: ${WAE_TRACING_ENABLED:true}
+    sampling:
+      probability: 1.0
+    export:
+      enabled: false
+  observations:
+    annotations:
+      enabled: true
+
 server:
   servlet:
     context-path: /api
@@ -113,6 +126,10 @@ app:
     server-metrics-retention: ${WAE_ANALYTICS_SERVER_METRICS_RETENTION:P90D}
     request-log-retention: ${WAE_ANALYTICS_REQUEST_LOG_RETENTION:P7D}
     request-log-max-rows: ${WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS:200000}
+    trace-retention: ${WAE_ANALYTICS_TRACE_RETENTION:P7D}
+    trace-max-rows: ${WAE_ANALYTICS_TRACE_MAX_ROWS:300000}
+    trace-slow-ms: ${WAE_ANALYTICS_TRACE_SLOW_MS:1000}
+    trace-sample-rate: ${WAE_ANALYTICS_TRACE_SAMPLE_RATE:0.01}
     max-events-per-minute: ${WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE:120}
     geo-ip-database: ${WAE_ANALYTICS_GEOIP_DATABASE:}
 

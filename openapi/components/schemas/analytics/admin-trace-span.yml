@@ -1,0 +1,27 @@
+type: object
+description: >-
+    One span of a traced request or background job (HTTP request, SQL statement, outbound call, service method),
+    kept only when the request failed, logged a warning or error, was slow, or was sampled.
+required: [correlationId, traceId, spanId, name, startedAt, durationMicros, attributes]
+properties:
+    correlationId:
+        type: string
+        description: The request's correlation id; the trace id for background jobs.
+    traceId:
+        type: string
+    spanId:
+        type: string
+    parentId:
+        type: string
+        description: Parent span id; absent on the trace's root span.
+    name:
+        type: string
+    startedAt:
+        type: string
+        format: date-time
+    durationMicros:
+        type: integer
+        format: int64
+    attributes:
+        type: string
+        description: A few safe attributes as `key=value` pairs separated by `, ` (route, status, masked SQL, host).

@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.dashboard
 
+import io.micrometer.observation.annotation.Observed
 import net.jonasmf.auctionengine.auction.AuctionContextService
 import net.jonasmf.auctionengine.auction.AuctionSearchService
 import net.jonasmf.auctionengine.auction.CraftingSearchService
@@ -64,6 +65,7 @@ class DashboardService(
         return rows(dashboard.definition, region, realmSlug, locale, page, viewerSubject)
     }
 
+    @Observed(name = "dashboard.rows")
     fun rows(
         definition: DashboardDefinition,
         region: String,

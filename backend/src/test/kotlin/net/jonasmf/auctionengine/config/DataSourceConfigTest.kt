@@ -33,6 +33,7 @@ class DataSourceConfigTest {
             branchDatabaseCloner = branchDatabaseCloner,
             monitoring = MonitoringProperties(),
             queryMetrics = QueryMetrics(MonitoringProperties()),
+            observations = org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(io.micrometer.observation.ObservationRegistry::class.java),
         )
 
         assertEquals("jdbc:mariadb://localhost:12345/test", dataSourceProperties.url)

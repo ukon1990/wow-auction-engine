@@ -1,8 +1,8 @@
 type: object
 description: >-
     Drilldown of one server minute: API routes of the surrounding hour (route timings are kept per hour) and the log
-    lines of failed requests in that minute.
-required: [apiRoutes, logs]
+    lines and trace spans of failed or slow requests in that minute.
+required: [apiRoutes, logs, spans]
 properties:
     apiRoutes:
         type: array
@@ -12,3 +12,7 @@ properties:
         type: array
         items:
             $ref: "../../../openapi.yml#/components/schemas/AdminRequestLogLine"
+    spans:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminTraceSpan"
