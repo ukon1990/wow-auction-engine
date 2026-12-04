@@ -336,10 +336,14 @@ NPC per run (400 otherwise); only rows of a collector's epoch with runs count.
 
 - `GET /api/world/{gameVersion}/dungeons` and `/dungeons/{instanceId}` (Retail and Forever, public): runs, players
   (accounts), mobs met per run (per mob the larger of seen and looted, as retail hides creatures in dungeons), level
-  range from the mobs' NPC facts, and on a house **value per run** = Σ over its mobs of looted per run × value per kill,
-  part by part (`worthByProfession`, the World page's value per kill), with the applied professions. The detail adds
-  the mobs and a combined drop table per item and way of looting: looted per run × amount per loot (gathering per
-  gathering kill and only with the item's profession, pickpocketing only with Pickpocket).
+  range from the mobs' NPC facts, and on a house **value per run**. Players can't loot every mob, so a dungeon is
+  valued from the mobs observed per run (per mob max(seen, looted) / runs, the "mobs per run" count, `observedPerRun`)
+  × the drop rates and value per kill from the loot tallies, part by part (`worthByProfession`, the World page's value
+  per kill), with the applied professions. Mobs seen but never looted have no tallies and add 0. The detail adds the
+  mobs and a combined drop table per item and way of looting: observed per run × amount per loot (gathering per
+  gathering kill and only with the item's profession, pickpocketing only with Pickpocket; those rows are marked as
+  estimates). The addon can't see nameplates inside instances, so seen is often 0 and the numbers equal the
+  looted-based ones until uploads carry seen counts.
 - Patch rule: a dungeon's runs are its sample (at least 5 current-patch runs); seen and looted follow the runs' epochs.
   Value per kill keeps each mob's own loot rule.
 - The load per game version and house is cached for `wae.world.dungeons-cache` (default 5 minutes); professions

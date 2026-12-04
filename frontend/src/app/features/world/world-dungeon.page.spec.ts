@@ -26,13 +26,21 @@ const detail: WorldDungeonDetail = {
     {
       npcId: 7,
       name: 'Cursed Rooktender',
-      seenPerRun: 12,
+      observedPerRun: 12,
       lootedPerRun: 11.5,
       kills: 69,
       valuePerKill: 400,
       valuePerRun: 4600,
     },
-    { npcId: 8, lootedPerRun: 1, kills: 6, valuePerKill: 40_000, valuePerRun: 40_000 },
+    {
+      npcId: 8,
+      observedPerRun: 1,
+      lootedPerRun: 1,
+      kills: 6,
+      valuePerKill: 40_000,
+      valuePerRun: 40_000,
+    },
+    { npcId: 9, observedPerRun: 2, lootedPerRun: 0, kills: 0 },
   ],
   drops: [
     { itemId: 2589, sourceKind: 'kill', name: 'Linen Cloth', perRun: 3.25, valuePerRun: 900 },
@@ -83,8 +91,9 @@ describe('WorldDungeonPage', () => {
     expect(text).toContain('6 runs');
     expect(text).toContain('From 2 players');
     expect(text).toContain('Level 80');
-    expect(text).toContain('Runs vary between players');
-    expect(firstCells(0)).toEqual(['NPC #8', 'Cursed Rooktender']);
+    expect(text).toContain('applied to every mob observed per run');
+    expect(text).toContain('Observed per run');
+    expect(firstCells(0)).toEqual(['NPC #8', 'Cursed Rooktender', 'NPC #9']);
     expect(element.querySelector('tbody a')?.getAttribute('href')).toBe(
       '/eu/silvermoon/world/npc/8',
     );
@@ -93,9 +102,9 @@ describe('WorldDungeonPage', () => {
     expect(text).toContain('Gather');
     expect(text).toContain('3.25');
 
-    element.querySelector<HTMLButtonElement>('th[appSortHeader="looted"] button')!.click();
+    element.querySelector<HTMLButtonElement>('th[appSortHeader="observed"] button')!.click();
     await harness.fixture.whenStable();
-    expect(firstCells(0)).toEqual(['Cursed Rooktender', 'NPC #8']);
+    expect(firstCells(0)).toEqual(['Cursed Rooktender', 'NPC #9', 'NPC #8']);
     expect(element.querySelector('a[href="/eu/silvermoon/world?list=dungeons"]')).not.toBeNull();
   });
 

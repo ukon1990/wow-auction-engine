@@ -116,8 +116,8 @@ import { WorthSplitComponent } from './worth-split.component';
         </p>
       }
       <p class="text-xs text-outline" i18n="@@world.dungeons.note">
-        Based on submitted data: value per run is what the mobs players looted per run are worth
-        with your professions. Runs vary between players.
+        Based on submitted data: value per run is each mob's value per kill times how often players
+        observed it per run, with your professions. Runs vary between players.
       </p>
     }
   `,

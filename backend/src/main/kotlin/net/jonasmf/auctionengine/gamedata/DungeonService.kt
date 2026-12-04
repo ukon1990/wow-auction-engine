@@ -78,14 +78,14 @@ class DungeonService(
                 val perKill = mob.worthPerKill?.with(applied)?.takeIf { priced }
                 WorldDungeonDetailMobsInner(
                     npcId = mob.npcId,
+                    observedPerRun = mob.observedPerRun,
                     lootedPerRun = mob.lootedPerRun,
                     kills = mob.tally?.kills ?: 0,
                     name = dungeon.names[mob.npcId],
                     portraitUrl = portraitUrls[mob.npcId],
                     facts = dungeon.facts[mob.npcId],
-                    seenPerRun = (mob.seen.toDouble() / dungeon.run.runs).takeIf { mob.seen > 0 },
                     valuePerKill = perKill,
-                    valuePerRun = perKill?.let { round(it * mob.lootedPerRun) },
+                    valuePerRun = perKill?.let { round(it * mob.observedPerRun) },
                 )
             }
         val drops =
@@ -101,7 +101,7 @@ class DungeonService(
         return WorldDungeonDetail(
             dungeon = dungeon.toModel(applied, priced),
             professions = applied,
-            mobs = mobs.sortedWith(compareByDescending<WorldDungeonDetailMobsInner> { it.valuePerRun ?: -1L }.thenByDescending { it.lootedPerRun }),
+            mobs = mobs.sortedWith(compareByDescending<WorldDungeonDetailMobsInner> { it.valuePerRun ?: -1L }.thenByDescending { it.observedPerRun }),
             drops =
                 drops.map { (key, perRun, value) ->
                     WorldDungeonDetailDropsInner(
@@ -155,7 +155,7 @@ private fun LoadedDungeon.toModel(
         instanceId = run.instanceId,
         runs = run.runs,
         players = run.players,
-        mobsPerRun = mobsPerRun(run.runs, mobs),
+        mobsPerRun = mobsPerRun(mobs),
         name = run.name,
         valuePerRun = worth?.with(applied),
         worthByProfession = worth,

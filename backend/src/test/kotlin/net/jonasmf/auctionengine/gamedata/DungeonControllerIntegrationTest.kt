@@ -26,7 +26,7 @@ class DungeonControllerIntegrationTest : ContributionMvcTest() {
         upload(monastery())
         upload(contribution("dungeons" to listOf(run(DOWNS, 1, npcs = listOf(mob(BOSS, 1, 1))))), otherUser, "other-collector")
 
-        // Imp: 25 coin + 2 potions × 950 / 4 kills → 500 a kill, pickpocket 50 / 2 → 25; looted 4 in 2 runs.
+        // Imp: 25 coin + 2 potions × 950 / 4 kills → 500 a kill, pickpocket 50 / 2 → 25; seen 6 (looted 4) in 2 runs.
         mvcGet("$DUNGEONS?$HOUSE", actor = null)
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.dungeons[*].instanceId", contains(MONASTERY, DOWNS)))
@@ -35,11 +35,11 @@ class DungeonControllerIntegrationTest : ContributionMvcTest() {
             .andExpect(jsonPath("$.dungeons[0].players").value(1))
             .andExpect(jsonPath("$.dungeons[0].mobsPerRun").value(4.0))
             .andExpect(jsonPath("$.dungeons[0].levelMin").value(30))
-            .andExpect(jsonPath("$.dungeons[0].valuePerRun").value(1000))
-            .andExpect(jsonPath("$.dungeons[0].worthByProfession.pickpocket").value(50))
+            .andExpect(jsonPath("$.dungeons[0].valuePerRun").value(1500))
+            .andExpect(jsonPath("$.dungeons[0].worthByProfession.pickpocket").value(75))
             .andExpect(jsonPath("$.dungeons[1].name").value(nullValue()))
             .andExpect(jsonPath("$.dungeons[1].valuePerRun").value(0))
-        mvcGet("$DUNGEONS?$HOUSE&professions=pickpocket", actor = null).andExpect(jsonPath("$.dungeons[0].valuePerRun").value(1050))
+        mvcGet("$DUNGEONS?$HOUSE&professions=pickpocket", actor = null).andExpect(jsonPath("$.dungeons[0].valuePerRun").value(1575))
         mvcGet(DUNGEONS, actor = null).andExpect(jsonPath("$.dungeons[0].valuePerRun").value(nullValue()))
     }
 
@@ -51,21 +51,21 @@ class DungeonControllerIntegrationTest : ContributionMvcTest() {
 
         mvcGet("$DUNGEONS/$MONASTERY?$HOUSE", actor = null)
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.dungeon.valuePerRun").value(1000))
+            .andExpect(jsonPath("$.dungeon.valuePerRun").value(1500))
             .andExpect(jsonPath("$.mobs[*].npcId", contains(IMP, BOSS)))
             .andExpect(jsonPath("$.mobs[0].name").value("Imp"))
-            .andExpect(jsonPath("$.mobs[0].seenPerRun").value(3.0))
+            .andExpect(jsonPath("$.mobs[0].observedPerRun").value(3.0))
             .andExpect(jsonPath("$.mobs[0].lootedPerRun").value(2.0))
             .andExpect(jsonPath("$.mobs[0].kills").value(4))
             .andExpect(jsonPath("$.mobs[0].valuePerKill").value(500))
-            .andExpect(jsonPath("$.mobs[0].valuePerRun").value(1000))
+            .andExpect(jsonPath("$.mobs[0].valuePerRun").value(1500))
             .andExpect(jsonPath("$.mobs[1].name").value(nullValue()))
-            .andExpect(jsonPath("$.mobs[1].seenPerRun").value(nullValue()))
-            // 2 looted a run × 2 potions / 4 kills.
+            .andExpect(jsonPath("$.mobs[1].observedPerRun").value(1.0))
+            // 3 observed a run × 2 potions / 4 kills.
             .andExpect(jsonPath("$.drops[*].itemId", contains(POTION)))
             .andExpect(jsonPath("$.drops[0].sourceKind").value("kill"))
-            .andExpect(jsonPath("$.drops[0].perRun").value(1.0))
-            .andExpect(jsonPath("$.drops[0].valuePerRun").value(950))
+            .andExpect(jsonPath("$.drops[0].perRun").value(1.5))
+            .andExpect(jsonPath("$.drops[0].valuePerRun").value(1425))
             .andExpect(jsonPath("$.drops[0].name").value("Healing Potion"))
         mvcGet("$DUNGEONS/$DOWNS", actor = null).andExpect(status().isNotFound)
         mvcGet("/api/world/classic/dungeons", actor = null).andExpect(status().isBadRequest)

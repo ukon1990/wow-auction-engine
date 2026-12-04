@@ -1,7 +1,7 @@
 type: object
 description: >-
   A dungeon from contributed runs. Counts follow the patch rule (DataBuild, sample: runs). Values are copper on the
-  requested house, null without one: valuePerRun is Σ over its mobs of looted per run × value per kill (as on the World
+  requested house, null without one: valuePerRun is Σ over its mobs of observed per run (mobsPerRun) × value per kill (as on the World
   page, with the applied professions).
 required: [instanceId, runs, players, mobsPerRun]
 properties:
@@ -15,7 +15,7 @@ properties:
     allOf:
       - $ref: "../../openapi.yml#/components/schemas/WorthByProfession"
     nullable: true
-    description: Value per run split by profession (each part Σ looted per run × that part per kill).
+    description: Value per run split by profession (each part Σ observed per run × that part per kill).
   levelMin: { type: integer, format: int32, nullable: true, description: Lowest level of its mobs (NPC facts; "??" bosses left out). }
   levelMax: { type: integer, format: int32, nullable: true }
   dataBuild:

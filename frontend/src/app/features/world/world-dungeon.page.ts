@@ -84,7 +84,7 @@ export class WorldDungeonPage {
 
   protected readonly mobColumns: SortColumns<WorldDungeonDetailMobsInner> = {
     name: (mob) => npcName(mob.npcId, mob.name),
-    seen: (mob) => mob.seenPerRun,
+    observed: (mob) => mob.observedPerRun,
     looted: (mob) => mob.lootedPerRun,
     perKill: (mob) => mob.valuePerKill,
     perRun: (mob) => mob.valuePerRun,

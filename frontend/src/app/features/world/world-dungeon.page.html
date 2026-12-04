@@ -61,8 +61,9 @@
     </div>
     <app-profession-picker [applied]="data.professions" />
     <p class="max-w-3xl text-sm text-on-surface-variant" i18n="@@world.dungeon.note">
-      Values are based on data players submit with the Tradewright addon: what the mobs they looted
-      per run are worth with your professions. Runs vary between players, groups and routes.
+      Values are based on data players submit with the Tradewright addon: the drop rates of the mobs
+      they looted, applied to every mob observed per run, with your professions. Runs vary between
+      players, groups and routes.
     </p>
 
     <section
@@ -90,10 +91,10 @@
               <th class="px-3 py-2" appSortHeader="name" i18n="@@world.role.mob">Mob</th>
               <th
                 class="px-3 py-2 text-right"
-                appSortHeader="seen"
-                i18n="@@world.dungeon.column.seen"
+                appSortHeader="observed"
+                i18n="@@world.dungeon.column.observed"
               >
-                Met per run
+                Observed per run
               </th>
               <th
                 class="px-3 py-2 text-right"
@@ -144,7 +145,7 @@
                   </div>
                 </td>
                 <td class="ee-data px-3 py-2 text-right">
-                  {{ mob.seenPerRun == null ? '—' : (mob.seenPerRun | number: '1.0-1') }}
+                  {{ mob.observedPerRun | number: '1.0-1' }}
                 </td>
                 <td class="ee-data px-3 py-2 text-right">
                   {{ mob.lootedPerRun | number: '1.0-1' }}
@@ -236,7 +237,7 @@
                     @if (drop.sourceKind !== 'kill') {
                       <span
                         class="ml-1 rounded border border-white/10 px-1 text-xs text-outline"
-                        title="Estimate: assumes you do this on every looted mob; runs only count looted mobs"
+                        title="Estimate: drop rate per kill × mobs observed per run, assuming you do this on every one"
                         i18n-title="@@world.dungeon.estimateHint"
                         i18n="@@world.dungeon.estimate"
                         >Estimate</span

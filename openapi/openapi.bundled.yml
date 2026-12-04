@@ -11166,7 +11166,7 @@ components:
                       description: 'How it is got, from the source with the largest share (the addon''s wayOfGetting): a gathered or opened source gives its gathering profession, else chest.'
     world-dungeon:
       type: object
-      description: 'A dungeon from contributed runs. Counts follow the patch rule (DataBuild, sample: runs). Values are copper on the requested house, null without one: valuePerRun is Σ over its mobs of looted per run × value per kill (as on the World page, with the applied professions).'
+      description: 'A dungeon from contributed runs. Counts follow the patch rule (DataBuild, sample: runs). Values are copper on the requested house, null without one: valuePerRun is Σ over its mobs of observed per run (mobsPerRun) × value per kill (as on the World page, with the applied professions).'
       required:
         - instanceId
         - runs
@@ -11200,7 +11200,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/worth-by-profession'
           nullable: true
-          description: Value per run split by profession (each part Σ looted per run × that part per kill).
+          description: Value per run split by profession (each part Σ observed per run × that part per kill).
         levelMin:
           type: integer
           format: int32
@@ -11252,6 +11252,7 @@ components:
             type: object
             required:
               - npcId
+              - observedPerRun
               - lootedPerRun
               - kills
             properties:
@@ -11269,11 +11270,10 @@ components:
                 allOf:
                   - $ref: '#/components/schemas/npc-facts'
                 nullable: true
-              seenPerRun:
+              observedPerRun:
                 type: number
                 format: double
-                nullable: true
-                description: Null when never seen (hidden by the game).
+                description: 'Met per run: the larger of seen and looted (retail hides creatures in dungeons).'
               lootedPerRun:
                 type: number
                 format: double
@@ -11290,10 +11290,10 @@ components:
                 type: integer
                 format: int64
                 nullable: true
-                description: lootedPerRun × valuePerKill.
+                description: observedPerRun × valuePerKill (drop rates of the looted kills apply to every observed mob).
         drops:
           type: array
-          description: 'Combined drop table per item and way of looting: per run Σ over mobs of looted per run × amount per loot. Gathering and pickpocketing only with the matching applied profession. Most valuable first, at most 200.'
+          description: 'Combined drop table per item and way of looting: per run Σ over mobs of observed per run × amount per loot. Gathering and pickpocketing only with the matching applied profession. Most valuable first, at most 200.'
           items:
             type: object
             required:

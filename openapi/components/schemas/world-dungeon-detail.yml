@@ -8,7 +8,7 @@ properties:
     description: Its mobs, most valuable per run first.
     items:
       type: object
-      required: [npcId, lootedPerRun, kills]
+      required: [npcId, observedPerRun, lootedPerRun, kills]
       properties:
         npcId: { type: integer, format: int32 }
         name: { type: string, nullable: true, description: 'Null when no collector got its name (show "NPC #id").' }
@@ -17,15 +17,15 @@ properties:
           allOf:
             - $ref: "../../openapi.yml#/components/schemas/NpcFacts"
           nullable: true
-        seenPerRun: { type: number, format: double, nullable: true, description: Null when never seen (hidden by the game). }
+        observedPerRun: { type: number, format: double, description: 'Met per run: the larger of seen and looted (retail hides creatures in dungeons).' }
         lootedPerRun: { type: number, format: double }
         kills: { type: integer, format: int32, description: Kills its value per kill rests on (all contributed kills of the NPC). }
         valuePerKill: { type: integer, format: int64, nullable: true, description: With the applied professions. }
-        valuePerRun: { type: integer, format: int64, nullable: true, description: lootedPerRun × valuePerKill. }
+        valuePerRun: { type: integer, format: int64, nullable: true, description: observedPerRun × valuePerKill (drop rates of the looted kills apply to every observed mob). }
   drops:
     type: array
     description: >-
-      Combined drop table per item and way of looting: per run Σ over mobs of looted per run × amount per loot.
+      Combined drop table per item and way of looting: per run Σ over mobs of observed per run × amount per loot.
       Gathering and pickpocketing only with the matching applied profession. Most valuable first, at most 200.
     items:
       type: object
