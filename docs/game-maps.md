@@ -20,7 +20,7 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   is the faction of the players who saw the NPC, not the NPC's own, and is not shown.
 - NPC names come from the addon (`contrib_npc.name`, newest import's non-null one). Inside instances the game client
   hides unit names and facts, so dungeon mobs arrive without them. An hourly background job
-  (`gamedata/wowhead/WowheadNpcLookup.kt`, V50 `wowhead_npc`) looks up contributed NPCs without a contributed name on
+  (`gamedata/wowhead/WowheadNpcLookup.kt`, V51 `wowhead_npc`) looks up contributed NPCs without a contributed name on
   Wowhead's tooltip endpoint (`nether.wowhead.com/tooltip/npc/<id>?dataEnv=1` for retail, `/forever/tooltip/...` for
   Forever, `/mop-classic/...&dataEnv=15` for MoP Classic, English only, the sections the frontend links), one request
   a second and at most 200 a run, retrying 5xx with backoff. A MariaDB `GET_LOCK('wowhead-npc-lookup')` lets only one
