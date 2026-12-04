@@ -1,0 +1,8 @@
+type: object
+required: [queued, skipped]
+properties:
+    queued:
+        type: integer
+    skipped:
+        type: integer
+        description: Maps not queued because they have no picture, are already queued or the queue is full.

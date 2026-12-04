@@ -21,6 +21,9 @@ class MapPictureServiceTest {
             every { getBytes(any(), any()) } returns null
             // Under the picture format too, so pictures drawn the old way are built again.
             every { getBytes(any(), "maps/retail/${tables.build}-v2/10/meta.json") } returns JsonMappers.storage.writeValueAsBytes(built)
+            every { objectExists(any(), any()) } returns true
+            every { listKeys(any(), any()) } returns emptyList()
+            every { uploadBytes(any(), any(), any(), any()) } returns ""
         }
     private val service = MapPictureService(catalog, MapPictureBuilder(catalog, files), mockk(), s3, Clock.systemUTC())
 
@@ -32,5 +35,25 @@ class MapPictureServiceTest {
         service.sizes(GameVersion.RETAIL, tables, ids)
 
         verify(exactly = 3) { s3.getBytes(any(), any()) }
+    }
+
+    @Test
+    fun `resume skips a built map and rebuild draws it again over the stored tiles`() {
+        val meta = "maps/retail/${tables.pictureBuild}/10/meta.json"
+
+        assertThat(service.requestBuilds(GameVersion.RETAIL, listOf(10), rebuild = false).queued).isEqualTo(1)
+        awaitIdle()
+        verify(exactly = 0) { s3.uploadBytes(any(), meta, any(), any()) }
+
+        assertThat(service.requestBuilds(GameVersion.RETAIL, listOf(10), rebuild = true).queued).isEqualTo(1)
+        awaitIdle()
+        assertThat(service.status().failures).isEmpty()
+        verify(exactly = 0) { s3.listKeys(any(), any()) }
+        verify(exactly = 1) { s3.uploadBytes(any(), meta, any(), "application/json") }
+    }
+
+    private fun awaitIdle() {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (service.status().builds.isNotEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(10)
     }
 }

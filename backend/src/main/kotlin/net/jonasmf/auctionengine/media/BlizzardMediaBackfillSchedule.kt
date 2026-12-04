@@ -39,9 +39,8 @@ class BlizzardMediaBackfillSchedule(
         runBackfill("startup")
     }
 
-    fun backfillMedia() {
-        runBackfill("manual")
-    }
+    /** Starts a backfill now; false when one is already running (it then runs once more afterwards). */
+    fun backfillMedia(): Boolean = runBackfill("manual")
 
     private fun shouldRunStaticDataSync(trigger: String): Boolean {
         if (!staticDataSyncEnabled) {
@@ -54,7 +53,7 @@ class BlizzardMediaBackfillSchedule(
         return true
     }
 
-    private fun runBackfill(trigger: String) {
+    private fun runBackfill(trigger: String): Boolean =
         backgroundWorkLauncher.launchSingleFlight(backfillRunning, "blizzard-media-backfill", WorkPriority.MAINTENANCE) {
             log.info(
                 "Starting {} media backfill for region {} (configured regions={})",
@@ -75,5 +74,4 @@ class BlizzardMediaBackfillSchedule(
                 result.totalUpdates,
             )
         }
-    }
 }

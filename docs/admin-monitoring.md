@@ -19,6 +19,16 @@ Tabs, kept in `?tab=`:
   the full SQL with Copy, Explain and Analyze. Explain and Analyze work on running queries only, because masked
   SQL has no values.
 - **Database**: storage overview, tables and largest indexes as sub-tabs.
+- **Background** (`/admin/background/*`, `AdminBackgroundController`): downloads that run without a page.
+  - Map pictures: this backend's queued and running builds (refreshed every 5 s), builds failed in the last hour
+    with their error and a Retry, and "Continue missing" (resume) or "Full rebuild" for one version, for a list of map
+    ids or every shown map. A rebuild draws every tile again over the stored keys and writes `meta.json` last, so the
+    old picture is served until it finishes. State is in memory; a full queue skips maps (the count is shown).
+  - Media fetches: counts and a paged list of `blizzard_media_fetch_failure` (item appearances, recipes,
+    professions, NPC portraits). Retry deletes the chosen rows, or every row matching the filter, so the next
+    backfill tries them again, disabled ones included; "Run backfill now" starts it at once.
+  - S3 storage: on demand only, lists every bucket and sums objects and bytes per two-level prefix with a cost
+    estimate at S3 Standard rates. One LIST request per 1,000 objects; the result stays in memory.
 
 ## Server-side history
 

@@ -5,6 +5,10 @@ import net.jonasmf.auctionengine.config.JsonMappers
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.gamedata.contributedGameVersion
+import net.jonasmf.auctionengine.generated.model.AdminMapBuild
+import net.jonasmf.auctionengine.generated.model.AdminMapBuildQueued
+import net.jonasmf.auctionengine.generated.model.AdminMapBuilds
+import net.jonasmf.auctionengine.generated.model.AdminMapFailure
 import net.jonasmf.auctionengine.generated.model.GameMapPicture
 import net.jonasmf.auctionengine.integration.aws.AmazonS3Service
 import org.slf4j.LoggerFactory
@@ -12,6 +16,7 @@ import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -30,6 +35,7 @@ private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.co
 private val FAILURE_TTL: Duration = Duration.ofHours(1)
 private val SIZE_TTL: Duration = Duration.ofMinutes(5)
 private const val PICTURE_QUALITY = 0.85f
+private const val MAX_FAILURE_MESSAGE = 300
 
 /** Raised when pictures are drawn differently: pictures of an older format are built again, and their tile URLs change. */
 private const val PICTURE_FORMAT = 2
@@ -90,7 +96,7 @@ class MapPictureService(
     private val sizeReads = Executors.newFixedThreadPool(PARALLEL_SIZE_READS) { Thread(it, "map-picture-size").apply { isDaemon = true } }
     private val queued = ConcurrentHashMap<String, MapBuild>()
     private val withoutPicture = ConcurrentHashMap.newKeySet<String>()
-    private val failedAt = ConcurrentHashMap<String, Instant>()
+    private val failedAt = ConcurrentHashMap<String, Pair<Instant, String?>>()
     private val sizes = ConcurrentHashMap<String, Pair<Instant, GameMapPicture?>>()
 
     /** The single picture (at most 2048 px); one built before tiles existed is served until it is rebuilt. */
@@ -158,7 +164,7 @@ class MapPictureService(
             return stored ?: MapPicture.Missing
         }
         if (uiMapId !in shownMaps(version, tables)) return stored ?: MapPicture.Missing
-        enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base) }
+        enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base, rebuild = false) }
         return stored ?: MapPicture.Pending
     }
 
@@ -172,17 +178,61 @@ class MapPictureService(
     fun prewarm(
         version: GameVersion,
         importId: Long,
-    ) = enqueue("prewarm:$importId", large = false) {
-        val tables = catalog.tables(version) ?: return@enqueue
-        places
-            .mapIdsOfImport(importId)
-            .flatMap { tables.chain(it) }
-            .distinct()
-            .filter { tables.hasPicture(it) }
-            .forEach { uiMapId ->
+    ) {
+        enqueue("prewarm:$importId", large = false) {
+            val tables = catalog.tables(version) ?: return@enqueue
+            places
+                .mapIdsOfImport(importId)
+                .flatMap { tables.chain(it) }
+                .distinct()
+                .filter { tables.hasPicture(it) }
+                .forEach { uiMapId ->
+                    val base = base(version, tables, uiMapId)
+                    if (base !in withoutPicture && !failedRecently(base)) enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base, rebuild = false) }
+                }
+        }
+    }
+
+    /** Queued, running and recently failed builds, for the admin status page. */
+    fun status(): AdminMapBuilds {
+        val now = clock.instant()
+        return AdminMapBuilds(
+            builds =
+                queued.entries
+                    .filterNot { it.key.startsWith("prewarm:") }
+                    .sortedWith(compareBy({ it.value.startedAt == null }, { it.key }))
+                    .map { (key, build) ->
+                        AdminMapBuild(key, build.done, build.total, build.kept, build.startedAt?.atOffset(ZoneOffset.UTC), build.etaSeconds(now))
+                    },
+            failures =
+                failedAt.entries
+                    .filter { failedRecently(it.key) }
+                    .sortedByDescending { it.value.first }
+                    .map { (key, failure) -> AdminMapFailure(key, failure.first.atOffset(ZoneOffset.UTC), failure.second) },
+            withoutPicture = withoutPicture.size,
+        )
+    }
+
+    /**
+     * Queues [uiMapIds] (every shown map when null or empty), forgetting earlier failures and "no picture" findings.
+     * [rebuild] draws them again over the stored tiles; otherwise built maps are skipped and interrupted ones resume.
+     */
+    fun requestBuilds(
+        version: GameVersion,
+        uiMapIds: Collection<Int>?,
+        rebuild: Boolean,
+    ): AdminMapBuildQueued {
+        val tables = catalog.tables(version) ?: throw IllegalStateException("Map tables unavailable")
+        val ids = uiMapIds?.takeIf { it.isNotEmpty() } ?: shownMaps(version, tables)
+        val queuedIds =
+            ids.filter { tables.hasPicture(it) }.count { uiMapId ->
                 val base = base(version, tables, uiMapId)
-                if (base !in withoutPicture && !failedRecently(base)) enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base) }
+                failedAt.remove(base)
+                withoutPicture.remove(base)
+                sizes.remove(base)
+                enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base, rebuild) }
             }
+        return AdminMapBuildQueued(queuedIds, ids.size - queuedIds)
     }
 
     @PreDestroy
@@ -198,15 +248,23 @@ class MapPictureService(
         tables: GameMapTables,
         uiMapId: Int,
         base: String,
+        rebuild: Boolean,
     ) {
-        if (s3.objectExists(PICTURE_REGION, "$base/meta.json")) {
+        if (!rebuild && s3.objectExists(PICTURE_REGION, "$base/meta.json")) {
             sizes.remove(base)
             return
         }
         val started = clock.millis()
-        // Tiles an interrupted build of this map and game build stored are kept, so it resumes.
-        val kept = s3.listKeys(PICTURE_REGION, "$base/").mapNotNullTo(HashSet()) { tileKey(it.removePrefix("$base/")) }
-        if (tables.isLarge(uiMapId) || kept.isNotEmpty()) log.info("Building {} map picture {} ({} tiles kept)", version.code, uiMapId, kept.size)
+        // Tiles an interrupted build of this map and game build stored are kept, so it resumes; a rebuild overwrites them.
+        val kept =
+            if (rebuild) {
+                HashSet()
+            } else {
+                s3.listKeys(PICTURE_REGION, "$base/").mapNotNullTo(HashSet()) { tileKey(it.removePrefix("$base/")) }
+            }
+        if (tables.isLarge(uiMapId) || kept.isNotEmpty() || rebuild) {
+            log.info("Building {} map picture {} ({} tiles kept, rebuild={})", version.code, uiMapId, kept.size, rebuild)
+        }
         val status = queued[base]?.apply {
             this.kept = kept.size
             done = kept.size
@@ -244,26 +302,28 @@ class MapPictureService(
         key: String,
         large: Boolean,
         task: () -> Unit,
-    ) {
-        if (queued.putIfAbsent(key, MapBuild()) != null) return
-        try {
+    ): Boolean {
+        if (queued.putIfAbsent(key, MapBuild()) != null) return false
+        return try {
             (if (large) largeWorker else worker).execute {
                 try {
                     task()
                 } catch (failure: Exception) {
-                    failedAt[key] = clock.instant()
+                    failedAt[key] = clock.instant() to failure.message?.take(MAX_FAILURE_MESSAGE)
                     log.warn("Could not build map picture {}: {}", key, failure.message)
                 } finally {
                     queued.remove(key)
                 }
             }
+            true
         } catch (_: RejectedExecutionException) {
             queued.remove(key)
             log.warn("Map picture queue is full; {} not queued", key)
+            false
         }
     }
 
-    private fun failedRecently(key: String) = failedAt[key]?.plus(FAILURE_TTL)?.isAfter(clock.instant()) == true
+    private fun failedRecently(key: String) = failedAt[key]?.first?.plus(FAILURE_TTL)?.isAfter(clock.instant()) == true
 
     /** The map's S3 prefix: the picture is `<base>.jpg`, tiles `<base>/<z>/<x>/<y>.jpg`, sizes `<base>/meta.json`. */
     private fun base(

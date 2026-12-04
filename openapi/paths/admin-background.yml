@@ -1,0 +1,125 @@
+getMapBuilds:
+    get:
+        tags:
+            - AdminBackground
+        operationId: getAdminMapBuilds
+        summary: Gets the queued, running and recently failed map picture builds
+        responses:
+            "200":
+                description: Map picture builds of this backend instance
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminMapBuilds"
+requestMapBuilds:
+    post:
+        tags:
+            - AdminBackground
+        operationId: requestAdminMapBuilds
+        summary: Queues map picture builds
+        description: >-
+            Resume builds maps that are not built yet, continuing interrupted ones. Rebuild draws them again and overwrites
+            the stored tiles as it goes; the old picture is served until the new one is complete.
+        requestBody:
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: "../openapi.yml#/components/schemas/AdminMapBuildRequest"
+        responses:
+            "202":
+                description: Builds queued
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminMapBuildQueued"
+            "400":
+                description: Unknown or unsupported game version
+            "503":
+                description: The game's map tables cannot be read right now
+getMediaFailures:
+    get:
+        tags:
+            - AdminBackground
+        operationId: getAdminMediaFailures
+        summary: Gets failed Blizzard media fetches (item icons, NPC portraits, recipes, professions)
+        parameters:
+            -   name: kind
+                in: query
+                required: false
+                schema:
+                    $ref: "../openapi.yml#/components/schemas/AdminMediaKind"
+            -   name: disabledOnly
+                in: query
+                required: false
+                schema:
+                    type: boolean
+                    default: false
+            -   name: page
+                in: query
+                required: false
+                schema:
+                    type: integer
+                    minimum: 0
+                    default: 0
+            -   name: size
+                in: query
+                required: false
+                schema:
+                    type: integer
+                    minimum: 1
+                    maximum: 200
+                    default: 25
+        responses:
+            "200":
+                description: Failure counts and one page of failures, most recent first
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminMediaFailurePage"
+retryMediaFailures:
+    post:
+        tags:
+            - AdminBackground
+        operationId: retryAdminMediaFailures
+        summary: Clears failed media fetches so the next backfill tries them again
+        requestBody:
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: "../openapi.yml#/components/schemas/AdminMediaRetryRequest"
+        responses:
+            "200":
+                description: Failures cleared
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminMediaRetryResult"
+getStorage:
+    get:
+        tags:
+            - AdminBackground
+        operationId: getAdminStorage
+        summary: Gets the last S3 storage scan of this backend instance
+        responses:
+            "200":
+                description: Storage per bucket and prefix
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminStorageReport"
+scanStorage:
+    post:
+        tags:
+            - AdminBackground
+        operationId: scanAdminStorage
+        summary: Starts listing every S3 bucket to measure storage per prefix
+        description: Costs one LIST request per 1,000 objects. Poll getAdminStorage until scanning is false.
+        responses:
+            "202":
+                description: Scan started, or already running
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminStorageReport"

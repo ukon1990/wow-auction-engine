@@ -155,9 +155,9 @@ class BranchDatabaseConfigTest {
         assertEquals(
             """
             INSERT INTO `branch_feature`.`auction_stats_hourly`
-            SELECT *
-            FROM `dbo`.`auction_stats_hourly`
-            WHERE `date` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+            SELECT t.*
+            FROM `dbo`.`auction_stats_hourly` t
+            WHERE t.`date` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
             """.trimIndent(),
             dataCopySql(
                 sourceDatabase = "dbo",
@@ -191,8 +191,8 @@ class BranchDatabaseConfigTest {
         assertEquals(
             """
             INSERT INTO `branch_feature`.`item`
-            SELECT *
-            FROM `dbo`.`item`
+            SELECT t.*
+            FROM `dbo`.`item` t
             """.trimIndent(),
             dataCopySql(
                 sourceDatabase = "dbo",

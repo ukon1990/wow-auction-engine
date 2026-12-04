@@ -11,6 +11,7 @@ import {
   SkeletonDirective,
 } from '@ui';
 import type Highcharts from 'highcharts/esm/highcharts';
+import { AdminBackgroundPanelComponent } from './admin-background-panel.component';
 import { AdminDatabasePanelComponent } from './admin-database-panel.component';
 import { AdminPerformancePanelComponent } from './admin-performance-panel.component';
 import { AdminPerformanceTablesComponent } from './admin-performance-tables.component';
@@ -22,11 +23,13 @@ const TABS: readonly AdminTab[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'requests', label: 'Requests & SQL' },
   { id: 'database', label: 'Database' },
+  { id: 'background', label: 'Background' },
 ];
 
 @Component({
   selector: 'app-admin-status-page',
   imports: [
+    AdminBackgroundPanelComponent,
     AdminDatabasePanelComponent,
     AdminPerformancePanelComponent,
     AdminPerformanceTablesComponent,

@@ -1,0 +1,17 @@
+type: object
+description: Clears exactly the given entities, or when entities is missing every failure matching kind and disabledOnly.
+required: [runNow]
+properties:
+    kind:
+        $ref: "../../../openapi.yml#/components/schemas/AdminMediaKind"
+    entities:
+        type: array
+        description: Exact failures to clear; an empty list clears none.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminMediaEntity"
+    disabledOnly:
+        type: boolean
+        default: false
+    runNow:
+        type: boolean
+        description: Start the media backfill now instead of at the next hourly run.

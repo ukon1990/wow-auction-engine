@@ -77,7 +77,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
   The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),
-  database storage and counters, and an optional floating mini monitor on every page
+  database storage and counters, a Background tab (map picture builds with resume and full rebuild, failed
+  Blizzard media fetches with retry, on-demand S3 storage per prefix), and an optional floating mini monitor on every page
   ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
   per-minute server load, in searchable, sortable tables; errors and slow minutes open a drilldown with the server log

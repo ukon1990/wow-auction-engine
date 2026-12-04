@@ -31,6 +31,8 @@ tags:
     description: Authenticated character profession profiles.
   - name: Analytics
     description: Anonymous, cookieless usage events.
+  - name: AdminBackground
+    description: Admin view and control of background downloads (map pictures, Blizzard media) and S3 storage.
   - name: AdminAnalytics
     description: Admin analytics report.
   - name: Dashboard
@@ -266,6 +268,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/admin-database-stats'
+  /admin/background/maps:
+    get:
+      tags:
+        - AdminBackground
+      operationId: getAdminMapBuilds
+      summary: Gets the queued, running and recently failed map picture builds
+      responses:
+        '200':
+          description: Map picture builds of this backend instance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-map-builds'
+  /admin/background/maps/build:
+    post:
+      tags:
+        - AdminBackground
+      operationId: requestAdminMapBuilds
+      summary: Queues map picture builds
+      description: Resume builds maps that are not built yet, continuing interrupted ones. Rebuild draws them again and overwrites the stored tiles as it goes; the old picture is served until the new one is complete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/admin-map-build-request'
+      responses:
+        '202':
+          description: Builds queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-map-build-queued'
+        '400':
+          description: Unknown or unsupported game version
+        '503':
+          description: The game's map tables cannot be read right now
+  /admin/background/media-failures:
+    get:
+      tags:
+        - AdminBackground
+      operationId: getAdminMediaFailures
+      summary: Gets failed Blizzard media fetches (item icons, NPC portraits, recipes, professions)
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/admin-media-kind'
+        - name: disabledOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 25
+      responses:
+        '200':
+          description: Failure counts and one page of failures, most recent first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-media-failure-page'
+  /admin/background/media-failures/retry:
+    post:
+      tags:
+        - AdminBackground
+      operationId: retryAdminMediaFailures
+      summary: Clears failed media fetches so the next backfill tries them again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/admin-media-retry-request'
+      responses:
+        '200':
+          description: Failures cleared
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-media-retry-result'
+  /admin/background/storage:
+    get:
+      tags:
+        - AdminBackground
+      operationId: getAdminStorage
+      summary: Gets the last S3 storage scan of this backend instance
+      responses:
+        '200':
+          description: Storage per bucket and prefix
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-storage-report'
+  /admin/background/storage/scan:
+    post:
+      tags:
+        - AdminBackground
+      operationId: scanAdminStorage
+      summary: Starts listing every S3 bucket to measure storage per prefix
+      description: Costs one LIST request per 1,000 objects. Poll getAdminStorage until scanning is false.
+      responses:
+        '202':
+          description: Scan started, or already running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-storage-report'
   /admin/analytics:
     get:
       tags:
@@ -3885,6 +4010,36 @@ components:
       $ref: '#/components/schemas/admin-expansion-item-range'
     AdminExpansionItemRangeRequest:
       $ref: '#/components/schemas/admin-expansion-item-range-request'
+    AdminMapBuilds:
+      $ref: '#/components/schemas/admin-map-builds'
+    AdminMapBuild:
+      $ref: '#/components/schemas/admin-map-build'
+    AdminMapFailure:
+      $ref: '#/components/schemas/admin-map-failure'
+    AdminMapBuildRequest:
+      $ref: '#/components/schemas/admin-map-build-request'
+    AdminMapBuildQueued:
+      $ref: '#/components/schemas/admin-map-build-queued'
+    AdminMediaKind:
+      $ref: '#/components/schemas/admin-media-kind'
+    AdminMediaFailure:
+      $ref: '#/components/schemas/admin-media-failure'
+    AdminMediaFailureCount:
+      $ref: '#/components/schemas/admin-media-failure-count'
+    AdminMediaFailurePage:
+      $ref: '#/components/schemas/admin-media-failure-page'
+    AdminMediaRetryRequest:
+      $ref: '#/components/schemas/admin-media-retry-request'
+    AdminMediaEntity:
+      $ref: '#/components/schemas/admin-media-entity'
+    AdminMediaRetryResult:
+      $ref: '#/components/schemas/admin-media-retry-result'
+    AdminStorageReport:
+      $ref: '#/components/schemas/admin-storage-report'
+    AdminStorageBucket:
+      $ref: '#/components/schemas/admin-storage-bucket'
+    AdminStoragePrefix:
+      $ref: '#/components/schemas/admin-storage-prefix'
     AdminJob:
       $ref: '#/components/schemas/admin-job'
     ProfessionTalentTreeImportRequest:
@@ -4983,6 +5138,286 @@ components:
           description: The largest indexes, largest first.
           items:
             $ref: '#/components/schemas/admin-database-index'
+    admin-map-build:
+      type: object
+      description: A queued (no startedAt) or running build.
+      required:
+        - key
+        - done
+        - total
+        - kept
+      properties:
+        key:
+          type: string
+          description: S3 prefix of the map, maps/<gameVersion>/<build>/<uiMapId>.
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        done:
+          type: integer
+        total:
+          type: integer
+          description: Tiles in all, 0 until known.
+        kept:
+          type: integer
+          description: Tiles kept from an interrupted build.
+        etaSeconds:
+          type: integer
+          nullable: true
+    admin-map-failure:
+      type: object
+      required:
+        - key
+        - failedAt
+      properties:
+        key:
+          type: string
+        failedAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+          nullable: true
+    admin-map-builds:
+      type: object
+      description: Map picture builds on this backend instance; state is in memory and lost on restart.
+      required:
+        - builds
+        - failures
+        - withoutPicture
+      properties:
+        builds:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-map-build'
+        failures:
+          type: array
+          description: Builds that failed within the last hour; they are not queued again until then or a retry.
+          items:
+            $ref: '#/components/schemas/admin-map-failure'
+        withoutPicture:
+          type: integer
+          description: Maps found to have no picture since the backend started.
+    admin-map-build-request:
+      type: object
+      required:
+        - gameVersion
+        - rebuild
+      properties:
+        gameVersion:
+          type: string
+          enum:
+            - retail
+            - forever
+        uiMapIds:
+          type: array
+          description: Maps to build; empty or missing means every map shown for contributed places.
+          items:
+            type: integer
+        rebuild:
+          type: boolean
+          description: Draw again and overwrite stored tiles instead of resuming.
+    admin-map-build-queued:
+      type: object
+      required:
+        - queued
+        - skipped
+      properties:
+        queued:
+          type: integer
+        skipped:
+          type: integer
+          description: Maps not queued because they have no picture, are already queued or the queue is full.
+    admin-media-kind:
+      type: string
+      enum:
+        - ITEM_APPEARANCE
+        - RECIPE
+        - PROFESSION
+        - NPC_PORTRAIT
+    admin-media-failure-count:
+      type: object
+      required:
+        - kind
+        - total
+        - disabled
+        - coolingDown
+      properties:
+        kind:
+          $ref: '#/components/schemas/admin-media-kind'
+        total:
+          type: integer
+          format: int64
+        disabled:
+          type: integer
+          format: int64
+        coolingDown:
+          type: integer
+          format: int64
+          description: Waiting for their next retry.
+    admin-media-failure:
+      type: object
+      required:
+        - kind
+        - entityId
+        - gameVersion
+        - failureCount
+        - lastFailedAt
+        - disabled
+      properties:
+        kind:
+          $ref: '#/components/schemas/admin-media-kind'
+        entityId:
+          type: integer
+        gameVersion:
+          type: string
+        failureCount:
+          type: integer
+        lastErrorStatus:
+          type: string
+          nullable: true
+        lastErrorMessage:
+          type: string
+          nullable: true
+        lastFailedAt:
+          type: string
+          format: date-time
+        nextRetryAt:
+          type: string
+          format: date-time
+          nullable: true
+        disabled:
+          type: boolean
+          description: Given up after too many failures; only a retry from here brings it back.
+    admin-media-failure-page:
+      type: object
+      required:
+        - counts
+        - rows
+        - total
+        - page
+        - size
+      properties:
+        counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-media-failure-count'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-media-failure'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        size:
+          type: integer
+    admin-media-entity:
+      type: object
+      required:
+        - kind
+        - entityId
+        - gameVersion
+      properties:
+        kind:
+          $ref: '#/components/schemas/admin-media-kind'
+        entityId:
+          type: integer
+        gameVersion:
+          type: string
+    admin-media-retry-request:
+      type: object
+      description: Clears exactly the given entities, or when entities is missing every failure matching kind and disabledOnly.
+      required:
+        - runNow
+      properties:
+        kind:
+          $ref: '#/components/schemas/admin-media-kind'
+        entities:
+          type: array
+          description: Exact failures to clear; an empty list clears none.
+          items:
+            $ref: '#/components/schemas/admin-media-entity'
+        disabledOnly:
+          type: boolean
+          default: false
+        runNow:
+          type: boolean
+          description: Start the media backfill now instead of at the next hourly run.
+    admin-media-retry-result:
+      type: object
+      required:
+        - cleared
+        - backfillStarted
+      properties:
+        cleared:
+          type: integer
+        backfillStarted:
+          type: boolean
+    admin-storage-prefix:
+      type: object
+      required:
+        - prefix
+        - objects
+        - bytes
+      properties:
+        prefix:
+          type: string
+        objects:
+          type: integer
+          format: int64
+        bytes:
+          type: integer
+          format: int64
+    admin-storage-bucket:
+      type: object
+      required:
+        - name
+        - region
+        - objects
+        - bytes
+        - prefixes
+      properties:
+        name:
+          type: string
+        region:
+          type: string
+        objects:
+          type: integer
+          format: int64
+        bytes:
+          type: integer
+          format: int64
+        prefixes:
+          type: array
+          description: Grouped by the first two path segments, largest first.
+          items:
+            $ref: '#/components/schemas/admin-storage-prefix'
+    admin-storage-report:
+      type: object
+      required:
+        - scanning
+        - listRequests
+        - buckets
+      properties:
+        scanning:
+          type: boolean
+        scannedAt:
+          type: string
+          format: date-time
+          nullable: true
+        listRequests:
+          type: integer
+          description: LIST requests the last scan made (billed per 1,000).
+        error:
+          type: string
+          nullable: true
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/admin-storage-bucket'
     admin-analytics-kpis:
       type: object
       required:

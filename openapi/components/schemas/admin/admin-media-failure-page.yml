@@ -1,0 +1,18 @@
+type: object
+required: [counts, rows, total, page, size]
+properties:
+    counts:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminMediaFailureCount"
+    rows:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminMediaFailure"
+    total:
+        type: integer
+        format: int64
+    page:
+        type: integer
+    size:
+        type: integer

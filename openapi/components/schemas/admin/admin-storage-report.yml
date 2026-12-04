@@ -1,0 +1,19 @@
+type: object
+required: [scanning, listRequests, buckets]
+properties:
+    scanning:
+        type: boolean
+    scannedAt:
+        type: string
+        format: date-time
+        nullable: true
+    listRequests:
+        type: integer
+        description: LIST requests the last scan made (billed per 1,000).
+    error:
+        type: string
+        nullable: true
+    buckets:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminStorageBucket"

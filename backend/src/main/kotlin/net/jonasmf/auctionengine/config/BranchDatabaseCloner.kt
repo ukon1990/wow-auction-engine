@@ -219,6 +219,7 @@ private fun Connection.cloneData(
         sourceDatabase = sourceDatabase,
         targetDatabase = targetDatabase,
         tableName = tableName,
+        columns = sharedColumns(sourceDatabase, targetDatabase, tableName),
     )?.let(::executeSql)
 }
 
@@ -226,6 +227,7 @@ internal fun dataCopySql(
     sourceDatabase: String,
     targetDatabase: String,
     tableName: String,
+    columns: List<String>? = null,
 ): String? {
     if (tableName in SKIP_DATA_TABLES) return null
     if (tableName in BOUNDED_SNAPSHOT_TABLES) {
@@ -233,18 +235,19 @@ internal fun dataCopySql(
             sourceDatabase = sourceDatabase,
             targetDatabase = targetDatabase,
             tableName = tableName,
+            columns = columns,
         )
     }
 
     val sql =
         """
-        INSERT INTO ${quoteIdentifier(targetDatabase)}.${quoteIdentifier(tableName)}
-        SELECT *
-        FROM ${quoteIdentifier(sourceDatabase)}.${quoteIdentifier(tableName)}
+        INSERT INTO ${quoteIdentifier(targetDatabase)}.${quoteIdentifier(tableName)}${insertColumnList(columns)}
+        SELECT ${selectColumnList("t", columns)}
+        FROM ${quoteIdentifier(sourceDatabase)}.${quoteIdentifier(tableName)} t
         """.trimIndent()
 
     return if (tableName in BOUNDED_HISTORY_TABLES) {
-        "$sql\nWHERE `date` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)"
+        "$sql\nWHERE t.`date` >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)"
     } else {
         sql
     }

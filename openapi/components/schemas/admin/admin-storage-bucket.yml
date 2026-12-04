@@ -1,0 +1,18 @@
+type: object
+required: [name, region, objects, bytes, prefixes]
+properties:
+    name:
+        type: string
+    region:
+        type: string
+    objects:
+        type: integer
+        format: int64
+    bytes:
+        type: integer
+        format: int64
+    prefixes:
+        type: array
+        description: Grouped by the first two path segments, largest first.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminStoragePrefix"

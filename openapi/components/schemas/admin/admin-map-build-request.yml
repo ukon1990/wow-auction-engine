@@ -1,0 +1,14 @@
+type: object
+required: [gameVersion, rebuild]
+properties:
+    gameVersion:
+        type: string
+        enum: [retail, forever]
+    uiMapIds:
+        type: array
+        description: Maps to build; empty or missing means every map shown for contributed places.
+        items:
+            type: integer
+    rebuild:
+        type: boolean
+        description: Draw again and overwrite stored tiles instead of resuming.

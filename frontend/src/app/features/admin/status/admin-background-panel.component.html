@@ -1,0 +1,352 @@
+@if (error()) {
+  <p
+    class="rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
+    role="alert"
+  >
+    {{ error() }}
+  </p>
+}
+
+<section
+  class="ee-glass grid gap-4 rounded-lg p-inner-padding"
+  aria-labelledby="admin-bg-maps-title"
+>
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="admin-bg-maps-title" class="font-cinzel text-xl font-bold text-primary-container">
+        Map pictures
+      </h2>
+      <p class="ee-data text-outline">
+        This backend's build queue, refreshed every 5 s. Without map ids, all maps shown for
+        contributed places.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="ee-label grid gap-1 text-on-surface">
+        Game version
+        <select
+          class="h-10 rounded-md border border-white/10 bg-surface-container px-2"
+          [ngModel]="mapVersion()"
+          (ngModelChange)="mapVersion.set($event)"
+        >
+          <option value="retail">Retail</option>
+          <option value="forever">Forever</option>
+        </select>
+      </label>
+      <label class="ee-label grid gap-1 text-on-surface">
+        Map ids (optional)
+        <input
+          class="h-10 w-40 rounded-md border border-white/10 bg-surface-container px-2"
+          placeholder="e.g. 84, 85"
+          [ngModel]="mapIds()"
+          (ngModelChange)="mapIds.set($event)"
+        />
+      </label>
+      <button
+        type="button"
+        class="h-10 rounded-md border border-white/10 px-4 font-semibold text-on-surface hover:bg-white/5"
+        (click)="buildMaps(false)"
+      >
+        Continue missing
+      </button>
+      <button
+        type="button"
+        class="h-10 rounded-md border border-error/40 px-4 font-semibold text-error hover:bg-error/10"
+        (click)="buildMaps(true)"
+      >
+        Full rebuild
+      </button>
+    </div>
+  </header>
+  @if (mapMessage()) {
+    <p class="ee-data text-on-surface" role="status">{{ mapMessage() }}</p>
+  }
+  <p class="ee-data text-outline">
+    {{ maps()?.builds?.length ?? 0 }} queued or running · {{ maps()?.failures?.length ?? 0 }} failed
+    in the last hour · {{ maps()?.withoutPicture ?? 0 }} without a picture
+  </p>
+  @if (maps()?.builds?.length) {
+    <table class="w-full text-left text-sm">
+      <caption class="sr-only">
+        Queued and running map builds
+      </caption>
+      <thead class="ee-label text-outline">
+        <tr>
+          <th>Map</th>
+          <th>State</th>
+          <th>Tiles</th>
+          <th>ETA</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (build of maps()!.builds; track build.key) {
+          <tr class="border-t border-white/5">
+            <td class="py-1 font-mono">{{ build.key }}</td>
+            <td>{{ build.startedAt ? 'Running' : 'Queued' }}</td>
+            <td>
+              @if (build.total) {
+                <progress
+                  class="mr-2 align-middle"
+                  max="100"
+                  [value]="progress(build.done, build.total)"
+                ></progress>
+              }
+              {{ formatNumber(build.done) }} / {{ build.total ? formatNumber(build.total) : '?' }}
+              @if (build.kept) {
+                ({{ formatNumber(build.kept) }} kept)
+              }
+            </td>
+            <td>{{ build.etaSeconds != null ? build.etaSeconds + ' s' : '-' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if (maps()?.failures?.length) {
+    <table class="w-full text-left text-sm">
+      <caption class="ee-label text-left text-error">
+        Failed builds
+      </caption>
+      <tbody>
+        @for (failure of maps()!.failures; track failure.key) {
+          <tr class="border-t border-white/5">
+            <td class="py-1 font-mono">{{ failure.key }}</td>
+            <td>{{ failure.failedAt | date: 'medium' }}</td>
+            <td class="text-outline">{{ failure.message }}</td>
+            <td>
+              <button
+                type="button"
+                class="text-primary hover:underline"
+                (click)="retryMap(failure.key)"
+              >
+                Retry
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<section
+  class="ee-glass grid gap-4 rounded-lg p-inner-padding"
+  aria-labelledby="admin-bg-media-title"
+>
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="admin-bg-media-title" class="font-cinzel text-xl font-bold text-primary-container">
+        Media fetches
+      </h2>
+      <p class="ee-data text-outline">
+        Icons and portraits the hourly backfill failed to fetch. Disabled ones are never tried again
+        until cleared here.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="ee-label grid gap-1 text-on-surface">
+        Kind
+        <select
+          class="h-10 rounded-md border border-white/10 bg-surface-container px-2"
+          [ngModel]="mediaKind()"
+          (ngModelChange)="filterMedia($event, disabledOnly())"
+        >
+          <option value="">All</option>
+          @for (kind of kinds; track kind) {
+            <option [value]="kind">{{ kind }}</option>
+          }
+        </select>
+      </label>
+      <label class="ee-label flex h-10 items-center gap-2 text-on-surface">
+        <input
+          type="checkbox"
+          class="h-4 w-4 accent-primary"
+          [checked]="disabledOnly()"
+          (change)="filterMedia(mediaKind(), !disabledOnly())"
+        />
+        Disabled only
+      </label>
+    </div>
+  </header>
+  <ul class="flex flex-wrap gap-4 ee-data text-on-surface">
+    @for (count of media()?.counts ?? []; track count.kind) {
+      <li>
+        <span class="font-semibold">{{ count.kind }}</span
+        >: {{ formatNumber(count.total) }} failed, {{ formatNumber(count.disabled) }} disabled,
+        {{ formatNumber(count.coolingDown) }} waiting
+      </li>
+    } @empty {
+      <li class="text-outline">No failed fetches.</li>
+    }
+  </ul>
+  <div class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="h-10 rounded-md border border-white/10 px-4 font-semibold text-on-surface hover:bg-white/5 disabled:opacity-50"
+      [disabled]="!selected().size"
+      (click)="retryMedia(false, false)"
+    >
+      Retry selected ({{ selected().size }})
+    </button>
+    <button
+      type="button"
+      class="h-10 rounded-md border border-white/10 px-4 font-semibold text-on-surface hover:bg-white/5 disabled:opacity-50"
+      [disabled]="!media()?.total"
+      (click)="retryMedia(true, false)"
+    >
+      Retry all {{ formatNumber(media()?.total) }} matching
+    </button>
+    <button
+      type="button"
+      class="h-10 rounded-md border border-primary/40 px-4 font-semibold text-primary hover:bg-primary/10"
+      (click)="retryMedia(false, true)"
+    >
+      Run backfill now
+    </button>
+  </div>
+  @if (mediaMessage()) {
+    <p class="ee-data text-on-surface" role="status">{{ mediaMessage() }}</p>
+  }
+  @if (media()?.rows?.length) {
+    <table class="w-full text-left text-sm">
+      <caption class="sr-only">
+        Failed media fetches
+      </caption>
+      <thead class="ee-label text-outline">
+        <tr>
+          <th><span class="sr-only">Select</span></th>
+          <th>Kind</th>
+          <th>Id</th>
+          <th>Version</th>
+          <th>Failures</th>
+          <th>Last error</th>
+          <th>Last failed</th>
+          <th>Next retry</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of media()!.rows; track rowKey(row)) {
+          <tr class="border-t border-white/5">
+            <td>
+              <input
+                type="checkbox"
+                class="h-4 w-4 accent-primary"
+                [attr.aria-label]="'Select ' + rowKey(row)"
+                [checked]="selected().has(rowKey(row))"
+                (change)="toggle(row)"
+              />
+            </td>
+            <td>{{ row.kind }}</td>
+            <td class="font-mono">{{ row.entityId }}</td>
+            <td>{{ row.gameVersion }}</td>
+            <td>{{ row.failureCount }}</td>
+            <td class="max-w-md truncate text-outline" [title]="row.lastErrorMessage ?? ''">
+              {{ row.lastErrorStatus }} {{ row.lastErrorMessage }}
+            </td>
+            <td>{{ row.lastFailedAt | date: 'medium' }}</td>
+            <td>
+              {{
+                row.disabled
+                  ? 'Disabled'
+                  : row.nextRetryAt
+                    ? (row.nextRetryAt | date: 'medium')
+                    : '-'
+              }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <nav class="flex items-center gap-3 ee-data" aria-label="Media failure pages">
+      <button
+        type="button"
+        class="hover:underline disabled:opacity-50"
+        [disabled]="mediaPage() === 0"
+        (click)="goToPage(mediaPage() - 1)"
+      >
+        Previous
+      </button>
+      <span>Page {{ mediaPage() + 1 }} of {{ pages() }}</span>
+      <button
+        type="button"
+        class="hover:underline disabled:opacity-50"
+        [disabled]="mediaPage() + 1 >= pages()"
+        (click)="goToPage(mediaPage() + 1)"
+      >
+        Next
+      </button>
+    </nav>
+  }
+</section>
+
+<section
+  class="ee-glass grid gap-4 rounded-lg p-inner-padding"
+  aria-labelledby="admin-bg-storage-title"
+>
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="admin-bg-storage-title" class="font-cinzel text-xl font-bold text-primary-container">
+        S3 storage
+      </h2>
+      <p class="ee-data text-outline">
+        Lists every bucket on demand: one LIST request per 1,000 objects ($0.005 per 1,000
+        requests). Cost is estimated at S3 Standard ($0.023 per GB-month).
+      </p>
+    </div>
+    <button
+      type="button"
+      class="h-10 rounded-md border border-white/10 px-4 font-semibold text-on-surface hover:bg-white/5 disabled:cursor-wait disabled:opacity-70"
+      [disabled]="storage()?.scanning"
+      (click)="scanStorage()"
+    >
+      {{ storage()?.scanning ? 'Scanning…' : 'Scan storage' }}
+    </button>
+  </header>
+  <p class="ee-data text-outline">
+    @if (storage()?.scannedAt) {
+      Last scan {{ storage()!.scannedAt | date: 'medium' }} ·
+      {{ formatNumber(storage()!.listRequests) }} LIST requests ·
+      {{ formatBytes(storageTotal()) }} in all, about {{ monthlyCost(storageTotal()) }} a month
+    } @else {
+      Not scanned since this backend started.
+    }
+  </p>
+  @if (storage()?.error) {
+    <p class="text-sm text-error">{{ storage()!.error }}</p>
+  }
+  @for (bucket of storage()?.buckets ?? []; track bucket.name) {
+    <h3 class="ee-label text-on-surface">
+      {{ bucket.name }} ({{ bucket.region }}): {{ bucketSummary(bucket) }}
+    </h3>
+    @if (bucket.prefixes.length) {
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">
+          Storage by prefix in
+          {{
+            bucket.name
+          }}
+        </caption>
+        <thead class="ee-label text-outline">
+          <tr>
+            <th>Prefix</th>
+            <th>Objects</th>
+            <th>Size</th>
+            <th>Share</th>
+            <th>$/month</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (prefix of bucket.prefixes; track prefix.prefix) {
+            <tr class="border-t border-white/5">
+              <td class="py-1 font-mono">{{ prefix.prefix }}</td>
+              <td>{{ formatNumber(prefix.objects) }}</td>
+              <td>{{ formatBytes(prefix.bytes) }}</td>
+              <td>{{ share(prefix.bytes) }}</td>
+              <td>{{ monthlyCost(prefix.bytes) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>

@@ -1,0 +1,22 @@
+type: object
+description: A queued (no startedAt) or running build.
+required: [key, done, total, kept]
+properties:
+    key:
+        type: string
+        description: S3 prefix of the map, maps/<gameVersion>/<build>/<uiMapId>.
+    startedAt:
+        type: string
+        format: date-time
+        nullable: true
+    done:
+        type: integer
+    total:
+        type: integer
+        description: Tiles in all, 0 until known.
+    kept:
+        type: integer
+        description: Tiles kept from an interrupted build.
+    etaSeconds:
+        type: integer
+        nullable: true

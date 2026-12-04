@@ -1,0 +1,11 @@
+type: object
+required: [prefix, objects, bytes]
+properties:
+    prefix:
+        type: string
+    objects:
+        type: integer
+        format: int64
+    bytes:
+        type: integer
+        format: int64

@@ -36,6 +36,8 @@ tags:
     description: Authenticated character profession profiles.
   - name: Analytics
     description: Anonymous, cookieless usage events.
+  - name: AdminBackground
+    description: Admin view and control of background downloads (map pictures, Blizzard media) and S3 storage.
   - name: AdminAnalytics
     description: Admin analytics report.
   - name: Dashboard
@@ -67,6 +69,18 @@ paths:
     $ref: ./paths/admin.yml#/resetPerformance
   /admin/performance/database:
     $ref: ./paths/admin.yml#/getDatabaseStats
+  /admin/background/maps:
+    $ref: ./paths/admin-background.yml#/getMapBuilds
+  /admin/background/maps/build:
+    $ref: ./paths/admin-background.yml#/requestMapBuilds
+  /admin/background/media-failures:
+    $ref: ./paths/admin-background.yml#/getMediaFailures
+  /admin/background/media-failures/retry:
+    $ref: ./paths/admin-background.yml#/retryMediaFailures
+  /admin/background/storage:
+    $ref: ./paths/admin-background.yml#/getStorage
+  /admin/background/storage/scan:
+    $ref: ./paths/admin-background.yml#/scanStorage
   /admin/analytics:
     $ref: ./paths/analytics.yml#/getReport
   /admin/analytics/summary:
@@ -349,6 +363,36 @@ components:
       $ref: ./components/schemas/admin/admin-expansion-item-range.yml
     AdminExpansionItemRangeRequest:
       $ref: ./components/schemas/admin/admin-expansion-item-range-request.yml
+    AdminMapBuilds:
+      $ref: ./components/schemas/admin/admin-map-builds.yml
+    AdminMapBuild:
+      $ref: ./components/schemas/admin/admin-map-build.yml
+    AdminMapFailure:
+      $ref: ./components/schemas/admin/admin-map-failure.yml
+    AdminMapBuildRequest:
+      $ref: ./components/schemas/admin/admin-map-build-request.yml
+    AdminMapBuildQueued:
+      $ref: ./components/schemas/admin/admin-map-build-queued.yml
+    AdminMediaKind:
+      $ref: ./components/schemas/admin/admin-media-kind.yml
+    AdminMediaFailure:
+      $ref: ./components/schemas/admin/admin-media-failure.yml
+    AdminMediaFailureCount:
+      $ref: ./components/schemas/admin/admin-media-failure-count.yml
+    AdminMediaFailurePage:
+      $ref: ./components/schemas/admin/admin-media-failure-page.yml
+    AdminMediaRetryRequest:
+      $ref: ./components/schemas/admin/admin-media-retry-request.yml
+    AdminMediaEntity:
+      $ref: ./components/schemas/admin/admin-media-entity.yml
+    AdminMediaRetryResult:
+      $ref: ./components/schemas/admin/admin-media-retry-result.yml
+    AdminStorageReport:
+      $ref: ./components/schemas/admin/admin-storage-report.yml
+    AdminStorageBucket:
+      $ref: ./components/schemas/admin/admin-storage-bucket.yml
+    AdminStoragePrefix:
+      $ref: ./components/schemas/admin/admin-storage-prefix.yml
     AdminJob:
       $ref: ./components/schemas/admin/admin-job.yml
     ProfessionTalentTreeImportRequest:

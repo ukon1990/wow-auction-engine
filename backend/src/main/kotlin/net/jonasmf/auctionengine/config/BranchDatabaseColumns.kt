@@ -4,7 +4,8 @@ import java.sql.Connection
 
 /**
  * Columns present in both schemas, in target order. An existing branch schema can be migrated ahead of its
- * template (a new column), so backfills into it must not rely on `SELECT *`.
+ * template (a new column), so backfills into it must not rely on `SELECT *`. Generated columns are left out: MariaDB
+ * rejects values for them.
  */
 internal fun Connection.sharedColumns(
     sourceDatabase: String,
@@ -20,6 +21,7 @@ internal fun Connection.sharedColumns(
                 AND source_column.TABLE_NAME = target_column.TABLE_NAME
                 AND source_column.COLUMN_NAME = target_column.COLUMN_NAME
         WHERE target_column.TABLE_SCHEMA = ? AND target_column.TABLE_NAME = ?
+            AND target_column.EXTRA NOT LIKE '%GENERATED%'
         ORDER BY target_column.ORDINAL_POSITION
         """.trimIndent(),
     ).use { statement ->

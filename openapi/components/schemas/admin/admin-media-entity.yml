@@ -1,0 +1,9 @@
+type: object
+required: [kind, entityId, gameVersion]
+properties:
+    kind:
+        $ref: "../../../openapi.yml#/components/schemas/AdminMediaKind"
+    entityId:
+        type: integer
+    gameVersion:
+        type: string

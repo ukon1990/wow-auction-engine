@@ -86,6 +86,8 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   started, tiles stored (kept tiles of a resumed build count as done) and the pyramid's tile count, known once the
   first texture sets the size (all levels, an upper bound since empty tiles are left out). The atlas reports it as
   `building`; it is gone once the build finishes or fails.
+- Admins see and steer the queues from the status page's Background tab (`docs/admin-monitoring.md`): queue builds
+  again (clearing the hour's failure and "no picture" findings) or rebuild built maps, overwriting tiles in place.
 
 ### World atlas (`GET /api/world/{gameVersion}/atlas?locale=`)
 

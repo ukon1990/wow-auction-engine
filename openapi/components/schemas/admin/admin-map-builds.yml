@@ -1,0 +1,16 @@
+type: object
+description: Map picture builds on this backend instance; state is in memory and lost on restart.
+required: [builds, failures, withoutPicture]
+properties:
+    builds:
+        type: array
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminMapBuild"
+    failures:
+        type: array
+        description: Builds that failed within the last hour; they are not queued again until then or a retry.
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminMapFailure"
+    withoutPicture:
+        type: integer
+        description: Maps found to have no picture since the backend started.

@@ -12,6 +12,7 @@ import aws.smithy.kotlin.runtime.content.toByteArray
 import aws.smithy.kotlin.runtime.content.writeToFile
 import kotlinx.coroutines.runBlocking
 import net.jonasmf.auctionengine.config.AmazonS3ClientFactory
+import net.jonasmf.auctionengine.config.BucketConfig
 import net.jonasmf.auctionengine.config.JsonMappers
 import net.jonasmf.auctionengine.config.WaeS3Properties
 import net.jonasmf.auctionengine.constant.Region
@@ -244,12 +245,18 @@ class AmazonS3Service(
     fun listKeys(
         region: Region,
         prefix: String,
-    ): List<String> =
+    ): List<String> = mutableListOf<String>().also { keys -> forEachObject(s3Properties.bucketFor(region), prefix) { key, _ -> keys += key } }
+
+    /** Calls [action] with the key and size of every object under [prefix]; returns the LIST requests made (one per 1,000 objects). */
+    fun forEachObject(
+        bucketConfig: BucketConfig,
+        prefix: String,
+        action: (key: String, size: Long) -> Unit,
+    ): Int =
         runBlocking {
-            val bucketConfig = s3Properties.bucketFor(region)
             val client = clientFor(bucketConfig.bucketRegion)
-            val keys = mutableListOf<String>()
             var token: String? = null
+            var requests = 0
             do {
                 val page =
                     client.listObjectsV2(
@@ -259,10 +266,11 @@ class AmazonS3Service(
                             continuationToken = token
                         },
                     )
-                page.contents.orEmpty().mapNotNullTo(keys) { it.key }
+                requests++
+                page.contents.orEmpty().forEach { obj -> obj.key?.let { action(it, obj.size ?: 0) } }
                 token = page.nextContinuationToken
             } while (page.isTruncated == true)
-            keys
+            requests
         }
 
     private fun clientFor(region: String): S3Client =
