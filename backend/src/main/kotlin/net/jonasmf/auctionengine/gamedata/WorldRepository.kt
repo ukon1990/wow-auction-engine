@@ -95,6 +95,7 @@ data class ZoneLootRow(
     val kind: WorldSourceKind,
     val refId: Int,
     val sourceKind: String,
+    val itemId: Int,
     val item: LootedItem,
 )
 
@@ -282,6 +283,7 @@ class WorldRepository(
                 kind = WorldSourceKind.entries.first { it.place == rs.getString("kind") },
                 refId = rs.getInt("ref_id"),
                 sourceKind = rs.getString("source_kind"),
+                itemId = rs.getInt("item_id"),
                 item = LootedItem(rs.getInt("amount"), rs.itemPrice(), rs.gatherProfession()),
             )
         }

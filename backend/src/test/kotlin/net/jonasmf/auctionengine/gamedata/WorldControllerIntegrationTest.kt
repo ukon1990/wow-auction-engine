@@ -433,6 +433,90 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         mvcGet("/api/world/classic/npc/$MOB", actor = null).andExpect(status().isBadRequest)
         mvcGet("/api/world/classic/zones/$ZONE/places?professions=skinning", actor = null).andExpect(status().isBadRequest)
         mvcGet("/api/world/classic/object/$VEIN?professions=skinning").andExpect(status().isBadRequest)
+        mvcGet("/api/world/classic/routes?$HOUSE", actor = null).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `routes rank maps by gold per hour, and professions decide which loot counts`() {
+        seedWorthPrices()
+        upload(farms())
+        val routes = "/api/world/retail/routes?$HOUSE"
+
+        // 2 potions × 950 / 20 kills → 95 a kill; two stops 320 yards apart (the zone is 533 yards wide): a 107 s lap,
+        // so the 300 s respawn caps it at 12 laps an hour.
+        mvcGet("$routes&professions=", actor = null)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.goal").value("gold"))
+            .andExpect(jsonPath("$.assumptions.respawnSeconds").value(300))
+            .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+            .andExpect(jsonPath("$.routes[0].mapName").value("Zone"))
+            .andExpect(jsonPath("$.routes[0].stops", hasSize<Any>(2)))
+            .andExpect(jsonPath("$.routes[0].stops[0].targets[0].refId").value(MOB))
+            .andExpect(jsonPath("$.routes[0].stops[0].targets[0].perKill").value(95.0))
+            .andExpect(jsonPath("$.routes[0].perLap").value(190.0))
+            .andExpect(jsonPath("$.routes[0].lapSeconds").value(107))
+            .andExpect(jsonPath("$.routes[0].perHour").value(2280.0))
+            .andExpect(jsonPath("$.routes[0].loots").value(20))
+            .andExpect(jsonPath("$.routes[0].rating").value("good"))
+        // Skinning: 400 hides × 30 / 20 kills → 600 a kill in the cave, one stop of 8 + 3 seconds.
+        mvcGet("$routes&professions=skinning", actor = null)
+            .andExpect(jsonPath("$.professions", contains("skinning")))
+            .andExpect(jsonPath("$.routes[*].mapId", contains(CAVE, ZONE)))
+            .andExpect(jsonPath("$.routes[0].lapSeconds").value(11))
+            .andExpect(jsonPath("$.routes[0].perHour").value(7200.0))
+            .andExpect(jsonPath("$.routes[*].rating", contains("good", "ok")))
+    }
+
+    @Test
+    fun `signed-in callers get routes for their saved professions`() {
+        seedWorthPrices()
+        upload(farms())
+        mvcPut("/api/profile/addon-data/settings", mapOf("preferOwnSaleRates" to true, "worldProfessions" to listOf("skinning"))).andExpect(status().isOk)
+
+        mvcGet("/api/world/retail/routes?$HOUSE").andExpect(jsonPath("$.routes[*].mapId", contains(CAVE, ZONE)))
+        mvcGet("/api/world/retail/routes?$HOUSE", actor = null).andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+    }
+
+    @Test
+    fun `item routes go where the targets give the item, per item and hour`() {
+        seedWorthPrices()
+        upload(farms())
+        val routes = "/api/world/retail/routes?$HOUSE&goal=item"
+
+        mvcGet("$routes&itemId=$POTION&professions=skinning", actor = null)
+            .andExpect(jsonPath("$.goal").value("item"))
+            .andExpect(jsonPath("$.itemId").value(POTION))
+            .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+            .andExpect(jsonPath("$.routes[0].stops[0].targets[0].perKill").value(0.1))
+            .andExpect(jsonPath("$.routes[0].perHour").value(closeTo(2.4, 1e-9)))
+        mvcGet("$routes&itemId=$HIDE&professions=skinning", actor = null)
+            .andExpect(jsonPath("$.routes[*].mapId", contains(CAVE)))
+            .andExpect(jsonPath("$.routes[0].perHour").value(240.0))
+        mvcGet("$routes&itemId=$HIDE&professions=", actor = null).andExpect(jsonPath("$.routes", hasSize<Any>(0)))
+    }
+
+    @Test
+    fun `routes leave out maps of mobs far above the level, and reject a bad goal or realm`() {
+        seedWorthPrices()
+        upload(farms(level = 30))
+        val routes = "/api/world/retail/routes?$HOUSE&professions=skinning"
+
+        mvcGet("$routes&level=27", actor = null).andExpect(jsonPath("$.routes[*].mapId", contains(CAVE, ZONE)))
+        mvcGet("$routes&level=26", actor = null).andExpect(jsonPath("$.routes[*].mapId", contains(CAVE)))
+        mvcGet("$routes&mapId=$ZONE", actor = null).andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+        mvcGet("$routes&goal=item", actor = null).andExpect(status().isBadRequest)
+        mvcGet("$routes&goal=xp", actor = null).andExpect(status().isBadRequest)
+        mvcGet("/api/world/retail/routes?region=eu&realmSlug=nowhere", actor = null).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `routes with under 20 loots are marked`() {
+        seedWorthPrices()
+        upload(world())
+
+        mvcGet("/api/world/retail/routes?$HOUSE", actor = null)
+            .andExpect(jsonPath("$.routes[*].mapId", contains(ZONE)))
+            .andExpect(jsonPath("$.routes[0].rating").value("fewLoots"))
     }
 
     /**
@@ -503,6 +587,27 @@ class WorldControllerIntegrationTest : ContributionMvcTest() {
         items: List<Map<String, Int>>,
         epoch: Int = 1,
     ) = mapOf("epoch" to epoch, "sourceKind" to kind, "sourceId" to id, "opened" to opened, "items" to items)
+
+    /** [MOB] (level [level]) on two far spots of the zone drops potions; [OTHER_MOB] in the cave only gives skinned hides. */
+    private fun farms(level: Int = 10) =
+        contribution(
+            "npcs" to
+                listOf(
+                    mapOf(
+                        "npcId" to MOB,
+                        "name" to "Imp",
+                        "facts" to mapOf("levelMin" to level, "levelMax" to level),
+                        "places" to listOf(0.2, 0.8).map { mapOf("mapId" to ZONE, "x" to it, "y" to 0.5) },
+                    ),
+                    mapOf("npcId" to OTHER_MOB, "name" to "Wolf", "places" to listOf(mapOf("mapId" to CAVE, "x" to 0.5, "y" to 0.5))),
+                ),
+            "loot" to
+                listOf(
+                    loot("kill", MOB, 20, listOf(mapOf("itemId" to POTION, "held" to 2, "amount" to 2))),
+                    loot("kill", OTHER_MOB, 20, emptyList()),
+                    loot("gather", OTHER_MOB, 20, listOf(hides(20, 400))),
+                ),
+        )
 
     /**
      * On the zone: a vendor selling hides, a trainer, a mob killed 4 times and skinned once; a vein opened 3 times

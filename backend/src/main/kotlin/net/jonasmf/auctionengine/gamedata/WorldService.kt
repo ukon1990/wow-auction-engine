@@ -145,7 +145,7 @@ class WorldService(
      * The [requested] professions; without them a signed-in caller's saved choice, else the professions of their
      * characters in their latest addon import of [version], else of their profile characters (retail only), else none.
      */
-    private fun professions(
+    internal fun professions(
         version: GameVersion,
         requested: List<WorldProfession>?,
         subject: String?,
@@ -250,7 +250,7 @@ class WorldService(
     }
 
     /** The house of [realmSlug] when it exists and belongs to [version]; prices are left out otherwise. */
-    private fun priceHouse(
+    internal fun priceHouse(
         version: GameVersion,
         region: String?,
         realmSlug: String?,
@@ -265,7 +265,7 @@ class WorldService(
 }
 
 /** The place's loots per way of looting from [items]: kills (or opening), pickpocketing and gathering. */
-private fun ZonePlaceRow.sourceLoot(items: List<ZoneLootRow>): SourceLoot {
+internal fun ZonePlaceRow.sourceLoot(items: List<ZoneLootRow>): SourceLoot {
     val byKind = items.groupBy({ it.sourceKind }, { it.item })
     return SourceLoot(
         opened = kills,

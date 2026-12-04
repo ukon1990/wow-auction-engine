@@ -241,6 +241,36 @@ because they appeared only as kill copies: cloth (5), meat (8), other trade good
 consumables, gear and recipes. Forever's gather `opened` still counts the copied kills, so its value per gather loot
 on the NPC page is diluted; the per-kill values do not depend on it.
 
+## Farming routes
+
+`GET /api/world/{gameVersion}/routes` (#151, `gamedata/route/`; `region` and `realmSlug` required, `goal=gold|item`
+with `itemId`, optional `mapId`, `professions` as for zone places, `level`): one route per map, up to 10, best first.
+`RouteService` reads each map's places and loot through `WorldRepository.zonePlaces`/`zoneLoot` (so the gathering
+filter and the patch rule apply); `RoutePlanner` is the pure maths. The item goal only looks at maps with places of
+the item's loot sources (`ItemSourceRepository`).
+
+- **Targets:** mobs and nodes with kills or loots seen. Gold: worth per kill with the applied professions
+  (`worthWithProfessions`, see World value). Item: the item's amount per kill, plus per gatherer's kill for gathering
+  results of an applied profession, plus per pickpocket with Pickpocket; disenchanting results do not count. A node
+  whose loot holds herbs or ore (Herb, Metal & Stone) needs Herbalism or Mining (as in the addon's `RouteLogic`).
+- **Level:** with `level`, mobs whose lowest seen level is more than 3 above it, and "??" bosses, are left out; a
+  map loses its route when more of its targets are out of range than in. Unknown levels count as in range.
+- **Stops:** the targets' spots in yards (the map's size from its main UiMapAssignment, else 3000 yards wide at the
+  picture's shape), grouped greedily: a spot joins the first stop whose middle is within 60 yards. A target's kills
+  per lap at a stop are its spots there, at most its `seenAtOnce`.
+- **Loop:** the 60 most valuable stops, nearest neighbour from the best one, then 2-opt (at most 50 rounds); then one
+  stop at a time is dropped while that raises per hour (a far stop that costs more time than it gives).
+- **Time:** lap = loop length ÷ 7 yd/s (running, straight lines) + 8 s per kill or node, + 3 s per kill when an
+  applied profession gathers from the corpse. Per hour = per lap × 3600 ÷ max(lap, 300 s respawn): a short lap waits
+  for its spawns. The response states these assumptions (`assumptions`).
+- **Rating:** `fewLoots` under 20 loots (the targets' kills and node loots, the patch rule's minimum), else `good`
+  at 75% or more of the best per hour among routes with enough loots (the addon's `GOOD_SHARE`), else `ok`; sorted
+  by rating, then per hour. `dataBuild` is the oldest patch rule among the targets; `players` the most accounts
+  behind any one spot.
+- **Cost:** two queries per map plus NPC facts, so a cold request over every map of a game version takes about a
+  second on the branch data (14 Forever maps); results are cached per game version, house, goal, item, map,
+  professions, level and locale for `wae.world.routes-cache` (default 5 minutes).
+
 ## Decisions
 
 - Pictures are built on demand in the background from wago.tools, not by an admin script reading a local game

@@ -7,6 +7,7 @@ import net.jonasmf.auctionengine.config.authenticatedSubject
 import net.jonasmf.auctionengine.gamedata.map.GameMapService
 import net.jonasmf.auctionengine.gamedata.map.MapPicture
 import net.jonasmf.auctionengine.gamedata.map.MapPictureService
+import net.jonasmf.auctionengine.gamedata.route.RouteService
 import net.jonasmf.auctionengine.generated.api.GameDataApi
 import net.jonasmf.auctionengine.generated.model.GameMap
 import net.jonasmf.auctionengine.generated.model.ItemDestroy
@@ -14,6 +15,7 @@ import net.jonasmf.auctionengine.generated.model.ItemSaleStats
 import net.jonasmf.auctionengine.generated.model.ItemSources
 import net.jonasmf.auctionengine.generated.model.WorldAtlas
 import net.jonasmf.auctionengine.generated.model.WorldProfession
+import net.jonasmf.auctionengine.generated.model.WorldRoutes
 import net.jonasmf.auctionengine.generated.model.WorldSearch
 import net.jonasmf.auctionengine.generated.model.WorldSource
 import net.jonasmf.auctionengine.generated.model.WorldZone
@@ -46,6 +48,7 @@ class GameDataController(
     private val pictures: MapPictureService,
     private val saleStats: SaleStatsService,
     private val world: WorldService,
+    private val routes: RouteService,
 ) : GameDataApi {
     override suspend fun getItemSources(
         itemId: Int,
@@ -147,6 +150,21 @@ class GameDataController(
         professions: List<WorldProfession>?,
     ): ResponseEntity<WorldSource> =
         ResponseEntity.ok(world.source(WorldSourceKind.OBJECT, objectId, gameVersion, locale, region, realmSlug, professions, authenticatedSubject()))
+
+    override suspend fun listWorldRoutes(
+        gameVersion: String,
+        region: String,
+        realmSlug: String,
+        locale: String?,
+        goal: String,
+        itemId: Int?,
+        mapId: Int?,
+        professions: List<WorldProfession>?,
+        level: Int?,
+    ): ResponseEntity<WorldRoutes> =
+        ResponseEntity.ok(
+            routes.routes(gameVersion, locale, region, realmSlug, goal, itemId, mapId, professions, level, authenticatedSubject()),
+        )
 }
 
 /** Binds `professions` query values by their API value (`skinning`); an unknown one is a 400. */

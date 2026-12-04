@@ -3197,6 +3197,90 @@ paths:
           description: Unsupported game version.
         '404':
           description: No contributed data for this object.
+  /world/{gameVersion}/routes:
+    get:
+      tags:
+        - GameData
+      operationId: listWorldRoutes
+      summary: Farming routes from contributed places and loot, best first
+      description: 'One route per map: the map''s mobs and nodes that give the goal, clustered into stops and ordered into a loop, with per-hour estimates under the stated assumptions. See docs/game-maps.md "Farming routes".'
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: region
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+          description: Values loot at this realm's or Forever house's prices.
+        - name: goal
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - gold
+              - item
+            default: gold
+          description: 'gold: value per hour; item: amount of itemId per hour.'
+        - name: itemId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+          description: Required for the item goal.
+        - name: mapId
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+          description: Only this map.
+        - $ref: '#/components/parameters/WorldProfessions'
+        - name: level
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+          description: 'Character level: leaves out mobs more than 3 levels above it (and "??" bosses), and maps where most mobs are.'
+      responses:
+        '200':
+          description: Up to 10 routes, best first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-routes'
+        '400':
+          description: Unsupported game version, goal or profession, item goal without itemId, or unknown realm.
   /maps/{gameVersion}:
     get:
       tags:
@@ -4227,6 +4311,8 @@ components:
       $ref: '#/components/schemas/world-search'
     WorldSource:
       $ref: '#/components/schemas/world-source'
+    WorldRoutes:
+      $ref: '#/components/schemas/world-routes'
     NpcFacts:
       $ref: '#/components/schemas/npc-facts'
     NpcReaction:
@@ -10590,6 +10676,172 @@ components:
           maxItems: 500
           items:
             $ref: '#/components/schemas/addon-place'
+    world-routes:
+      type: object
+      description: Farming routes for one goal on one house, best first.
+      required:
+        - goal
+        - professions
+        - assumptions
+        - routes
+      properties:
+        goal:
+          type: string
+          enum:
+            - gold
+            - item
+        itemId:
+          type: integer
+          format: int32
+          nullable: true
+        professions:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: The professions whose loot counts (the request's
+          else the default as for zone places).: null
+        assumptions:
+          type: object
+          description: What the per-hour estimates assume, the same for every route.
+          required:
+            - respawnSeconds
+            - speedYardsPerSecond
+            - secondsPerKill
+            - secondsPerGather
+          properties:
+            respawnSeconds:
+              type: integer
+              format: int32
+              description: A lap shorter than this waits for the spawns to come back.
+            speedYardsPerSecond:
+              type: number
+              format: double
+              description: Travel speed in straight lines between stops.
+            secondsPerKill:
+              type: integer
+              format: int32
+              description: Killing and looting one mob
+              or looting one node.: null
+            secondsPerGather:
+              type: integer
+              format: int32
+              description: Added per kill when a profession gathers from the corpse.
+        routes:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required:
+              - mapId
+              - mapName
+              - perHour
+              - perLap
+              - lapSeconds
+              - kills
+              - loots
+              - players
+              - rating
+              - stops
+            properties:
+              mapId:
+                type: integer
+                format: int32
+              mapName:
+                type: string
+                description: The game's name
+                else the map id.: null
+              perHour:
+                type: number
+                format: double
+                description: 'Copper per hour (gold goal) or items per hour (item goal): perLap × 3600 ÷ max(lapSeconds, respawnSeconds).'
+              perLap:
+                type: number
+                format: double
+                description: Copper or items one lap gives.
+              lapSeconds:
+                type: integer
+                format: int32
+                description: Travel around the loop plus the kills.
+              kills:
+                type: integer
+                format: int32
+                description: Kills and node loots per lap.
+              loots:
+                type: integer
+                format: int32
+                description: 'Sample size: kills and loots seen of the route''s targets.'
+              players:
+                type: integer
+                format: int32
+                description: Most accounts that saw any one of the route's spots.
+              rating:
+                type: string
+                enum:
+                  - good
+                  - ok
+                  - fewLoots
+                description: fewLoots under 20 loots; good at 75% or more of the best route's perHour that has enough loots; else ok.
+              dataBuild:
+                allOf:
+                  - $ref: '#/components/schemas/data-build'
+                nullable: true
+                description: The oldest patch rule among the targets (olderOnly before mixed before current).
+              stops:
+                type: array
+                maxItems: 60
+                description: The loop in walking order; after the last stop it returns to the first.
+                items:
+                  type: object
+                  required:
+                    - x
+                    - 'y'
+                    - perLap
+                    - targets
+                  properties:
+                    x:
+                      type: number
+                      format: double
+                      description: 0..1 on the map
+                      like places.: null
+                    'y':
+                      type: number
+                      format: double
+                    perLap:
+                      type: number
+                      format: double
+                      description: Copper or items the stop gives per lap.
+                    targets:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - kind
+                          - refId
+                          - kills
+                          - perKill
+                        properties:
+                          kind:
+                            type: string
+                            enum:
+                              - npc
+                              - object
+                          refId:
+                            type: integer
+                            format: int32
+                          name:
+                            type: string
+                            nullable: true
+                          portraitUrl:
+                            type: string
+                            nullable: true
+                          kills:
+                            type: integer
+                            format: int32
+                            description: 'Kills (loots for nodes) per lap here: its spots at the stop, at most its seenAtOnce.'
+                          perKill:
+                            type: number
+                            format: double
+                            description: Copper (worth with professions) or items one kill or loot gives.
     game-map:
       type: object
       description: One in-game map (zone, city, cave, floor or dungeon), as the game's UiMap table defines it.

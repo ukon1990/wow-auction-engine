@@ -213,6 +213,30 @@ gameMapTile:
       "404": { description: "No such tile (nothing of the map lies there), or no picture for this map." }
       "503": { description: 'The picture is being prepared in the background; try again after the Retry-After header.' }
 
+worldRoutes:
+  get:
+    tags: [GameData]
+    operationId: listWorldRoutes
+    summary: Farming routes from contributed places and loot, best first
+    description: >-
+      One route per map: the map's mobs and nodes that give the goal, clustered into stops and ordered into a loop,
+      with per-hour estimates under the stated assumptions. See docs/game-maps.md "Farming routes".
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: region, in: query, required: true, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: true, schema: { type: string, maxLength: 64 }, description: Values loot at this realm's or Forever house's prices. }
+      - { name: goal, in: query, required: false, schema: { type: string, enum: [gold, item], default: gold }, description: 'gold: value per hour; item: amount of itemId per hour.' }
+      - { name: itemId, in: query, required: false, schema: { type: integer, format: int32, minimum: 1 }, description: Required for the item goal. }
+      - { name: mapId, in: query, required: false, schema: { type: integer, format: int32, minimum: 1 }, description: Only this map. }
+      - $ref: "#/components/parameters/WorldProfessions"
+      - { name: level, in: query, required: false, schema: { type: integer, format: int32, minimum: 1, maximum: 100 }, description: "Character level: leaves out mobs more than 3 levels above it (and \"??\" bosses), and maps where most mobs are." }
+    responses:
+      "200":
+        description: Up to 10 routes, best first.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldRoutes" } } }
+      "400": { description: 'Unsupported game version, goal or profession, item goal without itemId, or unknown realm.' }
+
 components:
   parameters:
     WorldProfessions:

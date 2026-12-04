@@ -32,6 +32,7 @@ wae:
     world:
         # Tests change contributions between requests.
         zones-cache: PT0S
+        routes-cache: PT0S
     s3:
         buckets:
             northamerica:

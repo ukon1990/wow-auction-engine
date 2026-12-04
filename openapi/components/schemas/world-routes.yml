@@ -1,0 +1,60 @@
+type: object
+description: Farming routes for one goal on one house, best first.
+required: [goal, professions, assumptions, routes]
+properties:
+  goal: { type: string, enum: [gold, item] }
+  itemId: { type: integer, format: int32, nullable: true }
+  professions: { type: array, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: The professions whose loot counts (the request's, else the default as for zone places). }
+  assumptions:
+    type: object
+    description: What the per-hour estimates assume, the same for every route.
+    required: [respawnSeconds, speedYardsPerSecond, secondsPerKill, secondsPerGather]
+    properties:
+      respawnSeconds: { type: integer, format: int32, description: A lap shorter than this waits for the spawns to come back. }
+      speedYardsPerSecond: { type: number, format: double, description: Travel speed in straight lines between stops. }
+      secondsPerKill: { type: integer, format: int32, description: Killing and looting one mob, or looting one node. }
+      secondsPerGather: { type: integer, format: int32, description: Added per kill when a profession gathers from the corpse. }
+  routes:
+    type: array
+    maxItems: 10
+    items:
+      type: object
+      required: [mapId, mapName, perHour, perLap, lapSeconds, kills, loots, players, rating, stops]
+      properties:
+        mapId: { type: integer, format: int32 }
+        mapName: { type: string, description: The game's name, else the map id. }
+        perHour: { type: number, format: double, description: 'Copper per hour (gold goal) or items per hour (item goal): perLap × 3600 ÷ max(lapSeconds, respawnSeconds).' }
+        perLap: { type: number, format: double, description: Copper or items one lap gives. }
+        lapSeconds: { type: integer, format: int32, description: Travel around the loop plus the kills. }
+        kills: { type: integer, format: int32, description: Kills and node loots per lap. }
+        loots: { type: integer, format: int32, description: 'Sample size: kills and loots seen of the route''s targets.' }
+        players: { type: integer, format: int32, description: Most accounts that saw any one of the route's spots. }
+        rating: { type: string, enum: [good, ok, fewLoots], description: 'fewLoots under 20 loots; good at 75% or more of the best route''s perHour that has enough loots; else ok.' }
+        dataBuild:
+          allOf:
+            - $ref: "../../openapi.yml#/components/schemas/DataBuild"
+          nullable: true
+          description: The oldest patch rule among the targets (olderOnly before mixed before current).
+        stops:
+          type: array
+          maxItems: 60
+          description: The loop in walking order; after the last stop it returns to the first.
+          items:
+            type: object
+            required: [x, y, perLap, targets]
+            properties:
+              x: { type: number, format: double, description: 0..1 on the map, like places. }
+              y: { type: number, format: double }
+              perLap: { type: number, format: double, description: Copper or items the stop gives per lap. }
+              targets:
+                type: array
+                items:
+                  type: object
+                  required: [kind, refId, kills, perKill]
+                  properties:
+                    kind: { type: string, enum: [npc, object] }
+                    refId: { type: integer, format: int32 }
+                    name: { type: string, nullable: true }
+                    portraitUrl: { type: string, nullable: true }
+                    kills: { type: integer, format: int32, description: 'Kills (loots for nodes) per lap here: its spots at the stop, at most its seenAtOnce.' }
+                    perKill: { type: number, format: double, description: Copper (worth with professions) or items one kill or loot gives. }

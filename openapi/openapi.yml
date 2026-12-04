@@ -217,6 +217,8 @@ paths:
     $ref: ./paths/game-data.yml#/worldNpc
   /world/{gameVersion}/object/{objectId}:
     $ref: ./paths/game-data.yml#/worldObject
+  /world/{gameVersion}/routes:
+    $ref: ./paths/game-data.yml#/worldRoutes
   /maps/{gameVersion}:
     $ref: ./paths/game-data.yml#/gameMaps
   /maps/{gameVersion}/{uiMapId}/picture:
@@ -565,6 +567,8 @@ components:
       $ref: ./components/schemas/world-search.yml
     WorldSource:
       $ref: ./components/schemas/world-source.yml
+    WorldRoutes:
+      $ref: ./components/schemas/world-routes.yml
     NpcFacts:
       $ref: ./components/schemas/npc-facts.yml
     NpcReaction:
