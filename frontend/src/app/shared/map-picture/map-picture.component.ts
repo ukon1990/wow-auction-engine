@@ -47,7 +47,8 @@ export const LEAFLET_LOADER = new InjectionToken<() => Promise<LeafletModule>>('
     const document = inject(DOCUMENT);
     return async () => {
       const [lib] = await Promise.all([import('leaflet'), loadStylesheet(document, 'leaflet.css')]);
-      return lib;
+      // Leaflet is CommonJS: production builds put it under `default`, the dev server does not.
+      return (lib as { default?: LeafletModule }).default ?? lib;
     };
   },
 });
