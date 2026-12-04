@@ -774,6 +774,7 @@ object AuctionSearchTestFixtures {
     }
 
     /** Our own sale estimate, dated today, for every stored variant row. */
+    /** Sales on the oldest day of the 14-day window, so sold per day divides by the full window. */
     fun seedSales(
         jdbcTemplate: JdbcTemplate,
         sold: Int,
@@ -782,7 +783,7 @@ object AuctionSearchTestFixtures {
         jdbcTemplate.update(
             """
             INSERT INTO auction_sale_daily (auction_id, `date`, sold_quantity, cancelled_quantity)
-            SELECT id, CURRENT_DATE, ?, ? FROM auction
+            SELECT id, CURRENT_DATE - INTERVAL 13 DAY, ?, ? FROM auction
             """.trimIndent(),
             sold,
             unsold,

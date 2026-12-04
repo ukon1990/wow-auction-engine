@@ -42,8 +42,8 @@ class AuctionSaleClassifierTest {
     fun `a listing gone at or below the cheapest remaining price was sold`() {
         val previous = listOf(previous(1, price = 90, quantity = 10), previous(2, price = 100), previous(3, price = 100))
 
-        // The cheaper new listing 4 was posted after the purchase and does not make listing 1 look unsold.
-        val commodity = classifyEndedListings(previous, listOf(current(3, 100), current(4, 80)), cheapestFirst = true)
+        // The cheaper new listing 4 was posted after the purchase and, with another quantity, is no repost.
+        val commodity = classifyEndedListings(previous, listOf(current(3, 100), current(4, 80, 7)), cheapestFirst = true)
         val realm = classifyEndedListings(previous, listOf(current(3, 100)), cheapestFirst = false)
 
         assertEquals(SaleCounts(sold = 11, soldValue = 1_000), commodity)
@@ -51,13 +51,15 @@ class AuctionSaleClassifierTest {
     }
 
     @Test
-    fun `a realm listing reposted at the same or a lower price was cancelled`() {
+    fun `a listing reposted at the same or a lower price was cancelled`() {
         val previous = listOf(previous(1, price = 100), previous(2, price = 100))
 
         // Listing 3 undercuts one of the two; listing 4 is priced higher, so it is no repost of the other.
-        val counts = classifyEndedListings(previous, listOf(current(3, 95), current(4, 120)), cheapestFirst = false)
+        for (cheapestFirst in listOf(true, false)) {
+            val counts = classifyEndedListings(previous, listOf(current(3, 95), current(4, 120)), cheapestFirst)
 
-        assertEquals(SaleCounts(sold = 1, cancelled = 1, soldValue = 100), counts)
+            assertEquals(SaleCounts(sold = 1, cancelled = 1, soldValue = 100), counts)
+        }
     }
 
     @Test

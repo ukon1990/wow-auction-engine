@@ -51,11 +51,11 @@ and per variant, for every game version.
   what happened; the rules are in its KDoc. Nothing is recorded when the previous snapshot is more than two hours
   older, or when the same snapshot is saved again.
 - **Read:** `SaleMetricSql` returns the TSM regional metric where one exists and else the estimate over the last
-  14 days: sold per day is `sold / 14`, sale rate is `sold / (sold + expired + cancelled)` once at least 10 units
+  14 days: sold per day is sold over the days recorded so far (today included, at most 14), sale rate is `sold / (sold + expired + cancelled)` once at least 10 units
   ended. Market search, crafting search and the item detail header use it.
 - **Limits:** a listing posted and bought between two snapshots is never seen, so the figures are a lower bound,
-  most of all for fast commodities. On realm houses sold and cancelled are told apart by price and repost
-  heuristics only. A listing that disappears with under two hours left counts as expired, so a purchase in a
+  most of all for fast commodities. Sold and cancelled are told apart by price and repost heuristics only
+  (a new listing of the same quantity at the same or a lower price is a repost, on commodity houses too). A listing that disappears with under two hours left counts as expired, so a purchase in a
   listing's last two hours is missed.
 - **Retention:** `app.scheduling.deleted-auction-cleanup.sale-retention` (30 days), deleted in batches by the
   price cleanup schedule through `auction_sale_daily_date_idx`.

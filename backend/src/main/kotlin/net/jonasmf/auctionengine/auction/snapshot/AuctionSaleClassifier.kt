@@ -26,8 +26,8 @@ data class SaleCounts(
  * - a listing gone with under two hours left expired: with hourly snapshots it can run out before it is seen
  *   with under 30 minutes left, and the cheapest listings would otherwise count as sold;
  * - a listing gone while a cheaper one of the previous snapshot is still there was not bought, so it was cancelled;
- * - where buyers pick a listing themselves ([cheapestFirst] false), a new listing with the same quantity at the
- *   same or a lower price is the seller reposting, so the old one was cancelled;
+ * - a new listing with the same quantity at the same or a lower price is the seller reposting (undercutting), so
+ *   the old one was cancelled; without this, commodity sales came out about three times TSM's;
  * - everything else was sold.
  *
  * Listings without a buyout or without a stored [PreviousListing.timeLeft] are left out. A listing posted and
@@ -41,8 +41,7 @@ fun classifyEndedListings(
     val currentById = current.associateBy(FlatAuction::auctionId)
     val cheapestSurvivor = previous.filter { it.id in currentById }.mapNotNull { it.buyout }.minOrNull()
     val previousIds = previous.mapTo(HashSet()) { it.id }
-    val newListings =
-        if (cheapestFirst) mutableListOf() else current.filterTo(mutableListOf()) { it.auctionId !in previousIds }
+    val newListings = current.filterTo(mutableListOf()) { it.auctionId !in previousIds }
     val counts = SaleCounts()
 
     fun sold(

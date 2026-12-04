@@ -99,6 +99,10 @@ class AuctionControllerTest : MVCIntegrationTest() {
         mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
             .andExpect(jsonPath("$.items[0].saleRate").doesNotExist())
             .andExpect(jsonPath("$.items[0].soldPerDay").value(0.5))
+        // While estimates go back one day only, sold per day divides by that day.
+        jdbcTemplate.update("UPDATE auction_sale_daily SET `date` = CURRENT_DATE")
+        mvcGet("/api/auctions/search?$forever&page=0&pageSize=10&sortBy=itemName&sortDirection=asc", actor = null)
+            .andExpect(jsonPath("$.items[0].soldPerDay").value(7.0))
         // Forever has no expansion data, so that filter is left out even when retail has it.
         jdbcTemplate.update("UPDATE item SET expansion_id = 1 WHERE id = 19019 AND game_version_id = 1")
         for (path in listOf("auctions/search", "crafting")) {
