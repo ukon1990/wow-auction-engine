@@ -17,6 +17,8 @@ object SharedTestContainers {
             .withDatabaseName("test")
             .withUsername("test")
             .withPassword("test")
+            // Data in memory: every test truncates all tables, which on disk costs a file per table (seconds per test).
+            .withTmpFs(mapOf("/var/lib/mysql" to "rw"))
 
     @JvmField
     val flociContainer: GenericContainer<*> =

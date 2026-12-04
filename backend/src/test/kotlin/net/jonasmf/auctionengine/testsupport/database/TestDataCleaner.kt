@@ -10,19 +10,29 @@ class TestDataCleaner(
     private val jdbcTemplate: JdbcTemplate,
     private val dynamoDbOperations: DynamoDbOperations,
 ) {
+    /** Truncates only the tables a test wrote to: those with rows or with a used auto-increment counter. */
     fun resetRelationalDatabase() {
-        val tableNames =
-            jdbcTemplate.queryForList(
+        val tables =
+            jdbcTemplate.query(
                 """
-                SELECT table_name
+                SELECT table_name, auto_increment
                 FROM information_schema.tables
                 WHERE table_schema = DATABASE()
                   AND table_type = 'BASE TABLE'
                   AND table_name NOT IN ('flyway_schema_history', 'game_version', 'salvage_researched')
                 """.trimIndent(),
-                String::class.java,
-            )
-
+            ) { rs, _ -> rs.getString(1) to (rs.getObject(2) as Number?)?.toLong() }
+        val (counted, uncounted) = tables.partition { it.second != null }
+        val withRows =
+            if (uncounted.isEmpty()) {
+                emptyList()
+            } else {
+                jdbcTemplate.queryForList(
+                    uncounted.joinToString(" UNION ALL ") { (name) -> "SELECT '$name' FROM DUAL WHERE EXISTS (SELECT 1 FROM `$name`)" },
+                    String::class.java,
+                )
+            }
+        val tableNames = counted.filter { it.second!! > 1 }.map { it.first } + withRows
         if (tableNames.isEmpty()) {
             return
         }
