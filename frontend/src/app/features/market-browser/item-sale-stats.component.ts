@@ -23,8 +23,12 @@ const SOURCE_LABELS: Record<ItemSaleStats.SourceEnum, string> = {
   tsm: 'TSM',
   none: '',
 };
+const ESTIMATE_LABEL = $localize`:@@saleStats.source.estimate:Estimate`;
 
-/** Sale rate and average sale price cards, labelled by source; loaded in the browser for Retail and Forever. */
+/**
+ * Sale rate and average sale price cards, labelled by source; loaded in the browser for Retail and Forever. Without
+ * own, community or TSM figures the sale rate falls back to [estimate], the house's snapshot estimate.
+ */
 @Component({
   selector: 'app-item-sale-stats',
   imports: [
@@ -41,7 +45,7 @@ const SOURCE_LABELS: Record<ItemSaleStats.SourceEnum, string> = {
     @if (stats(); as stats) {
       <ee-item-stat-card
         [label]="label(saleRateLabel)"
-        [value]="(stats.saleRate | percent: '1.0-0') ?? '—'"
+        [value]="(saleRate() | percent: '1.0-0') ?? '—'"
       >
         @if (stats.source !== 'tsm') {
           <p class="mt-2 ee-data text-on-surface-variant">
@@ -117,6 +121,7 @@ export class ItemSaleStatsComponent {
 
   readonly itemId = input.required<number>();
   readonly region = input.required<'us' | 'eu' | 'kr' | 'tw'>();
+  readonly estimate = input<number | null | undefined>(null);
 
   protected readonly saleRateLabel = $localize`:@@market.column.saleRate:Sale rate`;
   protected readonly avgSalePriceLabel = $localize`:@@saleStats.avgSalePrice:Avg. sale price`;
@@ -134,8 +139,14 @@ export class ItemSaleStatsComponent {
     this.resource.hasValue() ? this.resource.value() : null,
   );
 
+  protected readonly saleRate = computed(() => this.stats()?.saleRate ?? this.estimate() ?? null);
+
   protected label(name: string): string {
-    const source = SOURCE_LABELS[this.stats()?.source ?? 'none'];
+    const stats = this.stats();
+    if (name === this.saleRateLabel && stats?.saleRate == null && this.estimate() != null) {
+      return `${name} · ${ESTIMATE_LABEL}`;
+    }
+    const source = SOURCE_LABELS[stats?.source ?? 'none'];
     return source ? `${name} · ${source}` : name;
   }
 }

@@ -9,7 +9,11 @@ import { ItemSaleStatsComponent } from './item-sale-stats.component';
 
 const community = { saleRate: 0.68, avgSalePrice: 110_500, players: 7, posts: 1204 };
 
-async function render(stats: ItemSaleStats, gameVersion = 'retail') {
+async function render(
+  stats: ItemSaleStats,
+  gameVersion = 'retail',
+  estimate: number | null = null,
+) {
   const getItemSaleStats = vi.fn(() => of(stats));
   TestBed.configureTestingModule({
     imports: [ItemSaleStatsComponent],
@@ -22,12 +26,20 @@ async function render(stats: ItemSaleStats, gameVersion = 'retail') {
   const fixture = TestBed.createComponent(ItemSaleStatsComponent);
   fixture.componentRef.setInput('itemId', 3371);
   fixture.componentRef.setInput('region', 'eu');
+  fixture.componentRef.setInput('estimate', estimate);
   await fixture.whenStable();
   const element = fixture.nativeElement as HTMLElement;
   return { getItemSaleStats, text: element.textContent?.replace(/\s+/g, ' ') ?? '', element };
 }
 
 describe('ItemSaleStatsComponent', () => {
+  it('falls back to the snapshot estimate without contributed or TSM figures', async () => {
+    const { text } = await render({ source: 'none', minPlayers: 3 }, 'forever', 0.42);
+
+    expect(text).toContain('Sale rate · Estimate');
+    expect(text).toContain('42%');
+  });
+
   it('labels the player own values and shows the community beside them', async () => {
     const { text, getItemSaleStats } = await render({
       source: 'own',

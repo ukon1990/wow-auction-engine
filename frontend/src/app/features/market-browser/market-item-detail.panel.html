@@ -119,7 +119,11 @@
         [caption]="detail() && isClassic() ? saleRateCaption(detail()!.saleRate) : ''"
       />
       @defer (on idle) {
-        <app-item-sale-stats [itemId]="itemId()" [region]="region()" />
+        <app-item-sale-stats
+          [itemId]="itemId()"
+          [region]="region()"
+          [estimate]="detail()?.saleRate"
+        />
       }
       <section
         class="ee-glass flex flex-col gap-2 rounded-lg p-inner-padding"
