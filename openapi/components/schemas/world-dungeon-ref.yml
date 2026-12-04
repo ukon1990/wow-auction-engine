@@ -1,0 +1,6 @@
+type: object
+description: A dungeon players ran with Tradewright.
+required: [instanceId]
+properties:
+  instanceId: { type: integer, format: int32, description: The game's instance id. }
+  name: { type: string, nullable: true, description: Newest contributed name (the client's language); null when none was given. }

@@ -14,6 +14,8 @@ import net.jonasmf.auctionengine.generated.model.ItemDestroy
 import net.jonasmf.auctionengine.generated.model.ItemSaleStats
 import net.jonasmf.auctionengine.generated.model.ItemSources
 import net.jonasmf.auctionengine.generated.model.WorldAtlas
+import net.jonasmf.auctionengine.generated.model.WorldDungeonDetail
+import net.jonasmf.auctionengine.generated.model.WorldDungeons
 import net.jonasmf.auctionengine.generated.model.WorldProfession
 import net.jonasmf.auctionengine.generated.model.WorldRoutes
 import net.jonasmf.auctionengine.generated.model.WorldSearch
@@ -49,6 +51,7 @@ class GameDataController(
     private val saleStats: SaleStatsService,
     private val world: WorldService,
     private val routes: RouteService,
+    private val dungeons: DungeonService,
 ) : GameDataApi {
     override suspend fun getItemSources(
         itemId: Int,
@@ -165,6 +168,24 @@ class GameDataController(
         ResponseEntity.ok(
             routes.routes(gameVersion, locale, region, realmSlug, goal, itemId, mapId, professions, level, authenticatedSubject()),
         )
+
+    override suspend fun listWorldDungeons(
+        gameVersion: String,
+        locale: String?,
+        region: String?,
+        realmSlug: String?,
+        professions: List<WorldProfession>?,
+    ): ResponseEntity<WorldDungeons> = ResponseEntity.ok(dungeons.dungeons(gameVersion, region, realmSlug, professions, authenticatedSubject()))
+
+    override suspend fun getWorldDungeon(
+        gameVersion: String,
+        instanceId: Int,
+        locale: String?,
+        region: String?,
+        realmSlug: String?,
+        professions: List<WorldProfession>?,
+    ): ResponseEntity<WorldDungeonDetail> =
+        ResponseEntity.ok(dungeons.dungeon(gameVersion, instanceId, locale, region, realmSlug, professions, authenticatedSubject()))
 }
 
 /** Binds `professions` query values by their API value (`skinning`); an unknown one is a 400. */

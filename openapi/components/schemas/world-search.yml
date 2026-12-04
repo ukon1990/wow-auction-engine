@@ -36,3 +36,4 @@ properties:
         quality: { type: string, nullable: true }
         mediaUrl: { type: string, nullable: true, description: Item icon URL. }
         places: { type: integer, format: int32, description: Places of the NPCs and objects that drop or sell it. }
+  dungeons: { type: array, items: { $ref: ./world-dungeon-ref.yml }, description: 'Dungeons with runs, named like the query (up to 10).' }

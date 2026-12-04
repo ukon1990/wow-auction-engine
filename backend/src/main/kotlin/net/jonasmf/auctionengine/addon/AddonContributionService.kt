@@ -20,6 +20,9 @@ import java.time.Instant
 /** Scans older than this are not stored; crafting costs read only the last 3 days. */
 private val SCAN_KEPT = Duration.ofDays(14)
 
+/** Mob rows over all dungeon runs of one upload, as many as loot sources. */
+private const val MAX_DUNGEON_NPCS = 200_000
+
 /** The shared part of an upload: storing it, withdrawing it and the admin's contributor list and block. */
 @Service
 class AddonContributionService(
@@ -43,6 +46,7 @@ class AddonContributionService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "Import is not uploading")
         }
         if (!import.contribute) badRequest("The import does not contribute")
+        if (section.dungeons.orEmpty().sumOf { it.npcs.size } > MAX_DUNGEON_NPCS) badRequest("Too many dungeon mobs")
         val collectorId = repository.collectorId(importId) ?: badRequest("The import does not contribute")
         val gameVersion = requireNotNull(GameVersion.fromCode(import.gameVersion.value))
         val scanRows = scanRows(Region.fromString(import.region), gameVersion, section.scans)

@@ -213,6 +213,42 @@ gameMapTile:
       "404": { description: "No such tile (nothing of the map lies there), or no picture for this map." }
       "503": { description: 'The picture is being prepared in the background; try again after the Retry-After header.' }
 
+worldDungeons:
+  get:
+    tags: [GameData]
+    operationId: listWorldDungeons
+    summary: Dungeons players ran, with value per run
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 }, description: Values dungeons at this realm's or Forever house's prices. }
+      - $ref: "#/components/parameters/WorldProfessions"
+    responses:
+      "200":
+        description: Every dungeon with counted runs.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldDungeons" } } }
+      "400": { description: Unsupported game version or profession. }
+
+worldDungeon:
+  get:
+    tags: [GameData]
+    operationId: getWorldDungeon
+    summary: One dungeon with its mobs and combined drop table
+    parameters:
+      - { name: gameVersion, in: path, required: true, schema: { type: string, enum: [retail, forever] } }
+      - { name: instanceId, in: path, required: true, schema: { type: integer, format: int32, minimum: 1 } }
+      - { name: locale, in: query, required: false, schema: { type: string, maxLength: 8 } }
+      - { name: region, in: query, required: false, schema: { type: string, enum: [us, eu, kr, tw] } }
+      - { name: realmSlug, in: query, required: false, schema: { type: string, maxLength: 64 } }
+      - $ref: "#/components/parameters/WorldProfessions"
+    responses:
+      "200":
+        description: The dungeon, its mobs and drops.
+        content: { application/json: { schema: { $ref: "../openapi.yml#/components/schemas/WorldDungeonDetail" } } }
+      "400": { description: Unsupported game version or profession. }
+      "404": { description: No counted runs of this dungeon. }
+
 worldRoutes:
   get:
     tags: [GameData]

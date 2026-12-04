@@ -3304,6 +3304,110 @@ paths:
                 $ref: '#/components/schemas/world-routes'
         '400':
           description: Unsupported game version, goal or profession, item goal without itemId, or unknown realm.
+  /world/{gameVersion}/dungeons:
+    get:
+      tags:
+        - GameData
+      operationId: listWorldDungeons
+      summary: Dungeons players ran, with value per run
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+          description: Values dungeons at this realm's or Forever house's prices.
+        - $ref: '#/components/parameters/WorldProfessions'
+      responses:
+        '200':
+          description: Every dungeon with counted runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-dungeons'
+        '400':
+          description: Unsupported game version or profession.
+  /world/{gameVersion}/dungeons/{instanceId}:
+    get:
+      tags:
+        - GameData
+      operationId: getWorldDungeon
+      summary: One dungeon with its mobs and combined drop table
+      parameters:
+        - name: gameVersion
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - retail
+              - forever
+        - name: instanceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 8
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - us
+              - eu
+              - kr
+              - tw
+        - name: realmSlug
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+        - $ref: '#/components/parameters/WorldProfessions'
+      responses:
+        '200':
+          description: The dungeon, its mobs and drops.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/world-dungeon-detail'
+        '400':
+          description: Unsupported game version or profession.
+        '404':
+          description: No counted runs of this dungeon.
   /maps/{gameVersion}:
     get:
       tags:
@@ -4338,6 +4442,14 @@ components:
       $ref: '#/components/schemas/world-source'
     WorldRoutes:
       $ref: '#/components/schemas/world-routes'
+    WorldDungeonRef:
+      $ref: '#/components/schemas/world-dungeon-ref'
+    WorldDungeon:
+      $ref: '#/components/schemas/world-dungeon'
+    WorldDungeons:
+      $ref: '#/components/schemas/world-dungeons'
+    WorldDungeonDetail:
+      $ref: '#/components/schemas/world-dungeon-detail'
     NpcFacts:
       $ref: '#/components/schemas/npc-facts'
     NpcReaction:
@@ -10403,6 +10515,20 @@ components:
           maxItems: 2000
           items:
             $ref: '#/components/schemas/world-place'
+    world-dungeon-ref:
+      type: object
+      description: A dungeon players ran with Tradewright.
+      required:
+        - instanceId
+      properties:
+        instanceId:
+          type: integer
+          format: int32
+          description: The game's instance id.
+        name:
+          type: string
+          nullable: true
+          description: Newest contributed name (the client's language); null when none was given.
     world-search:
       type: object
       required:
@@ -10492,6 +10618,11 @@ components:
                 type: integer
                 format: int32
                 description: Places of the NPCs and objects that drop or sell it.
+        dungeons:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-dungeon-ref'
+          description: Dungeons with runs, named like the query (up to 10).
     addon-place:
       type: object
       additionalProperties: false
@@ -10580,6 +10711,11 @@ components:
           items:
             $ref: '#/components/schemas/world-profession'
           description: The professions worthWithProfessions applies (the request's, else the default).
+        dungeons:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-dungeon-ref'
+          description: 'NPCs only: the dungeons players met or looted it in.'
         drops:
           type: array
           description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).
@@ -11028,6 +11164,168 @@ components:
                         - herbalism
                         - chest
                       description: 'How it is got, from the source with the largest share (the addon''s wayOfGetting): a gathered or opened source gives its gathering profession, else chest.'
+    world-dungeon:
+      type: object
+      description: 'A dungeon from contributed runs. Counts follow the patch rule (DataBuild, sample: runs). Values are copper on the requested house, null without one: valuePerRun is Σ over its mobs of looted per run × value per kill (as on the World page, with the applied professions).'
+      required:
+        - instanceId
+        - runs
+        - players
+        - mobsPerRun
+      properties:
+        instanceId:
+          type: integer
+          format: int32
+        name:
+          type: string
+          nullable: true
+          description: Newest contributed name; null when none was given.
+        runs:
+          type: integer
+          format: int32
+        players:
+          type: integer
+          format: int32
+          description: Distinct accounts whose runs count.
+        mobsPerRun:
+          type: number
+          format: double
+          description: 'Mobs met per run: per mob the larger of seen and looted (retail hides creatures in dungeons).'
+        valuePerRun:
+          type: integer
+          format: int64
+          nullable: true
+          description: worthByProfession.base plus the parts of the applied professions.
+        worthByProfession:
+          allOf:
+            - $ref: '#/components/schemas/worth-by-profession'
+          nullable: true
+          description: Value per run split by profession (each part Σ looted per run × that part per kill).
+        levelMin:
+          type: integer
+          format: int32
+          nullable: true
+          description: Lowest level of its mobs (NPC facts; "??" bosses left out).
+        levelMax:
+          type: integer
+          format: int32
+          nullable: true
+        dataBuild:
+          allOf:
+            - $ref: '#/components/schemas/data-build'
+          nullable: true
+    world-dungeons:
+      type: object
+      required:
+        - professions
+        - dungeons
+      properties:
+        professions:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: The professions valuePerRun applies (the request's, else the default).
+        dungeons:
+          type: array
+          description: Most valuable per run first (most runs first without prices).
+          items:
+            $ref: '#/components/schemas/world-dungeon'
+    world-dungeon-detail:
+      type: object
+      required:
+        - dungeon
+        - professions
+        - mobs
+        - drops
+      properties:
+        dungeon:
+          $ref: '#/components/schemas/world-dungeon'
+        professions:
+          type: array
+          items:
+            $ref: '#/components/schemas/world-profession'
+          description: The professions the values apply.
+        mobs:
+          type: array
+          description: Its mobs, most valuable per run first.
+          items:
+            type: object
+            required:
+              - npcId
+              - lootedPerRun
+              - kills
+            properties:
+              npcId:
+                type: integer
+                format: int32
+              name:
+                type: string
+                nullable: true
+                description: 'Null when no collector got its name (show "NPC #id").'
+              portraitUrl:
+                type: string
+                nullable: true
+              facts:
+                allOf:
+                  - $ref: '#/components/schemas/npc-facts'
+                nullable: true
+              seenPerRun:
+                type: number
+                format: double
+                nullable: true
+                description: Null when never seen (hidden by the game).
+              lootedPerRun:
+                type: number
+                format: double
+              kills:
+                type: integer
+                format: int32
+                description: Kills its value per kill rests on (all contributed kills of the NPC).
+              valuePerKill:
+                type: integer
+                format: int64
+                nullable: true
+                description: With the applied professions.
+              valuePerRun:
+                type: integer
+                format: int64
+                nullable: true
+                description: lootedPerRun × valuePerKill.
+        drops:
+          type: array
+          description: 'Combined drop table per item and way of looting: per run Σ over mobs of looted per run × amount per loot. Gathering and pickpocketing only with the matching applied profession. Most valuable first, at most 200.'
+          items:
+            type: object
+            required:
+              - itemId
+              - sourceKind
+              - perRun
+            properties:
+              itemId:
+                type: integer
+                format: int32
+              sourceKind:
+                type: string
+                enum:
+                  - kill
+                  - gather
+                  - pickpocket
+              name:
+                type: string
+                nullable: true
+              quality:
+                type: string
+                nullable: true
+              mediaUrl:
+                type: string
+                nullable: true
+              perRun:
+                type: number
+                format: double
+              valuePerRun:
+                type: integer
+                format: int64
+                nullable: true
     game-map:
       type: object
       description: One in-game map (zone, city, cave, floor or dungeon), as the game's UiMap table defines it.
@@ -11797,6 +12095,74 @@ components:
                 maxLength: 11
                 pattern: ^\d{1,3}\.\d{1,3}\.\d{1,3}$
                 description: Patch, e.g. "1.60.1".
+        dungeons:
+          type: array
+          maxItems: 20000
+          description: Dungeon runs per epoch (TradewrightSourcesDB.dungeons). Older uploads leave it out.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - epoch
+              - instanceId
+              - runs
+              - npcs
+            properties:
+              epoch:
+                type: integer
+                format: int32
+                minimum: 1
+              instanceId:
+                type: integer
+                format: int32
+                minimum: 1
+              runs:
+                type: integer
+                format: int32
+                minimum: 0
+              npcs:
+                type: array
+                maxItems: 1000
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - npcId
+                    - seen
+                    - looted
+                  properties:
+                    npcId:
+                      type: integer
+                      format: int32
+                      minimum: 1
+                    seen:
+                      type: integer
+                      format: int32
+                      minimum: 0
+                      description: Mobs met in the runs; 0 where the game hid them.
+                    looted:
+                      type: integer
+                      format: int32
+                      minimum: 0
+        instances:
+          type: array
+          maxItems: 5000
+          description: Dungeon names as the game client gave them (TradewrightSourcesDB.instances).
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - instanceId
+              - name
+            properties:
+              instanceId:
+                type: integer
+                format: int32
+                minimum: 1
+              name:
+                type: string
+                minLength: 1
+                maxLength: 128
         sales:
           type: array
           maxItems: 200000

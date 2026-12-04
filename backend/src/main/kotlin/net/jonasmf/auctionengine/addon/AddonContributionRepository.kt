@@ -15,6 +15,7 @@ internal val CONTRIB_TABLES =
         "contrib_npc", "contrib_object", "contrib_place", "contrib_vendor_item", "contrib_trainer",
         "contrib_recipe_item", "contrib_loot_source", "contrib_loot_item", "contrib_salvage",
         "contrib_salvage_item", "contrib_sale", "contrib_auction_price", "contrib_recipe", "contrib_epoch_build",
+        "contrib_dungeon_run", "contrib_dungeon_npc", "contrib_instance",
     )
 
 private const val HASH_PREFIX = 12
@@ -175,6 +176,14 @@ class AddonContributionRepository(
                 },
                 larger("amount", "hits"),
             )
+            upsert("contrib_dungeon_run", "epoch, instance_id, runs", dungeons.orEmpty().map { listOf(it.epoch, it.instanceId, it.runs) }, larger("runs"))
+            upsert(
+                "contrib_dungeon_npc",
+                "epoch, instance_id, npc_id, seen, looted",
+                dungeons.orEmpty().flatMap { run -> run.npcs.map { listOf(run.epoch, run.instanceId, it.npcId, it.seen, it.looted) } },
+                larger("seen", "looted"),
+            )
+            upsert("contrib_instance", "instance_id, name", instances.orEmpty().map { listOf(it.instanceId, it.name) }, known("name"))
             upsert(
                 "contrib_epoch_build",
                 "epoch, build, version",
@@ -206,6 +215,7 @@ class AddonContributionRepository(
                     "loot" to loot.size,
                     "yields" to yields.size,
                     "epochBuilds" to epochBuilds.orEmpty().size,
+                    "dungeons" to dungeons.orEmpty().size,
                     "sales" to sales.size,
                     "scans" to scanRows.size,
                     "recipes" to recipes.orEmpty().size,

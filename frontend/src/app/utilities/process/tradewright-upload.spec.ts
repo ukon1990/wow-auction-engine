@@ -152,6 +152,23 @@ describe('Tradewright upload', () => {
     expect(sources?.['epochBuilds']).toEqual([1]);
   });
 
+  it('keeps dungeon runs and names for the contribution', () => {
+    const sources = upload(
+      file('Tradewright_Professions.lua', professions()),
+      file(
+        'Tradewright.lua',
+        `TradewrightSourcesDB = { formatVersion = 1, epoch = 1,
+          dungeons = { { [189] = { runs = 2, seen = { [4] = 6 }, looted = { [4] = 5 } } } },
+          instances = { [189] = "Scarlet Monastery" } }`,
+      ),
+    ).sections.sources;
+
+    expect(sources?.['dungeons']).toEqual([
+      { '189': { runs: 2, seen: { '4': 6 }, looted: { '4': 5 } } },
+    ]);
+    expect(sources?.['instances']).toEqual({ '189': 'Scarlet Monastery' });
+  });
+
   it('detects WoW Forever from the character builds', () => {
     expect(upload(file('Tradewright_Professions.lua', professions(16001))).gameVersion).toBe(
       'forever',

@@ -15,6 +15,9 @@ import java.util.concurrent.ConcurrentHashMap
 /** Minimum current-patch sample of loot (kills or loots of one source) and salvage yields (casts). */
 internal const val MIN_CURRENT_SAMPLE = 20
 
+/** Minimum current-patch runs of a dungeon (runs are far rarer than kills). */
+internal const val MIN_CURRENT_RUNS = 5
+
 /**
  * The live build number of each game version id (wago.tools, refreshed in the background by `GameMapCatalog.refreshLiveBuilds`): newer
  * contributed builds (PTR, beta or bogus) are ignored. Without one, the newest contributed build counts.

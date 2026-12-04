@@ -221,6 +221,10 @@ paths:
     $ref: ./paths/game-data.yml#/worldObject
   /world/{gameVersion}/routes:
     $ref: ./paths/game-data.yml#/worldRoutes
+  /world/{gameVersion}/dungeons:
+    $ref: ./paths/game-data.yml#/worldDungeons
+  /world/{gameVersion}/dungeons/{instanceId}:
+    $ref: ./paths/game-data.yml#/worldDungeon
   /maps/{gameVersion}:
     $ref: ./paths/game-data.yml#/gameMaps
   /maps/{gameVersion}/{uiMapId}/picture:
@@ -573,6 +577,14 @@ components:
       $ref: ./components/schemas/world-source.yml
     WorldRoutes:
       $ref: ./components/schemas/world-routes.yml
+    WorldDungeonRef:
+      $ref: ./components/schemas/world-dungeon-ref.yml
+    WorldDungeon:
+      $ref: ./components/schemas/world-dungeon.yml
+    WorldDungeons:
+      $ref: ./components/schemas/world-dungeons.yml
+    WorldDungeonDetail:
+      $ref: ./components/schemas/world-dungeon-detail.yml
     NpcFacts:
       $ref: ./components/schemas/npc-facts.yml
     NpcReaction:

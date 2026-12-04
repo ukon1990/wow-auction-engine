@@ -26,6 +26,7 @@ properties:
     description: 'Value per kill (per loot for objects) split by profession, as on WorldPlace. Null without prices or kills.'
   worthWithProfessions: { type: integer, format: int64, nullable: true, description: 'worthByProfession.base plus the parts of the applied professions. Null without prices.' }
   professions: { type: array, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: "The professions worthWithProfessions applies (the request's, else the default)." }
+  dungeons: { type: array, items: { $ref: ./world-dungeon-ref.yml }, description: 'NPCs only: the dungeons players met or looted it in.' }
   drops:
     type: array
     description: One table per way of looting (kill, pickpocket, gather from the corpse, or opening the object).

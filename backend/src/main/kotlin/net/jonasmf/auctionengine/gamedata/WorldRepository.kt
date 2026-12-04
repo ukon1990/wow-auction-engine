@@ -545,15 +545,15 @@ private const val SOURCE_LOOT =
     "SELECT source_kind, source_id FROM contrib_loot_source WHERE game_version_id = :gameVersionId AND source_kind IN (:lootKinds) AND source_id = :id"
 
 /** Loot source rows `ls` and whether they count under their source's patch rule (with [lootScopeCte]). */
-private val SCOPED_LOOT = "contrib_loot_source ls ${lootScopeJoins("ls")}"
-private val IN_SCOPE = inLootScopeSql("ls")
+internal val SCOPED_LOOT = "contrib_loot_source ls ${lootScopeJoins("ls")}"
+internal val IN_SCOPE = inLootScopeSql("ls")
 
 /** Loot source rows `ls` of the main loot of the NPC or object `r`: kills, or opening the object. */
-private const val MAIN_LOOT =
+internal const val MAIN_LOOT =
     "ls.game_version_id = :gameVersionId AND ls.source_kind = IF(r.kind = 'npc', 'kill', 'object') AND ls.source_id = r.ref_id"
 
 /** Pickpocket source rows `ls` of the NPC `r`. */
-private const val PICKPOCKET =
+internal const val PICKPOCKET =
     "ls.game_version_id = :gameVersionId AND ls.source_kind = 'pickpocket' AND ls.source_id = r.ref_id AND r.kind = 'npc'"
 
 private const val NEWEST_FACTION =

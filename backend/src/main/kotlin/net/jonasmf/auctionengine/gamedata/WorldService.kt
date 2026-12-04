@@ -48,6 +48,7 @@ class WorldService(
     private val saleStats: SaleStatsService,
     private val profiles: ProfileRepository,
     private val imports: AddonImportRepository,
+    private val dungeons: DungeonRepository,
     private val clock: Clock,
     @param:Value("\${wae.world.zones-cache:PT5M}") private val zonesCache: Duration,
 ) {
@@ -190,6 +191,7 @@ class WorldService(
             objects = objects.map { WorldSearchObjectsInner(it.id, it.name, it.mapId, mapNames[it.mapId]) },
             zones = zones.filter { it.places > 0 && it.name.contains(term, ignoreCase = true) }.take(SEARCH_LIMIT),
             items = repository.searchItems(gameVersionId, term, localeColumn(locale)),
+            dungeons = dungeons.search(gameVersionId, term),
         )
     }
 
@@ -246,6 +248,7 @@ class WorldService(
             worthWithProfessions = split?.with(applied),
             professions = applied,
             dataBuild = drops.find { it.sourceKind.value == kind.lootKinds.first() }?.dataBuild,
+            dungeons = if (npc) dungeons.npcDungeons(version.id, id) else null,
         )
     }
 

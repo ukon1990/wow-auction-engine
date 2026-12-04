@@ -67,6 +67,8 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
 
         assertThat(int("SELECT opened FROM contrib_loot_source")).isEqualTo(25)
         assertThat(int("SELECT held FROM contrib_loot_item")).isEqualTo(9)
+        assertThat(int("SELECT runs FROM contrib_dungeon_run")).isEqualTo(25)
+        assertThat(int("SELECT looted FROM contrib_dungeon_npc")).isEqualTo(9)
     }
 
     @Test
@@ -293,6 +295,8 @@ class AddonContributionControllerIntegrationTest : MVCIntegrationTest() {
                     ),
                 ),
             "epochBuilds" to listOf(mapOf("epoch" to 3, "build" to 71139, "version" to "1.60.1")),
+            "dungeons" to listOf(mapOf("epoch" to 3, "instanceId" to 189, "runs" to opened, "npcs" to listOf(mapOf("npcId" to 7, "seen" to 2, "looted" to held)))),
+            "instances" to listOf(mapOf("instanceId" to 189, "name" to "Scarlet Monastery")),
             "sales" to listOf(sale, sale),
             "scans" to scans,
             "recipes" to

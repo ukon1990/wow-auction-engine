@@ -85,6 +85,8 @@ const KEEP: Keep = {
     yields: true,
     builds: true,
     epochBuilds: true,
+    dungeons: true,
+    instances: true,
   },
 };
 const SALE_OUTCOMES = new Set(['sell', 'expired', 'cancelled']);

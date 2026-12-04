@@ -1,0 +1,5 @@
+type: object
+required: [professions, dungeons]
+properties:
+  professions: { type: array, items: { $ref: "../../openapi.yml#/components/schemas/WorldProfession" }, description: "The professions valuePerRun applies (the request's, else the default)." }
+  dungeons: { type: array, description: Most valuable per run first (most runs first without prices)., items: { $ref: ./world-dungeon.yml } }

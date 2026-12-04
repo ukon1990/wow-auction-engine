@@ -125,6 +125,40 @@ properties:
         epoch: { type: integer, format: int32, minimum: 1 }
         build: { type: integer, format: int32, minimum: 1, description: 'Build number, e.g. 71139.' }
         version: { type: string, maxLength: 11, pattern: '^\d{1,3}\.\d{1,3}\.\d{1,3}$', description: 'Patch, e.g. "1.60.1".' }
+  dungeons:
+    type: array
+    maxItems: 20000
+    description: Dungeon runs per epoch (TradewrightSourcesDB.dungeons). Older uploads leave it out.
+    items:
+      type: object
+      additionalProperties: false
+      required: [epoch, instanceId, runs, npcs]
+      properties:
+        epoch: { type: integer, format: int32, minimum: 1 }
+        instanceId: { type: integer, format: int32, minimum: 1 }
+        runs: { type: integer, format: int32, minimum: 0 }
+        npcs:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [npcId, seen, looted]
+            properties:
+              npcId: { type: integer, format: int32, minimum: 1 }
+              seen: { type: integer, format: int32, minimum: 0, description: Mobs met in the runs; 0 where the game hid them. }
+              looted: { type: integer, format: int32, minimum: 0 }
+  instances:
+    type: array
+    maxItems: 5000
+    description: Dungeon names as the game client gave them (TradewrightSourcesDB.instances).
+    items:
+      type: object
+      additionalProperties: false
+      required: [instanceId, name]
+      properties:
+        instanceId: { type: integer, format: int32, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 128 }
   sales:
     type: array
     maxItems: 200000
