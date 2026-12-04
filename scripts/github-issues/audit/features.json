@@ -305,6 +305,24 @@
           }
         ]
       }
+    },
+    {
+      "id": "dungeons",
+      "summary": "Dungeons from addon run data, value per run fitted to the character",
+      "match": {
+        "title": ["dungeons from addon run data"],
+        "labelsAny": ["enhancement"]
+      },
+      "implementedWhen": {
+        "all": [
+          {
+            "grep": {
+              "pattern": "contrib_dungeon",
+              "paths": ["backend/src/main/resources/db/migration"]
+            }
+          }
+        ]
+      }
     }
   ]
 }
