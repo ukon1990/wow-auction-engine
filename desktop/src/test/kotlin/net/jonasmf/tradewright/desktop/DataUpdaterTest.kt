@@ -27,6 +27,7 @@ class DataUpdaterTest {
     private var marketStatus = 200
     private var marketBody = market(1)
     private var marketRequests = 0
+    private var recentRequests = 0
     private var indexBody: String? = null
 
     private fun market(updatedAt: Long) = "TradewrightData.Load(\"market\", \"3:1305\", $updatedAt, \"1,2,3,,,\")"
@@ -63,6 +64,18 @@ class DataUpdaterTest {
             val body = gzip(HISTORY)
             exchange.responseHeaders.add("ETag", "\"history\"")
             if (exchange.requestHeaders.getFirst("If-None-Match") == "\"history\"") {
+                exchange.sendResponseHeaders(304, -1)
+            } else {
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.write(body)
+            }
+            exchange.close()
+        }
+        server.createContext("/addon-data/v1/retail/eu/1305.recent.lua.gz") { exchange ->
+            recentRequests++
+            val body = gzip(RECENT)
+            exchange.responseHeaders.add("ETag", "\"recent\"")
+            if (exchange.requestHeaders.getFirst("If-None-Match") == "\"recent\"") {
                 exchange.sendResponseHeaders(304, -1)
             } else {
                 exchange.sendResponseHeaders(200, body.size.toLong())
@@ -142,6 +155,21 @@ class DataUpdaterTest {
     }
 
     @Test
+    fun `the recent file is fetched once the index has it, before the history file in Data_History`() {
+        val (updater, _, install) = setUp()
+        val now = Instant.now().epochSecond
+        indexBody = """{"updatedAt":1,"houses":{"1305":{"market":1,"history":7,"nextUpdate":${now + 600}}}}"""
+        updater.refresh(listOf(install))
+        assertEquals(0, recentRequests, "no recent file in the index yet")
+
+        indexBody = """{"updatedAt":2,"houses":{"1305":{"market":1,"history":7,"recent":8,"nextUpdate":${now + 600}}}}"""
+        assertEquals(listOf("retail"), updater.refresh(listOf(install)))
+        assertEquals(1, recentRequests)
+        val lines = install.dataAddon.resolve(HISTORY_FILE).readText().lines().filter { it.startsWith("TradewrightData") }
+        assertEquals(listOf(RECENT, HISTORY), lines)
+    }
+
+    @Test
     fun `a stale index entry falls back to conditional GETs every 5 minutes`() {
         val (updater, _, install) = setUp()
         val now = Instant.now().epochSecond
@@ -166,5 +194,6 @@ class DataUpdaterTest {
 
     private companion object {
         const val HISTORY = "TradewrightData.Load(\"history\", \"3:1305\", 7, \"19019,20400:1000|20401:1100\")"
+        const val RECENT = "TradewrightData.Load(\"history\", \"3:1305\", 8, \"19019,20402:1200\")"
     }
 }

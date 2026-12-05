@@ -42,29 +42,36 @@ afterwards.
 
 ## History files
 
-`AddonHistoryExportService` writes one price history file per auction house after every update of the house, queued
-next to its market file (`requestExport`, `STATS` priority, single flight per house). Same houses, bucket, headers
-and `rows-sha256` skip as the market files.
+`AddonHistoryExportService` writes a house's price history as two files after every update of the house, queued next
+to its market file (`requestExport`, `STATS` priority, single flight per house), so clients download the 30 days only
+when they change. Same houses, bucket and headers as the market files. One task writes both, the rollup file first:
 
-- Key `addon-data/v1/<retail|forever>/<us|eu|kr|tw>/<auctionHouseId>.history.lua.gz`, same market key and the same
-  `Alias` lines as the house's market file.
+| File | Key | Days | Rewritten |
+| --- | --- | --- | --- |
+| history | `addon-data/v1/<retail\|forever>/<us\|eu\|kr\|tw>/<auctionHouseId>.history.lua.gz` | the nightly rollup's (`auction_stats_daily`); no rows without any rollup day in the window | when the rollup reached a new day (object metadata `through-day`, the newest rollup day it holds or `none`, checked with one `MAX(date)` query before anything is built) |
+| recent | `….recent.lua.gz` | after the `through-day` of the history file as published: today so far, and the days the rollup has not reached | when its rows or aliases change (`rows-sha256`), in practice after every update |
+
+- Both use the market file's key and the same `Load("history", …)` calls; only the recent file carries the `Alias`
+  lines (they change with the realms, the history file only with the rollup). The addon merges the calls per item and
+  day, a later call's price of a day winning. The app writes the recent files first and the history files after them,
+  so a recent day the rollup has since reached takes the final value.
+- The recent file starts after the history file's published day, not the database's: a rollup between the two, or a
+  failed history upload, cannot leave a day out of both.
 - Rows: `<itemKey>,<day>:<avgPrice>|<day>:<avgPrice>|…`, `;` between rows, sorted by item id (same item keys as the
   market file). `day` is the stat date as days since 1970-01-01 (`floor(epochSeconds / 86400)` of its UTC midnight),
-  `avgPrice` the day's average price in copper: `auction_stats_daily`'s average, averaged over the item's variants
-  like the item page's stored daily series (`loadStoredDailySeries`). Days the nightly rollup has not reached yet,
-  today included, are the average of the day's hourly prices so far (`auction_stats_hourly`), so today's value moves
-  with every update. The 30 days before today (UTC), today and tomorrow (stat dates are realm-local, so houses east of UTC are a day
-  ahead); days without a price are left out, so are items
-  without any.
+  `avgPrice` the day's average price in copper, averaged over the item's variants like the item page's stored daily
+  series (`loadStoredDailySeries`): `auction_stats_daily`'s average for rollup days, the average of the day's hourly
+  prices so far (`auction_stats_hourly`) for recent days. The 30 days before today (UTC) up to tomorrow (stat dates
+  are realm-local, so houses east of UTC are a day ahead); days without a price are left out, so are items without
+  any.
 - `updatedAt` is when the file was built (it is not part of the hash).
 - Rows are packed into strings of at most 8,000,000 characters (`HISTORY_CHUNK_CHARS`). A bigger house gets several
-  `Load("history", …)` calls with the same key, each with a disjoint set of items; the addon merges them.
-  Measured locally: about 14 characters per item-day, so a large EU realm house (about 18,000 items) is roughly 7 MB
-  uncompressed for 30 days and the biggest houses split into two strings.
+  `Load("history", …)` calls with the same key, each with a disjoint set of items. Measured on production: Draenor
+  (EU) was 2.7 MB gzip for 30 days, rewritten every hour before the split; its recent part is about a thirtieth of
+  that.
 
   ```lua
   TradewrightData.Load("history", "3:1084", 1777634100, "19019,20563:1050|20564:1200;82800:0:0:1234,20564:5000")
-  TradewrightData.Alias("3:1084", "3:1084")
   ```
 
 ## Community file
@@ -116,10 +123,10 @@ end
 including market exports whose rows did not change (the next update moves):
 
 ```json
-{ "updatedAt": 1777634100, "houses": { "1084": { "market": 1777633800, "history": 1777634100, "nextUpdate": 1777637400 } } }
+{ "updatedAt": 1777634100, "houses": { "1084": { "market": 1777633800, "history": 1777590000, "recent": 1777634100, "nextUpdate": 1777637400 } } }
 ```
 
-All times are epoch seconds. `market` and `history` are the `updatedAt` in the house's files (null until one was
+All times are epoch seconds. `market`, `history` and `recent` are the `updatedAt` in the house's files (null until one was
 written), `nextUpdate` is `auction_house.next_update`: when the backend expects Blizzard's next snapshot (the last one
 plus the house's shortest delay, or a retry time). The service keeps each index in memory (loaded from S3 once) and
 writes them one at a time, so concurrent house updates do not lose entries; it assumes one backend instance per bucket.

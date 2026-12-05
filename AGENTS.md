@@ -155,7 +155,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   derives OK/DEGRADED/DOWN per region from the auction endpoints over the last 10 minutes (admins see every API area,
   `GET /api/admin/background/blizzard-api`), and the site header shows a dismissible notice when the selected realm's
   region is not OK. After each Retail or Forever house update public gzip
-  Lua files of its market and 30-day price history (`addon-data/v1/…` on S3, plus a per-region `index.json` with
+  Lua files of its market and 30-day price history (the rollup days only when the rollup moved on, the days since
+  as a small `recent` file; `addon-data/v1/…` on S3, plus a per-region `index.json` with
   update times the desktop app polls) are written for the `Tradewright_Data` addon, and nightly one
   community file per game version from the contributed sightings
   ([`docs/addon-data-export.md`](docs/addon-data-export.md)). Seeds the preset default dashboards on start when none

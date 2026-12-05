@@ -10,7 +10,7 @@ desktop shell, the website and the addon.
 
 | Part | Does |
 | --- | --- |
-| Backend | Writes one market and one price history file per auction house after each update and a per-region `index.json` of their times, one community file per game version nightly, serves the personal restore (`GET /profile/addon-data/export`). |
+| Backend | Writes one market file and a price history in two parts (rollup days, days since) per auction house after each update and a per-region `index.json` of their times, one community file per game version nightly, serves the personal restore (`GET /profile/addon-data/export`). |
 | Addon release CI (addon repo) | Uploads the suite zip and `manifest.json` to `releases/addons/`. |
 | Desktop shell | WoW folder, installs, addon updates, data file downloads, `Tradewright_Data` files, SavedVariables watcher, self-update, bridge. Talks only to static files and the site. |
 | Website (App page) | Sign-in, parsing and uploading SavedVariables (existing code), choosing which houses to download, restore, deleting personal data. |
@@ -60,8 +60,9 @@ it can point at Floci locally.
   backend's `auction_house` id (Retail realm houses are connected realm ids, commodities negative ids,
   Forever `regionDbId * 1_000_000 + ahId`). `Content-Encoding: gzip`, ETag; the app uses `If-None-Match`.
 - `addon-data/v1/<gameVersion>/<region>/<auctionHouseId>.history.lua.gz`: the house's daily average prices of the
-  last 30 days and today so far, written after every house update (404 until the first one).
-- `addon-data/v1/<gameVersion>/<region>/index.json`: per house the `updatedAt` of its market and history files and
+  nightly rollup's days of the last 30 (rewritten when the rollup reaches a new day), and `….recent.lua.gz`: the days
+  after it, today so far (rewritten after every house update); 404 until the first one.
+- `addon-data/v1/<gameVersion>/<region>/index.json`: per house the `updatedAt` of its market, history and recent files and
   the expected next update (`nextUpdate`), all epoch seconds ([`addon-data-export.md`](addon-data-export.md#index)).
 - `addon-data/v1/<gameVersion>/community.lua.gz`: community data for a game version.
 - `releases/addons/manifest.json` (+ `manifest.json.sig`) and `releases/addons/Tradewright-<version>.zip`: the
@@ -164,22 +165,24 @@ copper; empty field = unknown. The backend writes bare item ids (no item level o
 
 ### History file
 
-`Data_History.lua`, the houses' history files concatenated like `Data_Market.lua`:
+`Data_History.lua`, the houses' recent files and then their history files concatenated like `Data_Market.lua`:
 
 ```lua
 TradewrightData.Load("history", "<marketKey>", <updatedAtEpochSeconds>, "<rows>")
 TradewrightData.Alias("<regionNumber>:<realmId>", "<regionNumber>:<connectedRealmId>")
 ```
 
-Same market keys, item keys and `Alias` lines as the market file. Rows separated by `;`, days by `|`:
+Same market keys and item keys as the market file; the recent files carry its `Alias` lines. Rows separated by `;`,
+days by `|`:
 
 ```
 <itemKey>,<day>:<avgPrice>|<day>:<avgPrice>|…
 ```
 
 `day` is days since 1970-01-01 UTC (`floor(epochSeconds / 86400)`), `avgPrice` the day's average price in copper;
-the last 30 days and today so far, days without data left out. A big house can have several `Load("history", …)` calls with the same
-key (each string stays below 8 MB, items do not repeat across them): the addon merges them into one house.
+the last 30 days and today so far, days without data left out. A house has several `Load("history", …)` calls with the
+same key (its recent and its rollup part; a big house's parts split further, each string below 8 MB): the addon merges
+them per item and day, a later call's price of a day winning, so the rollup's final value beats a recent one.
 
 ### Community file
 
@@ -385,18 +388,18 @@ server. The page decides; the app stores the baseline and writes files. The page
   otherwise open its own empty native window next to the app window.
 - Files live in `~/.tradewright-app/` (`TRADEWRIGHT_HOME` overrides it; owner-only permissions on POSIX):
   `settings.json` (device id, WoW folder per game version, houses per install, ETag/`updatedAt`/`checkedAt` per data file, app
-  settings, sync baselines), `data/<gameVersion>/<region>/<id>.lua`, `data/<gameVersion>/<region>/<id>.history.lua`,
+  settings, sync baselines), `data/<gameVersion>/<region>/<id>.lua`, `data/<gameVersion>/<region>/<id>.history.lua`, `<id>.recent.lua`,
   `data/<gameVersion>/community.lua` (gunzipped cache), `data/<gameVersion>/<region>/index.json`, `kcef-bundle/` and `kcef-cache/` (the browser),
   `updates/` (downloaded installers).
 - Data checks poll each region's `index.json` (ETag, cached as `data/<gameVersion>/<region>/index.json`) and download
-  a house's market or history file only when the index has a newer `updatedAt` than the cached one (or nothing is
+  a house's market, history or recent file only when the index has a newer `updatedAt` than the cached one (or nothing is
   cached). The next check is at the earliest `nextUpdate` of the player's houses, at least 1 and at most 30 minutes
   away; 2 minutes when a house is past its `nextUpdate` or the index is ahead of the file (the export is still running).
   Without an index (404), for a house not in it, or when its `nextUpdate` is more than 2 hours past (the index is no
-  longer written), both files are checked with `If-None-Match` every 5 minutes. Signed out no data checks run;
+  longer written), its files are checked with `If-None-Match` every 5 minutes. Signed out no data checks run;
   `checkUpdates` runs one at once, with the same rules. The community file (written nightly) is checked every 6 hours and comes from
   the bucket of the install's first house (`eu` without houses). 404 and 403 count as "no file yet". `Data_Market.lua` is the
-  cached house files of the install concatenated, `Data_History.lua` their cached history files concatenated,
+  cached house files of the install concatenated, `Data_History.lua` their cached recent and then history files concatenated,
   `Data_Community.lua` the cached community file; all are
   written through a temp file and a move, only when `Tradewright_Data` exists, and again after `updateAddons`.
 - The app and addon manifests are checked at start and every 6 hours.

@@ -69,15 +69,49 @@ class AddonMarketExportRepository(
         return AddonMarketSnapshot(lastModified, rows)
     }
 
-    /**
-     * Streams [houseId]'s daily average prices from [from] to [to] to [onDay], ordered by item, pet species and
-     * date: per day the average over the item's variants, as the item page's stored daily series
-     * (`loadStoredDailySeries`) rolls them up. Days the nightly rollup (`auction_stats_daily`) has not reached yet,
-     * today included, average the hourly prices so far. Days without a price are left out.
-     */
-    fun streamDailyAverages(
+    /** The newest day of [houseId] in the nightly rollup (`auction_stats_daily`) from [from] to [to], or null. */
+    fun latestStoredDay(
         houseId: Int,
         from: LocalDate,
+        to: LocalDate,
+    ): LocalDate? =
+        jdbcTemplate.queryForObject(
+            "SELECT MAX(date) FROM auction_stats_daily WHERE connected_realm_id = ? AND date BETWEEN ? AND ?",
+            Date::class.java,
+            houseId,
+            Date.valueOf(from),
+            Date.valueOf(to),
+        )?.toLocalDate()
+
+    /**
+     * Streams [houseId]'s daily average prices of the nightly rollup from [from] to [to] to [onDay], ordered by item,
+     * pet species and date: per day the average over the item's variants, as the item page's stored daily series
+     * (`loadStoredDailySeries`) rolls them up. Days without a price are left out.
+     */
+    fun streamStoredDays(
+        houseId: Int,
+        from: LocalDate,
+        to: LocalDate,
+        onDay: (AddonHistoryDay) -> Unit,
+    ) = streamDays(
+        """
+        SELECT asd.item_id, asd.pet_species_id, asd.date, ${dayColumn("avg")} AS price
+        FROM auction_stats_daily asd
+        WHERE asd.connected_realm_id = ? AND asd.date BETWEEN ? AND ?
+        """,
+        onDay,
+        houseId,
+        Date.valueOf(from),
+        Date.valueOf(to),
+    )
+
+    /**
+     * Streams [houseId]'s days after [after] up to [to], like [streamStoredDays] but from the average of the day's
+     * hourly prices so far (`auction_stats_hourly`): today, and the days the nightly rollup has not reached.
+     */
+    fun streamRecentDays(
+        houseId: Int,
+        after: LocalDate,
         to: LocalDate,
         onDay: (AddonHistoryDay) -> Unit,
     ) {
@@ -86,29 +120,39 @@ class AddonMarketExportRepository(
         val hourlyAverage =
             hours.joinToString(" + ", "(", ")") { "COALESCE($it, 0)" } +
                 hours.joinToString(" + ", " / NULLIF(", ", 0)") { "($it IS NOT NULL)" }
+        streamDays(
+            """
+            SELECT ash.item_id, ash.pet_species_id, ash.date, $hourlyAverage AS price
+            FROM auction_stats_hourly ash
+            WHERE ash.connected_realm_id = ? AND ash.date > ? AND ash.date <= ?
+            """,
+            onDay,
+            houseId,
+            Date.valueOf(after),
+            Date.valueOf(to),
+        )
+    }
+
+    /** Groups [dayPrices] (item, pet species, date, price per variant) to one average per item and day. */
+    private fun streamDays(
+        dayPrices: String,
+        onDay: (AddonHistoryDay) -> Unit,
+        vararg args: Any,
+    ) {
         val sql =
             """
-            SELECT item_id, pet_species_id, date, ROUND(AVG(price)) AS avg_price FROM (
-                SELECT asd.item_id, asd.pet_species_id, asd.date, ${dayColumn("avg")} AS price
-                FROM auction_stats_daily asd
-                WHERE asd.connected_realm_id = ? AND asd.date BETWEEN ? AND ?
-                UNION ALL
-                SELECT ash.item_id, ash.pet_species_id, ash.date, $hourlyAverage
-                FROM auction_stats_hourly ash
-                WHERE ash.connected_realm_id = ? AND ash.date BETWEEN ? AND ?
-                  AND ash.date > (SELECT COALESCE(MAX(d.date), '1970-01-01') FROM auction_stats_daily d
-                                  WHERE d.connected_realm_id = ? AND d.date BETWEEN ? AND ?)
-            ) day_price
+            SELECT item_id, pet_species_id, date, ROUND(AVG(price)) AS avg_price FROM ($dayPrices) day_price
             WHERE price IS NOT NULL
             GROUP BY item_id, pet_species_id, date
             ORDER BY item_id, pet_species_id, date
             """.trimIndent()
-        val handler =
+        jdbcTemplate.query(
+            sql,
             RowCallbackHandler { rs ->
                 onDay(AddonHistoryDay(rs.getInt(1), rs.getInt(2), rs.getDate(3).toLocalDate(), rs.getLong(4)))
-            }
-        val range = arrayOf<Any>(houseId, Date.valueOf(from), Date.valueOf(to))
-        jdbcTemplate.query(sql, handler, *range, *range, *range)
+            },
+            *args,
+        )
     }
 
     private fun snapshotSql(gameVersion: GameVersion): String {

@@ -17,6 +17,7 @@ private const val INDEX_MAX_AGE_SECONDS = 60
 data class AddonDataIndexHouse(
     val market: Long? = null,
     val history: Long? = null,
+    val recent: Long? = null,
     val nextUpdate: Long? = null,
 )
 
@@ -38,18 +39,19 @@ class AddonDataIndexService(
 ) {
     private val indexes = mutableMapOf<String, AddonDataIndex>()
 
-    /** Sets [target]'s file times ([market] or [history] when a file was written) and its next update; rewrites the index. */
+    /** Sets [target]'s file times ([market], [history] or [recent] when a file was written) and its next update; rewrites the index. */
     @Synchronized
     fun record(
         target: Target,
         market: Long? = null,
         history: Long? = null,
+        recent: Long? = null,
     ) {
         val key = target.indexObjectKey
         val current = indexes[key] ?: load(target)
         val id = target.houseId.toString()
         val old = current.houses[id] ?: AddonDataIndexHouse()
-        val house = AddonDataIndexHouse(market ?: old.market, history ?: old.history, nextUpdate(target))
+        val house = AddonDataIndexHouse(market ?: old.market, history ?: old.history, recent ?: old.recent, nextUpdate(target))
         val index = AddonDataIndex(Instant.now().epochSecond, current.houses + (id to house))
         s3.uploadBytes(
             region = target.region,

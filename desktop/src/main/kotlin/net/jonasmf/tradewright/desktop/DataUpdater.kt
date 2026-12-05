@@ -23,6 +23,7 @@ data class DataStatus(
 data class IndexHouse(
     val market: Long? = null,
     val history: Long? = null,
+    val recent: Long? = null,
     val nextUpdate: Long? = null,
 )
 
@@ -94,8 +95,8 @@ class DataUpdater(
     }
 
     /**
-     * Refreshes [house]'s market and history files: with a current [indexed] entry only those it has newer than the
-     * cache, else both with conditional GETs. Returns whether one changed and the wait until the house's next check.
+     * Refreshes [house]'s files ([HouseFile]): with a current [indexed] entry only those it has newer than the
+     * cache, else all of them with conditional GETs. Returns whether one changed and the wait until the house's next check.
      */
     private fun refreshHouse(
         gameVersion: String,
@@ -108,12 +109,17 @@ class DataUpdater(
         val entry = indexed?.takeIf { next != null }
         var wait = if (next == null) UNINDEXED_WAIT else if (next > now) next - now else LATE_WAIT
         val changed =
-            listOf(false, true).count { history ->
-                val key = dataFileKey(gameVersion, house.region, house.auctionHouseId, history)
-                val due = if (history) entry?.history else entry?.market
+            HouseFile.entries.count { file ->
+                val key = dataFileKey(gameVersion, house.region, house.auctionHouseId, file)
+                val due =
+                    when (file) {
+                        HouseFile.MARKET -> entry?.market
+                        HouseFile.HISTORY -> entry?.history
+                        HouseFile.RECENT -> entry?.recent
+                    }
                 val fetch = entry == null || (due != null && isBehind(key, due))
                 fetch &&
-                    refreshFile(gameVersion, house.region, house.auctionHouseId, history).also {
+                    refreshFile(gameVersion, house.region, house.auctionHouseId, file).also {
                         // The index is ahead of the file (still being written): look again soon.
                         if (due != null && isBehind(key, due)) wait = minOf(wait, LATE_WAIT)
                     }
@@ -185,9 +191,9 @@ class DataUpdater(
         gameVersion: String,
         region: String,
         auctionHouseId: Long?,
-        history: Boolean = false,
+        file: HouseFile = HouseFile.MARKET,
     ): Boolean {
-        val key = dataFileKey(gameVersion, region, auctionHouseId, history)
+        val key = dataFileKey(gameVersion, region, auctionHouseId, file)
         val cache = cachedDataFile(config.dataDir, key)
         val result = fetch(key, config.dataBase(region).resolve("addon-data/v1/$key.lua.gz"), cache) ?: return false
         val now = Instant.now().epochSecond

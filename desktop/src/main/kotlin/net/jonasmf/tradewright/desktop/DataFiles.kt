@@ -12,20 +12,28 @@ const val HISTORY_FILE = "Data_History.lua"
 private const val HEADER = "-- Written by the Tradewright app. Changes are overwritten.\n"
 
 /**
+ * A house's files: its market file, the price history of the days the server's nightly rollup has ([HISTORY]) and of
+ * the days since, today so far ([RECENT]); [suffix] ends the file name.
+ */
+enum class HouseFile(
+    val suffix: String,
+) {
+    MARKET(""),
+    HISTORY(".history"),
+    RECENT(".recent"),
+}
+
+/**
  * Key of a cached data file in the settings, under the cache folder and (plus `.lua.gz`) under `addon-data/v1/`;
- * community files have no house, a house's price history file ([history]) ends in `.history`.
+ * community files have no house.
  */
 fun dataFileKey(
     gameVersion: String,
     region: String,
     auctionHouseId: Long?,
-    history: Boolean = false,
+    file: HouseFile = HouseFile.MARKET,
 ): String =
-    when {
-        auctionHouseId == null -> "$gameVersion/community"
-        history -> "$gameVersion/$region/$auctionHouseId.history"
-        else -> "$gameVersion/$region/$auctionHouseId"
-    }
+    if (auctionHouseId == null) "$gameVersion/community" else "$gameVersion/$region/$auctionHouseId${file.suffix}"
 
 fun cachedDataFile(
     cacheDir: Path,
@@ -33,8 +41,8 @@ fun cachedDataFile(
 ): Path = cacheDir.resolve("$key.lua")
 
 /**
- * Rewrites `Data_Market.lua` and `Data_History.lua` (the cached market and price history files of [houses],
- * concatenated) and `Data_Community.lua` of [install]. Does nothing when the data addon is not installed.
+ * Rewrites `Data_Market.lua` and `Data_History.lua` (the cached market and price history files, recent and rollup
+ * days, of [houses], concatenated) and `Data_Community.lua` of [install]. Does nothing when the data addon is not installed.
  */
 fun writeDataFiles(
     install: WowInstall,
@@ -42,10 +50,14 @@ fun writeDataFiles(
     cacheDir: Path,
 ) {
     if (!Files.isDirectory(install.dataAddon)) return
-    listOf(MARKET_FILE to false, HISTORY_FILE to true).forEach { (file, history) ->
-        val parts = houses.map { cachedDataFile(cacheDir, dataFileKey(install.gameVersion, it.region, it.auctionHouseId, history)) }
-        writeConcatenated(install.dataAddon.resolve(file), parts)
+    val parts = { files: List<HouseFile> ->
+        files.flatMap { file ->
+            houses.map { cachedDataFile(cacheDir, dataFileKey(install.gameVersion, it.region, it.auctionHouseId, file)) }
+        }
     }
+    writeConcatenated(install.dataAddon.resolve(MARKET_FILE), parts(listOf(HouseFile.MARKET)))
+    // The addon merges history per day, the later call winning: a recent day the rollup has since reached loses.
+    writeConcatenated(install.dataAddon.resolve(HISTORY_FILE), parts(listOf(HouseFile.RECENT, HouseFile.HISTORY)))
     writeConcatenated(
         install.dataAddon.resolve(COMMUNITY_FILE),
         listOf(cachedDataFile(cacheDir, dataFileKey(install.gameVersion, "", null))),

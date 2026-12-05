@@ -40,6 +40,9 @@ class AddonMarketExportService(
         /** The house's price history file (`AddonHistoryExportService`). */
         val historyObjectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/$houseId.history.lua.gz"
 
+        /** The house's price history of the days after the nightly rollup, today so far (`AddonHistoryExportService`). */
+        val recentObjectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/$houseId.recent.lua.gz"
+
         /** The index of the region's houses (`AddonDataIndexService`). */
         val indexObjectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/index.json"
     }

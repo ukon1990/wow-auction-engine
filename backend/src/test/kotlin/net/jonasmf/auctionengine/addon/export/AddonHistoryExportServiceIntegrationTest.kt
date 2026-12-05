@@ -39,7 +39,9 @@ class AddonHistoryExportServiceIntegrationTest : S3IntegrationTestBase() {
     @BeforeEach
     fun seed() {
         AuctionSearchTestFixtures.seedAuctionData(jdbcTemplate)
-        runBlocking { s3Client.deleteObject(DeleteObjectRequest { bucket = BUCKET; key = target.historyObjectKey }) }
+        listOf(target.historyObjectKey, target.recentObjectKey).forEach {
+            runBlocking { s3Client.deleteObject(DeleteObjectRequest { bucket = BUCKET; key = it }) }
+        }
         daily(19019, today.minusDays(2), 1_000)
         daily(19019, today.minusDays(2), 1_100, bonusKey = "1:2")
         daily(19019, today.minusDays(1), 1_200)
@@ -57,40 +59,64 @@ class AddonHistoryExportServiceIntegrationTest : S3IntegrationTestBase() {
     }
 
     @Test
-    fun `the file holds each item's daily averages of the last 30 days and today so far (realm-local), and the realms' aliases`() {
-        assertThat(exportService.export(target, today)).isTrue()
+    fun `the rollup days of the last 30 days go to the history file, the days since to the recent file with the aliases`() {
+        exportService.export(target, today)
 
         val day18 = today.minusDays(2).toEpochDay()
         val day19 = today.minusDays(1).toEpochDay()
         val day20 = today.toEpochDay()
         val day21 = today.plusDays(1).toEpochDay()
         assertThat(target.historyObjectKey).isEqualTo("addon-data/v1/retail/eu/1084.history.lua.gz")
-        assertThat(lua()).matches(
-            """TradewrightData\.Load\("history", "3:1084", \d+, "19019,$day18:1050\|$day19:1200\|$day20:1400\|$day21:2000;82800:0:0:1234,$day19:5000"\)\n""" +
+        assertThat(lua(target.historyObjectKey)).matches(
+            """TradewrightData\.Load\("history", "3:1084", \d+, "19019,$day18:1050\|$day19:1200;82800:0:0:1234,$day19:5000"\)\n""",
+        )
+        // Recent days come from the hourly prices so far, realm-local (a day ahead east of UTC).
+        assertThat(target.recentObjectKey).isEqualTo("addon-data/v1/retail/eu/1084.recent.lua.gz")
+        assertThat(lua(target.recentObjectKey)).matches(
+            """TradewrightData\.Load\("history", "3:1084", \d+, "19019,$day20:1400\|$day21:2000"\)\n""" +
                 """TradewrightData\.Alias\("3:200", "3:1084"\)\nTradewrightData\.Alias\("3:1084", "3:1084"\)\n""",
         )
     }
 
     @Test
-    fun `the region's index gets the file's updatedAt`() {
-        assertThat(exportService.export(target, today)).isTrue()
+    fun `the region's index gets both files' updatedAt`() {
+        exportService.export(target, today)
 
-        val updatedAt = Regex("""Load\("history", "3:1084", (\d+)""").find(lua())!!.groupValues[1].toLong()
+        val updatedAt = { key: String -> Regex("""Load\("history", "3:1084", (\d+)""").find(lua(key))!!.groupValues[1].toLong() }
         val index = JsonMappers.storage.readValue(s3.getBytes(Region.Europe, target.indexObjectKey), AddonDataIndex::class.java)
-        assertThat(target.indexObjectKey).isEqualTo("addon-data/v1/retail/eu/index.json")
-        assertThat(index.houses["1084"]?.history).isEqualTo(updatedAt)
+        assertThat(index.houses["1084"]?.history).isEqualTo(updatedAt(target.historyObjectKey))
+        assertThat(index.houses["1084"]?.recent).isEqualTo(updatedAt(target.recentObjectKey))
     }
 
     @Test
-    fun `unchanged rows are not written again`() {
-        assertThat(exportService.export(target, today)).isTrue()
-        val first = eTag()
-        assertThat(exportService.export(target, today)).isFalse()
-        assertThat(eTag()).isEqualTo(first)
-
+    fun `the history file is rebuilt only when the rollup reaches a new day, the recent file when its rows change`() {
+        exportService.export(target, today)
+        val history = eTag(target.historyObjectKey)
+        val recent = eTag(target.recentObjectKey)
         daily(19020, today.minusDays(3), 77)
-        assertThat(exportService.export(target, today)).isTrue()
-        assertThat(lua()).contains(";19020,${today.minusDays(3).toEpochDay()}:77;")
+        exportService.export(target, today)
+        assertThat(eTag(target.historyObjectKey)).isEqualTo(history)
+        assertThat(eTag(target.recentObjectKey)).isEqualTo(recent)
+
+        hourly(19021, today.plusDays(1), 500)
+        exportService.export(target, today)
+        assertThat(eTag(target.historyObjectKey)).isEqualTo(history)
+        assertThat(lua(target.recentObjectKey)).contains(";19021,${today.plusDays(1).toEpochDay()}:500\")")
+
+        daily(19020, today, 88)
+        exportService.export(target, today)
+        assertThat(lua(target.historyObjectKey)).contains(";19020,${today.minusDays(3).toEpochDay()}:77|${today.toEpochDay()}:88;")
+        assertThat(lua(target.recentObjectKey)).doesNotContain(",${today.toEpochDay()}:")
+    }
+
+    @Test
+    fun `a house without rollup days gets an empty history file and every day in the recent file`() {
+        jdbcTemplate.update("DELETE FROM auction_stats_daily WHERE connected_realm_id = 1084")
+
+        exportService.export(target, today)
+
+        assertThat(lua(target.historyObjectKey)).isEmpty()
+        assertThat(lua(target.recentObjectKey)).contains("19019,${today.minusDays(1).toEpochDay()}:9999|${today.toEpochDay()}:1400")
     }
 
     @Test
@@ -128,11 +154,10 @@ class AddonHistoryExportServiceIntegrationTest : S3IntegrationTestBase() {
         *prices.toTypedArray(),
     )
 
-    private fun lua(): String =
-        GZIPInputStream(s3.getBytes(Region.Europe, target.historyObjectKey)!!.inputStream()).bufferedReader().use { it.readText() }
+    private fun lua(key: String): String =
+        GZIPInputStream(s3.getBytes(Region.Europe, key)!!.inputStream()).bufferedReader().use { it.readText() }
 
-    private fun eTag(): String? =
-        runBlocking { s3Client.headObject(HeadObjectRequest { bucket = BUCKET; key = target.historyObjectKey }).eTag }
+    private fun eTag(key: String): String? = runBlocking { s3Client.headObject(HeadObjectRequest { bucket = BUCKET; this.key = key }).eTag }
 
     private companion object {
         const val BUCKET = "wah-data-eu"
