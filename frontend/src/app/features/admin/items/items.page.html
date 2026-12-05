@@ -13,15 +13,21 @@
     </p>
   }
 
-  <section class="grid gap-4" aria-label="Item search filters">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div class="grid gap-1">
-        <h2 class="font-cinzel text-xl font-bold text-primary-container">Item overrides</h2>
-        <p class="ee-data text-outline">
-          Search effective item rows and manage sparse admin overrides.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-3">
+  <app-admin-tabs
+    label="Item sections"
+    idPrefix="admin-items-tab"
+    [tabs]="tabs"
+    [selected]="tab()"
+    (selectedChange)="selectTab($event)"
+  />
+  <div
+    role="tabpanel"
+    id="admin-items-tab-panel"
+    class="grid min-h-0 flex-1 gap-4"
+    [attr.aria-labelledby]="'admin-items-tab-' + tab()"
+  >
+    @if (tab() === 'discovery') {
+      <div class="flex justify-end">
         <ee-pill-toggle
           i18n-label="@@realmPicker.gameVersionLabel"
           label="Game version"
@@ -29,117 +35,138 @@
           [value]="filters().gameVersion"
           (selected)="selectGameVersion($event)"
         />
-        <button
-          type="button"
-          class="h-10 rounded-md bg-primary px-4 font-semibold text-on-primary transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
-          [disabled]="mutationLoading()"
-          (click)="openCreatePanel()"
-        >
-          Create manual item
-        </button>
       </div>
-    </div>
+      <app-admin-item-discovery-panel [gameVersion]="filters().gameVersion" />
+    } @else {
+      <section class="grid gap-4" aria-label="Item search filters">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="grid gap-1">
+            <h2 class="font-cinzel text-xl font-bold text-primary-container">Item overrides</h2>
+            <p class="ee-data text-outline">
+              Search effective item rows and manage sparse admin overrides.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <ee-pill-toggle
+              i18n-label="@@realmPicker.gameVersionLabel"
+              label="Game version"
+              [options]="gameVersionOptions"
+              [value]="filters().gameVersion"
+              (selected)="selectGameVersion($event)"
+            />
+            <button
+              type="button"
+              class="h-10 rounded-md bg-primary px-4 font-semibold text-on-primary transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
+              [disabled]="mutationLoading()"
+              (click)="openCreatePanel()"
+            >
+              Create manual item
+            </button>
+          </div>
+        </div>
 
-    <form class="grid gap-4" (ngSubmit)="applyFilters()">
-      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <ee-search-input
-          label="Name"
-          [showLabel]="true"
-          placeholder="Search localized names"
-          [ngModel]="filters().name"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updateFilter('name', $event)"
-        />
-        <ee-search-input
-          label="Item ID"
-          [showLabel]="true"
-          placeholder="Exact or partial item ID"
-          [ngModel]="filters().itemId"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updateFilter('itemId', $event)"
-        />
-        <ee-select-input
-          label="Class"
-          [options]="itemClassOptions"
-          [ngModel]="filters().classId"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updateClassFilter($event)"
-        />
-        <ee-select-input
-          label="Subclass"
-          [options]="itemSubclassOptions()"
-          [disabled]="filters().classId === ''"
-          [ngModel]="filters().subclassId"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updateFilter('subclassId', $event)"
-        />
-        @if (hasExpansions(filters().gameVersion)) {
-          <ee-select-input
-            label="Expansion"
-            [options]="expansionOptions()"
-            [ngModel]="filters().expansionId"
-            [ngModelOptions]="standaloneModel"
-            (ngModelChange)="updateFilter('expansionId', $event)"
-          />
-        }
-        <ee-select-input
-          label="Recipe association"
-          [options]="hasRecipeOptions"
-          [ngModel]="filters().hasRecipe"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updateFilter('hasRecipe', $event)"
-        />
-        <ee-select-input
-          label="Override state"
-          [options]="hasOverrideOptions"
-          [ngModel]="filters().hasOverride"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updateFilter('hasOverride', $event)"
-        />
-        <ee-select-input
-          label="Page size"
-          [options]="pageSizeOptions"
-          [ngModel]="pageSizeValue()"
-          [ngModelOptions]="standaloneModel"
-          (ngModelChange)="updatePageSize($event)"
-        />
-      </div>
-      <div class="flex flex-wrap gap-3">
-        <button
-          type="submit"
-          class="h-12 rounded-md bg-primary px-4 font-semibold text-on-primary transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
-          [disabled]="loading()"
-        >
-          Apply
-        </button>
-        <button
-          type="button"
-          class="h-12 rounded-md border border-white/10 px-4 font-semibold text-on-surface transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
-          (click)="resetFilters()"
-        >
-          Reset
-        </button>
-      </div>
-    </form>
-  </section>
+        <form class="grid gap-4" (ngSubmit)="applyFilters()">
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <ee-search-input
+              label="Name"
+              [showLabel]="true"
+              placeholder="Search localized names"
+              [ngModel]="filters().name"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updateFilter('name', $event)"
+            />
+            <ee-search-input
+              label="Item ID"
+              [showLabel]="true"
+              placeholder="Exact or partial item ID"
+              [ngModel]="filters().itemId"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updateFilter('itemId', $event)"
+            />
+            <ee-select-input
+              label="Class"
+              [options]="itemClassOptions"
+              [ngModel]="filters().classId"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updateClassFilter($event)"
+            />
+            <ee-select-input
+              label="Subclass"
+              [options]="itemSubclassOptions()"
+              [disabled]="filters().classId === ''"
+              [ngModel]="filters().subclassId"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updateFilter('subclassId', $event)"
+            />
+            @if (hasExpansions(filters().gameVersion)) {
+              <ee-select-input
+                label="Expansion"
+                [options]="expansionOptions()"
+                [ngModel]="filters().expansionId"
+                [ngModelOptions]="standaloneModel"
+                (ngModelChange)="updateFilter('expansionId', $event)"
+              />
+            }
+            <ee-select-input
+              label="Recipe association"
+              [options]="hasRecipeOptions"
+              [ngModel]="filters().hasRecipe"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updateFilter('hasRecipe', $event)"
+            />
+            <ee-select-input
+              label="Override state"
+              [options]="hasOverrideOptions"
+              [ngModel]="filters().hasOverride"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updateFilter('hasOverride', $event)"
+            />
+            <ee-select-input
+              label="Page size"
+              [options]="pageSizeOptions"
+              [ngModel]="pageSizeValue()"
+              [ngModelOptions]="standaloneModel"
+              (ngModelChange)="updatePageSize($event)"
+            />
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              class="h-12 rounded-md bg-primary px-4 font-semibold text-on-primary transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary-container disabled:cursor-wait disabled:opacity-70"
+              [disabled]="loading()"
+            >
+              Apply
+            </button>
+            <button
+              type="button"
+              class="h-12 rounded-md border border-white/10 px-4 font-semibold text-on-surface transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-primary-container"
+              (click)="resetFilters()"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+      </section>
 
-  <section class="grid min-h-0 flex-1 gap-4" aria-label="Admin item results">
-    <ee-table
-      [columns]="columns()"
-      [data]="items()"
-      [loading]="loading()"
-      [skeletonRowCount]="10"
-      [showFooter]="true"
-      [showPagination]="true"
-      [paginationState]="paginationState()"
-      [cardView]="cardView()"
-      [getRowId]="rowId"
-      emptyMessage="No items match the current filters."
-      sectionAriaLabel="Admin items"
-      paginationRowLabel="items"
-      (pageChange)="onPageChange($event)"
-    />
-  </section>
+      <section class="grid min-h-0 flex-1 gap-4" aria-label="Admin item results">
+        <ee-table
+          [columns]="columns()"
+          [data]="items()"
+          [loading]="loading()"
+          [skeletonRowCount]="10"
+          [showFooter]="true"
+          [showPagination]="true"
+          [paginationState]="paginationState()"
+          [cardView]="cardView()"
+          [getRowId]="rowId"
+          emptyMessage="No items match the current filters."
+          sectionAriaLabel="Admin items"
+          paginationRowLabel="items"
+          (pageChange)="onPageChange($event)"
+        />
+      </section>
+    }
+  </div>
 </ee-page-frame>
 
 <ee-slide-over

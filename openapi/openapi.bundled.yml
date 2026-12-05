@@ -1220,6 +1220,66 @@ paths:
           description: Invalid bulk override request
         '404':
           description: One or more base items were not found
+  /admin/items/discovery:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
+    get:
+      tags:
+        - AdminItem
+      operationId: getAdminItemDiscovery
+      summary: Gets the item ids discovery finds per source, how many lack an item row, and the fetch failures
+      responses:
+        '200':
+          description: Discovery state of the game version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-item-discovery'
+  /admin/items/discovery/progress:
+    get:
+      tags:
+        - AdminItem
+      operationId: getAdminItemDiscoveryProgress
+      summary: Gets the running item discovery (any trigger) and the last finished one
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-item-discovery-progress'
+  /admin/items/discovery/run:
+    post:
+      tags:
+        - AdminItem
+      operationId: runAdminItemDiscovery
+      summary: Queues item discovery of every game version now
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-item-discovery-progress'
+        '409':
+          description: A discovery run is already queued or running
+  /admin/items/discovery/retry:
+    parameters:
+      - $ref: '#/components/parameters/game-version'
+    post:
+      tags:
+        - AdminItem
+      operationId: retryAdminItemFetchFailures
+      summary: Forgets item fetch failures so the next discovery run tries those items again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/admin-item-discovery-retry-request'
+      responses:
+        '204':
+          description: Failures cleared
   /admin/recipes:
     parameters:
       - $ref: '#/components/parameters/game-version'
@@ -4391,6 +4451,16 @@ components:
       $ref: '#/components/schemas/admin-sync-job-started'
     BlizzardRegionStatus:
       $ref: '#/components/schemas/blizzard-region-status'
+    AdminItemDiscovery:
+      $ref: '#/components/schemas/admin-item-discovery'
+    AdminItemFetchFailure:
+      $ref: '#/components/schemas/admin-item-fetch-failure'
+    AdminItemDiscoveryProgress:
+      $ref: '#/components/schemas/admin-item-discovery-progress'
+    AdminItemDiscoveryRun:
+      $ref: '#/components/schemas/admin-item-discovery-run'
+    AdminItemDiscoveryRetryRequest:
+      $ref: '#/components/schemas/admin-item-discovery-retry-request'
     ProfessionTalentTreeImportRequest:
       $ref: '#/components/schemas/profession-talent-tree-import-request'
     NormalizedAuctionHelperProfessionData:
@@ -7697,6 +7767,149 @@ components:
           maxItems: 100
           items:
             $ref: '#/components/schemas/admin-item-bulk-override'
+    admin-item-fetch-failure:
+      type: object
+      required:
+        - itemId
+        - failureCount
+        - lastFailedAt
+        - disabled
+      properties:
+        itemId:
+          type: integer
+        failureCount:
+          type: integer
+        lastErrorStatus:
+          type: string
+          nullable: true
+        lastErrorMessage:
+          type: string
+          nullable: true
+        lastFailedAt:
+          type: string
+          format: date-time
+        nextRetryAt:
+          type: string
+          format: date-time
+          nullable: true
+        disabled:
+          type: boolean
+          description: Given up after too many failures; only a retry from here brings it back.
+    admin-item-discovery:
+      type: object
+      description: What item discovery finds for one game version and the items Blizzard did not return.
+      required:
+        - gameVersion
+        - candidates
+        - existing
+        - missing
+        - sources
+        - pendingFailures
+        - disabledFailures
+        - failures
+      properties:
+        gameVersion:
+          type: string
+        candidates:
+          type: integer
+          description: Distinct item ids seen in any source.
+        existing:
+          type: integer
+        missing:
+          type: integer
+          description: Ids without an item row; the next run fetches those not waiting for a retry or given up.
+        sources:
+          type: array
+          description: Distinct item ids per source (an id may count in several).
+          items:
+            type: object
+            required:
+              - source
+              - items
+            properties:
+              source:
+                type: string
+                enum:
+                  - auctions
+                  - crafted
+                  - reagents
+                  - contributed
+              items:
+                type: integer
+        pendingFailures:
+          type: integer
+        disabledFailures:
+          type: integer
+        failures:
+          type: array
+          description: Most recent failures first (at most 10 000).
+          items:
+            $ref: '#/components/schemas/admin-item-fetch-failure'
+    admin-item-discovery-run:
+      type: object
+      required:
+        - trigger
+        - queuedAt
+        - versions
+      properties:
+        trigger:
+          type: string
+          description: scheduled, startup, admin or expansion-range.
+        queuedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Missing while the run waits behind other background work.
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        versions:
+          type: array
+          items:
+            type: object
+            required:
+              - gameVersion
+              - phase
+              - total
+              - fetched
+              - failed
+            properties:
+              gameVersion:
+                type: string
+              phase:
+                type: string
+                enum:
+                  - checking
+                  - downloading
+                  - done
+                  - failed
+              total:
+                type: integer
+                description: Items to download in this run.
+              fetched:
+                type: integer
+              failed:
+                type: integer
+    admin-item-discovery-progress:
+      type: object
+      description: The item discovery run of this server, whoever started it, and the last finished one.
+      properties:
+        current:
+          $ref: '#/components/schemas/admin-item-discovery-run'
+        last:
+          $ref: '#/components/schemas/admin-item-discovery-run'
+    admin-item-discovery-retry-request:
+      type: object
+      description: Forgets the failures of the given items, or with no itemIds every given-up item of the game version.
+      properties:
+        itemIds:
+          type: array
+          items:
+            type: integer
     admin-recipe-output:
       type: object
       required:

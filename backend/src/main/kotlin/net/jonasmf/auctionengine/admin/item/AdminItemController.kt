@@ -6,6 +6,9 @@ import net.jonasmf.auctionengine.generated.model.AdminItem
 import net.jonasmf.auctionengine.generated.model.AdminItemBulkOverrideRequest
 import net.jonasmf.auctionengine.generated.model.AdminItemCompareResponse
 import net.jonasmf.auctionengine.generated.model.AdminItemCreateRequest
+import net.jonasmf.auctionengine.generated.model.AdminItemDiscovery
+import net.jonasmf.auctionengine.generated.model.AdminItemDiscoveryProgress
+import net.jonasmf.auctionengine.generated.model.AdminItemDiscoveryRetryRequest
 import net.jonasmf.auctionengine.generated.model.AdminItemOverrideRequest
 import net.jonasmf.auctionengine.generated.model.AdminItemPage
 import net.jonasmf.auctionengine.generated.model.AdminRecipeAssociationRequest
@@ -16,7 +19,29 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class AdminItemController(
     private val adminItemService: AdminItemService,
+    private val discoveryService: AdminItemDiscoveryService,
 ) : AdminItemApi {
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminItemDiscovery(gameVersion: String): ResponseEntity<AdminItemDiscovery> =
+        ResponseEntity.ok(discoveryService.discovery(adminGameVersion(gameVersion)))
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminItemDiscoveryProgress(): ResponseEntity<AdminItemDiscoveryProgress> =
+        ResponseEntity.ok(discoveryService.progress())
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun runAdminItemDiscovery(): ResponseEntity<AdminItemDiscoveryProgress> =
+        ResponseEntity.accepted().body(discoveryService.run())
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun retryAdminItemFetchFailures(
+        adminItemDiscoveryRetryRequest: AdminItemDiscoveryRetryRequest,
+        gameVersion: String,
+    ): ResponseEntity<Unit> {
+        discoveryService.retry(adminGameVersion(gameVersion), adminItemDiscoveryRetryRequest.itemIds)
+        return ResponseEntity.noContent().build()
+    }
+
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun searchAdminItems(
         gameVersion: String,

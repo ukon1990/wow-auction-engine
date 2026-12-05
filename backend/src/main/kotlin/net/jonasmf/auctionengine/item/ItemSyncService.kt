@@ -21,6 +21,9 @@ import java.time.OffsetDateTime
 
 private const val ITEM_FETCH_BATCH_SIZE = 100
 private const val ITEM_FETCH_CONCURRENCY = 20
+
+/** Contributed ids come from any signed-in upload; capping a run keeps made-up ids from eating the Blizzard quota. */
+private const val ITEM_DISCOVERY_MAX_FETCH_PER_RUN = 5_000
 private const val ITEM_FETCH_BACKOFF_DISABLE_FAILURE_COUNT = 10
 private val ITEM_FETCH_BASE_BACKOFF: Duration = Duration.ofHours(1)
 private val ITEM_FETCH_MAX_BACKOFF: Duration = Duration.ofDays(7)
@@ -56,27 +59,48 @@ class ItemSyncService(
     private val itemJdbcRepository: ItemJdbcRepository,
     private val itemBulkSyncService: ItemBulkSyncService,
     private val blizzardMediaService: BlizzardMediaService,
+    private val progress: ItemDiscoveryProgress,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) {
     private val log = LoggerFactory.getLogger(ItemSyncService::class.java)
 
     /** Each game version syncs on its own, so a retail failure does not skip Forever (and vice versa). */
-    fun syncConfiguredStaticDataRegion(): List<ItemSyncResult> =
-        GameVersion.entries.mapNotNull { gameVersion ->
-            runCatching { syncRegion(properties.staticDataRegion, gameVersion) }
-                .onFailure { log.error("Item sync failed for gameVersion={}", gameVersion, it) }
-                .getOrNull()
+    fun syncConfiguredStaticDataRegion(
+        trigger: String,
+    ): List<ItemSyncResult> =
+        tracked(trigger) {
+            GameVersion.entries.mapNotNull { gameVersion ->
+                runCatching { syncRegion(properties.staticDataRegion, gameVersion) }
+                    .onFailure {
+                        progress.done(gameVersion, succeeded = false)
+                        log.error("Item sync failed for gameVersion={}", gameVersion, it)
+                    }.getOrNull()
+            }
         }
+
+    private fun <T> tracked(
+        trigger: String,
+        block: () -> T,
+    ): T {
+        progress.started(trigger)
+        try {
+            return block()
+        } finally {
+            progress.finished()
+        }
+    }
 
     fun syncRegion(
         region: Region,
         gameVersion: GameVersion,
     ): ItemSyncResult {
         val startTime = System.currentTimeMillis()
-        val today = LocalDate.now(clock)
-        log.info("Starting item sync for region {} gameVersion={} date={}", region, gameVersion, today)
+        // Yesterday too, so items listed only before midnight are not missed by the first run of the day.
+        val since = LocalDate.now(clock).minusDays(1)
+        log.info("Starting item sync for region {} gameVersion={} since={}", region, gameVersion, since)
+        progress.checking(gameVersion)
 
-        val discovery = itemJdbcRepository.findMissingItemIdsForDate(today, gameVersion)
+        val discovery = itemJdbcRepository.findMissingItemIds(since, gameVersion)
         return syncDiscoveredItems(
             region = region,
             gameVersion = gameVersion,
@@ -87,7 +111,9 @@ class ItemSyncService(
             candidateItemCount = discovery.candidateItemCount,
             existingItemCount = discovery.existingItemCount,
             missingIds = discovery.missingItemIds,
-            sourceDescription = "auction/recipe",
+            sourceDescription = "auction/recipe/contributed",
+            maxFetch = ITEM_DISCOVERY_MAX_FETCH_PER_RUN,
+            reportProgress = true,
         )
     }
 
@@ -126,10 +152,13 @@ class ItemSyncService(
         existingItemCount: Int,
         missingIds: List<Int>,
         sourceDescription: String,
+        maxFetch: Int = Int.MAX_VALUE,
+        // Only discovery reports to the Discovery tab; the expansion-range job has its own admin job row.
+        reportProgress: Boolean = false,
     ): ItemSyncResult {
         val now = OffsetDateTime.now(clock)
         val eligibility = itemJdbcRepository.classifyItemRetryEligibility(missingIds, now, gameVersion)
-        val retryableMissingIds = eligibility.retryableIds
+        val retryableMissingIds = eligibility.retryableIds.take(maxFetch)
         val existingFailureStates =
             itemJdbcRepository
                 .findItemFetchFailureStates(retryableMissingIds, gameVersion)
@@ -151,6 +180,7 @@ class ItemSyncService(
             eligibility.manualDisabledIds.size,
         )
 
+        if (reportProgress) progress.downloading(gameVersion, retryableMissingIds.size)
         val missingIdBatches = retryableMissingIds.chunked(ITEM_FETCH_BATCH_SIZE)
         val allFetchedIds = mutableListOf<Int>()
         var totalFetchFailures = 0
@@ -280,7 +310,9 @@ class ItemSyncService(
             }
 
             totalFetchFailures += batchFailed
+            if (reportProgress) progress.batchDone(gameVersion, batchSucceeded, batchFailed)
         }
+        if (reportProgress) progress.done(gameVersion, succeeded = true)
 
         val persistenceSummary =
             ItemPersistenceSummary(

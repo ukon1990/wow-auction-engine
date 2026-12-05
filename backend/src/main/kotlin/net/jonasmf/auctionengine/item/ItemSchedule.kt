@@ -16,6 +16,7 @@ class ItemSchedule(
     private val properties: BlizzardApiProperties,
     private val itemSyncService: ItemSyncService,
     private val backgroundWorkLauncher: BackgroundWorkLauncher,
+    private val progress: ItemDiscoveryProgress,
     @Value("\${app.scheduling.static-data-sync-enabled:true}")
     private val staticDataSyncEnabled: Boolean,
 ) {
@@ -40,9 +41,8 @@ class ItemSchedule(
         runSync("startup", Duration.ofHours(1))
     }
 
-    fun syncItems() {
-        runSync("manual")
-    }
+    /** Admin "Run now" over every game version: false when a run is already queued or running. */
+    fun syncItems(): Boolean = runSync("admin")
 
     private fun shouldRunStaticDataSync(trigger: String): Boolean {
         if (!staticDataSyncEnabled) {
@@ -55,18 +55,20 @@ class ItemSchedule(
         return true
     }
 
+    /** Every run covers all game versions, so a rerun the launcher queues (it reuses the first block) misses none. */
     private fun runSync(
         trigger: String,
         dueAfter: Duration? = null,
-    ) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "item-sync", WorkPriority.MAINTENANCE, dueAfter) {
+    ): Boolean {
+        val launched =
+            backgroundWorkLauncher.launchSingleFlight(syncRunning, "item-sync", WorkPriority.MAINTENANCE, dueAfter) {
             log.info(
                 "Starting {} item sync for region {} (configured regions={})",
                 trigger,
                 properties.staticDataRegion,
                 properties.configuredRegions,
             )
-            backgroundWorkLauncher.reportChanges(itemSyncService.syncConfiguredStaticDataRegion().sumOf { it.missingItemCount })
+            backgroundWorkLauncher.reportChanges(itemSyncService.syncConfiguredStaticDataRegion(trigger).sumOf { it.missingItemCount })
             log.info(
                 "Completed {} item sync for region {} (configured regions={})",
                 trigger,
@@ -74,5 +76,8 @@ class ItemSchedule(
                 properties.configuredRegions,
             )
         }
+        // Marked only once launched: a startup run that is not due yet must not leave a "queued" run behind.
+        if (launched) progress.queued(trigger)
+        return launched
     }
 }

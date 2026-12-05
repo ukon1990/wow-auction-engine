@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.schedules
 
 import net.jonasmf.auctionengine.tsm.TsmRegionSyncSchedule
+import net.jonasmf.auctionengine.item.ItemDiscoveryProgress
 import net.jonasmf.auctionengine.item.ItemSchedule
 import net.jonasmf.auctionengine.media.BlizzardMediaBackfillSchedule
 import net.jonasmf.auctionengine.profession.ProfessionRecipeSchedule
@@ -37,7 +38,7 @@ class StaticDataScheduleTest {
         val tsm = mockk<TsmRegionSyncService>()
         val recipes = mockk<ProfessionRecipeSyncService>()
 
-        ItemSchedule(properties, items, launcher, false).run {
+        ItemSchedule(properties, items, launcher, ItemDiscoveryProgress(), false).run {
             syncItemsOnSchedule()
             syncItemsAfterStartup()
         }
@@ -54,7 +55,7 @@ class StaticDataScheduleTest {
             syncProfessionRecipesAfterStartup()
         }
 
-        verify(exactly = 0) { items.syncConfiguredStaticDataRegion() }
+        verify(exactly = 0) { items.syncConfiguredStaticDataRegion(any()) }
         verify(exactly = 0) { media.backfillConfiguredStaticDataRegion() }
         verify(exactly = 0) { tsm.syncConfiguredRegions() }
         verify(exactly = 0) { recipes.syncConfiguredStaticDataRegion(any(), any(), any()) }

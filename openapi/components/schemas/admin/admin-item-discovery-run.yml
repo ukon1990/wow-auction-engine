@@ -1,0 +1,36 @@
+type: object
+required: [trigger, queuedAt, versions]
+properties:
+    trigger:
+        type: string
+        description: scheduled, startup, admin or expansion-range.
+    queuedAt:
+        type: string
+        format: date-time
+    startedAt:
+        type: string
+        format: date-time
+        nullable: true
+        description: Missing while the run waits behind other background work.
+    finishedAt:
+        type: string
+        format: date-time
+        nullable: true
+    versions:
+        type: array
+        items:
+            type: object
+            required: [gameVersion, phase, total, fetched, failed]
+            properties:
+                gameVersion:
+                    type: string
+                phase:
+                    type: string
+                    enum: [checking, downloading, done, failed]
+                total:
+                    type: integer
+                    description: Items to download in this run.
+                fetched:
+                    type: integer
+                failed:
+                    type: integer

@@ -1,0 +1,23 @@
+type: object
+required: [itemId, failureCount, lastFailedAt, disabled]
+properties:
+    itemId:
+        type: integer
+    failureCount:
+        type: integer
+    lastErrorStatus:
+        type: string
+        nullable: true
+    lastErrorMessage:
+        type: string
+        nullable: true
+    lastFailedAt:
+        type: string
+        format: date-time
+    nextRetryAt:
+        type: string
+        format: date-time
+        nullable: true
+    disabled:
+        type: boolean
+        description: Given up after too many failures; only a retry from here brings it back.

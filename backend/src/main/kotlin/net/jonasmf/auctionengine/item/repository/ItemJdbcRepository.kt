@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.item.repository
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.domain.item.Item
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -10,6 +11,22 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
 private const val ITEM_JDBC_CHUNK_SIZE = 200
+
+/** Addon contribution tables whose item ids must have an `item` row (World drops, vendors, salvage, crafting). */
+private val CONTRIBUTED_ITEM_TABLES =
+    listOf(
+        "contrib_loot_item",
+        "contrib_vendor_item",
+        "contrib_salvage_item",
+        "contrib_recipe_item",
+        "contrib_item_deposit",
+        "contrib_auction_price",
+    )
+
+private val CONTRIBUTED_ITEM_IDS_SQL =
+    CONTRIBUTED_ITEM_TABLES.joinToString("\n                UNION\n                ") { table ->
+        "SELECT item_id FROM $table WHERE game_version_id = ? AND item_id > 0"
+    }
 
 data class ItemPersistenceSummary(
     val localesUpserted: Int,
@@ -27,6 +44,7 @@ data class ItemSourceDiscovery(
     val auctionSourceCount: Int,
     val recipeCraftedSourceCount: Int,
     val recipeReagentSourceCount: Int,
+    val contributedSourceCount: Int = 0,
     val candidateItemCount: Int,
     val existingItemCount: Int,
     val missingItemIds: List<Int>,
@@ -59,6 +77,18 @@ class ItemJdbcRepository(
     private val jdbcTemplate: JdbcTemplate,
 ) {
     private val itemPersistenceWriter = ItemJdbcPersistenceWriter(jdbcTemplate)
+    private val failureStateMapper =
+        RowMapper { resultSet, _ ->
+            ItemFetchFailureState(
+                itemId = resultSet.getInt("item_id"),
+                failureCount = resultSet.getInt("failure_count"),
+                lastErrorStatus = resultSet.getString("last_error_status"),
+                lastErrorMessage = resultSet.getString("last_error_message"),
+                lastFailedAt = resultSet.getObject("last_failed_at", OffsetDateTime::class.java),
+                nextRetryAt = resultSet.getObject("next_retry_at", OffsetDateTime::class.java),
+                manualDisabled = resultSet.getBoolean("manual_disabled"),
+            )
+        }
 
     fun findItemFetchFailureStates(
         itemIds: Collection<Int>,
@@ -83,17 +113,7 @@ class ItemJdbcRepository(
                     FROM item_fetch_failure
                     WHERE game_version_id = ? AND item_id IN (${placeholders(chunk.size)})
                     """.trimIndent(),
-                    { resultSet, _ ->
-                        ItemFetchFailureState(
-                            itemId = resultSet.getInt("item_id"),
-                            failureCount = resultSet.getInt("failure_count"),
-                            lastErrorStatus = resultSet.getString("last_error_status"),
-                            lastErrorMessage = resultSet.getString("last_error_message"),
-                            lastFailedAt = resultSet.getObject("last_failed_at", OffsetDateTime::class.java),
-                            nextRetryAt = resultSet.getObject("next_retry_at", OffsetDateTime::class.java),
-                            manualDisabled = resultSet.getBoolean("manual_disabled"),
-                        )
-                    },
+                    failureStateMapper,
                     gameVersion.id,
                     *chunk.toTypedArray(),
                 ).forEach { state -> states[state.itemId] = state }
@@ -193,15 +213,58 @@ class ItemJdbcRepository(
             }
     }
 
-    /** Missing items of one game version: only its auction houses' stats and its own recipes count as sources. */
-    fun findMissingItemIdsForDate(
-        date: LocalDate,
+    /** Latest fetch failures of one game version, newest first. */
+    fun findRecentItemFetchFailures(
+        gameVersion: GameVersion,
+        limit: Int,
+    ): List<ItemFetchFailureState> =
+        jdbcTemplate.query(
+            """
+            SELECT item_id, failure_count, last_error_status, last_error_message, last_failed_at, next_retry_at,
+                manual_disabled
+            FROM item_fetch_failure
+            WHERE game_version_id = ?
+            ORDER BY last_failed_at DESC, item_id
+            LIMIT ?
+            """.trimIndent(),
+            failureStateMapper,
+            gameVersion.id,
+            limit,
+        )
+
+    /** Failure counts of one game version: (waiting for a retry, given up). */
+    fun countItemFetchFailures(gameVersion: GameVersion): Pair<Int, Int> =
+        jdbcTemplate.queryForObject(
+            """
+            SELECT COALESCE(SUM(manual_disabled = 0), 0) AS pending, COALESCE(SUM(manual_disabled = 1), 0) AS disabled
+            FROM item_fetch_failure
+            WHERE game_version_id = ?
+            """.trimIndent(),
+            { resultSet, _ -> resultSet.getInt("pending") to resultSet.getInt("disabled") },
+            gameVersion.id,
+        )!!
+
+    /** Forgets every given-up item of one game version so the next run tries them again. */
+    fun clearDisabledItemFetchFailureStates(gameVersion: GameVersion): Int =
+        jdbcTemplate.update(
+            "DELETE FROM item_fetch_failure WHERE game_version_id = ? AND manual_disabled = TRUE",
+            gameVersion.id,
+        )
+
+    /**
+     * Missing items of one game version. Sources: its auction houses' stats of [since] and the
+     * day after (an IN list, so the date partitions are pruned), its own recipes and the
+     * addon contributions of that version (loot, vendors, salvage, recipes, deposits, scanned prices).
+     */
+    fun findMissingItemIds(
+        since: LocalDate,
         gameVersion: GameVersion,
     ): ItemSourceDiscovery {
         val missingItemIds = mutableListOf<Int>()
         var auctionSourceCount = 0
         var recipeCraftedSourceCount = 0
         var recipeReagentSourceCount = 0
+        var contributedSourceCount = 0
         var candidateItemCount = 0
         var existingItemCount = 0
 
@@ -211,7 +274,7 @@ class ItemJdbcRepository(
                 SELECT stats.item_id
                 FROM auction_stats_hourly stats
                     JOIN connected_realm cr ON cr.id = stats.connected_realm_id
-                WHERE stats.date = ?
+                WHERE stats.date IN (?, ?)
                   AND cr.game_version_id = ?
                   AND stats.item_id > 0
                   AND (stats.pet_species_id IS NULL OR stats.pet_species_id IN (-1, 0))
@@ -229,19 +292,25 @@ class ItemJdbcRepository(
                 WHERE item_id IS NOT NULL AND game_version_id = ?
                 GROUP BY item_id
             ),
+            contributed_source AS (
+                $CONTRIBUTED_ITEM_IDS_SQL
+            ),
             source_ids AS (
-                SELECT item_id, 1 AS from_auction, 0 AS from_crafted, 0 AS from_reagent FROM auction_source
+                SELECT item_id, 1 AS from_auction, 0 AS from_crafted, 0 AS from_reagent, 0 AS from_contrib FROM auction_source
                 UNION ALL
-                SELECT item_id, 0 AS from_auction, 1 AS from_crafted, 0 AS from_reagent FROM crafted_source
+                SELECT item_id, 0 AS from_auction, 1 AS from_crafted, 0 AS from_reagent, 0 AS from_contrib FROM crafted_source
                 UNION ALL
-                SELECT item_id, 0 AS from_auction, 0 AS from_crafted, 1 AS from_reagent FROM reagent_source
+                SELECT item_id, 0 AS from_auction, 0 AS from_crafted, 1 AS from_reagent, 0 AS from_contrib FROM reagent_source
+                UNION ALL
+                SELECT item_id, 0 AS from_auction, 0 AS from_crafted, 0 AS from_reagent, 1 AS from_contrib FROM contributed_source
             ),
             aggregated AS (
                 SELECT
                     item_id,
                     MAX(from_auction) AS from_auction,
                     MAX(from_crafted) AS from_crafted,
-                    MAX(from_reagent) AS from_reagent
+                    MAX(from_reagent) AS from_reagent,
+                    MAX(from_contrib) AS from_contrib
                 FROM source_ids
                 GROUP BY item_id
             ),
@@ -251,6 +320,7 @@ class ItemJdbcRepository(
                     aggregated.from_auction,
                     aggregated.from_crafted,
                     aggregated.from_reagent,
+                    aggregated.from_contrib,
                     CASE WHEN existing_item.id IS NULL THEN 1 ELSE 0 END AS is_missing
                 FROM aggregated
                 LEFT JOIN (
@@ -264,6 +334,7 @@ class ItemJdbcRepository(
                     COALESCE(SUM(from_auction), 0) AS auction_source_count,
                     COALESCE(SUM(from_crafted), 0) AS recipe_crafted_source_count,
                     COALESCE(SUM(from_reagent), 0) AS recipe_reagent_source_count,
+                    COALESCE(SUM(from_contrib), 0) AS contributed_source_count,
                     COUNT(*) AS candidate_item_count,
                     COALESCE(SUM(CASE WHEN is_missing = 0 THEN 1 ELSE 0 END), 0) AS existing_item_count,
                     COALESCE(SUM(is_missing), 0) AS missing_item_count
@@ -275,6 +346,7 @@ class ItemJdbcRepository(
                 auction_source_count,
                 recipe_crafted_source_count,
                 recipe_reagent_source_count,
+                contributed_source_count,
                 candidate_item_count,
                 existing_item_count,
                 missing_item_count
@@ -285,17 +357,20 @@ class ItemJdbcRepository(
                     auction_source_count,
                     recipe_crafted_source_count,
                     recipe_reagent_source_count,
+                    contributed_source_count,
                     candidate_item_count,
                     existing_item_count,
                     missing_item_count
                 FROM summary
                 UNION ALL
                 SELECT
-                    1 AS sort_order,
+                    -- Ids only players contributed come last, so a per-run cap fetches Blizzard-seen ids first.
+                    CASE WHEN from_auction + from_crafted + from_reagent > 0 THEN 1 ELSE 2 END AS sort_order,
                     classified.item_id,
                     NULL AS auction_source_count,
                     NULL AS recipe_crafted_source_count,
                     NULL AS recipe_reagent_source_count,
+                    NULL AS contributed_source_count,
                     NULL AS candidate_item_count,
                     NULL AS existing_item_count,
                     NULL AS missing_item_count
@@ -309,16 +384,19 @@ class ItemJdbcRepository(
                     auctionSourceCount = resultSet.getInt("auction_source_count")
                     recipeCraftedSourceCount = resultSet.getInt("recipe_crafted_source_count")
                     recipeReagentSourceCount = resultSet.getInt("recipe_reagent_source_count")
+                    contributedSourceCount = resultSet.getInt("contributed_source_count")
                     candidateItemCount = resultSet.getInt("candidate_item_count")
                     existingItemCount = resultSet.getInt("existing_item_count")
                 } else {
                     missingItemIds += resultSet.getInt("item_id")
                 }
             },
-            date,
+            since,
+            since.plusDays(1),
             gameVersion.id,
             gameVersion.id,
             gameVersion.id,
+            *Array(CONTRIBUTED_ITEM_TABLES.size) { gameVersion.id },
             gameVersion.id,
         )
 
@@ -326,6 +404,7 @@ class ItemJdbcRepository(
             auctionSourceCount = auctionSourceCount,
             recipeCraftedSourceCount = recipeCraftedSourceCount,
             recipeReagentSourceCount = recipeReagentSourceCount,
+            contributedSourceCount = contributedSourceCount,
             candidateItemCount = candidateItemCount,
             existingItemCount = existingItemCount,
             missingItemIds = missingItemIds,

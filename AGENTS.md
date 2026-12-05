@@ -124,7 +124,10 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - **Admin** (`/admin/{status,analytics,users,auction-houses,expansions,items,recipes,profession-talent-trees,dashboards,addon-contributors}`):
   `admin` Cognito group only (`userHasRoleGuard`); includes the SQL/status console. Dashboards curates the default
   dashboards (order, publish, edit in the shared editor with a "Test on" realm picker, delete). Contributors lists addon contributors with block and remove. Recipes has a Proposals view of contributed recipes that differ from the catalogue (apply as override or dismiss). Items, recipes and auction houses have a
-  game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
+  game-version selector (`gameVersion` query param, default from the selected realm). Items has two tabs: Items
+  (overrides) and Discovery (`?tab=discovery`, own game-version toggle): live progress of the item discovery run on
+  this server, whatever started it (checking, downloaded x of y, failed), the last finished run, ids found per source,
+  the items Blizzard did not return with Retry per item and "Retry all N given up", and "Run discovery now" (all game versions; at most 5 000 downloads per version and run, ids only players contributed last). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
   The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),
   database storage and counters, a Background tab (sync jobs: latest run per background job and one job's history
@@ -137,7 +140,10 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 - **Background sync** (no UI): scheduled Blizzard and TSM syncs, auction snapshots, stats and cleanup (auction updates
   on their own 3-thread lane, all other jobs one at a time, stats before maintenance: `schedules/BackgroundWorkLauncher.kt`), a nightly
   refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
-  `contrib_salvage_stat`)
+  `contrib_salvage_stat`), an hourly item discovery per game version that fetches item data (its own Blizzard
+  namespace; a Forever 404 asks Classic Era, `static-classic1x`, which has the vanilla items Forever's namespace lacks) for ids seen in that version's auctions of today and yesterday, recipes and addon contributions (loot,
+  vendors, salvage, contributed recipes, deposits, scans; `item/ItemSyncService.kt`; admin Items → Discovery shows
+  and starts it)
   (`schedules/`, `auction/`), health at `GET /api/health`. Every run is recorded in `sync_job_run` (start, finish,
   status, rows changed, error; 14 days). After a restart the startup runs of connected realms, items, TSM, media,
   professions, cleanups and analytics retention start only when the job has no successful run within its interval
@@ -264,6 +270,14 @@ See [`frontend/AGENTS.md`](frontend/AGENTS.md) (Angular rules, a11y, testing),
 [`.agents/skills/github-issue-work/ui-catalog.md`](.agents/skills/github-issue-work/ui-catalog.md) (shared
 `ethereal-ui` components). Contract calls go through the generated client only. User-facing strings use Angular
 i18n and are checked with `bun run i18n:check` (see `.agents/skills/frontend-i18n/SKILL.md`).
+
+## Definition of done
+
+Every code change, with or without an issue, passes the review gates of
+[`github-issue-work`](.agents/skills/github-issue-work/SKILL.md) (Phase 7–8) before it is reported as done, committed
+or merged, unless the user says to skip them: the bugbot, security, maintainability and docs reviewers, plus i18n
+when `frontend/` changed (`.cursor/agents/wae-review-*.md`), fixed until the skill's review pass criteria hold (no Critical or High finding left). Say in
+the report which reviewers ran and what they found.
 
 ## Git / PRs
 

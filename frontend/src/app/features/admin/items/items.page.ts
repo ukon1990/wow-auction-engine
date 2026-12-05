@@ -8,7 +8,7 @@ import {
   PLATFORM_ID,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -19,6 +19,8 @@ import {
   AdminRecipeSearchResult,
 } from '@api/generated';
 import { AdminItemComparePanelComponent } from './admin-item-compare-panel.component';
+import { AdminTab, AdminTabsComponent } from '../status/admin-tabs.component';
+import { AdminItemDiscoveryPanelComponent } from './admin-item-discovery-panel.component';
 import { AdminItemCreateFormComponent } from './admin-item-create-form.component';
 import { AdminItemOverrideFormComponent } from './admin-item-override-form.component';
 import { ITEM_CLASS_OPTIONS, ITEM_SUBCLASS_OPTIONS } from './admin-item-override-form.component';
@@ -56,6 +58,10 @@ type PanelMode = 'edit' | 'create' | 'compare' | 'recipe';
 const DEFAULT_VIEWPORT_WIDTH = 1280;
 const MOBILE_CARD_VIEW_MAX_WIDTH = 767;
 const standaloneModel = { standalone: true };
+const TABS: readonly AdminTab[] = [
+  { id: 'items', label: 'Items' },
+  { id: 'discovery', label: 'Discovery' },
+];
 
 @Component({
   selector: 'app-admin-items-page',
@@ -63,6 +69,8 @@ const standaloneModel = { standalone: true };
     FormsModule,
     AdminItemComparePanelComponent,
     AdminItemCreateFormComponent,
+    AdminItemDiscoveryPanelComponent,
+    AdminTabsComponent,
     AdminItemOverrideFormComponent,
     AdminItemRecipeAssociationPanelComponent,
     PageFrameComponent,
@@ -100,6 +108,14 @@ export class ItemsPage {
   protected readonly expansions = this.expansionService.expansions.asReadonly();
 
   protected readonly filters = signal<AdminItemFilterState>(defaultAdminItemFilters());
+  protected readonly tabs = TABS;
+  /** The open section, kept in `?tab=` so reloads and links keep it. */
+  protected readonly tab = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => (params.get('tab') === 'discovery' ? 'discovery' : 'items')),
+    ),
+    { initialValue: 'items' },
+  );
   protected readonly panelMode = signal<PanelMode | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly recipeResults = signal<readonly AdminRecipeSearchResult[]>([]);
@@ -194,7 +210,8 @@ export class ItemsPage {
       this.filters.set(
         readAdminItemFilters(paramMap, gameVersionOf(this.realmSelection.selected())),
       );
-      void this.reload();
+      // The Discovery tab shows no item rows, so it does not search them.
+      if (paramMap.get('tab') !== 'discovery') void this.reload();
     });
 
     void firstValueFrom(this.expansionService.load()).catch(() => undefined);
@@ -359,10 +376,22 @@ export class ItemsPage {
     return String(this.filters().pageSize);
   }
 
+  protected selectTab(tab: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'items' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   private syncFilters(filters: AdminItemFilterState): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: toAdminItemQueryParams(filters),
+      queryParams: {
+        ...toAdminItemQueryParams(filters),
+        tab: this.tab() === 'items' ? null : this.tab(),
+      },
       replaceUrl: true,
     });
   }

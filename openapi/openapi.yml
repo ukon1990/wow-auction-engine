@@ -139,6 +139,14 @@ paths:
     $ref: ./paths/admin.yml#/adminItemCompareApi
   /admin/items/bulk-overrides:
     $ref: ./paths/admin.yml#/adminItemBulkOverrides
+  /admin/items/discovery:
+    $ref: ./paths/admin.yml#/adminItemDiscovery
+  /admin/items/discovery/progress:
+    $ref: ./paths/admin.yml#/adminItemDiscoveryProgress
+  /admin/items/discovery/run:
+    $ref: ./paths/admin.yml#/runAdminItemDiscovery
+  /admin/items/discovery/retry:
+    $ref: ./paths/admin.yml#/retryAdminItemDiscovery
   /admin/recipes:
     $ref: ./paths/admin.yml#/adminRecipes
   /admin/recipes/{id}:
@@ -421,6 +429,16 @@ components:
       $ref: ./components/schemas/admin/admin-sync-job-started.yml
     BlizzardRegionStatus:
       $ref: ./components/schemas/blizzard-region-status.yml
+    AdminItemDiscovery:
+      $ref: ./components/schemas/admin/admin-item-discovery.yml
+    AdminItemFetchFailure:
+      $ref: ./components/schemas/admin/admin-item-fetch-failure.yml
+    AdminItemDiscoveryProgress:
+      $ref: ./components/schemas/admin/admin-item-discovery-progress.yml
+    AdminItemDiscoveryRun:
+      $ref: ./components/schemas/admin/admin-item-discovery-run.yml
+    AdminItemDiscoveryRetryRequest:
+      $ref: ./components/schemas/admin/admin-item-discovery-retry-request.yml
     ProfessionTalentTreeImportRequest:
       $ref: ./components/schemas/admin/profession-talent-tree-import-request.yml
     NormalizedAuctionHelperProfessionData:

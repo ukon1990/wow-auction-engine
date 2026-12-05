@@ -10,6 +10,11 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   contributions: deleting an import or all personal data keeps them, and "Delete all my personal data" (Profile)
   hands the account's imports and collectors to one random `anonymous:<uuid>` owner (and a random collector hash),
   so player counts stay right and nothing links them to the account.
+- Item ids in the contributions (loot, vendor wares, salvage, recipes, deposits, scanned prices) feed the hourly
+  item discovery of their game version (`ItemJdbcRepository.findMissingItemIds`), so dropped and sold items get
+  names and icons even when they are never on the auction house. A run downloads at most 5 000 ids per version,
+  contributed-only ids last, so made-up ids in an upload cannot crowd out auction and recipe ids or exceed the per-run cap. Ids Blizzard does not return (for Forever: from
+  neither `static-forever` nor Classic Era) are listed on admin Items → Discovery tab (`?tab=discovery`), with Retry.
 - Places keep the addon's `{ uiMapID, x, y }` (0..1 on that map).
 - Sightings (V52, `contrib_place.seen`): the upload also sends each NPC's `seenPlaces`
   (`TradewrightSourcesDB.npcs[id].seenPlaces`: where the player stood when the NPC's nameplate came into view; the

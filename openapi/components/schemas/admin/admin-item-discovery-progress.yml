@@ -1,0 +1,7 @@
+type: object
+description: The item discovery run of this server, whoever started it, and the last finished one.
+properties:
+    current:
+        $ref: "../../../openapi.yml#/components/schemas/AdminItemDiscoveryRun"
+    last:
+        $ref: "../../../openapi.yml#/components/schemas/AdminItemDiscoveryRun"

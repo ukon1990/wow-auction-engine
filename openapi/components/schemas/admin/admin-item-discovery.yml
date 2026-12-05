@@ -1,0 +1,35 @@
+type: object
+description: What item discovery finds for one game version and the items Blizzard did not return.
+required: [gameVersion, candidates, existing, missing, sources, pendingFailures, disabledFailures, failures]
+properties:
+    gameVersion:
+        type: string
+    candidates:
+        type: integer
+        description: Distinct item ids seen in any source.
+    existing:
+        type: integer
+    missing:
+        type: integer
+        description: Ids without an item row; the next run fetches those not waiting for a retry or given up.
+    sources:
+        type: array
+        description: Distinct item ids per source (an id may count in several).
+        items:
+            type: object
+            required: [source, items]
+            properties:
+                source:
+                    type: string
+                    enum: [auctions, crafted, reagents, contributed]
+                items:
+                    type: integer
+    pendingFailures:
+        type: integer
+    disabledFailures:
+        type: integer
+    failures:
+        type: array
+        description: Most recent failures first (at most 10 000).
+        items:
+            $ref: "../../../openapi.yml#/components/schemas/AdminItemFetchFailure"

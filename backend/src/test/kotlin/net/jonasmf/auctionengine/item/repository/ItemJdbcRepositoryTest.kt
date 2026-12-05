@@ -63,7 +63,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `findMissingItemIdsForDate returns combined missing ids without loading existing ids in memory`() {
+    fun `findMissingItemIds returns combined missing ids without loading existing ids in memory`() {
         val today = LocalDate.of(2026, 4, 14)
         val yesterday = today.minusDays(1)
         connectedRealmRepository.save(
@@ -171,7 +171,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
         )
         itemJdbcRepository.syncItems(listOf(loadItem(171374)), GameVersion.RETAIL)
 
-        val discovery = itemJdbcRepository.findMissingItemIdsForDate(today, GameVersion.RETAIL)
+        val discovery = itemJdbcRepository.findMissingItemIds(today, GameVersion.RETAIL)
 
         assertEquals(1, discovery.auctionSourceCount)
         assertEquals(2, discovery.recipeCraftedSourceCount)
@@ -182,7 +182,7 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `findMissingItemIdsForDate only uses auction houses and recipes of the requested game version`() {
+    fun `findMissingItemIds only uses auction houses and recipes of the requested game version`() {
         val today = LocalDate.of(2026, 4, 14)
         mapOf(1 to GameVersion.RETAIL, 2000111 to GameVersion.FOREVER).forEach { (id, gameVersion) ->
             connectedRealmRepository.save(
@@ -207,9 +207,55 @@ class ItemJdbcRepositoryTest : IntegrationTestBase() {
 
         assertEquals(
             listOf(1001, 3001, 171374),
-            itemJdbcRepository.findMissingItemIdsForDate(today, GameVersion.RETAIL).missingItemIds,
+            itemJdbcRepository.findMissingItemIds(today, GameVersion.RETAIL).missingItemIds,
         )
-        assertEquals(listOf(9001, 9002), itemJdbcRepository.findMissingItemIdsForDate(today, GameVersion.FOREVER).missingItemIds)
+        assertEquals(listOf(9001, 9002), itemJdbcRepository.findMissingItemIds(today, GameVersion.FOREVER).missingItemIds)
+    }
+
+    @Test
+    fun `findMissingItemIds finds contributed items of the requested game version and auctions since the given day`() {
+        val today = LocalDate.of(2026, 4, 14)
+        connectedRealmRepository.save(ConnectedRealm(id = 1, auctionHouse = AuctionHouse(), gameVersion = GameVersion.RETAIL))
+        jdbcTemplate.update(
+            """
+            INSERT INTO auction_stats_hourly (connected_realm_id, item_id, date, pet_species_id, modifier_key, bonus_key)
+            VALUES (1, 1001, ?, -1, '', ''), (1, 1002, ?, -1, '', '')
+            """.trimIndent(),
+            today.minusDays(1),
+            today.minusDays(2),
+        )
+        jdbcTemplate.update("INSERT INTO addon_collector (id, owner_subject, hash) VALUES (1, 'user', REPEAT('a', 64))")
+        listOf(1, 2).forEach { gameVersionId ->
+            jdbcTemplate.update(
+                """
+                INSERT INTO addon_import (id, owner_subject, game_version_id, region, addon_version, format_versions, personal,
+                    contribute, collector_id, status)
+                VALUES (?, 'user', ?, 'eu', '1', '{}', FALSE, TRUE, 1, 'complete')
+                """.trimIndent(),
+                gameVersionId,
+                gameVersionId,
+            )
+        }
+        jdbcTemplate.update(
+            """
+            INSERT INTO contrib_loot_item (collector_id, game_version_id, epoch, source_kind, source_id, item_id, held, amount, import_id)
+            VALUES (1, 2, 1, 'kill', 100, 9101, 1, 1, 2)
+            """.trimIndent(),
+        )
+        jdbcTemplate.update(
+            """
+            INSERT INTO contrib_vendor_item (collector_id, game_version_id, npc_id, item_id, price, seen_at, import_id)
+            VALUES (1, 2, 100, 9102, 5, 0, 2), (1, 1, 100, 1003, 5, 0, 1)
+            """.trimIndent(),
+        )
+
+        val retail = itemJdbcRepository.findMissingItemIds(today.minusDays(1), GameVersion.RETAIL)
+        assertEquals(listOf(1001, 1003), retail.missingItemIds)
+        assertEquals(1, retail.contributedSourceCount)
+        val forever = itemJdbcRepository.findMissingItemIds(today.minusDays(1), GameVersion.FOREVER)
+        assertEquals(listOf(9101, 9102), forever.missingItemIds)
+        assertEquals(2, forever.contributedSourceCount)
+        assertEquals(emptyList<Int>(), itemJdbcRepository.findMissingItemIds(today, GameVersion.CLASSIC).missingItemIds)
     }
 
     @Test

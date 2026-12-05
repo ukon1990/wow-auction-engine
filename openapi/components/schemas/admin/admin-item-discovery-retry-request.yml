@@ -1,0 +1,7 @@
+type: object
+description: Forgets the failures of the given items, or with no itemIds every given-up item of the game version.
+properties:
+    itemIds:
+        type: array
+        items:
+            type: integer

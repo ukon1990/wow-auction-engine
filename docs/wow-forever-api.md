@@ -15,6 +15,11 @@ probing the live API (December 2026); the house map is community-sourced, so rec
 Static endpoints work as on retail, but item ids collide with retail ids and carry different data, so the catalogue
 is keyed by `(id, game_version_id)`.
 
+`static-forever` is incomplete: many vanilla items listed on Forever auction houses (for example 13062) answer
+404 there but exist in Classic Era (`static-classic1x-{region}`), so `ItemApiClient` asks Classic Era after a
+Forever 404 and stores the item as Forever. Some ids (2847xx–2882xx) exist in no namespace; they stay in admin Items →
+Discovery as failures.
+
 ## Endpoints
 
 - No realm or connected-realm index (404). Forever has no realms, only auction houses per ruleset and faction.
@@ -81,8 +86,9 @@ The map lives in `auction/snapshot/ForeverHouses.kt`.
   snapshot estimate, see [`auction-snapshot-storage.md`](auction-snapshot-storage.md)), crafting profile fit and admin
   crafting rules. For the admin selector, a new game version needs its `GameVersion` entry
   and the enum value in `openapi/components/parameters/game-version.yml` and the `Realm.gameVersion` schema.
-- Blizzard's Forever item API answers 404 for many items that are listed on Forever houses (they exist in the Classic
-  Era namespaces). They stay in `item_fetch_failure`; the market list and item detail show them as `Item #<id>`.
+- Blizzard's Forever item API answers 404 for many items listed on Forever houses; `ItemApiClient` then fetches them
+  from Classic Era (`static-classic1x-{region}`) and stores them as Forever items. Ids missing from both stay in
+  `item_fetch_failure` (admin Items → Discovery tab); the market list and item detail show them as `Item #<id>`.
 - Market filter definitions follow the realm's data: no expansion filter when the version's items have no expansion.
 - The Forever loop does not drive the stalled-update health check (`RuntimeHealthTracker`); only retail does.
 

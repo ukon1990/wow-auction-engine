@@ -819,6 +819,66 @@ adminItemBulkOverrides:
                 description: Invalid bulk override request
             "404":
                 description: One or more base items were not found
+adminItemDiscovery:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
+    get:
+        tags:
+            - AdminItem
+        operationId: getAdminItemDiscovery
+        summary: Gets the item ids discovery finds per source, how many lack an item row, and the fetch failures
+        responses:
+            "200":
+                description: Discovery state of the game version
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminItemDiscovery"
+adminItemDiscoveryProgress:
+    get:
+        tags:
+            - AdminItem
+        operationId: getAdminItemDiscoveryProgress
+        summary: Gets the running item discovery (any trigger) and the last finished one
+        responses:
+            "200":
+                description: Progress
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminItemDiscoveryProgress"
+runAdminItemDiscovery:
+    post:
+        tags:
+            - AdminItem
+        operationId: runAdminItemDiscovery
+        summary: Queues item discovery of every game version now
+        responses:
+            "202":
+                description: Queued
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminItemDiscoveryProgress"
+            "409":
+                description: A discovery run is already queued or running
+retryAdminItemDiscovery:
+    parameters:
+        -   $ref: "../openapi.yml#/components/parameters/GameVersion"
+    post:
+        tags:
+            - AdminItem
+        operationId: retryAdminItemFetchFailures
+        summary: Forgets item fetch failures so the next discovery run tries those items again
+        requestBody:
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: "../openapi.yml#/components/schemas/AdminItemDiscoveryRetryRequest"
+        responses:
+            "204":
+                description: Failures cleared
 adminRecipes:
     parameters:
         -   $ref: "../openapi.yml#/components/parameters/GameVersion"

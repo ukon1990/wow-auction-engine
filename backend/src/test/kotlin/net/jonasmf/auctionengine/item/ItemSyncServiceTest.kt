@@ -41,6 +41,7 @@ class ItemSyncServiceTest {
     private val itemBulkSyncService = mockk<ItemBulkSyncService>()
     private val blizzardMediaService = mockk<BlizzardMediaService>()
     private val clock = Clock.fixed(Instant.parse("2026-04-14T08:00:00Z"), ZoneOffset.UTC)
+    private val progress = ItemDiscoveryProgress(clock)
 
     private fun createService() =
         ItemSyncService(
@@ -49,16 +50,17 @@ class ItemSyncServiceTest {
             itemJdbcRepository = itemJdbcRepository,
             itemBulkSyncService = itemBulkSyncService,
             blizzardMediaService = blizzardMediaService,
+            progress = progress,
             clock = clock,
         )
 
     @Test
     fun `a failing retail item sync does not skip Forever`() {
-        every { itemJdbcRepository.findMissingItemIdsForDate(any(), any()) } throws RuntimeException("boom")
+        every { itemJdbcRepository.findMissingItemIds(any(), any()) } throws RuntimeException("boom")
 
-        assertEquals(emptyList<ItemSyncResult>(), createService().syncConfiguredStaticDataRegion())
+        assertEquals(emptyList<ItemSyncResult>(), createService().syncConfiguredStaticDataRegion("scheduled"))
 
-        verify(exactly = 1) { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.FOREVER) }
+        verify(exactly = 1) { itemJdbcRepository.findMissingItemIds(any(), GameVersion.FOREVER) }
     }
 
     @Test
@@ -66,7 +68,7 @@ class ItemSyncServiceTest {
         val service = createService()
         val item = item(1001)
 
-        every { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) } returns
+        every { itemJdbcRepository.findMissingItemIds(any(), GameVersion.RETAIL) } returns
             ItemSourceDiscovery(
                 auctionSourceCount = 2,
                 recipeCraftedSourceCount = 2,
@@ -113,7 +115,7 @@ class ItemSyncServiceTest {
         val service = createService()
         val item = item(2001)
 
-        every { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) } returns
+        every { itemJdbcRepository.findMissingItemIds(any(), GameVersion.RETAIL) } returns
             ItemSourceDiscovery(
                 auctionSourceCount = 1,
                 recipeCraftedSourceCount = 0,
@@ -135,6 +137,7 @@ class ItemSyncServiceTest {
         every { itemJdbcRepository.findItemFetchFailureStates(listOf(2001), GameVersion.RETAIL) } returns emptyMap()
         every { itemJdbcRepository.clearItemFetchFailureStates(listOf(2001), GameVersion.RETAIL) } returns Unit
 
+        progress.started("admin")
         val result = service.syncRegion(Region.Europe, GameVersion.RETAIL)
 
         assertEquals(1, result.auctionSourceCount)
@@ -144,14 +147,17 @@ class ItemSyncServiceTest {
         assertEquals(0, result.skippedManualDisabledCount)
         assertEquals(1, result.fetchedItemCount)
         assertEquals(1, result.persistedItemCount)
-        verify(exactly = 1) { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) }
+        verify(exactly = 1) { itemJdbcRepository.findMissingItemIds(any(), GameVersion.RETAIL) }
+        val version = progress.current!!.versions.single()
+        assertEquals(ItemDiscoveryPhase.DONE, version.phase)
+        assertEquals(1 to 0, version.fetched to version.failed)
     }
 
     @Test
     fun `syncRegion skips non-retryable items`() {
         val service = createService()
 
-        every { itemJdbcRepository.findMissingItemIdsForDate(any(), GameVersion.RETAIL) } returns
+        every { itemJdbcRepository.findMissingItemIds(any(), GameVersion.RETAIL) } returns
             ItemSourceDiscovery(
                 auctionSourceCount = 2,
                 recipeCraftedSourceCount = 0,
