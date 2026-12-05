@@ -59,21 +59,23 @@ class AddonMarketExportService(
     }
 
     /**
-     * Builds [target]'s file and uploads it unless its rows are unchanged; records it in the index either way (the
-     * next update changes); returns whether it was written.
+     * Builds [target]'s file and uploads it unless its rows and expected next update are unchanged; records it in the
+     * index either way; returns whether it was written. The `Load` call's fifth argument is that next update (epoch
+     * seconds, `nil` when unknown), so the addon can tell when new data is due.
      */
     fun export(target: Target): Boolean {
         val tsmRegion = target.region.name.takeIf { target.gameVersion == GameVersion.RETAIL }
         val snapshot = repository.latestSnapshot(target.houseId, target.gameVersion, tsmRegion) ?: return false
         val packed = pack(snapshot.rows)
         val aliases = aliases(target)
-        val hash = sha256(packed + aliases)
+        val nextUpdate = index.nextUpdate(target)
+        val hash = sha256("$packed$aliases|$nextUpdate")
         if (s3.objectMetadata(target.region, target.objectKey)?.get(HASH_METADATA) == hash) {
             index.record(target)
             return false
         }
         val updatedAt = snapshot.lastModified.epochSecond
-        val lua = "TradewrightData.Load(\"market\", \"${target.key}\", $updatedAt, \"$packed\")\n$aliases"
+        val lua = "TradewrightData.Load(\"market\", \"${target.key}\", $updatedAt, \"$packed\", ${nextUpdate ?: "nil"})\n$aliases"
         s3.uploadBytes(
             region = target.region,
             key = target.objectKey,

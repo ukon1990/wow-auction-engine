@@ -67,7 +67,8 @@ class AddonDataIndexService(
         s3.getBytes(target.region, target.indexObjectKey)?.let { JsonMappers.storage.readValue(it, AddonDataIndex::class.java) }
             ?: AddonDataIndex()
 
-    private fun nextUpdate(target: Target): Long? =
+    /** When the backend expects Blizzard's next snapshot of [target] (`auction_house.next_update`), epoch seconds. */
+    fun nextUpdate(target: Target): Long? =
         jdbcTemplate
             .query(
                 "SELECT next_update FROM auction_house WHERE connected_id = ? AND game_version_id = ?",

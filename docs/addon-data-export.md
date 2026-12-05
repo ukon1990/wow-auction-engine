@@ -28,14 +28,16 @@ afterwards.
     `<itemId>:0:0:<speciesId>`.
   - `usualPrice`, sale rate and sold per day use the market browser's SQL (`RecipeReagentPricingSql.MARKET_USUAL_PRICE_SQL`,
     `saleRateSql` without an own subject, `SaleMetricSql`), so they match the website.
-- `updatedAt` is the epoch seconds of the house's Blizzard snapshot.
+- `updatedAt` is the epoch seconds of the house's Blizzard snapshot; the `Load` call's fifth argument is the house's
+  expected next snapshot (`auction_house.next_update`, epoch seconds, `nil` when unknown). It is part of the hash, so a
+  new expected time rewrites the file even when the rows did not change.
 - A Retail realm house file then has one `TradewrightData.Alias("<regionNumber>:<realmId>", "<regionNumber>:<connectedRealmId>")`
   line per realm of the connected realm (`connected_realm_realms`), plus the connected realm id itself when no member
   has it, sorted and without duplicates: the addon keys prices by `GetRealmID()`. Commodity and Forever files have
   none.
 
   ```lua
-  TradewrightData.Load("market", "3:1084", 1777634100, "19019,1000,4,1100,250,150")
+  TradewrightData.Load("market", "3:1084", 1777634100, "19019,1000,4,1100,250,150", 1777637700)
   TradewrightData.Alias("3:1084", "3:1084")
   TradewrightData.Alias("3:1085", "3:1084")
   ```
@@ -120,7 +122,7 @@ end
 
 `AddonDataIndexService` keeps `addon-data/v1/<retail|forever>/<us|eu|kr|tw>/index.json` (`application/json`,
 `Cache-Control: public, max-age=60`), rewritten after every market or history export of a house in that region,
-including market exports whose rows did not change (the next update moves):
+including market exports whose content did not change:
 
 ```json
 { "updatedAt": 1777634100, "houses": { "1084": { "market": 1777633800, "history": 1777590000, "recent": 1777634100, "nextUpdate": 1777637400 } } }
@@ -137,7 +139,7 @@ cache ([`desktop-app.md`](desktop-app.md)).
 
 Market, history and community files go through `AmazonS3Service.uploadBytes` with `Content-Type: text/plain; charset=utf-8`,
 `Content-Encoding: gzip` and `Cache-Control: public, max-age=300`; clients use the ETag for conditional GETs. The
-user metadata `rows-sha256` holds a hash of the content without `updatedAt` (market files: rows and aliases). A file whose content did not change is
+user metadata `rows-sha256` holds a hash of the content without `updatedAt` (market files: rows, aliases and next update). A file whose content did not change is
 not written again, so its ETag and `updatedAt` stay. The index is described above.
 
 The `addon-data/` prefix must be public-read like `media/` (bucket policy managed outside the repo, see

@@ -137,8 +137,11 @@ unsigned. Upload to S3 needs `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and th
 A Lua chunk, one call per house:
 
 ```lua
-TradewrightData.Load("market", "<marketKey>", <updatedAtEpochSeconds>, "<rows>")
+TradewrightData.Load("market", "<marketKey>", <updatedAtEpochSeconds>, "<rows>", <nextUpdateEpochSeconds|nil>)
 ```
+
+`nextUpdate` is when the backend expects the house's next Blizzard snapshot (`auction_house.next_update`); the addon's
+window footer says when new data is due and that a `/reload` loads it once the app fetched it.
 
 `marketKey` is the addon's market prefix: `<regionNumber>:<connectedRealmId>` for a Retail realm house,
 `<regionNumber>` for Retail commodities, `<regionNumber>:ah<ahId>` for a Forever house and

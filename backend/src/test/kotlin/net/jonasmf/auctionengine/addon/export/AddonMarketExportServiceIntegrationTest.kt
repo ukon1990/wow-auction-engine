@@ -44,26 +44,26 @@ class AddonMarketExportServiceIntegrationTest : S3IntegrationTestBase() {
     }
 
     @Test
-    fun `a house update writes its gzip Lua file with the headers and its realms' aliases`() {
+    fun `a house update writes its gzip Lua file with the headers, its next update and its realms' aliases`() {
         exportService.requestExport(1084, Region.Europe, GameVersion.RETAIL)
 
         val head = awaitHead(realmKey)
         assertThat(head.contentType).isEqualTo("text/plain; charset=utf-8")
         assertThat(head.contentEncoding).isEqualTo("gzip")
         assertThat(head.cacheControl).isEqualTo("public, max-age=300")
+        val nextUpdate = jdbcTemplate.queryForObject("SELECT UNIX_TIMESTAMP(next_update) FROM auction_house WHERE connected_id = 1084", Long::class.java)
         assertThat(lua(realmKey)).matches(
-            """TradewrightData\.Load\("market", "3:1084", \d+, "19019,1000,4,1100,250,150"\)\n""" +
+            """TradewrightData\.Load\("market", "3:1084", \d+, "19019,1000,4,1100,250,150", $nextUpdate\)\n""" +
                 """TradewrightData\.Alias\("3:200", "3:1084"\)\nTradewrightData\.Alias\("3:1084", "3:1084"\)\n""",
         )
         val updatedAt = Regex("""Load\("market", "3:1084", (\d+)""").find(lua(realmKey))!!.groupValues[1].toLong()
-        val nextUpdate = jdbcTemplate.queryForObject("SELECT UNIX_TIMESTAMP(next_update) FROM auction_house WHERE connected_id = 1084", Long::class.java)
         val index = JsonMappers.storage.readValue(s3.getBytes(Region.Europe, "addon-data/v1/retail/eu/index.json"), AddonDataIndex::class.java)
         assertThat(index.houses["1084"]?.market).isEqualTo(updatedAt)
         assertThat(index.houses["1084"]?.nextUpdate).isEqualTo(nextUpdate)
     }
 
     @Test
-    fun `unchanged rows are not written again`() {
+    fun `unchanged rows and next update are not written again`() {
         val target = AddonMarketExportService.targetFor(-2, Region.Europe, GameVersion.RETAIL)!!
 
         assertThat(exportService.export(target)).isTrue()
@@ -71,6 +71,9 @@ class AddonMarketExportServiceIntegrationTest : S3IntegrationTestBase() {
         assertThat(exportService.export(target)).isFalse()
         assertThat(head(target.objectKey)!!.eTag).isEqualTo(first)
 
+        jdbcTemplate.update("UPDATE auction_house SET next_update = NULL WHERE connected_id = -2")
+        assertThat(exportService.export(target)).isTrue()
+        assertThat(lua(target.objectKey)).contains("\", nil)\n")
         AuctionSearchTestFixtures.seedCommodityOnlyItem(jdbcTemplate)
         assertThat(exportService.export(target)).isTrue()
         assertThat(lua(target.objectKey)).contains("\"3\",", "19019,900,8,1100,250,150;19020,555,99,,,").doesNotContain("Alias")
