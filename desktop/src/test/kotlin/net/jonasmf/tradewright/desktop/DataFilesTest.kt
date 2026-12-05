@@ -34,12 +34,15 @@ class DataFilesTest {
         writeAtomically(cachedDataFile(cache, "retail/eu/1305"), market("3:1305", 10).toByteArray())
         writeAtomically(cachedDataFile(cache, "retail/eu/-3"), market("3", 11).toByteArray())
         writeAtomically(cachedDataFile(cache, "retail/community"), "TradewrightData.Load(\"community\", \"retail\", 9, {})".toByteArray())
+        val history = "TradewrightData.Load(\"history\", \"3\", 12, \"1,20000:5\")"
+        writeAtomically(cachedDataFile(cache, dataFileKey("retail", "eu", -3, history = true)), history.toByteArray())
 
         writeDataFiles(install, listOf(House("eu", 1305), House("eu", -3), House("eu", 999)), cache)
 
         val marketFile = install.dataAddon.resolve(MARKET_FILE).readText()
         assertTrue(marketFile.startsWith("--"))
         assertEquals(listOf(market("3:1305", 10), market("3", 11)), marketFile.lines().drop(1).filter { it.isNotBlank() })
+        assertEquals(listOf(history), install.dataAddon.resolve(HISTORY_FILE).readText().lines().drop(1).filter { it.isNotBlank() })
         assertTrue(install.dataAddon.resolve(COMMUNITY_FILE).readText().contains("\"community\", \"retail\", 9"))
     }
 

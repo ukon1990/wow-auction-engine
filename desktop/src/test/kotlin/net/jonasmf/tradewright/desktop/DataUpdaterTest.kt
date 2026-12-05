@@ -45,6 +45,17 @@ class DataUpdaterTest {
             }
             exchange.close()
         }
+        server.createContext("/addon-data/v1/retail/eu/1305.history.lua.gz") { exchange ->
+            val body = gzip(HISTORY)
+            exchange.responseHeaders.add("ETag", "\"history\"")
+            if (exchange.requestHeaders.getFirst("If-None-Match") == "\"history\"") {
+                exchange.sendResponseHeaders(304, -1)
+            } else {
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.write(body)
+            }
+            exchange.close()
+        }
         server.createContext("/") { exchange ->
             exchange.sendResponseHeaders(404, -1)
             exchange.close()
@@ -71,9 +82,11 @@ class DataUpdaterTest {
         val marketFile = install.dataAddon.resolve(MARKET_FILE)
 
         assertEquals(listOf("retail"), updater.refresh(listOf(install)))
+        assertTrue(install.dataAddon.resolve(HISTORY_FILE).readText().contains(HISTORY))
 
         assertEquals(emptyList(), updater.refresh(listOf(install)), "304")
         assertTrue(marketFile.readText().contains(market(1)))
+        assertTrue(install.dataAddon.resolve(HISTORY_FILE).readText().contains(HISTORY))
 
         marketBody = market(2)
         marketStatus = 500
@@ -97,5 +110,9 @@ class DataUpdaterTest {
         assertNull(community.updatedAt)
         assertNotNull(community.checkedAt)
         assertFalse(cachedDataFile(temp.resolve("home/data"), "retail/community").exists())
+    }
+
+    private companion object {
+        const val HISTORY = "TradewrightData.Load(\"history\", \"3:1305\", 7, \"19019,20400:1000|20401:1100\")"
     }
 }

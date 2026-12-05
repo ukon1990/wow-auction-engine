@@ -59,6 +59,8 @@ it can point at Floci locally.
 - `addon-data/v1/<gameVersion>/<region>/<auctionHouseId>.lua.gz`: one market file per auction house, the
   backend's `auction_house` id (Retail realm houses are connected realm ids, commodities negative ids,
   Forever `regionDbId * 1_000_000 + ahId`). `Content-Encoding: gzip`, ETag; the app uses `If-None-Match`.
+- `addon-data/v1/<gameVersion>/<region>/<auctionHouseId>.history.lua.gz`: the house's daily average prices of the
+  last 30 days, written once a day (404 until the first one).
 - `addon-data/v1/<gameVersion>/community.lua.gz`: community data for a game version.
 - `releases/addons/manifest.json` (+ `manifest.json.sig`) and `releases/addons/Tradewright-<version>.zip`: the
   suite (all folders, `Tradewright_Data` included, with empty data files).
@@ -99,8 +101,9 @@ must be validly signed too (by the same subject) before `msiexec` starts.
 
 `zip` is relative to the manifest. The zip holds the `folders` at its root. The installed version is the
 `## Version:` line of `Interface/AddOns/Tradewright/Tradewright_Mainline.toc` (`Tradewright.toc` as fallback).
-The app replaces exactly the `folders` (and removes retired `AuctionHelper*` folders), keeping the three
-`Tradewright_Data/Data_*.lua` files. A manifest whose version is lower than the installed one is refused (409, so an
+The app replaces exactly the `folders` (and removes retired `AuctionHelper*` folders), keeping the
+`Tradewright_Data/Data_*.lua` files (market, history, community, personal). A manifest whose version is lower than
+the installed one is refused (409, so an
 old signed manifest cannot downgrade the suite); the same version reinstalls it (repair).
 
 ### App manifest (`releases/desktop/manifest.json`)
@@ -156,6 +159,25 @@ TradewrightData.Alias("<regionNumber>:<realmId>", "<regionNumber>:<connectedReal
 `itemKey` is the item part of the addon's storage key (`<itemID>` or `<itemID>:<ilvl>:<suffix>:<pet>`); prices in
 copper; empty field = unknown. The backend writes bare item ids (no item level or suffix; battle pets
 `<itemID>:0:0:<speciesID>`), so `GetMarket` falls back from a full item key to its item id.
+
+### History file
+
+`Data_History.lua`, the houses' history files concatenated like `Data_Market.lua`:
+
+```lua
+TradewrightData.Load("history", "<marketKey>", <updatedAtEpochSeconds>, "<rows>")
+TradewrightData.Alias("<regionNumber>:<realmId>", "<regionNumber>:<connectedRealmId>")
+```
+
+Same market keys, item keys and `Alias` lines as the market file. Rows separated by `;`, days by `|`:
+
+```
+<itemKey>,<day>:<avgPrice>|<day>:<avgPrice>|…
+```
+
+`day` is days since 1970-01-01 UTC (`floor(epochSeconds / 86400)`), `avgPrice` the day's average price in copper;
+the last 30 days, days without data left out. A big house can have several `Load("history", …)` calls with the same
+key (each string stays below 8 MB, items do not repeat across them): the addon merges them into one house.
 
 ### Community file
 
@@ -218,6 +240,7 @@ Global `TradewrightData` (all reads are cheap; market houses are unpacked on fir
 | `TradewrightData.Alias(fromKey, toKey)` | Used by the market file: `GetMarket(fromKey, …)` reads `toKey`. |
 | `TradewrightData.GetMarket(marketKey, itemKey)` | `{ minBuyout, quantity, usualPrice, saleRate, soldPerDay, updatedAt }` or `nil`. |
 | `TradewrightData.GetMarketUpdatedAt(marketKey)` | epoch seconds or `nil`. |
+| `TradewrightData.GetHistory(marketKey, itemKey)` | `{ [day] = price }` (day = days since epoch UTC, price in copper) or `nil`; same aliases and item-id fallback as `GetMarket`. The suite merges it per day at read time into its own price history (the player's own days always win); nothing is stored. |
 | `TradewrightData.GetCommunity(gameVersion)` | the community table or `nil`. |
 | `TradewrightData.GetPersonal(gameVersion)` | `table, exportedAt` or `nil`. |
 | `TradewrightData.MarkPersonalApplied(gameVersion, exportedAt)` | Remembers (in `TradewrightDataDB`) that a restore was merged, so it is merged once. |
@@ -338,7 +361,7 @@ server. The page decides; the app stores the baseline and writes files. The page
   local change and uploads the merged state.
 - **Both changed** → conflict: nothing moves; the App page asks "This computer" or "Server (device, time)", and
   `notify` tells the player. This computer → upload; server → write as above.
-- **Two computers at once**: uploads send `expectedImportId` (the baseline import id, `0` without one; stored on
+- **Two computers at once**: uploads send `expectedImportId` (the baseline import id, `0` without one; stored with
   the import as `expected_import_id`). `POST .../complete` locks the caller's imports of that game version and
   answers 409 (`code` `sync-conflict`, `currentImportId`) when the newest complete personal import is another one;
   the import stays uncompleted (the page deletes it) and the next check sees the conflict. Without the field
@@ -357,12 +380,13 @@ server. The page decides; the app stores the baseline and writes files. The page
   otherwise open its own empty native window next to the app window.
 - Files live in `~/.tradewright-app/` (`TRADEWRIGHT_HOME` overrides it; owner-only permissions on POSIX):
   `settings.json` (device id, WoW folder per game version, houses per install, ETag/`updatedAt`/`checkedAt` per data file, app
-  settings, sync baselines), `data/<gameVersion>/<region>/<id>.lua` and
+  settings, sync baselines), `data/<gameVersion>/<region>/<id>.lua`, `data/<gameVersion>/<region>/<id>.history.lua` and
   `data/<gameVersion>/community.lua` (gunzipped cache), `kcef-bundle/` and `kcef-cache/` (the browser),
   `updates/` (downloaded installers).
 - The data files are checked every 5 minutes and on `checkUpdates`. The community file comes from the bucket of
   the install's first house (`eu` without houses). 404 and 403 count as "no file yet". `Data_Market.lua` is the
-  cached house files of the install concatenated, `Data_Community.lua` the cached community file; both are
+  cached house files of the install concatenated, `Data_History.lua` their cached history files concatenated,
+  `Data_Community.lua` the cached community file; all are
   written through a temp file and a move, only when `Tradewright_Data` exists, and again after `updateAddons`.
 - The app and addon manifests are checked at start and every 6 hours.
 - KCEF downloads the CEF runtime into `kcef-bundle/` at first start without a pinned hash, so until then its

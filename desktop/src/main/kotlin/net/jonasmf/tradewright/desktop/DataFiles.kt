@@ -7,15 +7,25 @@ import java.nio.file.Path
 const val MARKET_FILE = "Data_Market.lua"
 const val COMMUNITY_FILE = "Data_Community.lua"
 const val PERSONAL_FILE = "Data_Personal.lua"
+const val HISTORY_FILE = "Data_History.lua"
 
 private const val HEADER = "-- Written by the Tradewright app. Changes are overwritten.\n"
 
-/** Key of a cached data file in the settings and under the cache folder; community files have no house. */
+/**
+ * Key of a cached data file in the settings, under the cache folder and (plus `.lua.gz`) under `addon-data/v1/`;
+ * community files have no house, a house's price history file ([history]) ends in `.history`.
+ */
 fun dataFileKey(
     gameVersion: String,
     region: String,
     auctionHouseId: Long?,
-): String = if (auctionHouseId == null) "$gameVersion/community" else "$gameVersion/$region/$auctionHouseId"
+    history: Boolean = false,
+): String =
+    when {
+        auctionHouseId == null -> "$gameVersion/community"
+        history -> "$gameVersion/$region/$auctionHouseId.history"
+        else -> "$gameVersion/$region/$auctionHouseId"
+    }
 
 fun cachedDataFile(
     cacheDir: Path,
@@ -23,8 +33,8 @@ fun cachedDataFile(
 ): Path = cacheDir.resolve("$key.lua")
 
 /**
- * Rewrites `Data_Market.lua` (the cached files of [houses], concatenated) and `Data_Community.lua` of [install].
- * Does nothing when the data addon is not installed.
+ * Rewrites `Data_Market.lua` and `Data_History.lua` (the cached market and price history files of [houses],
+ * concatenated) and `Data_Community.lua` of [install]. Does nothing when the data addon is not installed.
  */
 fun writeDataFiles(
     install: WowInstall,
@@ -32,8 +42,10 @@ fun writeDataFiles(
     cacheDir: Path,
 ) {
     if (!Files.isDirectory(install.dataAddon)) return
-    val marketFiles = houses.map { cachedDataFile(cacheDir, dataFileKey(install.gameVersion, it.region, it.auctionHouseId)) }
-    writeConcatenated(install.dataAddon.resolve(MARKET_FILE), marketFiles)
+    listOf(MARKET_FILE to false, HISTORY_FILE to true).forEach { (file, history) ->
+        val parts = houses.map { cachedDataFile(cacheDir, dataFileKey(install.gameVersion, it.region, it.auctionHouseId, history)) }
+        writeConcatenated(install.dataAddon.resolve(file), parts)
+    }
     writeConcatenated(
         install.dataAddon.resolve(COMMUNITY_FILE),
         listOf(cachedDataFile(cacheDir, dataFileKey(install.gameVersion, "", null))),

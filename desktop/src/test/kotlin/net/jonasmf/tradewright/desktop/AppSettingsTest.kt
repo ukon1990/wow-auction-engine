@@ -3,7 +3,9 @@ package net.jonasmf.tradewright.desktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -44,7 +46,7 @@ class AppSettingsTest {
     private fun BridgeCommands.refused(request: String) = assertFailsWith<BridgeException> { handle(request) }.code
 
     @AfterEach
-    fun tearDown() = scope.cancel()
+    fun tearDown() = runBlocking { scope.coroutineContext.job.cancelAndJoin() }
 
     @Test
     fun `moves the old single WoW folder to every game version it holds`() {

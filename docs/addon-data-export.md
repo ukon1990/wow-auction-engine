@@ -4,7 +4,7 @@ The backend writes static files for the `Tradewright_Data` addon to S3, so the d
 with server data without calling the API. Retail and WoW Forever only: the addon does not support MoP Classic.
 
 The file contract between backend, desktop app and addon is in [`desktop-app.md`](desktop-app.md) (Market file,
-Community file). This page says how the backend fills it.
+History file, Community file). This page says how the backend fills it.
 
 Code: `backend/.../addon/export/`.
 
@@ -38,6 +38,30 @@ afterwards.
   TradewrightData.Load("market", "3:1084", 1777634100, "19019,1000,4,1100,250,150")
   TradewrightData.Alias("3:1084", "3:1084")
   TradewrightData.Alias("3:1085", "3:1084")
+  ```
+
+## History files
+
+`AddonHistoryExportService` writes one price history file per auction house once a day: `AuctionStatsDailySchedule`
+queues it (`requestExport`, `STATS` priority, single flight per house) after it has stored a new day of
+`auction_stats_daily` for the house. Same houses, bucket, headers and `rows-sha256` skip as the market files.
+
+- Key `addon-data/v1/<retail|forever>/<us|eu|kr|tw>/<auctionHouseId>.history.lua.gz`, same market key and the same
+  `Alias` lines as the house's market file.
+- Rows: `<itemKey>,<day>:<avgPrice>|<day>:<avgPrice>|…`, `;` between rows, sorted by item id (same item keys as the
+  market file). `day` is the stat date as days since 1970-01-01 (`floor(epochSeconds / 86400)` of its UTC midnight),
+  `avgPrice` the day's average price in copper: `auction_stats_daily`'s average, averaged over the item's variants
+  like the item page's stored daily series (`loadStoredDailySeries`). The 30 days before today (UTC); days without a
+  price are left out, so are items without any.
+- `updatedAt` is when the file was built (it is not part of the hash).
+- Rows are packed into strings of at most 8,000,000 characters (`HISTORY_CHUNK_CHARS`). A bigger house gets several
+  `Load("history", …)` calls with the same key, each with a disjoint set of items; the addon merges them.
+  Measured locally: about 14 characters per item-day, so a large EU realm house (about 18,000 items) is roughly 7 MB
+  uncompressed for 30 days and the biggest houses split into two strings.
+
+  ```lua
+  TradewrightData.Load("history", "3:1084", 1777634100, "19019,20563:1050|20564:1200;82800:0:0:1234,20564:5000")
+  TradewrightData.Alias("3:1084", "3:1084")
   ```
 
 ## Community file

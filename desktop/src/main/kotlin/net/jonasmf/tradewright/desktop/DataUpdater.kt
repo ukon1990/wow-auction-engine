@@ -31,7 +31,9 @@ class DataUpdater(
     ): List<String> =
         installs.filter { it.flavour.supported }.mapNotNull { install ->
             val houses = houses(install)
-            val changedHouses = houses.count { refreshFile(install.gameVersion, it.region, it.auctionHouseId) }
+            val changedHouses =
+                houses.count { refreshFile(install.gameVersion, it.region, it.auctionHouseId) } +
+                    houses.count { refreshFile(install.gameVersion, it.region, it.auctionHouseId, history = true) }
             val changedCommunity = refreshFile(install.gameVersion, communityRegion(houses), null)
             val changed = changedHouses > 0 || changedCommunity || install.id in forceWrite
             if (changed) writeDataFiles(install, houses, config.dataDir)
@@ -57,10 +59,10 @@ class DataUpdater(
         gameVersion: String,
         region: String,
         auctionHouseId: Long?,
+        history: Boolean = false,
     ): Boolean {
-        val key = dataFileKey(gameVersion, region, auctionHouseId)
-        val path =
-            if (auctionHouseId == null) "$gameVersion/community.lua.gz" else "$gameVersion/$region/$auctionHouseId.lua.gz"
+        val key = dataFileKey(gameVersion, region, auctionHouseId, history)
+        val path = "$key.lua.gz"
         val cache = cachedDataFile(config.dataDir, key)
         val state = store.current.dataFiles[key]
         val etag = state?.etag?.takeIf { Files.isRegularFile(cache) }

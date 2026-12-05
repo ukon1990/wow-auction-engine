@@ -35,6 +35,9 @@ class AddonMarketExportService(
         val key: String,
     ) {
         val objectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/$houseId.lua.gz"
+
+        /** The house's price history file (`AddonHistoryExportService`). */
+        val historyObjectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/$houseId.history.lua.gz"
     }
 
     /** Queues the export of [houseId]'s file at STATS priority; does nothing for MoP Classic. */
@@ -75,7 +78,7 @@ class AddonMarketExportService(
      * For a Retail realm house, one `TradewrightData.Alias("<n>:<realmId>", "<n>:<connectedRealmId>")` line per realm of
      * the connected realm and for the connected realm id itself, since the addon keys prices by `GetRealmID()`.
      */
-    private fun aliases(target: Target): String {
+    fun aliases(target: Target): String {
         if (target.gameVersion != GameVersion.RETAIL || target.houseId < 0) return ""
         val number = addonRegionNumber(target.region)
         return (repository.realmIds(target.houseId) + target.houseId)
@@ -123,9 +126,8 @@ class AddonMarketExportService(
             rows
                 .sortedWith(compareBy({ it.itemId }, { it.petSpeciesId }))
                 .joinToString(";") { row ->
-                    val item = if (row.petSpeciesId > 0) "${row.itemId}:0:0:${row.petSpeciesId}" else "${row.itemId}"
                     listOf(
-                        item,
+                        itemKey(row.itemId, row.petSpeciesId),
                         "${row.minBuyout}",
                         "${row.quantity}",
                         row.usualPrice?.toString().orEmpty(),
@@ -133,6 +135,12 @@ class AddonMarketExportService(
                         scaled(row.soldPerDay, HUNDREDTHS),
                     ).joinToString(",")
                 }
+
+        /** The addon's item key: the item id, or `<itemId>:0:0:<speciesId>` for a battle pet. */
+        fun itemKey(
+            itemId: Int,
+            petSpeciesId: Int,
+        ): String = if (petSpeciesId > 0) "$itemId:0:0:$petSpeciesId" else "$itemId"
 
         private const val PERMILLE = 1000
         private const val HUNDREDTHS = 100

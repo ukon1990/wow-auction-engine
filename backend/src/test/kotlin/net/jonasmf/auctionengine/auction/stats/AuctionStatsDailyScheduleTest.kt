@@ -5,7 +5,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import net.jonasmf.auctionengine.addon.export.AddonHistoryExportService
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
+import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
 import net.jonasmf.auctionengine.domain.realm.AuctionHouse
 import net.jonasmf.auctionengine.auction.snapshot.AuctionHouseService
@@ -28,6 +30,7 @@ class AuctionStatsDailyScheduleTest {
             clientSecret = "secret",
             regions = listOf(Region.Europe, Region.Taiwan),
         )
+    private val historyExport = mockk<AddonHistoryExportService>(relaxed = true)
 
     @Test
     fun `updateDailyPriceStatistics uses timezone and starts null markers at 2026`() {
@@ -64,9 +67,12 @@ class AuctionStatsDailyScheduleTest {
             auctionHouseService,
             auctionStatsDailyService,
             immediateBackgroundWorkLauncher(),
+            historyExport,
         )
             .updateDailyPriceStatistics()
 
+        verify(exactly = 1) { historyExport.requestExport(1, Region.Europe, GameVersion.RETAIL) }
+        verify(exactly = 1) { historyExport.requestExport(2, Region.Taiwan, GameVersion.RETAIL) }
         verify(exactly = 1) {
             auctionStatsDailyService.updateForDate(
                 connectedRealmId = 1,
@@ -112,9 +118,11 @@ class AuctionStatsDailyScheduleTest {
             auctionHouseService,
             auctionStatsDailyService,
             immediateBackgroundWorkLauncher(),
+            historyExport,
         )
             .updateDailyPriceStatistics()
 
         verify(exactly = 0) { auctionHouseService.updateLastDailyPriceUpdate(any(), any()) }
+        verify(exactly = 0) { historyExport.requestExport(any(), any(), any()) }
     }
 }

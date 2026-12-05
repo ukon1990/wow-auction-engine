@@ -2,12 +2,16 @@ package net.jonasmf.auctionengine.addon.export
 
 import net.jonasmf.auctionengine.auction.repository.RecipeReagentPricingSql
 import net.jonasmf.auctionengine.auction.repository.SaleMetricSql
+import net.jonasmf.auctionengine.auction.repository.dayColumn
 import net.jonasmf.auctionengine.auction.repository.saleRateSql
 import net.jonasmf.auctionengine.auction.repository.saleStatJoin
 import net.jonasmf.auctionengine.constant.GameVersion
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.RowCallbackHandler
 import org.springframework.stereotype.Repository
+import java.sql.Date
 import java.time.Instant
+import java.time.LocalDate
 
 /** One item (or battle pet species, [petSpeciesId] > 0) of a house's latest snapshot. */
 data class AddonMarketRow(
@@ -18,6 +22,14 @@ data class AddonMarketRow(
     val usualPrice: Long?,
     val saleRate: Double?,
     val soldPerDay: Double?,
+)
+
+/** One item's (or battle pet species', [petSpeciesId] > 0) average price in copper on [date]. */
+data class AddonHistoryDay(
+    val itemId: Int,
+    val petSpeciesId: Int,
+    val date: LocalDate,
+    val avgPrice: Long,
 )
 
 /** The latest snapshot of one house: when Blizzard published it and its rows. */
@@ -54,6 +66,34 @@ class AddonMarketExportRepository(
                 ).firstOrNull() ?: return null
         val rows = jdbcTemplate.query(snapshotSql(gameVersion), { rs, _ -> rs.toRow() }, houseId, houseId, tsmRegion)
         return AddonMarketSnapshot(lastModified, rows)
+    }
+
+    /**
+     * Streams [houseId]'s daily average prices from [from] to [to] to [onDay], ordered by item, pet species and
+     * date: per day the average over the item's variants of `auction_stats_daily`'s average, as the item page's
+     * stored daily series (`loadStoredDailySeries`) rolls them up. Days without a price are left out.
+     */
+    fun streamDailyAverages(
+        houseId: Int,
+        from: LocalDate,
+        to: LocalDate,
+        onDay: (AddonHistoryDay) -> Unit,
+    ) {
+        val sql =
+            """
+            SELECT asd.item_id, COALESCE(asd.pet_species_id, -1) AS pet_species_id, asd.date,
+                ROUND(AVG(${dayColumn("avg")})) AS avg_price
+            FROM auction_stats_daily asd
+            WHERE asd.connected_realm_id = ? AND asd.date BETWEEN ? AND ?
+            GROUP BY asd.item_id, COALESCE(asd.pet_species_id, -1), asd.date
+            HAVING avg_price IS NOT NULL
+            ORDER BY asd.item_id, pet_species_id, asd.date
+            """.trimIndent()
+        val handler =
+            RowCallbackHandler { rs ->
+                onDay(AddonHistoryDay(rs.getInt(1), rs.getInt(2), rs.getDate(3).toLocalDate(), rs.getLong(4)))
+            }
+        jdbcTemplate.query(sql, handler, houseId, Date.valueOf(from), Date.valueOf(to))
     }
 
     private fun snapshotSql(gameVersion: GameVersion): String {

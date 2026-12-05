@@ -71,7 +71,8 @@ internal fun AuctionItemDetailRepository.loadStoredDailySeries(
     )
 }
 
-private fun dayColumn(prefix: String): String =
+/** The `auction_stats_daily asd` column of `asd.date`'s day of month, e.g. `avg07` for [prefix] `avg`. */
+internal fun dayColumn(prefix: String): String =
     (1..31).joinToString(" ", prefix = "CASE DAY(asd.date) ", postfix = " END") { day ->
         "WHEN $day THEN asd.$prefix%02d".format(day)
     }

@@ -3,7 +3,9 @@ package net.jonasmf.tradewright.desktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -53,8 +55,10 @@ class AppSessionTest {
 
     private fun BridgeCommands.refused(request: String) = assertFailsWith<BridgeException> { handle(request) }.code
 
+    // Wait for the app's background jobs (signing in starts a data refresh) before JUnit deletes the temp folder;
+    // a job still writing there made the cleanup fail on slower CI machines.
     @AfterEach
-    fun tearDown() = scope.cancel()
+    fun tearDown() = runBlocking { scope.coroutineContext.job.cancelAndJoin() }
 
     @Test
     fun `signed out, addon updates and restores answer 401 and status says so`() {
