@@ -32,6 +32,15 @@ spring:
       maximum-pool-size: ${AUCTION_ENGINE_DB_POOL_SIZE:30}
       # Logs where a connection was taken when it is held longer than this (0 disables).
       leak-detection-threshold: ${AUCTION_ENGINE_DB_LEAK_DETECTION_MS:30000}
+      # Fail a request instead of parking its thread for 30 s when every connection is busy.
+      connection-timeout: ${AUCTION_ENGINE_DB_CONNECTION_TIMEOUT_MS:10000}
+      # MariaDB waits a day for a table (metadata) lock by default; a table locked from outside (a backup, a stuck
+      # migration) then holds every connection that writes to it until the pool is empty.
+      connection-init-sql: SET SESSION lock_wait_timeout = ${AUCTION_ENGINE_DB_LOCK_WAIT_SECONDS:15}
+  flyway:
+    # Migrations take table locks of their own, so they keep waiting (an hour) rather than fail half way at the
+    # pool's short lock wait, which on MariaDB leaves a failed migration that blocks every later start.
+    init-sqls: SET SESSION lock_wait_timeout = ${AUCTION_ENGINE_DB_MIGRATION_LOCK_WAIT_SECONDS:3600}
   jpa:
     show-sql: false
     open-in-view: false

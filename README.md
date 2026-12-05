@@ -196,6 +196,9 @@ These are only needed for the `production` Spring profile because [`backend/src/
 - `AUCTION_ENGINE_DB_USERNAME`
 - `AUCTION_ENGINE_DB_PASSWORD`
 - `AUCTION_ENGINE_DB_POOL_SIZE` (optional, default 30; any profile): connection pool size per backend instance
+- `AUCTION_ENGINE_DB_CONNECTION_TIMEOUT_MS` (optional, default 10000; any profile): wait for a free connection
+- `AUCTION_ENGINE_DB_LOCK_WAIT_SECONDS` (optional, default 15; any profile): wait for a table metadata lock
+- `AUCTION_ENGINE_DB_MIGRATION_LOCK_WAIT_SECONDS` (optional, default 3600; any profile): the same for Flyway migrations
 
 ## Local Configuration Defaults
 

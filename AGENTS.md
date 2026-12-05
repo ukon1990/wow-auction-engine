@@ -172,7 +172,11 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   There are no seed users or dev auth bypass.
 - `AUCTION_ENGINE_DB_POOL_SIZE` (backend, default 30): Hikari connection pool size; pool size × backend instances
   must stay below MariaDB's `max_connections`. `AUCTION_ENGINE_DB_LEAK_DETECTION_MS` (default 30000, 0 off) logs
-  the stack trace of code holding a connection longer than that.
+  the stack trace of code holding a connection longer than that. `AUCTION_ENGINE_DB_CONNECTION_TIMEOUT_MS` (default
+  10000): how long a request waits for a free connection. `AUCTION_ENGINE_DB_LOCK_WAIT_SECONDS` (default 15): how
+  long a statement waits for a table metadata lock before it fails (MariaDB's own default is a day, which lets a
+  table locked from outside drain the pool); migrations wait `AUCTION_ENGINE_DB_MIGRATION_LOCK_WAIT_SECONDS`
+  (default 3600).
 - Analytics (`docs/analytics.md`): `WAE_ANALYTICS_ENABLED`, `WAE_ANALYTICS_RETENTION`,
   `WAE_ANALYTICS_SERVER_METRICS_RETENTION`, `WAE_ANALYTICS_REQUEST_LOG_RETENTION`, `WAE_ANALYTICS_REQUEST_LOG_MAX_ROWS`,
   `WAE_ANALYTICS_TRACE_RETENTION`, `WAE_ANALYTICS_TRACE_MAX_ROWS`, `WAE_ANALYTICS_TRACE_SLOW_MS`,
