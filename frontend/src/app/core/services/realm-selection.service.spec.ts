@@ -165,12 +165,14 @@ describe('RealmSelectionService', () => {
     expect(localStorage.getItem('wae.selectedRealm')).toBeNull();
   });
 
-  it('propagates catalog load errors so callers can react', async () => {
+  it('propagates catalog load errors so callers can react, and tries again next time', async () => {
+    let calls = 0;
     const service = createService({
-      listRealms: () => throwError(() => new Error('boom')),
+      listRealms: () => (++calls === 1 ? throwError(() => new Error('boom')) : of([realmFixture])),
     });
 
     await expect(service.ensureCatalogLoaded()).rejects.toThrow('boom');
+    await expect(service.ensureCatalogLoaded()).resolves.toEqual([realmFixture]);
   });
 
   it('hydrateSelectedFromApi fetches detail and selects the full realm', async () => {
@@ -368,16 +370,17 @@ describe('RealmSelectionService', () => {
       expect(slugs(createService({}))).toEqual([realmFixture.slug, 'illidan']);
     });
 
-    it('never pushes visited realms out and dismisses what Clear list removed', () => {
+    it('lists the characters’ realms besides 8 visited ones, and Clear list keeps them out', () => {
       const service = createService({});
       for (let index = 0; index < 8; index++)
         service.select({ ...realmFixture, slug: `r${index}` });
       service.addKnown([otherRealm]);
-      expect(slugs(service)).not.toContain('illidan');
+      expect(slugs(service)).toEqual(['r7', 'r6', 'r5', 'r4', 'r3', 'r2', 'r1', 'r0', 'illidan']);
+      expect(slugs(createService({}))).toEqual(slugs(service));
 
       service.clearRecent();
       service.addKnown([{ ...realmFixture, slug: 'r3' }, otherRealm]);
-      expect(slugs(service)).toEqual(['illidan']);
+      expect(slugs(service)).toEqual([]);
     });
 
     it('works without storage', () => {

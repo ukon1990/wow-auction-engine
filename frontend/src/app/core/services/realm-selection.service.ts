@@ -11,6 +11,9 @@ const STORAGE_KEY = 'wae.selectedRealm';
 const FACTION_STORAGE_KEY = 'wae.preferredFaction';
 const RECENT_STORAGE_KEY = 'wae.recentRealms';
 const MAX_RECENT = 8;
+/** Realms of the player's characters (addon data), listed after the visited ones and not counted against them. */
+const CHARACTER_STORAGE_KEY = 'wae.characterRealms';
+const MAX_CHARACTER_REALMS = 16;
 /** Realms the player removed from the recent list; addon data does not add them back. */
 const DISMISSED_STORAGE_KEY = 'wae.dismissedRealms';
 const MAX_DISMISSED = 100;
@@ -79,8 +82,14 @@ export class RealmSelectionService {
   /** When set, market browser may serve cached search/filter responses for this snapshot. */
   readonly marketDataVersion = this.marketDataVersionSignal.asReadonly();
   private readonly recentSignal = signal<readonly Realm[]>([]);
-  /** Recently used realms, newest first (at most 8), kept in this browser. */
-  readonly recent = this.recentSignal.asReadonly();
+  private readonly characterSignal = signal<readonly Realm[]>([]);
+  /** Recently used realms, newest first (at most 8), then the characters' realms; kept in this browser. */
+  readonly recent = computed(() => [
+    ...this.recentSignal(),
+    ...this.characterSignal().filter(
+      (realm) => !this.recentSignal().some((entry) => this.sameRealm(entry, realm)),
+    ),
+  ]);
   private catalogPromise: Promise<readonly Realm[]> | null = null;
   private inflightHydrate: Promise<boolean> | null = null;
   private inflightHydrateKey: string | null = null;
@@ -91,6 +100,9 @@ export class RealmSelectionService {
       this.selectedSignal.set(this.placeholderRealm(stored.region, stored.slug));
     }
     this.recentSignal.set(this.readStoredRecent() ?? (stored ? [this.selectedSignal()!] : []));
+    this.characterSignal.set(
+      this.readStoredRealms(CHARACTER_STORAGE_KEY, MAX_CHARACTER_REALMS) ?? [],
+    );
     const storedFaction = this.readStorage(FACTION_STORAGE_KEY);
     if (Object.values(Realm.FactionEnum).some((faction) => faction === storedFaction)) {
       this.preferredFactionSignal.set(storedFaction as Realm.FactionEnum);
@@ -130,19 +142,23 @@ export class RealmSelectionService {
         const current = this.selectedSignal();
         if (current) {
           const hydrated = this.findIn(list, current.region, current.slug);
-          if (hydrated) {
+          // A selection the API already hydrated stays, so open pages do not reload their data.
+          if (hydrated && !current.locale) {
             this.selectedSignal.set(hydrated);
             this.marketDataVersionSignal.set(null);
-          } else {
+          } else if (!hydrated) {
             this.clearStoredSelection();
             this.selectedSignal.set(null);
           }
         }
-        this.setRecent(
-          this.recentSignal().flatMap((realm) => this.findIn(list, realm.region, realm.slug) ?? []),
-        );
+        const inCatalogue = (realms: readonly Realm[]) =>
+          realms.flatMap((realm) => this.findIn(list, realm.region, realm.slug) ?? []);
+        this.setRecent(inCatalogue(this.recentSignal()));
+        this.setCharacterRealms(inCatalogue(this.characterSignal()));
         return list;
       });
+      // A failed load is tried again by the next caller.
+      this.catalogPromise.catch(() => (this.catalogPromise = null));
     }
     return this.catalogPromise;
   }
@@ -229,25 +245,30 @@ export class RealmSelectionService {
   forget(realm: Realm): void {
     this.dismiss([realm]);
     this.setRecent(this.recentSignal().filter((entry) => !this.sameRealm(entry, realm)));
+    this.setCharacterRealms(
+      this.characterSignal().filter((entry) => !this.sameRealm(entry, realm)),
+    );
   }
 
   clearRecent(): void {
-    this.dismiss(this.recentSignal());
+    this.dismiss(this.recent());
     this.setRecent([]);
+    this.setCharacterRealms([]);
   }
 
   /**
-   * Adds the realms of the player's characters (from their addon data) after the visited ones while there is room,
-   * leaving out realms the player removed from the list.
+   * Lists the realms of the player's characters (from their addon data) after the visited ones, without taking their
+   * places, leaving out realms the player removed from the list.
    */
   addKnown(realms: readonly Realm[]): void {
     const dismissed = new Set(this.readDismissed());
-    const known = realms.filter(
-      (realm) =>
-        !dismissed.has(realmKey(realm)) &&
-        !this.recentSignal().some((entry) => this.sameRealm(entry, realm)),
-    );
-    if (known.length) this.setRecent([...this.recentSignal(), ...known]);
+    const added = realms.filter((realm) => !dismissed.has(realmKey(realm)));
+    this.setCharacterRealms([
+      ...added,
+      ...this.characterSignal().filter(
+        (entry) => !added.some((realm) => this.sameRealm(entry, realm)),
+      ),
+    ]);
   }
 
   /**
@@ -359,6 +380,20 @@ export class RealmSelectionService {
     this.writeStorage(RECENT_STORAGE_KEY, JSON.stringify(stored));
   }
 
+  private setCharacterRealms(list: readonly Realm[]): void {
+    const unique = list.filter(
+      (realm, index) => list.findIndex((entry) => this.sameRealm(entry, realm)) === index,
+    );
+    const realms = unique.slice(0, MAX_CHARACTER_REALMS);
+    this.characterSignal.set(realms);
+    this.writeStorage(
+      CHARACTER_STORAGE_KEY,
+      JSON.stringify(
+        realms.map(({ region, slug, name }): PersistedRecent => ({ region, slug, name })),
+      ),
+    );
+  }
+
   private dismiss(realms: readonly Realm[]): void {
     const keys = realms.map(realmKey);
     this.writeDismissed([...keys, ...this.readDismissed().filter((key) => !keys.includes(key))]);
@@ -379,7 +414,11 @@ export class RealmSelectionService {
 
   /** Null when nothing was saved yet (or storage is unavailable), so the old single selection can seed the list. */
   private readStoredRecent(): Realm[] | null {
-    const raw = this.readStorage(RECENT_STORAGE_KEY);
+    return this.readStoredRealms(RECENT_STORAGE_KEY, MAX_RECENT);
+  }
+
+  private readStoredRealms(key: string, max: number): Realm[] | null {
+    const raw = this.readStorage(key);
     if (raw === null) return null;
     try {
       const parsed: unknown = JSON.parse(raw);
@@ -391,7 +430,7 @@ export class RealmSelectionService {
           const realm = this.placeholderRealm(region, entry.slug);
           return [{ ...realm, name: typeof entry.name === 'string' ? entry.name : realm.name }];
         })
-        .slice(0, MAX_RECENT);
+        .slice(0, max);
     } catch {
       return [];
     }

@@ -14,8 +14,9 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
 
 - **Realm select** (`/realms`): pick region and realm; a Retail/MoP Classic/Forever toggle switches game version.
   `/` opens the last realm's dashboards in the browser (`lastRealmRedirectGuard`; blank on the server), else
-  `/realms`. Up to 8 recent realms (`wae.recentRealms`, any game version; the realms of the player's characters from addon
-  data fill free places, except ones the player removed, `wae.dismissedRealms`) show as removable cards above the picker
+  `/realms`. Up to 8 recent realms (`wae.recentRealms`, any game version), then up to 16 realms of the player's characters
+  from addon data (`wae.characterRealms`: after a website upload, and in the desktop app at start and every sync
+  check) except ones the player removed (`wae.dismissedRealms`), show as removable cards above the picker
   ("Welcome back, traveler", "Clear list"); the header realm name is a menu of them (the mobile drawer has a
   collapsed realm row) with "Choose another realm…"; switching keeps the section and drops query params (Crafting
   and World fall back to Auctions on MoP Classic).

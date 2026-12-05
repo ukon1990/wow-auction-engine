@@ -159,6 +159,18 @@ describe('DesktopSyncService', () => {
     expect(TestBed.inject(RealmSelectionService).addKnown).toHaveBeenCalledWith([DRAENOR.realm]);
   });
 
+  it('lists the realms of the characters’ houses as recent realms without reading the files', async () => {
+    const { service } = await setup();
+    await service.readFiles('retail');
+    const realmSelection = TestBed.inject(RealmSelectionService);
+    vi.mocked(realmSelection.addKnown).mockClear();
+
+    await service.rememberCharacterRealms();
+
+    // Draenor's own house and its commodity house are one realm.
+    expect(realmSelection.addKnown).toHaveBeenCalledWith([DRAENOR.realm]);
+  });
+
   it('asks the ruleset of Forever realms the files lack, then derives their houses', async () => {
     const bridge = desktopBridge([install({ id: 'forever', gameVersion: 'forever' })]);
     const { service } = await setup({

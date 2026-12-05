@@ -357,6 +357,27 @@ export class DesktopSyncService {
     return detail;
   }
 
+  /**
+   * The realms of the houses derived from the installs' characters join the recent realms (`addKnown`), so the realm
+   * picker and the header menu list them from the start, not only after the next read of the files.
+   */
+  async rememberCharacterRealms(): Promise<void> {
+    const houses = this.supportedInstalls().flatMap(
+      (install) => this.prefsOf(install.id).derived ?? [],
+    );
+    if (!houses.length) return;
+    const catalogue = await this.realmSelection.ensureCatalogLoaded().catch(() => []);
+    const realms = new Map(
+      houses.flatMap((house) => {
+        const realm = catalogue.find(
+          (entry) => entry.region === house.region && entry.slug === house.slug,
+        );
+        return realm ? [[`${realm.region}/${realm.slug}`, realm] as const] : [];
+      }),
+    );
+    this.realmSelection.addKnown([...realms.values()]);
+  }
+
   private async refreshHouses(
     installId: string,
     parsed: TradewrightUpload,

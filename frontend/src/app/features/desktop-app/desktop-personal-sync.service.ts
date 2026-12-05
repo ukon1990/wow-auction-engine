@@ -81,6 +81,8 @@ export class DesktopPersonalSyncService {
   /** Checks every supported install, with one load of the installs and status. */
   async checkAll(): Promise<void> {
     if (!(await this.loadForCheck())) return;
+    // Needs the realm catalogue; the sync check does not wait for it.
+    void this.state.rememberCharacterRealms();
     for (const install of this.state.supportedInstalls()) await this.checkInstall(install, false);
   }
 
