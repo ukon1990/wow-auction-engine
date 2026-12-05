@@ -14,9 +14,11 @@ import {
   DesktopAccount,
   DesktopBridgeService,
   DesktopDataStatus,
+  DesktopGameVersion,
   DesktopInstall,
   DesktopSettings,
   DesktopStatus,
+  DesktopWowFolders,
 } from '@core/services/desktop-bridge.service';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
 import {
@@ -122,6 +124,11 @@ export class DesktopSyncService {
   private readonly parse = inject(TRADEWRIGHT_PARSER);
 
   readonly status = signal<DesktopStatus | null>(null);
+  /** The WoW folder when every game version uses the same one, else null. */
+  readonly sharedWowFolder = computed(() => {
+    const folders = new Set(Object.values(this.status()?.wowFolders ?? {}));
+    return folders.size === 1 ? [...folders][0] : null;
+  });
   readonly installs = signal<readonly DesktopInstall[]>([]);
   readonly dataStatus = signal<readonly DesktopDataStatus[]>([]);
   readonly settings = signal<DesktopSettings | null>(null);
@@ -172,8 +179,13 @@ export class DesktopSyncService {
     this.settings.set(await this.bridge.getSettings());
   }
 
-  async chooseWowFolder(): Promise<void> {
-    this.setInstalls(await this.bridge.chooseWowFolder());
+  async chooseWowFolder(gameVersion?: DesktopGameVersion): Promise<void> {
+    this.setInstalls(await this.bridge.chooseWowFolder(gameVersion));
+    await this.loadStatus();
+  }
+
+  async setWowFolders(folders: DesktopWowFolders): Promise<void> {
+    this.setInstalls(await this.bridge.setWowFolders(folders));
     await this.loadStatus();
   }
 

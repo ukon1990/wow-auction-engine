@@ -25,6 +25,9 @@ fun fakeWowFolder(root: Path): Path {
     return wow
 }
 
+/** [wow] as the folder of every game version. */
+fun allFolders(wow: Path): Map<String, String> = Flavour.entries.associate { it.gameVersion to wow.toString() }
+
 val testKeyPair: KeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
 
 fun testConfig(

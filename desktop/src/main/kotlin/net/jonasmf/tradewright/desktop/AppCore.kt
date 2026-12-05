@@ -15,6 +15,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Logger
+import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -35,7 +36,7 @@ data class AccountInfo(
     val baseline: SyncBaseline?,
 )
 
-/** `id` equals `gameVersion` today (one WoW folder per app); commands take the `id`. */
+/** `id` equals `gameVersion` today (one install per game version); commands take the `id`. */
 @Serializable
 data class InstallInfo(
     val id: String,
@@ -51,7 +52,8 @@ data class InstallInfo(
 data class StatusInfo(
     val appVersion: String,
     val os: String,
-    val wowFolder: String?,
+    /** The chosen WoW folder per game version. */
+    val wowFolders: Map<String, String>,
     val updateAvailable: Boolean,
     val latestAppVersion: String?,
     val updateSigning: UpdateSigning,
@@ -106,6 +108,7 @@ class AppCore(
     private val downloader: Downloader = Downloader(),
     private val gameRunning: () -> Boolean = ::isGameRunning,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val wowFolderCandidates: () -> List<Path> = { defaultWowFolders() },
     savedVariablesDebounceMillis: Long = 5_000,
 ) {
     var onEvent: (JsonObject) -> Unit = {}
@@ -135,10 +138,21 @@ class AppCore(
     var trayStatus = ""
         private set
 
-    fun installs(): List<WowInstall> = store.current.wowFolder?.let { findInstalls(Path.of(it)) }.orEmpty()
+    /** The last [detectWowFolders] answer: the only paths [setWowFolders] accepts. */
+    @Volatile
+    private var detected: List<WowFolderCandidate> = emptyList()
+
+    /** One install per game version the user chose a folder for. */
+    fun installs(): List<WowInstall> {
+        val folders = store.current.installFolders
+        return Flavour.entries.mapNotNull { flavour ->
+            folders[flavour.gameVersion]
+                ?.let { WowInstall(flavour, Path.of(it).resolve(flavour.folder)) }
+                ?.takeIf { it.path.isDirectory() }
+        }
+    }
 
     fun start() {
-        if (store.current.wowFolder == null) detectWowFolder()?.let { found -> store.update { it.copy(wowFolder = found.toString()) } }
         watcher.start()
         scope.launch(Dispatchers.IO) {
             while (true) {
@@ -160,7 +174,7 @@ class AppCore(
         StatusInfo(
             appVersion = config.appVersion,
             os = System.getProperty("os.name"),
-            wowFolder = store.current.wowFolder,
+            wowFolders = store.current.installFolders,
             updateAvailable = appUpdater.updateAvailable,
             latestAppVersion = appUpdater.latest?.version,
             updateSigning =
@@ -216,12 +230,31 @@ class AppCore(
         }
     }
 
-    fun chooseWowFolder(): List<InstallInfo> {
+    /** WoW folders found on this computer; nothing is saved until the user picks (`setWowFolders`). */
+    fun detectWowFolders(): List<WowFolderCandidate> = detectWowFolders(wowFolderCandidates()).also { detected = it }
+
+    /** Saves the user's folder per game version; each must be a detected folder that holds that version. */
+    fun setWowFolders(folders: Map<String, String>): List<InstallInfo> {
+        if (folders.isEmpty()) throw BridgeException(400, "Choose at least one folder")
+        folders.forEach { (version, path) ->
+            detected.firstOrNull { it.path == path }?.installs?.firstOrNull { it.gameVersion == version }
+                ?: throw BridgeException(400, "Not a detected folder for $version")
+        }
+        return useFolders(folders)
+    }
+
+    /** The native picker for [gameVersion], or for every version the picked folder holds when null. */
+    fun chooseWowFolder(gameVersion: String?): List<InstallInfo> {
         val picked = ui.pickFolder() ?: return installInfos()
         // Picking `_retail_` itself means its parent.
         val folder = if (Flavour.entries.any { it.folder == picked.name }) picked.parent else picked
-        if (findInstalls(folder).isEmpty()) throw BridgeException(400, "No World of Warcraft install in $folder")
-        store.update { it.copy(wowFolder = folder.toString()) }
+        val versions = findInstalls(folder).map { it.gameVersion }.filter { gameVersion == null || it == gameVersion }
+        if (versions.isEmpty()) throw BridgeException(400, "No World of Warcraft install in $folder")
+        return useFolders(store.current.installFolders + versions.associateWith { folder.toString() })
+    }
+
+    private fun useFolders(folders: Map<String, String>): List<InstallInfo> {
+        store.update { it.copy(installFolders = folders) }
         scope.launch(Dispatchers.IO) { runCatching { refreshData() } }
         return installInfos()
     }

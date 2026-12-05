@@ -7815,7 +7815,6 @@
       <trans-unit id="desktopApp.app.current" datatype="html"><source>This is the latest version.</source><target>Questa è l’ultima versione.</target></trans-unit>
       <trans-unit id="desktopApp.app.startWithSystem" datatype="html"><source>Start with your computer</source><target>Avvia con il computer</target></trans-unit>
       <trans-unit id="desktopApp.wow.title" datatype="html"><source> World of Warcraft </source><target> World of Warcraft </target></trans-unit>
-      <trans-unit id="desktopApp.wow.choose" datatype="html"><source> Choose World of Warcraft folder </source><target> Scegli la cartella di World of Warcraft </target></trans-unit>
       <trans-unit id="desktopApp.wow.change" datatype="html"><source> Change </source><target> Cambia </target></trans-unit>
       <trans-unit id="desktopApp.wow.noSupported" datatype="html"><source> This folder has no Retail or Forever install. Tradewright does not support MoP Classic yet. Choose another folder with Change. </source><target> Questa cartella non ha installazioni Retail o Forever. Tradewright non supporta ancora MoP Classic. Scegli un’altra cartella con Cambia. </target></trans-unit>
       <trans-unit id="desktopApp.market.intro" datatype="html"><source> The app downloads prices for these auction houses into Tradewright. The game reads them at login or /reload. </source><target> L’app scarica in Tradewright i prezzi di queste case d’aste. Il gioco li legge all’accesso o con /reload. </target></trans-unit>
@@ -7979,7 +7978,17 @@
       <trans-unit id="desktopApp.setup.folderHint" datatype="html"><source>The folder that holds _retail_ and _forever_.</source><target>La cartella che contiene _retail_ e _forever_.</target></trans-unit>
       <trans-unit id="desktopApp.setup.install" datatype="html"><source> Install addons </source><target> Installa addon </target></trans-unit>
       <trans-unit id="desktopApp.setup.installs" datatype="html"><source> Installs found </source><target> Installazioni trovate </target></trans-unit>
-      <trans-unit id="desktopApp.setup.noFolder" datatype="html"><source>No folder found yet.</source><target>Nessuna cartella ancora trovata.</target></trans-unit>
+      <trans-unit id="desktopApp.folders.searching" datatype="html"><source> Looking for World of Warcraft folders… </source><target> Ricerca delle cartelle di World of Warcraft… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.none" datatype="html"><source> No World of Warcraft folder found. </source><target> Nessuna cartella di World of Warcraft trovata. </target></trans-unit>
+      <trans-unit id="desktopApp.folders.mode" datatype="html"><source>How to use the folders</source><target>Come usare le cartelle</target></trans-unit>
+      <trans-unit id="desktopApp.folders.found" datatype="html"><source> Folders found </source><target> Cartelle trovate </target></trans-unit>
+      <trans-unit id="desktopApp.folders.use" datatype="html"><source>Use this folder</source><target>Usa questa cartella</target></trans-unit>
+      <trans-unit id="desktopApp.folders.usePerGame" datatype="html"><source>Use these folders</source><target>Usa queste cartelle</target></trans-unit>
+      <trans-unit id="desktopApp.folders.other" datatype="html"><source> Choose another folder… </source><target> Scegli un'altra cartella… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.all" datatype="html"><source>Use one folder for all</source><target>Una cartella per tutti</target></trans-unit>
+      <trans-unit id="desktopApp.folders.perGame" datatype="html"><source>Choose per game</source><target>Scegli per gioco</target></trans-unit>
+      <trans-unit id="desktopApp.folders.neverPlayed" datatype="html"><source>Never played</source><target>Mai giocato</target></trans-unit>
+      <trans-unit id="desktopApp.folders.lastPlayed" datatype="html"><source>Last played <x id="ago" equiv-text="ago"/></source><target>Ultima partita <x id="ago" equiv-text="ago"/></target></trans-unit>
       <trans-unit id="desktopApp.setup.route" datatype="html"><source>Set up the app</source><target>Configura l’app</target></trans-unit>
       <trans-unit id="desktopApp.setup.step" datatype="html"><source>Step <x id="INTERPOLATION" equiv-text="{{ step() }}"/> of 3</source><target>Passo <x id="INTERPOLATION" equiv-text="{{ step() }}"/> di 3</target></trans-unit>
       <trans-unit id="desktopApp.setup.stepFolder" datatype="html"><source>WoW folder</source><target>Cartella di WoW</target></trans-unit>

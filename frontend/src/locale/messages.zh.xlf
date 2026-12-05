@@ -7815,7 +7815,6 @@
       <trans-unit id="desktopApp.app.current" datatype="html"><source>This is the latest version.</source><target>这是最新版本。</target></trans-unit>
       <trans-unit id="desktopApp.app.startWithSystem" datatype="html"><source>Start with your computer</source><target>随电脑启动</target></trans-unit>
       <trans-unit id="desktopApp.wow.title" datatype="html"><source> World of Warcraft </source><target> 魔兽世界 </target></trans-unit>
-      <trans-unit id="desktopApp.wow.choose" datatype="html"><source> Choose World of Warcraft folder </source><target> 选择魔兽世界文件夹 </target></trans-unit>
       <trans-unit id="desktopApp.wow.change" datatype="html"><source> Change </source><target> 更改 </target></trans-unit>
       <trans-unit id="desktopApp.wow.noSupported" datatype="html"><source> This folder has no Retail or Forever install. Tradewright does not support MoP Classic yet. Choose another folder with Change. </source><target> 此文件夹中没有正式服或 Forever 安装。Tradewright 暂不支持 MoP Classic。请用“更改”选择其他文件夹。 </target></trans-unit>
       <trans-unit id="desktopApp.market.intro" datatype="html"><source> The app downloads prices for these auction houses into Tradewright. The game reads them at login or /reload. </source><target> 应用会把这些拍卖行的价格下载到 Tradewright。游戏会在登录或 /reload 时读取。 </target></trans-unit>
@@ -7979,7 +7978,17 @@
       <trans-unit id="desktopApp.setup.folderHint" datatype="html"><source>The folder that holds _retail_ and _forever_.</source><target>包含 _retail_ 和 _forever_ 的文件夹。</target></trans-unit>
       <trans-unit id="desktopApp.setup.install" datatype="html"><source> Install addons </source><target> 安装插件 </target></trans-unit>
       <trans-unit id="desktopApp.setup.installs" datatype="html"><source> Installs found </source><target> 找到的安装 </target></trans-unit>
-      <trans-unit id="desktopApp.setup.noFolder" datatype="html"><source>No folder found yet.</source><target>尚未找到文件夹。</target></trans-unit>
+      <trans-unit id="desktopApp.folders.searching" datatype="html"><source> Looking for World of Warcraft folders… </source><target> 正在查找魔兽世界文件夹… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.none" datatype="html"><source> No World of Warcraft folder found. </source><target> 未找到魔兽世界文件夹。 </target></trans-unit>
+      <trans-unit id="desktopApp.folders.mode" datatype="html"><source>How to use the folders</source><target>文件夹使用方式</target></trans-unit>
+      <trans-unit id="desktopApp.folders.found" datatype="html"><source> Folders found </source><target> 找到的文件夹 </target></trans-unit>
+      <trans-unit id="desktopApp.folders.use" datatype="html"><source>Use this folder</source><target>使用此文件夹</target></trans-unit>
+      <trans-unit id="desktopApp.folders.usePerGame" datatype="html"><source>Use these folders</source><target>使用这些文件夹</target></trans-unit>
+      <trans-unit id="desktopApp.folders.other" datatype="html"><source> Choose another folder… </source><target> 选择其他文件夹… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.all" datatype="html"><source>Use one folder for all</source><target>全部使用同一个文件夹</target></trans-unit>
+      <trans-unit id="desktopApp.folders.perGame" datatype="html"><source>Choose per game</source><target>按游戏选择</target></trans-unit>
+      <trans-unit id="desktopApp.folders.neverPlayed" datatype="html"><source>Never played</source><target>从未玩过</target></trans-unit>
+      <trans-unit id="desktopApp.folders.lastPlayed" datatype="html"><source>Last played <x id="ago" equiv-text="ago"/></source><target>上次游玩：<x id="ago" equiv-text="ago"/></target></trans-unit>
       <trans-unit id="desktopApp.setup.route" datatype="html"><source>Set up the app</source><target>设置应用</target></trans-unit>
       <trans-unit id="desktopApp.setup.step" datatype="html"><source>Step <x id="INTERPOLATION" equiv-text="{{ step() }}"/> of 3</source><target>第 <x id="INTERPOLATION" equiv-text="{{ step() }}"/> 步，共 3 步</target></trans-unit>
       <trans-unit id="desktopApp.setup.stepFolder" datatype="html"><source>WoW folder</source><target>WoW 文件夹</target></trans-unit>

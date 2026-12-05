@@ -4,14 +4,10 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { DesktopActionsService } from './desktop-actions.service';
 import { DesktopSyncService } from './desktop-sync.service';
 
-/** True when the app still needs a WoW folder or a supported install without the addons. */
+/** True when the app still needs a WoW folder (no supported install) or the addons. */
 export function needsSetup(sync: DesktopSyncService): boolean {
   const supported = sync.supportedInstalls();
-  return (
-    !sync.status()?.wowFolder ||
-    !supported.length ||
-    supported.every((install) => !install.addon.installedVersion)
-  );
+  return !supported.length || supported.every((install) => !install.addon.installedVersion);
 }
 
 /** `/app` opens the setup until a WoW folder is chosen and an install has the addons. */

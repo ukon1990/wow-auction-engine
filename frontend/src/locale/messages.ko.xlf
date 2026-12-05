@@ -7815,7 +7815,6 @@
       <trans-unit id="desktopApp.app.current" datatype="html"><source>This is the latest version.</source><target>최신 버전입니다.</target></trans-unit>
       <trans-unit id="desktopApp.app.startWithSystem" datatype="html"><source>Start with your computer</source><target>컴퓨터와 함께 시작</target></trans-unit>
       <trans-unit id="desktopApp.wow.title" datatype="html"><source> World of Warcraft </source><target> World of Warcraft </target></trans-unit>
-      <trans-unit id="desktopApp.wow.choose" datatype="html"><source> Choose World of Warcraft folder </source><target> World of Warcraft 폴더 선택 </target></trans-unit>
       <trans-unit id="desktopApp.wow.change" datatype="html"><source> Change </source><target> 변경 </target></trans-unit>
       <trans-unit id="desktopApp.wow.noSupported" datatype="html"><source> This folder has no Retail or Forever install. Tradewright does not support MoP Classic yet. Choose another folder with Change. </source><target> 이 폴더에는 Retail 또는 Forever 설치가 없습니다. Tradewright는 아직 MoP Classic을 지원하지 않습니다. 변경으로 다른 폴더를 선택하세요. </target></trans-unit>
       <trans-unit id="desktopApp.market.intro" datatype="html"><source> The app downloads prices for these auction houses into Tradewright. The game reads them at login or /reload. </source><target> 앱이 이 경매장들의 가격을 Tradewright에 내려받습니다. 게임은 접속하거나 /reload할 때 읽습니다. </target></trans-unit>
@@ -7979,7 +7978,17 @@
       <trans-unit id="desktopApp.setup.folderHint" datatype="html"><source>The folder that holds _retail_ and _forever_.</source><target>_retail_와 _forever_가 들어 있는 폴더입니다.</target></trans-unit>
       <trans-unit id="desktopApp.setup.install" datatype="html"><source> Install addons </source><target> 애드온 설치 </target></trans-unit>
       <trans-unit id="desktopApp.setup.installs" datatype="html"><source> Installs found </source><target> 찾은 설치 </target></trans-unit>
-      <trans-unit id="desktopApp.setup.noFolder" datatype="html"><source>No folder found yet.</source><target>아직 폴더를 찾지 못했습니다.</target></trans-unit>
+      <trans-unit id="desktopApp.folders.searching" datatype="html"><source> Looking for World of Warcraft folders… </source><target> World of Warcraft 폴더를 찾는 중… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.none" datatype="html"><source> No World of Warcraft folder found. </source><target> World of Warcraft 폴더를 찾지 못했습니다. </target></trans-unit>
+      <trans-unit id="desktopApp.folders.mode" datatype="html"><source>How to use the folders</source><target>폴더 사용 방법</target></trans-unit>
+      <trans-unit id="desktopApp.folders.found" datatype="html"><source> Folders found </source><target> 찾은 폴더 </target></trans-unit>
+      <trans-unit id="desktopApp.folders.use" datatype="html"><source>Use this folder</source><target>이 폴더 사용</target></trans-unit>
+      <trans-unit id="desktopApp.folders.usePerGame" datatype="html"><source>Use these folders</source><target>이 폴더들 사용</target></trans-unit>
+      <trans-unit id="desktopApp.folders.other" datatype="html"><source> Choose another folder… </source><target> 다른 폴더 선택… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.all" datatype="html"><source>Use one folder for all</source><target>모두 한 폴더 사용</target></trans-unit>
+      <trans-unit id="desktopApp.folders.perGame" datatype="html"><source>Choose per game</source><target>게임별로 선택</target></trans-unit>
+      <trans-unit id="desktopApp.folders.neverPlayed" datatype="html"><source>Never played</source><target>플레이 기록 없음</target></trans-unit>
+      <trans-unit id="desktopApp.folders.lastPlayed" datatype="html"><source>Last played <x id="ago" equiv-text="ago"/></source><target>마지막 플레이 <x id="ago" equiv-text="ago"/></target></trans-unit>
       <trans-unit id="desktopApp.setup.route" datatype="html"><source>Set up the app</source><target>앱 설정하기</target></trans-unit>
       <trans-unit id="desktopApp.setup.step" datatype="html"><source>Step <x id="INTERPOLATION" equiv-text="{{ step() }}"/> of 3</source><target>3단계 중 <x id="INTERPOLATION" equiv-text="{{ step() }}"/>단계</target></trans-unit>
       <trans-unit id="desktopApp.setup.stepFolder" datatype="html"><source>WoW folder</source><target>WoW 폴더</target></trans-unit>

@@ -6,8 +6,11 @@ import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import {
   bridgeErrorCode,
   DesktopBridgeService,
+  DesktopGameVersion,
   DesktopInstall,
   DesktopSettings,
+  DesktopWowFolderCandidate,
+  DesktopWowFolders,
 } from '@core/services/desktop-bridge.service';
 import { ToastService } from '@core/services/toast.service';
 import { bridgeErrorMessage, restoreErrorMessage } from './desktop-errors';
@@ -85,13 +88,35 @@ export class DesktopActionsService {
     return this.run(section, () => this.sync.saveSettings(change), { declinable: true });
   }
 
-  async chooseFolder(): Promise<void> {
-    this.choosingFolder.set(true);
+  /** The native picker for one game version, or for all the picked folder holds; true when it worked. */
+  chooseFolder(gameVersion?: DesktopGameVersion): Promise<boolean> {
+    return this.changeFolders(() => this.sync.chooseWowFolder(gameVersion));
+  }
+
+  /** Saves the player's choice of detected folders; true when it worked. */
+  saveFolders(folders: DesktopWowFolders): Promise<boolean> {
+    return this.changeFolders(() => this.sync.setWowFolders(folders));
+  }
+
+  /** WoW folders on this computer; empty (with the error shown) when the search failed. */
+  async detectFolders(): Promise<readonly DesktopWowFolderCandidate[]> {
+    let found: readonly DesktopWowFolderCandidate[] = [];
     await this.run('wow', async () => {
-      await this.sync.chooseWowFolder();
+      found = await this.bridge.detectWowFolders();
+    });
+    return found;
+  }
+
+  private async changeFolders(change: () => Promise<void>): Promise<boolean> {
+    this.choosingFolder.set(true);
+    let done = false;
+    await this.run('wow', async () => {
+      await change();
       await this.refreshHousesWithoutCharacters();
+      done = true;
     });
     this.choosingFolder.set(false);
+    return done;
   }
 
   async updateAddons(install: DesktopInstall): Promise<void> {

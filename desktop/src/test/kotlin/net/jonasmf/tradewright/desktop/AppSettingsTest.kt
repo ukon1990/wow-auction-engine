@@ -34,7 +34,7 @@ class AppSettingsTest {
 
     private fun core(): AppCore {
         val store = SettingsStore(config.settingsFile)
-        store.update { it.copy(wowFolder = wow.toString()) }
+        store.update { it.copy(installFolders = allFolders(wow)) }
         return AppCore(config, store, Installation(InstallKind.DEVELOPMENT, Path.of("java")), scope, ui, gameRunning = { gameRunning })
             .also { it.onEvent = events::add }
     }
@@ -45,6 +45,18 @@ class AppSettingsTest {
 
     @AfterEach
     fun tearDown() = scope.cancel()
+
+    @Test
+    fun `moves the old single WoW folder to every game version it holds`() {
+        Files.createDirectories(config.settingsFile.parent)
+        Files.writeString(config.settingsFile, """{"deviceId":"d","wowFolder":"$wow"}""")
+
+        val settings = SettingsStore(config.settingsFile).current
+
+        assertEquals(allFolders(wow), settings.installFolders)
+        assertEquals(null, settings.wowFolder)
+        assertEquals(null, SettingsStore(config.settingsFile).current.wowFolder)
+    }
 
     @Test
     fun `new settings have the design's defaults, validate and survive a restart`() {

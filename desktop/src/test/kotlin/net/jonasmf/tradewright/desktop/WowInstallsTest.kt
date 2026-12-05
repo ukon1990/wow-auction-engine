@@ -49,9 +49,50 @@ class WowInstallsTest {
     @Test
     fun `a folder without flavour folders has no installs`() {
         assertTrue(findInstalls(temp).isEmpty())
-        assertNull(detectWowFolder(listOf(temp, temp.resolve("missing"))))
-        val wow = fakeWowFolder(temp)
-        assertEquals(wow, detectWowFolder(listOf(temp.resolve("missing"), wow)))
+        assertTrue(detectWowFolders(listOf(temp, temp.resolve("missing"))).isEmpty())
+    }
+
+    @Test
+    fun `detects folders once per real path, the last played first, never played last`() {
+        fun played(
+            file: Path,
+            at: Long,
+        ) {
+            Files.createDirectories(file.parent)
+            Files.setLastModifiedTime(Files.writeString(file, "x"), FileTime.from(at, TimeUnit.SECONDS))
+        }
+        val old = fakeWowFolder(temp.resolve("old"))
+        val current = fakeWowFolder(temp.resolve("current"))
+        val never = Files.createDirectories(temp.resolve("never/World of Warcraft/_classic_/Interface")).parent.parent
+        val otherGame = Files.createDirectories(temp.resolve("Call of Duty/_retail_")).parent
+        Files.walk(temp).use { files -> files.filter(Files::isRegularFile).forEach { played(it, 0) } }
+        played(old.resolve("_retail_/WTF/Account/ACCOUNT#1/SavedVariables/Tradewright.lua"), 1_000)
+        played(current.resolve("_forever_/WTF/Account/FOREVER/SavedVariables/Blizzard_Other.lua"), 3_000)
+        played(current.resolve("_retail_/Wow.exe"), 2_000)
+        val link = Files.createSymbolicLink(temp.resolve("link"), current)
+
+        val found = detectWowFolders(listOf(never, old, temp.resolve("empty"), otherGame, link, current))
+
+        assertEquals(listOf(current, old, never).map { it.toRealPath().toString() }, found.map { it.path })
+        assertEquals(listOf(3_000L, 1_000L, null), found.map { it.lastPlayedAt })
+        assertEquals(
+            listOf(CandidateInstall("retail", 2_000), CandidateInstall("forever", 3_000), CandidateInstall("classic", null)),
+            found[0].installs,
+        )
+        assertEquals(listOf("classic"), found[2].installs.map { it.gameVersion })
+    }
+
+    @Test
+    fun `searches mounted drives for WoW folders without hidden, system or linked folders`() {
+        val drive = temp.resolve("mnt/drive")
+        val wow = Files.createDirectories(drive.resolve("Media/Spill/Battle.net/World of Warcraft/_retail_")).parent
+        Files.createDirectories(wow.resolve("_retail_/Deep/_forever_"))
+        Files.createDirectories(drive.resolve("\$RECYCLE.BIN/World of Warcraft/_retail_"))
+        Files.createDirectories(drive.resolve(".hidden/World of Warcraft/_retail_"))
+        Files.createDirectories(drive.resolve("a/b/c/d/e/f/World of Warcraft/_retail_"))
+        Files.createSymbolicLink(drive.resolve("Games"), wow.parent)
+
+        assertEquals(listOf(wow), searchWowFolders(listOf(temp.resolve("mnt")), 3_000))
     }
 
     @Test

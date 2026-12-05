@@ -36,7 +36,7 @@ class AppSessionTest {
 
     private fun core(): AppCore {
         val store = SettingsStore(config.settingsFile)
-        store.update { it.copy(wowFolder = wow.toString()) }
+        store.update { it.copy(installFolders = allFolders(wow)) }
         return AppCore(
             config,
             store,

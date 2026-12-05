@@ -13,8 +13,8 @@ import { gameVersionLabel } from '@core/utils/forever-realm';
 import { SelectInputComponent, SymbolIconComponent, type SymbolIconName } from '@ui';
 import { DesktopActionsService } from './desktop-actions.service';
 import { DesktopSyncService } from './desktop-sync.service';
-import { FolderPathComponent } from './folder-path.component';
 import { SyncSwitchesComponent } from './sync-switches.component';
+import { WowFolderChoiceComponent } from './wow-folder-choice.component';
 
 type Step = 1 | 2 | 3;
 
@@ -26,7 +26,12 @@ const PRIMARY =
 /** First run: the WoW folder, the addons, then what to sync. */
 @Component({
   selector: 'app-desktop-setup-page',
-  imports: [FolderPathComponent, SelectInputComponent, SymbolIconComponent, SyncSwitchesComponent],
+  imports: [
+    SelectInputComponent,
+    SymbolIconComponent,
+    SyncSwitchesComponent,
+    WowFolderChoiceComponent,
+  ],
   template: `
     <main id="page-main" class="flex flex-1 justify-center overflow-y-auto px-4 py-10 sm:px-6">
       <div class="flex w-full max-w-3xl flex-col gap-6">
@@ -76,25 +81,7 @@ const PRIMARY =
               <h2 id="setup-folder" class="ee-label text-outline" i18n="@@desktopApp.setup.folder">
                 World of Warcraft folder
               </h2>
-              <div class="flex flex-wrap items-center gap-3">
-                @if (sync.status()?.wowFolder; as folder) {
-                  <app-folder-path class="min-w-0 flex-1" [path]="folder" />
-                } @else {
-                  <span class="flex-1 text-on-surface-variant" i18n="@@desktopApp.setup.noFolder"
-                    >No folder found yet.</span
-                  >
-                }
-                <button
-                  type="button"
-                  [class]="button"
-                  [disabled]="actions.choosingFolder()"
-                  [attr.aria-busy]="actions.choosingFolder()"
-                  (click)="actions.chooseFolder()"
-                  i18n="@@desktopApp.wow.choose"
-                >
-                  Choose World of Warcraft folder
-                </button>
-              </div>
+              <app-wow-folder-choice (saved)="next()" />
               <span class="text-xs text-on-surface-variant" i18n="@@desktopApp.setup.folderHint"
                 >The folder that holds _retail_ and _forever_.</span
               >
@@ -287,14 +274,12 @@ export class DesktopSetupPage implements OnInit {
     { step: 3, icon: 'sync', label: $localize`:@@desktopApp.sync.route:Sync` },
   ];
   protected readonly step = signal<Step>(1);
-  private readonly hasFolder = computed(() => !!this.sync.status()?.wowFolder);
+  private readonly hasFolder = computed(() => this.sync.supportedInstalls().length > 0);
   private readonly hasAddons = computed(() =>
     this.sync.supportedInstalls().some((install) => !!install.addon.installedVersion),
   );
   protected readonly canContinue = computed(() =>
-    this.step() === 1
-      ? this.hasFolder() && this.sync.supportedInstalls().length > 0
-      : this.hasAddons(),
+    this.step() === 1 ? this.hasFolder() : this.hasAddons(),
   );
 
   async ngOnInit(): Promise<void> {

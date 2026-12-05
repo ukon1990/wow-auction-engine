@@ -31,7 +31,12 @@ class BridgeCommands(
     private val handlers: Map<String, (JsonObject) -> JsonElement> =
         mapOf(
             "status" to { _ -> encode(StatusInfo.serializer(), core.status()) },
-            "chooseWowFolder" to { _ -> encode(ListSerializer(InstallInfo.serializer()), core.chooseWowFolder()) },
+            "detectWowFolders" to { _ -> encode(ListSerializer(WowFolderCandidate.serializer()), core.detectWowFolders()) },
+            "setWowFolders" to { args -> encode(ListSerializer(InstallInfo.serializer()), core.setWowFolders(folders(args))) },
+            "chooseWowFolder" to { args ->
+                val version = args["gameVersion"]?.let { gameVersion(string(args, "gameVersion")) }
+                encode(ListSerializer(InstallInfo.serializer()), core.chooseWowFolder(version))
+            },
             "installs" to { _ -> encode(ListSerializer(InstallInfo.serializer()), core.installInfos()) },
             "readSavedVariables" to { args ->
                 val install = install(args)
@@ -78,6 +83,14 @@ class BridgeCommands(
         install: WowInstall,
         args: JsonObject,
     ): String = string(args, "account").takeIf { it in install.accounts() } ?: throw BridgeException(400, "Unknown account")
+
+    private fun gameVersion(version: String): String =
+        version.takeIf { Flavour.entries.any { it.gameVersion == version } } ?: throw BridgeException(400, "Unknown gameVersion")
+
+    private fun folders(args: JsonObject): Map<String, String> {
+        val folders = args["folders"] as? JsonObject ?: throw BridgeException(400, "folders must be an object")
+        return folders.keys.associate { version -> gameVersion(version) to string(folders, version) }
+    }
 
     private fun houses(args: JsonObject): List<House> {
         val list = runCatching { args.getValue("houses").jsonArray }.getOrElse { throw BridgeException(400, "houses must be a list") }

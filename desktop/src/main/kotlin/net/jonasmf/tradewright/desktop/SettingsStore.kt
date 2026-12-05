@@ -52,7 +52,10 @@ data class SyncBaseline(
 data class Settings(
     /** Random, created once; the page sends it with uploads so it recognises this device's own imports. */
     val deviceId: String = "",
+    /** Before per-version folders: one WoW folder for all; moved into [installFolders] on load. */
     val wowFolder: String? = null,
+    /** Per game version, the WoW folder that holds its flavour folder; only ever set by the user. */
+    val installFolders: Map<String, String> = emptyMap(),
     /** Houses to keep current, per install id. */
     val houses: Map<String, List<House>> = emptyMap(),
     val dataFiles: Map<String, DataFileState> = emptyMap(),
@@ -78,6 +81,10 @@ class SettingsStore(
 
     init {
         if (current.deviceId.isEmpty()) update { it.copy(deviceId = UUID.randomUUID().toString()) }
+        current.wowFolder?.let { old ->
+            val versions = findInstalls(Path.of(old)).associate { it.gameVersion to old }
+            update { it.copy(wowFolder = null, installFolders = versions + it.installFolders) }
+        }
     }
 
     @Synchronized

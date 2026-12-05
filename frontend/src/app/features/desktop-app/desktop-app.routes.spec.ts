@@ -8,7 +8,7 @@ import {
 } from '@angular/router';
 import { expect, vi } from 'vitest';
 
-import { DesktopInstall, DesktopStatus } from '@core/services/desktop-bridge.service';
+import { DesktopInstall } from '@core/services/desktop-bridge.service';
 import { DesktopActionsService } from './desktop-actions.service';
 import { desktopSetupGuard } from './desktop-app.routes';
 import { DesktopSyncService } from './desktop-sync.service';
@@ -25,7 +25,7 @@ function install(installedVersion: string | null): DesktopInstall {
   };
 }
 
-async function guard(wowFolder: string | null, installs: DesktopInstall[]) {
+async function guard(installs: DesktopInstall[]) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -33,7 +33,6 @@ async function guard(wowFolder: string | null, installs: DesktopInstall[]) {
       {
         provide: DesktopSyncService,
         useValue: {
-          status: signal({ wowFolder } as DesktopStatus),
           supportedInstalls: signal(installs),
         },
       },
@@ -47,14 +46,14 @@ async function guard(wowFolder: string | null, installs: DesktopInstall[]) {
 
 describe('desktopSetupGuard', () => {
   it('opens the setup without a WoW folder', async () => {
-    expect(await guard(null, [])).toBe('/app/setup');
+    expect(await guard([])).toBe('/app/setup');
   });
 
   it('opens the setup while no supported install has the addons', async () => {
-    expect(await guard('C:/WoW', [install(null)])).toBe('/app/setup');
+    expect(await guard([install(null)])).toBe('/app/setup');
   });
 
   it('opens the overview once an install has the addons', async () => {
-    expect(await guard('C:/WoW', [install('1.3.0')])).toBe(true);
+    expect(await guard([install('1.3.0')])).toBe(true);
   });
 });

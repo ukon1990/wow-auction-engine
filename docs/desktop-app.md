@@ -18,9 +18,22 @@ desktop shell, the website and the addon.
 
 ## WoW folder and installs
 
-The user picks the World of Warcraft folder (the one that holds `_retail_`, `_forever_`, …). The app also tries
-the usual places (Windows `C:\Program Files (x86)\World of Warcraft`, macOS `/Applications/World of Warcraft`).
-Each flavour folder that exists is an install:
+The user chooses a World of Warcraft folder (the one that holds `_retail_`, `_forever_`, …) per game version;
+one folder may serve all of them. **A folder is never saved automatically**: `detectWowFolders` only lists what it
+finds, and the setup's first step (and Settings → Change) saves the player's choice. Detection looks at the usual
+places (Windows `C:\Program Files (x86)\World of Warcraft` and `C:\Program Files\…`, macOS
+`/Applications/World of Warcraft`; on Linux both Program Files folders of `~/.wine`, every `~/Games/*` (Lutris)
+and Steam `compatdata/*/pfx` prefix) and, on Linux, searches the drives mounted under `/mnt/*`, `/media/<user>/*`
+and `/run/media/<user>/*`: breadth-first over folders, at most 6 levels deep, never through symbolic links,
+skipping hidden and system folders (`$RECYCLE.BIN`, `System Volume Information`, `node_modules`, `Windows`,
+`WindowsApps`, `found.*`), game-related names (`Battle.net`, `Blizzard`, `Games`, `Spill`, `Program Files`, …) and
+everything below them first, for at most 3 seconds. A folder counts when a flavour folder in it holds `WTF`,
+`Interface` or the game's executable (other Battle.net games have a `_retail_` too). Folders are listed once per
+real path, the last played first: `lastPlayedAt` is the newest mtime of any `WTF/Account/*/SavedVariables/*.lua`
+or `Wow*.exe` / `World of Warcraft*.app` of the flavour. Settings from before per-version folders (`wowFolder`)
+move to every version that folder holds.
+
+Each flavour folder of a chosen folder is an install:
 
 | Folder | `gameVersion` | Supported |
 | --- | --- | --- |
@@ -239,9 +252,11 @@ Only pages on the app's site origin get `window.tradewrightApp`. Requests are JS
 
 | Command | Args | Result |
 | --- | --- | --- |
-| `status` | | `{ appVersion, os, wowFolder, updateAvailable, latestAppVersion, updateSigning: { app, addons }, signedIn, deviceId, deviceName }`; `updateSigning.app` and `.addons` are `"ok"` or `"missing"` (no signing key for that feed). |
+| `status` | | `{ appVersion, os, wowFolders: { retail?, forever?, classic? }, updateAvailable, latestAppVersion, updateSigning: { app, addons }, signedIn, deviceId, deviceName }`; `updateSigning.app` and `.addons` are `"ok"` or `"missing"` (no signing key for that feed). |
 | `session` | `signedIn` | The site's sign-in state (see Sign-in). |
-| `chooseWowFolder` | | Opens a folder picker; result as `installs`. |
+| `detectWowFolders` | | `[{ path, installs: [{ gameVersion, lastPlayedAt }], lastPlayedAt }]`, the last played first (never played last); saves nothing. |
+| `setWowFolders` | `folders: { retail?, forever?, classic? }` | Saves the folder per game version; each path must come from the last `detectWowFolders` answer and hold that version (else 400). Replaces the whole choice; result as `installs`. |
+| `chooseWowFolder` | `gameVersion?` | Opens a native folder picker and saves the folder for that version, or for every version it holds; result as `installs`. |
 | `installs` | | `[{ id, gameVersion, path, supported, gameRunning, accounts: [{ name, savedVariablesModifiedAt, baseline: { importId, localModifiedAt } \| null }], addon: { installedVersion, latestVersion, dataAddon } }]`; `id` equals `gameVersion` today; `savedVariablesModifiedAt` and `localModifiedAt` are epoch seconds. |
 | `readSavedVariables` | `installId, account` | `[{ name, size, text }]` for the four Tradewright files that exist. |
 | `setHouses` | `installId, houses: [{ region, auctionHouseId }]` | Saves which market files to keep current. |
@@ -268,15 +283,16 @@ Only pages on the app's site origin get `window.tradewrightApp`. Requests are JS
 Details the app fixes:
 
 - **Errors** reject the Promise with an `Error` whose `code` is HTTP-like: `400` invalid arguments (unknown or
-  unsupported install, account that is not a folder under `WTF/Account`, region not `us|eu|kr|tw`, wrong types),
+  unsupported install, account that is not a folder under `WTF/Account`, folder not from the last detection, region not `us|eu|kr|tw`, wrong types),
   `401` not signed in (`updateAddons`, `writePersonal`), `403` page not on the site's origin, `404` unknown command,
   `409` not now (game running or an older manifest version for `updateAddons`, `Tradewright_Data` not installed for `writePersonal`, no newer app
   version or no validly signed manifest, self-update in development, `declined` in a confirmation dialog), `500`
-  anything else. The page never passes paths.
+  anything else. The page never passes paths of its own: `setWowFolders` takes only paths the app detected.
 - **Confirmations** are native dialogs of the app (not the page): before `installAppUpdate`, and before
   `setSettings` turns `syncPersonal`, `contribute` or `startWithSystem` from false to true. Cancel → 409
   `declined`, nothing changes.
-- **Install ids** are the game version (`retail`, `forever`, `classic`): one WoW folder per app. Commands that act
+- **Install ids** are the game version (`retail`, `forever`, `classic`): one install per version, each from its
+  chosen folder. Commands that act
   on an install accept only supported ones.
 - **`readSavedVariables`** answers with the whole text of each file through CEF's message router. Its answers go
   through shared memory, tested with an 80 MB file (about 1.5 s on Linux), so no file serving is needed. Files
@@ -340,7 +356,7 @@ server. The page decides; the app stores the baseline and writes files. The page
   browser's command line), because the app window is an X11/XWayland window. On a Wayland desktop CEF would
   otherwise open its own empty native window next to the app window.
 - Files live in `~/.tradewright-app/` (`TRADEWRIGHT_HOME` overrides it; owner-only permissions on POSIX):
-  `settings.json` (device id, WoW folder, houses per install, ETag/`updatedAt`/`checkedAt` per data file, app
+  `settings.json` (device id, WoW folder per game version, houses per install, ETag/`updatedAt`/`checkedAt` per data file, app
   settings, sync baselines), `data/<gameVersion>/<region>/<id>.lua` and
   `data/<gameVersion>/community.lua` (gunzipped cache), `kcef-bundle/` and `kcef-cache/` (the browser),
   `updates/` (downloaded installers).

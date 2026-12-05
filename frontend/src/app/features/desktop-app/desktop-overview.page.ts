@@ -145,7 +145,7 @@ type ActivityRow = Readonly<{ at: number; text: string }>;
         >
           Your installs
         </h2>
-        @if (sync.status()?.wowFolder; as folder) {
+        @if (sync.sharedWowFolder(); as folder) {
           <app-folder-path class="max-w-md flex-1 text-on-surface-variant" [path]="folder" />
         }
       </div>

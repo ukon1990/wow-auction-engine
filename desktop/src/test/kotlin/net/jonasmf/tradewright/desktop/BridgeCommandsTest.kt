@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -25,13 +26,15 @@ class BridgeCommandsTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ui = FakeUi()
     private lateinit var commands: BridgeCommands
+    private var candidates = emptyList<Path>()
 
     @BeforeEach
     fun setUp() {
         val config = testConfig(temp.resolve("home"))
         val store = SettingsStore(config.settingsFile)
-        store.update { it.copy(wowFolder = fakeWowFolder(temp).toString()) }
-        val core = AppCore(config, store, Installation(InstallKind.DEVELOPMENT, Path.of("java")), scope, ui, gameRunning = { false })
+        store.update { it.copy(installFolders = allFolders(fakeWowFolder(temp))) }
+        val installation = Installation(InstallKind.DEVELOPMENT, Path.of("java"))
+        val core = AppCore(config, store, installation, scope, ui, gameRunning = { false }, wowFolderCandidates = { candidates })
         commands = BridgeCommands(core)
     }
 
@@ -77,6 +80,31 @@ class BridgeCommandsTest {
         assertEquals(400, refused("""{"command":"setSettings","syncPersonal":"yes"}"""))
         assertEquals(400, refused("""{"command":"session"}"""))
         assertEquals(400, refused("""{"command":"setSyncBaseline","installId":"retail","account":"ACCOUNT#1","importId":"7","localModifiedAt":1}"""))
+    }
+
+    @Test
+    fun `saves only detected folders, per game version, for versions they hold`() {
+        val both = fakeWowFolder(temp.resolve("both"))
+        val retailOnly = Files.createDirectories(temp.resolve("other/World of Warcraft/_retail_/WTF")).parent.parent
+        assertEquals(400, refused("""{"command":"setWowFolders","folders":{"retail":"$both"}}"""))
+        candidates = listOf(both, retailOnly, temp.resolve("missing"))
+
+        val detected = run("""{"command":"detectWowFolders"}""").jsonArray.map { it.jsonObject.getValue("path").jsonPrimitive.content }
+        assertEquals(setOf(both.toRealPath().toString(), retailOnly.toRealPath().toString()), detected.toSet())
+        assertEquals(400, refused("""{"command":"setWowFolders","folders":{"forever":"${retailOnly.toRealPath()}"}}"""))
+        assertEquals(400, refused("""{"command":"setWowFolders","folders":{"retail":"${temp.toRealPath()}"}}"""))
+        assertEquals(400, refused("""{"command":"setWowFolders","folders":{"ptr":"${both.toRealPath()}"}}"""))
+        assertEquals(400, refused("""{"command":"setWowFolders","folders":{}}"""))
+
+        val installs =
+            run("""{"command":"setWowFolders","folders":{"retail":"${retailOnly.toRealPath()}","forever":"${both.toRealPath()}"}}""")
+                .jsonArray
+                .map { it.jsonObject }
+        assertEquals(listOf("retail", "forever"), installs.map { it.getValue("id").jsonPrimitive.content })
+        assertEquals(retailOnly.toRealPath().resolve("_retail_").toString(), installs[0].getValue("path").jsonPrimitive.content)
+        val folders = run("""{"command":"status"}""").jsonObject.getValue("wowFolders").jsonObject
+        assertEquals(both.toRealPath().toString(), folders.getValue("forever").jsonPrimitive.content)
+        assertEquals(400, refused("""{"command":"chooseWowFolder","gameVersion":"ptr"}"""))
     }
 
     @Test

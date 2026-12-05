@@ -7815,7 +7815,6 @@
       <trans-unit id="desktopApp.app.current" datatype="html"><source>This is the latest version.</source><target>Это последняя версия.</target></trans-unit>
       <trans-unit id="desktopApp.app.startWithSystem" datatype="html"><source>Start with your computer</source><target>Запускать вместе с компьютером</target></trans-unit>
       <trans-unit id="desktopApp.wow.title" datatype="html"><source> World of Warcraft </source><target> World of Warcraft </target></trans-unit>
-      <trans-unit id="desktopApp.wow.choose" datatype="html"><source> Choose World of Warcraft folder </source><target> Выбрать папку World of Warcraft </target></trans-unit>
       <trans-unit id="desktopApp.wow.change" datatype="html"><source> Change </source><target> Изменить </target></trans-unit>
       <trans-unit id="desktopApp.wow.noSupported" datatype="html"><source> This folder has no Retail or Forever install. Tradewright does not support MoP Classic yet. Choose another folder with Change. </source><target> В этой папке нет установки Retail или Forever. Tradewright пока не поддерживает MoP Classic. Выберите другую папку кнопкой «Изменить». </target></trans-unit>
       <trans-unit id="desktopApp.market.intro" datatype="html"><source> The app downloads prices for these auction houses into Tradewright. The game reads them at login or /reload. </source><target> Приложение загружает в Tradewright цены этих аукционов. Игра читает их при входе или после /reload. </target></trans-unit>
@@ -7979,7 +7978,17 @@
       <trans-unit id="desktopApp.setup.folderHint" datatype="html"><source>The folder that holds _retail_ and _forever_.</source><target>Папка, в которой находятся _retail_ и _forever_.</target></trans-unit>
       <trans-unit id="desktopApp.setup.install" datatype="html"><source> Install addons </source><target> Установить аддоны </target></trans-unit>
       <trans-unit id="desktopApp.setup.installs" datatype="html"><source> Installs found </source><target> Найденные установки </target></trans-unit>
-      <trans-unit id="desktopApp.setup.noFolder" datatype="html"><source>No folder found yet.</source><target>Папка пока не найдена.</target></trans-unit>
+      <trans-unit id="desktopApp.folders.searching" datatype="html"><source> Looking for World of Warcraft folders… </source><target> Поиск папок World of Warcraft… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.none" datatype="html"><source> No World of Warcraft folder found. </source><target> Папка World of Warcraft не найдена. </target></trans-unit>
+      <trans-unit id="desktopApp.folders.mode" datatype="html"><source>How to use the folders</source><target>Как использовать папки</target></trans-unit>
+      <trans-unit id="desktopApp.folders.found" datatype="html"><source> Folders found </source><target> Найденные папки </target></trans-unit>
+      <trans-unit id="desktopApp.folders.use" datatype="html"><source>Use this folder</source><target>Использовать эту папку</target></trans-unit>
+      <trans-unit id="desktopApp.folders.usePerGame" datatype="html"><source>Use these folders</source><target>Использовать эти папки</target></trans-unit>
+      <trans-unit id="desktopApp.folders.other" datatype="html"><source> Choose another folder… </source><target> Выбрать другую папку… </target></trans-unit>
+      <trans-unit id="desktopApp.folders.all" datatype="html"><source>Use one folder for all</source><target>Одна папка для всех</target></trans-unit>
+      <trans-unit id="desktopApp.folders.perGame" datatype="html"><source>Choose per game</source><target>Выбрать для каждой игры</target></trans-unit>
+      <trans-unit id="desktopApp.folders.neverPlayed" datatype="html"><source>Never played</source><target>Не запускалась</target></trans-unit>
+      <trans-unit id="desktopApp.folders.lastPlayed" datatype="html"><source>Last played <x id="ago" equiv-text="ago"/></source><target>Последний запуск: <x id="ago" equiv-text="ago"/></target></trans-unit>
       <trans-unit id="desktopApp.setup.route" datatype="html"><source>Set up the app</source><target>Настройка приложения</target></trans-unit>
       <trans-unit id="desktopApp.setup.step" datatype="html"><source>Step <x id="INTERPOLATION" equiv-text="{{ step() }}"/> of 3</source><target>Шаг <x id="INTERPOLATION" equiv-text="{{ step() }}"/> из 3</target></trans-unit>
       <trans-unit id="desktopApp.setup.stepFolder" datatype="html"><source>WoW folder</source><target>Папка WoW</target></trans-unit>

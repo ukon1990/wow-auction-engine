@@ -11,6 +11,7 @@ import { SelectInputComponent, SwitchComponent, TextInputComponent } from '@ui';
 import { DesktopActionsService } from './desktop-actions.service';
 import { DesktopSyncService } from './desktop-sync.service';
 import { FolderPathComponent } from './folder-path.component';
+import { WowFolderChoiceComponent } from './wow-folder-choice.component';
 
 const MAX_DEVICE_NAME = 64;
 const SECTION = 'grid grid-cols-1 rounded-lg border border-white/10 bg-surface-container-low';
@@ -28,6 +29,7 @@ const BUTTON =
     SelectInputComponent,
     SwitchComponent,
     TextInputComponent,
+    WowFolderChoiceComponent,
   ],
   template: `
     <h1
@@ -160,23 +162,30 @@ const BUTTON =
           World of Warcraft
         </h2>
         <div [class]="row">
-          <div class="flex min-w-0 flex-[1_1_16rem] flex-col">
+          <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
             <span class="font-semibold" i18n="@@desktopApp.settings.folder">Game folder</span>
-            @if (sync.status()?.wowFolder; as folder) {
-              <app-folder-path class="text-on-surface-variant" [path]="folder" />
+            @for (folder of folders(); track folder.version) {
+              <div class="flex min-w-0 items-center gap-2 text-on-surface-variant">
+                <span class="shrink-0 text-xs">{{ versionLabel(folder.version) }}</span>
+                <app-folder-path class="min-w-0 flex-1" [path]="folder.path" />
+              </div>
             }
           </div>
           <button
             type="button"
             [class]="button"
-            [disabled]="actions.choosingFolder()"
-            [attr.aria-busy]="actions.choosingFolder()"
-            (click)="actions.chooseFolder()"
+            [attr.aria-expanded]="changingFolders()"
+            (click)="changingFolders.set(!changingFolders())"
             i18n="@@desktopApp.wow.change"
           >
             Change
           </button>
         </div>
+        @if (changingFolders()) {
+          <div class="border-t border-white/5 px-4 py-3.5">
+            <app-wow-folder-choice (saved)="changingFolders.set(false)" />
+          </div>
+        }
         @if (actions.errors().wow; as message) {
           <p
             class="mx-4 mb-3 rounded-md border border-error/30 bg-error/10 px-3 py-2 text-sm text-error"
@@ -378,6 +387,13 @@ export class DesktopSettingsPage {
     () => this.sync.settings()?.deviceName || this.sync.status()?.deviceName || '',
   );
   protected readonly renaming = signal(false);
+  protected readonly changingFolders = signal(false);
+  protected readonly folders = computed(() =>
+    Object.entries(this.sync.status()?.wowFolders ?? {}).map(([version, path]) => ({
+      version,
+      path,
+    })),
+  );
   protected readonly name = signal('');
   protected readonly nameError = computed(() => {
     const length = this.name().trim().length;

@@ -7,12 +7,23 @@ export type DesktopGameVersion = 'retail' | 'forever' | 'classic';
 export type DesktopStatus = Readonly<{
   appVersion: string;
   os: string;
-  wowFolder: string | null;
+  /** The chosen WoW folder per game version (never saved without the player's choice). */
+  wowFolders: DesktopWowFolders;
   updateAvailable: boolean;
   latestAppVersion: string | null;
   /** This computer, for the uploads' "from <deviceName>". */
   deviceId: string;
   deviceName: string;
+}>;
+
+/** A WoW folder (the one that holds `_retail_`, …) per game version. */
+export type DesktopWowFolders = Readonly<Partial<Record<DesktopGameVersion, string>>>;
+
+/** A WoW folder found on this computer; `lastPlayedAt` (epoch seconds) is null when never played. */
+export type DesktopWowFolderCandidate = Readonly<{
+  path: string;
+  installs: readonly Readonly<{ gameVersion: DesktopGameVersion; lastPlayedAt: number | null }>[];
+  lastPlayedAt: number | null;
 }>;
 
 /** What the player's data looked like at the last two-way sync of an account. */
@@ -85,7 +96,12 @@ export type DesktopEvent =
 
 type Commands = {
   status: { args: Record<string, never>; result: DesktopStatus };
-  chooseWowFolder: { args: Record<string, never>; result: readonly DesktopInstall[] };
+  detectWowFolders: { args: Record<string, never>; result: readonly DesktopWowFolderCandidate[] };
+  setWowFolders: { args: { folders: DesktopWowFolders }; result: readonly DesktopInstall[] };
+  chooseWowFolder: {
+    args: { gameVersion?: DesktopGameVersion };
+    result: readonly DesktopInstall[];
+  };
   installs: { args: Record<string, never>; result: readonly DesktopInstall[] };
   readSavedVariables: {
     args: { installId: string; account: string };
@@ -198,8 +214,19 @@ export class DesktopBridgeService {
     return this.request('installs');
   }
 
-  chooseWowFolder(): Promise<readonly DesktopInstall[]> {
-    return this.request('chooseWowFolder');
+  /** WoW folders found on this computer, the last played first; nothing is saved. */
+  detectWowFolders(): Promise<readonly DesktopWowFolderCandidate[]> {
+    return this.request('detectWowFolders');
+  }
+
+  /** Saves the player's folder per game version; only folders from the last detection are accepted. */
+  setWowFolders(folders: DesktopWowFolders): Promise<readonly DesktopInstall[]> {
+    return this.request('setWowFolders', { folders });
+  }
+
+  /** The native folder picker for one game version, or for every version the folder holds. */
+  chooseWowFolder(gameVersion?: DesktopGameVersion): Promise<readonly DesktopInstall[]> {
+    return this.request('chooseWowFolder', gameVersion ? { gameVersion } : {});
   }
 
   dataStatus(): Promise<readonly DesktopDataStatus[]> {
