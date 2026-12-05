@@ -353,6 +353,33 @@ describe('RealmSelectionService', () => {
       expect(slugs(createService({}))).toEqual([]);
     });
 
+    it('adds the characters’ realms after the visited ones, but not realms the player removed', () => {
+      const service = createService({});
+      service.select(realmFixture);
+      service.forget(realmFixture);
+      service.select(otherRealm);
+
+      service.addKnown([realmFixture, otherRealm, classicRealm]);
+      expect(slugs(service)).toEqual(['illidan', 'classic-everlook']);
+
+      service.select(realmFixture);
+      service.forget(classicRealm);
+      service.addKnown([realmFixture, classicRealm]);
+      expect(slugs(createService({}))).toEqual([realmFixture.slug, 'illidan']);
+    });
+
+    it('never pushes visited realms out and dismisses what Clear list removed', () => {
+      const service = createService({});
+      for (let index = 0; index < 8; index++)
+        service.select({ ...realmFixture, slug: `r${index}` });
+      service.addKnown([otherRealm]);
+      expect(slugs(service)).not.toContain('illidan');
+
+      service.clearRecent();
+      service.addKnown([{ ...realmFixture, slug: 'r3' }, otherRealm]);
+      expect(slugs(service)).toEqual(['illidan']);
+    });
+
     it('works without storage', () => {
       vitest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('disabled');

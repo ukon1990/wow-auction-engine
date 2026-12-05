@@ -39,6 +39,7 @@ import {
   readTradewrightFilesInWorker,
 } from '../../../utilities/process';
 import { CurseforgeLinkComponent } from '@shared/curseforge-link/curseforge-link.component';
+import { CharacterRealm, characterRealms, findRealm } from '../../desktop-app/desktop-houses';
 import { AddonDataFrameComponent } from './addon-data-frame.component';
 
 const REGIONS = Object.values(AddonImportRequest.RegionEnum);
@@ -65,6 +66,7 @@ export class AddonDataPage {
   private readonly toast = inject(ToastService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly uploader = inject(AddonUploadService);
+  private readonly realmSelection = inject(RealmSelectionService);
 
   protected readonly files = signal<readonly File[]>([]);
   protected readonly upload = signal<TradewrightUpload | null>(null);
@@ -72,9 +74,7 @@ export class AddonDataPage {
   protected readonly readError = signal<string | null>(null);
   protected readonly personal = signal(true);
   protected readonly contribute = signal(false);
-  protected readonly region = signal<string>(
-    inject(RealmSelectionService).selected()?.region ?? 'eu',
-  );
+  protected readonly region = signal<string>(this.realmSelection.selected()?.region ?? 'eu');
   /** The player's ruleset choices; realms whose characters all carry one in the files are prefilled. */
   private readonly chosenRulesets = signal<Readonly<Partial<Record<string, string>>>>({});
   private readonly fileRulesets = computed(() => fileRulesets(this.upload()?.characters ?? []));
@@ -215,6 +215,7 @@ export class AddonDataPage {
         },
         (step) => this.uploadStep.set(step),
       );
+      void this.rememberRealms(characterRealms(upload, this.rulesets()), this.region());
       this.files.set([]);
       this.upload.set(null);
     } catch (cause) {
@@ -240,6 +241,12 @@ export class AddonDataPage {
         $localize`:@@addonData.history.deleteError:The import could not be deleted. Try again.`,
       );
     }
+  }
+
+  /** The characters' realms join the recent realms of the realm picker (`addKnown`). */
+  private async rememberRealms(refs: readonly CharacterRealm[], region: string): Promise<void> {
+    const catalogue = await this.realmSelection.ensureCatalogLoaded().catch(() => []);
+    this.realmSelection.addKnown(refs.flatMap((ref) => findRealm(ref, region, catalogue) ?? []));
   }
 
   private async loadImports(): Promise<void> {

@@ -11,6 +11,9 @@ const STORAGE_KEY = 'wae.selectedRealm';
 const FACTION_STORAGE_KEY = 'wae.preferredFaction';
 const RECENT_STORAGE_KEY = 'wae.recentRealms';
 const MAX_RECENT = 8;
+/** Realms the player removed from the recent list; addon data does not add them back. */
+const DISMISSED_STORAGE_KEY = 'wae.dismissedRealms';
+const MAX_DISMISSED = 100;
 const VALID_SLUG = /^[a-z0-9-]+$/i;
 
 /** Sections MoP Classic lacks (`craftingAvailableGuard`); switching there opens its auctions. */
@@ -41,6 +44,10 @@ function composeMarketDataVersion(detail: RealmDetail): string {
   const ah = detail.auctionHouse?.lastModified ?? '';
   const commodity = detail.commodity?.lastModified ?? '';
   return `ah=${ah}|commodity=${commodity}`;
+}
+
+function realmKey(realm: Pick<Realm, 'region' | 'slug'>): string {
+  return `${realm.region}/${realm.slug.toLowerCase()}`;
 }
 
 function toRegionEnum(region: string): Realm.RegionEnum | null {
@@ -220,11 +227,27 @@ export class RealmSelectionService {
 
   /** Removes [realm] from the recent realms. */
   forget(realm: Realm): void {
+    this.dismiss([realm]);
     this.setRecent(this.recentSignal().filter((entry) => !this.sameRealm(entry, realm)));
   }
 
   clearRecent(): void {
+    this.dismiss(this.recentSignal());
     this.setRecent([]);
+  }
+
+  /**
+   * Adds the realms of the player's characters (from their addon data) after the visited ones while there is room,
+   * leaving out realms the player removed from the list.
+   */
+  addKnown(realms: readonly Realm[]): void {
+    const dismissed = new Set(this.readDismissed());
+    const known = realms.filter(
+      (realm) =>
+        !dismissed.has(realmKey(realm)) &&
+        !this.recentSignal().some((entry) => this.sameRealm(entry, realm)),
+    );
+    if (known.length) this.setRecent([...this.recentSignal(), ...known]);
   }
 
   /**
@@ -314,6 +337,11 @@ export class RealmSelectionService {
   }
 
   private addRecent(realm: Realm): void {
+    // Visiting a realm the player removed earlier lets addon data list it again.
+    const dismissed = this.readDismissed();
+    if (dismissed.includes(realmKey(realm))) {
+      this.writeDismissed(dismissed.filter((key) => key !== realmKey(realm)));
+    }
     this.setRecent([
       realm,
       ...this.recentSignal().filter((entry) => !this.sameRealm(entry, realm)),
@@ -329,6 +357,24 @@ export class RealmSelectionService {
       name,
     }));
     this.writeStorage(RECENT_STORAGE_KEY, JSON.stringify(stored));
+  }
+
+  private dismiss(realms: readonly Realm[]): void {
+    const keys = realms.map(realmKey);
+    this.writeDismissed([...keys, ...this.readDismissed().filter((key) => !keys.includes(key))]);
+  }
+
+  private readDismissed(): string[] {
+    try {
+      const parsed: unknown = JSON.parse(this.readStorage(DISMISSED_STORAGE_KEY) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeDismissed(keys: readonly string[]): void {
+    this.writeStorage(DISMISSED_STORAGE_KEY, JSON.stringify(keys.slice(0, MAX_DISMISSED)));
   }
 
   /** Null when nothing was saved yet (or storage is unavailable), so the old single selection can seed the list. */

@@ -120,6 +120,7 @@ function provideDesktopState({
       useValue: {
         selected: signal({ region: 'eu' }),
         ensureCatalogLoaded: () => Promise.resolve([DRAENOR.realm, NIGHTSLAYER_HORDE.realm]),
+        addKnown: vi.fn(),
       },
     },
     {
@@ -154,6 +155,8 @@ describe('DesktopSyncService', () => {
       { region: 'eu', auctionHouseId: 1305 },
       { region: 'eu', auctionHouseId: -3 },
     ]);
+    // The characters' realms also join the realm picker's recent realms.
+    expect(TestBed.inject(RealmSelectionService).addKnown).toHaveBeenCalledWith([DRAENOR.realm]);
   });
 
   it('asks the ruleset of Forever realms the files lack, then derives their houses', async () => {

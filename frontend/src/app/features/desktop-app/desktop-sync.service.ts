@@ -374,6 +374,7 @@ export class DesktopSyncService {
           return realm ? this.realmDetail(region, realm.slug) : Promise.resolve(null);
         }),
       );
+      this.realmSelection.addKnown(details.flatMap((detail) => (detail ? [detail.realm] : [])));
       const derived = uniqueHouses(
         details.flatMap((detail) => (detail ? housesOfRealm(detail) : [])),
       );

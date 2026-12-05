@@ -79,13 +79,19 @@ async function setup(imports: AddonImport[] = []) {
     putAddonSettings: vi.fn((settings: { preferOwnSaleRates: boolean }) => of(settings)),
   };
   const confirm = vi.fn<ConfirmDialogService['confirm']>(() => Promise.resolve(true));
+  const realmSelection = {
+    selected: signal({ region: 'us' }),
+    ensureCatalogLoaded: () =>
+      Promise.resolve([{ region: 'us', slug: 'draenor', name: 'Draenor', gameVersion: 'retail' }]),
+    addKnown: vi.fn(),
+  };
   TestBed.configureTestingModule({
     imports: [AddonDataPage],
     providers: [
       provideRouter([]),
       { provide: ConfirmDialogService, useValue: { confirm } },
       { provide: AddonDataApiService, useValue: api },
-      { provide: RealmSelectionService, useValue: { selected: signal({ region: 'us' }) } },
+      { provide: RealmSelectionService, useValue: realmSelection },
     ],
   });
   const fixture = TestBed.createComponent(AddonDataPage);
@@ -104,7 +110,7 @@ async function setup(imports: AddonImport[] = []) {
         candidate.textContent?.includes(name) ||
         candidate.getAttribute('aria-label')?.includes(name),
     )!;
-  return { api, confirm, fixture, element, show, button };
+  return { api, confirm, fixture, element, show, button, realmSelection };
 }
 
 describe('AddonDataPage', () => {
@@ -265,8 +271,20 @@ describe('AddonDataPage', () => {
     );
   });
 
+  it('adds the characters’ realms to the recent realms after an upload', async () => {
+    const { show, button, fixture, realmSelection } = await setup();
+    await show(tradewrightUpload());
+
+    button('Upload').click();
+    await fixture.whenStable();
+
+    expect(realmSelection.addKnown).toHaveBeenCalledWith([
+      expect.objectContaining({ region: 'us', slug: 'draenor' }),
+    ]);
+  });
+
   it('removes a half-finished import and explains a blocked contributor', async () => {
-    const { api, element, show, button, fixture } = await setup();
+    const { api, element, show, button, fixture, realmSelection } = await setup();
     api.completeAddonImport.mockReturnValueOnce(throwError(() => new Error('offline')));
     await show(tradewrightUpload());
     button('Upload').click();
@@ -282,6 +300,7 @@ describe('AddonDataPage', () => {
     await fixture.whenStable();
     expect(api.deleteAddonImport).toHaveBeenCalledOnce();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('blocked');
+    expect(realmSelection.addKnown).not.toHaveBeenCalled();
   });
 
   it('deletes an import from the history only after the destructive confirm', async () => {

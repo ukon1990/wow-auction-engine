@@ -14,12 +14,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -65,6 +67,8 @@ fun ConfirmDialog(request: ConfirmRequest) {
         // Cancel has focus, as in the site's dialog (Enter or Space answers).
         val cancelFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { cancelFocus.requestFocus() }
+        // The window's own background shows while it is still being sized to the content: paint it too.
+        SideEffect { window.background = java.awt.Color(surface.toArgb(), true) }
         Column(
             Modifier.width(448.dp).background(surface).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
