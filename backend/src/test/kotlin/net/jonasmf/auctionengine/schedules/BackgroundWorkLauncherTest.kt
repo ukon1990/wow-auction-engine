@@ -1,10 +1,14 @@
 package net.jonasmf.auctionengine.schedules
 
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -69,9 +73,9 @@ class BackgroundWorkLauncherTest {
             }
         }
 
-        assertTrue(launcher.launchSingleFlight(running, "task", WorkPriority.STATS, task))
+        assertTrue(launcher.launchSingleFlight(running, "task", WorkPriority.STATS, block = task))
         assertTrue(started.await(5, TimeUnit.SECONDS))
-        repeat(3) { assertFalse(launcher.launchSingleFlight(running, "task", WorkPriority.STATS, task)) }
+        repeat(3) { assertFalse(launcher.launchSingleFlight(running, "task", WorkPriority.STATS, block = task)) }
         release.countDown()
 
         awaitIdle(running)
@@ -92,5 +96,41 @@ class BackgroundWorkLauncherTest {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
         while (running.get() && System.nanoTime() < deadline) Thread.sleep(10)
         assertFalse(running.get())
+    }
+
+    @Test
+    fun `runs are recorded with their outcome and reported changes`() {
+        val runs = mockk<SyncJobRunRepository>(relaxed = true)
+        every { runs.start("ok") } returns 1L
+        every { runs.start("broken") } returns 2L
+        val recorded = BackgroundWorkLauncher({ it.run() }, { _, work -> work.run() }, runs = runs)
+
+        recorded.launchSingleFlight(AtomicBoolean(), "ok", WorkPriority.MAINTENANCE) { recorded.reportChanges(5) }
+        recorded.launchSingleFlight(AtomicBoolean(), "broken", WorkPriority.MAINTENANCE) { error("boom") }
+
+        verify { runs.finish(1L, null, 5) }
+        verify { runs.finish(2L, "boom", null) }
+    }
+
+    @Test
+    fun `startup catch-up can be turned off`() {
+        val ran = AtomicInteger()
+        val off = BackgroundWorkLauncher({ it.run() }, { _, work -> work.run() }, startupCatchUp = false)
+
+        off.launchSingleFlight(AtomicBoolean(), "sync", WorkPriority.MAINTENANCE, Duration.ofHours(1)) { ran.incrementAndGet() }
+
+        assertEquals(0, ran.get())
+    }
+
+    @Test
+    fun `an admin can start a job skipped at startup, but not an unknown one`() {
+        val ran = AtomicInteger()
+        val off = BackgroundWorkLauncher({ it.run() }, { _, work -> work.run() }, startupCatchUp = false)
+        off.launchSingleFlight(AtomicBoolean(), "sync", WorkPriority.MAINTENANCE, Duration.ofHours(1)) { ran.incrementAndGet() }
+
+        assertEquals(0, ran.get())
+        assertEquals(true, off.runNow("sync"))
+        assertEquals(1, ran.get())
+        assertEquals(null, off.runNow("unknown"))
     }
 }

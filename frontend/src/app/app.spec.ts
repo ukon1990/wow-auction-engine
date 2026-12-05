@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 
 import { App } from './app';
 import { RealmSelectionService } from '@core/services/realm-selection.service';
-import { Realm, RealmApiService } from '@api/generated';
+import { HealthApiService, Realm, RealmApiService } from '@api/generated';
 
 const apiStubs = {
   listRealms: () => of([]),
@@ -28,7 +28,11 @@ describe('App', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: RealmApiService, useValue: apiStubs }],
+      providers: [
+        provideRouter([]),
+        { provide: RealmApiService, useValue: apiStubs },
+        { provide: HealthApiService, useValue: { getBlizzardStatus: () => of([]) } },
+      ],
     }).compileComponents();
   });
 

@@ -1,0 +1,28 @@
+type: object
+required: [region, area, status, calls, failures]
+properties:
+    region:
+        type: string
+        description: Region code (eu, us, kr, tw), or global for hosts without one.
+    area:
+        type: string
+        description: >-
+            Blizzard API area: auctions (auction house and commodities), oauth (access token), else the resource after
+            /data/wow/ (connected-realm, item, media, profession, recipe, …).
+    status:
+        type: string
+        enum: [OK, DEGRADED, DOWN]
+        description: >-
+            From the last 10 minutes of calls: DOWN when none succeeded, DEGRADED when more than a fifth failed with
+            server errors, timeouts, rate limits or a missing access token. Client errors (404) never count.
+    calls:
+        type: integer
+        description: Calls in the last 10 minutes.
+    failures:
+        type: integer
+        description: Failed calls in the last 10 minutes (client errors not included).
+    lastSuccessAt:
+        type: string
+        format: date-time
+        nullable: true
+        description: Start of the last minute with a successful call, within the last day.

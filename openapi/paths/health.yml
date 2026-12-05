@@ -20,3 +20,21 @@ health:
             $ref: ../components/headers/correlation-id.yml
           X-Client-Session-ID:
             $ref: ../components/headers/client-session-id.yml
+blizzardStatus:
+  get:
+    tags:
+      - Health
+    operationId: getBlizzardStatus
+    summary: Blizzard auction house API status per region
+    description: >-
+      Whether Blizzard's auction house endpoints answered this backend's calls in the last 10 minutes, the ones whose
+      outage leaves prices stale; cached 30 seconds.
+    responses:
+      "200":
+        description: One entry per region with recent auction calls (area auctions)
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../openapi.yml#/components/schemas/BlizzardRegionStatus"

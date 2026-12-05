@@ -5,14 +5,17 @@ import { ColumnDef, flexRenderComponent } from '@tanstack/angular-table';
 import { TableComponent } from '../../table.component';
 import { CheckboxColumn } from './checkbox-column';
 
-type TestRow = { id: string; value: string };
+type TestRow = { id: string; value: boolean };
 
 @Component({
   imports: [TableComponent],
   template: `<ee-table [columns]="columns" [data]="rows" [getRowId]="getRowId" />`,
 })
 class CheckboxColumnHostComponent {
-  readonly rows: TestRow[] = [{ id: 'row-1', value: 'checked' }];
+  readonly rows: TestRow[] = [
+    { id: 'row-1', value: true },
+    { id: 'row-2', value: false },
+  ];
   readonly columns: ColumnDef<TestRow, unknown>[] = [
     {
       accessorKey: 'value',
@@ -24,7 +27,7 @@ class CheckboxColumnHostComponent {
 }
 
 describe('CheckboxColumn', () => {
-  it('renders the cell value inside a table', async () => {
+  it('ticks the box for true cells only', async () => {
     await TestBed.configureTestingModule({
       imports: [CheckboxColumnHostComponent],
     }).compileComponents();
@@ -32,9 +35,9 @@ describe('CheckboxColumn', () => {
     const fixture = TestBed.createComponent(CheckboxColumnHostComponent);
     await fixture.whenStable();
 
-    const checkbox = fixture.nativeElement.querySelector(
-      'input[type="checkbox"]',
-    ) as HTMLInputElement | null;
-    expect(checkbox?.value).toBe('checked');
+    const boxes = [
+      ...fixture.nativeElement.querySelectorAll('input[type="checkbox"]'),
+    ] as HTMLInputElement[];
+    expect(boxes.map((box) => box.checked)).toEqual([true, false]);
   });
 });

@@ -8012,6 +8012,42 @@
       <trans-unit id="desktopView.signIn" datatype="html"><source>Sign in to use the app</source><target>앱을 사용하려면 로그인하세요</target></trans-unit>
       <trans-unit id="desktopView.website" datatype="html"><source>Website</source><target>웹사이트</target></trans-unit>
       <trans-unit id="login.desktopApp" datatype="html"><source> Until you sign in, the app only checks for its own updates. It does not read your game folder or download market data. </source><target> 로그인하기 전까지 앱은 자체 업데이트만 확인합니다. 게임 폴더를 읽거나 시장 데이터를 내려받지 않습니다. </target></trans-unit>
+      <trans-unit id="blizzardStatus.down" datatype="html"><source>Blizzard&apos;s auction house data for <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> is not coming through, so prices may be stale.</source><target><x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> 블리자드 경매장 데이터가 들어오지 않아 가격이 오래되었을 수 있습니다.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">31,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.degraded" datatype="html"><source>Blizzard&apos;s auction house data for <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> often fails to load, so prices may update late.</source><target><x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> 블리자드 경매장 데이터를 자주 불러오지 못해 가격이 늦게 갱신될 수 있습니다.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.lastSuccess" datatype="html"><source>Last successful update <x id="INTERPOLATION" equiv-text="{{ status.lastSuccessAt | date: &apos;shortTime&apos; }}"/>.</source><target>마지막 업데이트 성공 <x id="INTERPOLATION" equiv-text="{{ status.lastSuccessAt | date: &apos;shortTime&apos; }}"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">42,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.dismiss" datatype="html"><source> Dismiss </source><target> 닫기 </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">52,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="table.checkbox.selected" datatype="html"><source>Selected</source><target>선택됨</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/table/columns/checkbox-column/checkbox-column.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="table.checkbox.notSelected" datatype="html"><source>Not selected</source><target>선택 안 됨</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/table/columns/checkbox-column/checkbox-column.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

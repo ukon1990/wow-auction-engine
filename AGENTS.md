@@ -127,7 +127,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   game-version selector (`gameVersion` query param, default from the selected realm). Expansion ranges apply to retail
   and to MoP Classic items up to Mists of Pandaria.
   The status page also shows server-side performance history (charts, warnings, per-route and per-SQL statistics),
-  database storage and counters, a Background tab (map picture builds with resume and full rebuild, failed
+  database storage and counters, a Background tab (sync jobs: latest run per background job and one job's history
+  from `sync_job_run`, with the Blizzard API status per region; map picture builds with resume and full rebuild, failed
   Blizzard media fetches with retry, on-demand S3 storage per prefix), and an optional floating mini monitor on every page
   ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)). The analytics page shows cookieless, anonymous usage
   (visitors, pages, features, game versions, realms, countries, Web Vitals, round trips, errors) and persisted
@@ -137,7 +138,15 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   on their own 3-thread lane, all other jobs one at a time, stats before maintenance: `schedules/BackgroundWorkLauncher.kt`), a nightly
   refresh of community sale rates and salvage yields from contributed Tradewright data (`contrib_sale_stat`,
   `contrib_salvage_stat`)
-  (`schedules/`, `auction/`), health at `GET /api/health`. After each Retail or Forever house update a public gzip
+  (`schedules/`, `auction/`), health at `GET /api/health`. Every run is recorded in `sync_job_run` (start, finish,
+  status, rows changed, error; 14 days). After a restart the startup runs of connected realms, items, TSM, media,
+  professions, cleanups and analytics retention start only when the job has no successful run within its interval
+  and no attempt in the last 15 minutes (so a job that crashes the server cannot loop; admins start any job with
+  "Run now", `POST /api/admin/background/sync-jobs/{job}/run`) (`app.scheduling.startup-catch-up`, `WAE_STARTUP_CATCH_UP`, default true; false skips them all). Blizzard API
+  calls are counted per minute, region and area (`blizzard_api_status_minute`, 30 days); `GET /api/status/blizzard`
+  derives OK/DEGRADED/DOWN per region from the auction endpoints over the last 10 minutes (admins see every API area,
+  `GET /api/admin/background/blizzard-api`), and the site header shows a dismissible notice when the selected realm's
+  region is not OK. After each Retail or Forever house update a public gzip
   Lua file of its market (`addon-data/v1/…` on S3) is written for the `Tradewright_Data` addon, and nightly one
   community file per game version from the contributed sightings
   ([`docs/addon-data-export.md`](docs/addon-data-export.md)). Seeds the preset default dashboards on start when none
@@ -182,6 +191,8 @@ Feature areas. This list is also the coverage checklist for the manual-testing s
   `WAE_ANALYTICS_TRACE_RETENTION`, `WAE_ANALYTICS_TRACE_MAX_ROWS`, `WAE_ANALYTICS_TRACE_SLOW_MS`,
   `WAE_ANALYTICS_TRACE_SAMPLE_RATE`, `WAE_TRACING_ENABLED`, `WAE_ANALYTICS_MAX_EVENTS_PER_MINUTE` and the optional country database
   `WAE_ANALYTICS_GEOIP_DATABASE` (backend).
+- `WAE_STARTUP_CATCH_UP` (backend, default true): run background jobs once at startup when they are due (no recent
+  success, no attempt in 15 minutes); false skips them ([`docs/admin-monitoring.md`](docs/admin-monitoring.md)).
 - `WAE_WOWHEAD_NPC_NAMES_ENABLED` (backend, default true): hourly Wowhead lookup of names, levels and
   classification of contributed NPCs the addon could not name (dungeon mobs); outbound HTTPS to
   `nether.wowhead.com`, 1 request a second ([`docs/game-maps.md`](docs/game-maps.md)).

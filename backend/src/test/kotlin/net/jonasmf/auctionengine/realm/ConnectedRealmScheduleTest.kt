@@ -1,69 +1,56 @@
 package net.jonasmf.auctionengine.realm
 
-import ch.qos.logback.classic.Logger
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.core.read.ListAppender
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import net.jonasmf.auctionengine.integration.blizzard.AuthService
-import net.jonasmf.auctionengine.realm.ConnectedRealmService
-import org.junit.jupiter.api.Assertions
+import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.schedules.JobLastRuns
+import net.jonasmf.auctionengine.schedules.SyncJobRunRepository
 import org.junit.jupiter.api.Test
-import org.slf4j.LoggerFactory
-import org.springframework.boot.DefaultApplicationArguments
-import reactor.core.publisher.Mono
+import java.time.Duration
+import java.time.Instant
 
 class ConnectedRealmScheduleTest {
-    @Test
-    fun `run triggers connected realm update on startup`() {
-        val authService = mockk<AuthService>()
-        val connectedRealmService = mockk<ConnectedRealmService>()
-        every { authService.ensureToken() } returns Mono.just("token")
-        every { connectedRealmService.updateRealms() } returns Unit
-
-        ConnectedRealmSchedule(authService, connectedRealmService, mockk(relaxed = true))
-            .run(DefaultApplicationArguments())
-
-        verify(exactly = 1) { authService.ensureToken() }
-        verify(exactly = 1) { connectedRealmService.updateRealms() }
-    }
+    private val service = mockk<ConnectedRealmService> { every { updateRealms() } returns 3 }
+    private val runs = mockk<SyncJobRunRepository>(relaxed = true) { every { start(any()) } returns 7L }
+    private val schedule = ConnectedRealmSchedule(service, BackgroundWorkLauncher({ it.run() }, { _, work -> work.run() }, runs = runs))
 
     @Test
-    fun `run logs and continues when startup sync fails`() {
-        val authService = mockk<AuthService>()
-        val connectedRealmService = mockk<ConnectedRealmService>()
-        val listAppender = attachAppender()
-        every { authService.ensureToken() } throws RuntimeException("failure")
+    fun `startup update runs when realms never synced and records the realm count`() {
+        every { runs.lastRuns("connected-realm-update") } returns JobLastRuns(null, null)
 
-        try {
-            ConnectedRealmSchedule(authService, connectedRealmService, mockk(relaxed = true))
-                .run(DefaultApplicationArguments())
+        schedule.updateRealmsAfterStartup()
 
-            val messages = listAppender.list.map(ILoggingEvent::getFormattedMessage)
-            Assertions.assertTrue(
-                messages.any {
-                    it.contains("Connected realm startup synchronization failed.")
-                },
-            )
-            verify(exactly = 1) { authService.ensureToken() }
-            verify(exactly = 0) { connectedRealmService.updateRealms() }
-        } finally {
-            detachAppender(listAppender)
-        }
+        verify(exactly = 1) { service.updateRealms() }
+        verify { runs.finish(7L, null, 3) }
     }
 
-    private fun attachAppender(): ListAppender<ILoggingEvent> {
-        val logger = LoggerFactory.getLogger(ConnectedRealmSchedule::class.java) as Logger
-        return ListAppender<ILoggingEvent>().also {
-            it.start()
-            logger.addAppender(it)
-        }
+    @Test
+    fun `startup update is skipped when realms synced within the hour`() {
+        every { runs.lastRuns("connected-realm-update") } returns JobLastRuns(Instant.now().minus(Duration.ofMinutes(20)), null)
+
+        schedule.updateRealmsAfterStartup()
+
+        verify(exactly = 0) { service.updateRealms() }
     }
 
-    private fun detachAppender(appender: ListAppender<ILoggingEvent>) {
-        val logger = LoggerFactory.getLogger(ConnectedRealmSchedule::class.java) as Logger
-        logger.detachAppender(appender)
-        appender.stop()
+    @Test
+    fun `hourly update always runs`() {
+        every { runs.lastRuns(any()) } returns JobLastRuns(Instant.now(), Instant.now())
+
+        schedule.updateRealms()
+
+        verify(exactly = 1) { service.updateRealms() }
+    }
+
+    @Test
+    fun `a failed or interrupted startup run backs off for 15 minutes, then runs again`() {
+        every { runs.lastRuns("connected-realm-update") } returns JobLastRuns(null, Instant.now().minus(Duration.ofMinutes(5)))
+        schedule.updateRealmsAfterStartup()
+        verify(exactly = 0) { service.updateRealms() }
+
+        every { runs.lastRuns("connected-realm-update") } returns JobLastRuns(null, Instant.now().minus(Duration.ofMinutes(20)))
+        schedule.updateRealmsAfterStartup()
+        verify(exactly = 1) { service.updateRealms() }
     }
 }

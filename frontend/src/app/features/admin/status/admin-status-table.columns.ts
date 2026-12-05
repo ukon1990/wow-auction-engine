@@ -26,6 +26,9 @@ export const right = (gridTrack = 'minmax(6rem, 1fr)'): AdminStatusColumnMeta =>
 });
 /** One line with an ellipsis and the full text on hover. */
 export const truncated = () => flexRenderComponent(AdminTruncatedCellComponent);
+/** Local date and time, or `-`. */
+export const dateTime = (value: string | null | undefined) =>
+  value ? new Date(value).toLocaleString() : '-';
 const ms = (value: number) => `${formatNumber(Math.round(value * 10) / 10)} ms`;
 const time = (value: string) => new Date(value).toLocaleTimeString();
 const percent = (value: number | null | undefined) =>

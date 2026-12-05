@@ -21,6 +21,16 @@ import {
 } from '@api/generated';
 import { ConfirmDialogService } from '@core/services/confirm-dialog.service';
 import { formatBytes, formatNumber } from './admin-status-charts';
+import { AdminSyncJobsPanelComponent } from './admin-sync-jobs-panel.component';
+import { AdminPagedTableComponent } from './admin-paged-table.component';
+import { PaginationState, TableComponent } from '@ui';
+import {
+  MediaFailureRow,
+  createMapBuildColumns,
+  createMapFailureColumns,
+  createMediaFailureColumns,
+  createStoragePrefixColumns,
+} from './admin-background-table.columns';
 
 const MAP_POLL_MS = 5_000;
 const STORAGE_POLL_MS = 2_000;
@@ -33,7 +43,13 @@ type GameVersion = AdminMapBuildRequest.GameVersionEnum;
 /** Background downloads: map picture builds, failed Blizzard media fetches and S3 storage; each with its controls. */
 @Component({
   selector: 'app-admin-background-panel',
-  imports: [DatePipe, FormsModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    AdminSyncJobsPanelComponent,
+    AdminPagedTableComponent,
+    TableComponent,
+  ],
   templateUrl: './admin-background-panel.component.html',
   host: { class: 'grid gap-6' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +76,28 @@ export class AdminBackgroundPanelComponent {
   protected readonly pages = computed(() =>
     Math.max(1, Math.ceil((this.media()?.total ?? 0) / PAGE_SIZE)),
   );
+  protected readonly mediaRows = computed<MediaFailureRow[]>(() =>
+    (this.media()?.rows ?? []).map((row) => ({
+      ...row,
+      selected: this.selected().has(this.rowKey(row)),
+    })),
+  );
+  protected readonly mediaPagination = computed<PaginationState>(() => ({
+    page: this.mediaPage(),
+    pageSize: PAGE_SIZE,
+    totalItems: this.media()?.total ?? 0,
+    totalPages: this.pages(),
+  }));
+  protected readonly mapBuildColumns = createMapBuildColumns();
+  protected readonly mapFailureColumns = createMapFailureColumns();
+  protected readonly mediaColumns = createMediaFailureColumns();
+  protected readonly storageColumns = createStoragePrefixColumns(
+    (bytes) => this.share(bytes),
+    (bytes) => this.monthlyCost(bytes),
+  );
+  /** Includes the selection so a toggled row renders again (table cells do not track row data). */
+  protected readonly mediaRowId = (row: MediaFailureRow): string =>
+    `${this.rowKey(row)}:${row.selected}`;
 
   protected readonly storage = signal<AdminStorageReport | null>(null);
   protected readonly storageTotal = computed(() =>
@@ -216,10 +254,6 @@ export class AdminBackgroundPanelComponent {
   protected share(bytes: number): string {
     const total = this.storageTotal();
     return total ? `${((bytes / total) * 100).toFixed(1)}%` : '-';
-  }
-
-  protected progress(done: number, total: number): number {
-    return total ? Math.min(100, Math.round((done / total) * 100)) : 0;
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

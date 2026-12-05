@@ -1,6 +1,7 @@
 package net.jonasmf.auctionengine.config
 
 import io.micrometer.observation.ObservationRegistry
+import net.jonasmf.auctionengine.health.BlizzardApiStatusTracker
 import net.jonasmf.auctionengine.integration.blizzard.authHeaderFilterFunction
 import net.jonasmf.auctionengine.interceptor.correlationHeadersFilter
 import net.jonasmf.auctionengine.integration.blizzard.AuthService
@@ -35,9 +36,13 @@ class WebClientConfig(
     fun webClientBuilder(): WebClient.Builder = blizzardWebClientBuilder(observations)
 
     @Bean
-    fun webClientWithAuth(authService: AuthService): WebClient =
+    fun webClientWithAuth(
+        authService: AuthService,
+        apiStatus: BlizzardApiStatusTracker,
+    ): WebClient =
         webClientBuilder()
             .filter(correlationHeadersFilter())
+            .filter(apiStatus.filter())
             .filter(authHeaderFilterFunction(authService, blizzardApiProperties))
             .build()
 }

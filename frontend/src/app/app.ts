@@ -20,6 +20,7 @@ import { realmHeaderLabel } from '@core/utils/forever-realm';
 import { LocaleService } from '@core/services/locale.service';
 import { AppLocale, isAppLocale } from '@core/services/locale-support';
 import { ToastRegion } from '@core/components/toast-region/toast-region';
+import { BlizzardStatusBannerComponent } from '@core/components/blizzard-status-banner/blizzard-status-banner.component';
 import { ItemDetailModalHostComponent } from '@shared/item-detail-modal/item-detail-modal.host';
 import { AdminMonitorWidgetComponent } from '@features/admin/status/admin-monitor-widget.component';
 import { FactionSwitcherComponent } from '@core/components/faction-switcher/faction-switcher.component';
@@ -51,6 +52,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
     DesktopViewSwitchComponent,
     DesktopSyncChipComponent,
     DesktopConflictDialogComponent,
+    BlizzardStatusBannerComponent,
   ],
   template: `
     <div
@@ -117,6 +119,7 @@ const FALLBACK_CHARACTER: CharacterSummary = {
           new realms, so pick another one under Change realm.
         </p>
       }
+      <app-blizzard-status-banner />
       <div class="flex min-h-0 min-w-0 flex-1 flex-col phone:flex-auto">
         <router-outlet />
       </div>

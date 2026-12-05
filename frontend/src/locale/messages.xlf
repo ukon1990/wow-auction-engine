@@ -594,84 +594,84 @@
         <source>Adventurer</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.fallbackCharacter.realm" datatype="html">
         <source>No realm selected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.skipToMain" datatype="html">
         <source>Skip to main content</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">66,68</context>
+          <context context-type="linenumber">68,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.realmInactive" datatype="html">
         <source> Blizzard reports almost no auctions on this realm. Most MoP Classic players moved to the new realms, so pick another one under Change realm. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">116,118</context>
+          <context context-type="linenumber">118,120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.lastModified.updated" datatype="html">
         <source>Updated <x id="age" equiv-text="age"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.lastModified.realmAndCommoditiesAge" datatype="html">
         <source>Auctions <x id="realmAge" equiv-text="realm"/> · Commodities <x id="commoditiesAge" equiv-text="commodities"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.lastModified.shortMinutes" datatype="html">
         <source><x id="minutes" equiv-text="minutes"/> min</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.lastModified.shortHours" datatype="html">
         <source><x id="hours" equiv-text="hours"/> h</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.lastModified.shortDays" datatype="html">
         <source><x id="days" equiv-text="Math.round(hours / 24)"/> d</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.lastModified.realmAndCommodities" datatype="html">
         <source>Realm <x id="realmTime" equiv-text="realm"/> · Commodities <x id="commoditiesTime" equiv-text="commodities"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">183</context>
+          <context context-type="linenumber">186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.account.openProfile" datatype="html">
         <source>Open profile</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">232</context>
+          <context context-type="linenumber">235</context>
         </context-group>
       </trans-unit>
       <trans-unit id="app.account.signIn" datatype="html">
         <source>Sign in</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.ts</context>
-          <context context-type="linenumber">233</context>
+          <context context-type="linenumber">236</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/login/login.page.html</context>
@@ -684,6 +684,34 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/select-realm/select-realm.page.html</context>
           <context context-type="linenumber">32,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.down" datatype="html">
+        <source>Blizzard&apos;s auction house data for <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> is not coming through, so prices may be stale.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">31,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.degraded" datatype="html">
+        <source>Blizzard&apos;s auction house data for <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> often fails to load, so prices may update late.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.lastSuccess" datatype="html">
+        <source>Last successful update <x id="INTERPOLATION" equiv-text="{{ status.lastSuccessAt | date: &apos;shortTime&apos; }}"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">42,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.dismiss" datatype="html">
+        <source> Dismiss </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">52,54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopView.label" datatype="html">
@@ -5981,7 +6009,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">268</context>
+          <context context-type="linenumber">273</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.addons.intro" datatype="html">
@@ -5992,7 +6020,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">165,167</context>
+          <context context-type="linenumber">170,172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.nav.label" datatype="html">
@@ -6066,11 +6094,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">185,186</context>
+          <context context-type="linenumber">190,191</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">269</context>
+          <context context-type="linenumber">274</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-sync.page.ts</context>
@@ -6123,7 +6151,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">41,43</context>
+          <context context-type="linenumber">46,48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.conflict.account" datatype="html">
@@ -6795,56 +6823,56 @@
         <source>Use 1 to 64 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-settings.page.ts</context>
-          <context context-type="linenumber">398</context>
+          <context context-type="linenumber">401</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.step" datatype="html">
         <source>Step <x id="INTERPOLATION" equiv-text="{{ step() }}"/> of 3</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">35,36</context>
+          <context context-type="linenumber">40,41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.steps" datatype="html">
         <source>Setup steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">45,46</context>
+          <context context-type="linenumber">50,51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.folder" datatype="html">
         <source> World of Warcraft folder </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">77,79</context>
+          <context context-type="linenumber">82,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.folderHint" datatype="html">
         <source>The folder that holds _retail_ and _forever_.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">81,83</context>
+          <context context-type="linenumber">86,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.installs" datatype="html">
         <source> Installs found </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">95,97</context>
+          <context context-type="linenumber">100,102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.account" datatype="html">
         <source>Account <x id="INTERPOLATION" equiv-text="{{ install.accounts[0].name }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">109,110</context>
+          <context context-type="linenumber">114,115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.install.notSupported" datatype="html">
         <source>Not supported yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">117,119</context>
+          <context context-type="linenumber">122,124</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/install-card.component.ts</context>
@@ -6852,14 +6880,14 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.install.addonMissing" datatype="html">
         <source>Tradewright is not installed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">123,125</context>
+          <context context-type="linenumber">128,130</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/install-card.component.ts</context>
@@ -6870,56 +6898,56 @@
         <source> Install addons </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">133,134</context>
+          <context context-type="linenumber">138,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.update" datatype="html">
         <source> Update addons </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">148,149</context>
+          <context context-type="linenumber">153,154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.addonCurrent" datatype="html">
         <source>Addon <x id="INTERPOLATION" equiv-text="{{ install.addon.installedVersion }}"/>, up to date</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">154,155</context>
+          <context context-type="linenumber">159,160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.install.accountHint" datatype="html">
         <source>Its characters choose the market data, and its files are uploaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">191,192</context>
+          <context context-type="linenumber">196,197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.back" datatype="html">
         <source> Back </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">229,231</context>
+          <context context-type="linenumber">234,236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.continue" datatype="html">
         <source> Continue </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">239,241</context>
+          <context context-type="linenumber">244,246</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.finish" datatype="html">
         <source> Finish </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">248,250</context>
+          <context context-type="linenumber">253,255</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.setup.stepFolder" datatype="html">
         <source>WoW folder</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/desktop-setup.page.ts</context>
-          <context context-type="linenumber">267</context>
+          <context context-type="linenumber">272</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.state.conflict" datatype="html">
@@ -7468,77 +7496,77 @@
         <source> Looking for World of Warcraft folders… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">74,76</context>
+          <context context-type="linenumber">75,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.none" datatype="html">
         <source> No World of Warcraft folder found. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">78,81</context>
+          <context context-type="linenumber">79,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.mode" datatype="html">
         <source>How to use the folders</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">83,84</context>
+          <context context-type="linenumber">84,85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.found" datatype="html">
         <source> Folders found </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">93,95</context>
+          <context context-type="linenumber">94,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.use" datatype="html">
         <source>Use this folder</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">143,145</context>
+          <context context-type="linenumber">144,146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.usePerGame" datatype="html">
         <source>Use these folders</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">145,147</context>
+          <context context-type="linenumber">146,148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.other" datatype="html">
         <source> Choose another folder… </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">158,161</context>
+          <context context-type="linenumber">159,162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.all" datatype="html">
         <source>Use one folder for all</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">177</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.perGame" datatype="html">
         <source>Choose per game</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">178</context>
+          <context context-type="linenumber">179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.neverPlayed" datatype="html">
         <source>Never played</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">197</context>
+          <context context-type="linenumber">198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="desktopApp.folders.lastPlayed" datatype="html">
         <source>Last played <x id="ago" equiv-text="ago"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/desktop-app/wow-folder-choice.component.ts</context>
-          <context context-type="linenumber">199</context>
+          <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
       <trans-unit id="login.title" datatype="html">
@@ -13240,6 +13268,18 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/utilities/process/game-version-error-message.ts</context>
           <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="table.checkbox.selected" datatype="html"><source>Selected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/table/columns/checkbox-column/checkbox-column.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="table.checkbox.notSelected" datatype="html"><source>Not selected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/table/columns/checkbox-column/checkbox-column.ts</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
     </body>

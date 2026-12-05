@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus
 
 class HealthControllerTest {
     private val runtimeHealthTracker = mockk<RuntimeHealthTracker>()
-    private val controller = HealthController(runtimeHealthTracker)
+    private val controller = HealthController(runtimeHealthTracker, mockk())
 
     @Test
     fun `health endpoint returns no content`() {

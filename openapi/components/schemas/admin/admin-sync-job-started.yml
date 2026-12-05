@@ -1,0 +1,6 @@
+type: object
+required: [started]
+properties:
+    started:
+        type: boolean
+        description: False when the job was already queued or running; a running job then runs once more afterwards.

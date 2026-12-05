@@ -123,3 +123,64 @@ scanStorage:
                     application/json:
                         schema:
                             $ref: "../openapi.yml#/components/schemas/AdminStorageReport"
+getSyncJobs:
+    get:
+        tags:
+            - AdminBackground
+        operationId: getAdminSyncJobs
+        summary: Gets background job runs (Blizzard and TSM syncs, cleanups, statistics)
+        parameters:
+            -   name: job
+                in: query
+                required: false
+                description: One job's latest 50 runs; without it the latest run of every job.
+                schema:
+                    type: string
+        responses:
+            "200":
+                description: Job runs, newest first for one job, else by job name
+                content:
+                    application/json:
+                        schema:
+                            type: array
+                            items:
+                                $ref: "../openapi.yml#/components/schemas/AdminSyncJobRun"
+getBlizzardApiStatus:
+    get:
+        tags:
+            - AdminBackground
+        operationId: getAdminBlizzardApiStatus
+        summary: Gets the Blizzard API status per region and API area
+        responses:
+            "200":
+                description: One entry per region and area with calls in the last 10 minutes or a success in the last day
+                content:
+                    application/json:
+                        schema:
+                            type: array
+                            items:
+                                $ref: "../openapi.yml#/components/schemas/BlizzardRegionStatus"
+runSyncJob:
+    post:
+        tags:
+            - AdminBackground
+        operationId: runAdminSyncJob
+        summary: Starts a background job now, whatever its last run
+        description: >-
+            Runs the job on this backend instance even when its startup run was skipped (not due, or backing off after a
+            failed or interrupted run). A job already running runs once more afterwards.
+        parameters:
+            -   name: job
+                in: path
+                required: true
+                schema:
+                    type: string
+        responses:
+            "202":
+                description: Job queued (started false when it was already queued or running)
+                content:
+                    application/json:
+                        schema:
+                            $ref: "../openapi.yml#/components/schemas/AdminSyncJobStarted"
+            "404":
+                description: This instance has no job with that name

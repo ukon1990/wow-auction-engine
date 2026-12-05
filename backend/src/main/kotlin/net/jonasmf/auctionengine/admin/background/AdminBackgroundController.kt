@@ -11,12 +11,21 @@ import net.jonasmf.auctionengine.generated.model.AdminMediaKind
 import net.jonasmf.auctionengine.generated.model.AdminMediaRetryRequest
 import net.jonasmf.auctionengine.generated.model.AdminMediaRetryResult
 import net.jonasmf.auctionengine.generated.model.AdminStorageReport
+import net.jonasmf.auctionengine.generated.model.AdminSyncJobRun
+import net.jonasmf.auctionengine.generated.model.AdminSyncJobStarted
+import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
+import net.jonasmf.auctionengine.generated.model.BlizzardRegionStatus
+import net.jonasmf.auctionengine.health.BlizzardApiStatusTracker
 import net.jonasmf.auctionengine.media.BlizzardMediaBackfillSchedule
+import net.jonasmf.auctionengine.schedules.SyncJobRunRepository
+import java.time.ZoneOffset
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+
+private const val SYNC_JOB_HISTORY = 50
 
 @RestController
 class AdminBackgroundController(
@@ -24,7 +33,34 @@ class AdminBackgroundController(
     private val mediaFailures: AdminMediaFailureRepository,
     private val mediaBackfill: BlizzardMediaBackfillSchedule,
     private val storage: StorageScanService,
+    private val syncJobRuns: SyncJobRunRepository,
+    private val blizzardApiStatus: BlizzardApiStatusTracker,
+    private val launcher: BackgroundWorkLauncher,
 ) : AdminBackgroundApi {
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun runAdminSyncJob(job: String): ResponseEntity<AdminSyncJobStarted> {
+        val started = launcher.runNow(job) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown job")
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(AdminSyncJobStarted(started))
+    }
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminBlizzardApiStatus(): ResponseEntity<List<BlizzardRegionStatus>> = ResponseEntity.ok(blizzardApiStatus.statuses())
+
+    @PreAuthorize("hasAuthority('admin')")
+    override suspend fun getAdminSyncJobs(job: String?): ResponseEntity<List<AdminSyncJobRun>> =
+        ResponseEntity.ok(
+            (if (job == null) syncJobRuns.latest() else syncJobRuns.history(job, SYNC_JOB_HISTORY)).map {
+                AdminSyncJobRun(
+                    jobName = it.jobName,
+                    startedAt = it.startedAt.atOffset(ZoneOffset.UTC),
+                    status = AdminSyncJobRun.Status.valueOf(it.status),
+                    finishedAt = it.finishedAt?.atOffset(ZoneOffset.UTC),
+                    changes = it.changes,
+                    error = it.error,
+                )
+            },
+        )
+
     @PreAuthorize("hasAuthority('admin')")
     override suspend fun getAdminMapBuilds(): ResponseEntity<AdminMapBuilds> = ResponseEntity.ok(maps.status())
 

@@ -7,6 +7,8 @@
   </p>
 }
 
+<app-admin-sync-jobs-panel />
+
 <section
   class="ee-glass grid gap-4 rounded-lg p-inner-padding"
   aria-labelledby="admin-bg-maps-title"
@@ -16,7 +18,7 @@
       <h2 id="admin-bg-maps-title" class="font-cinzel text-xl font-bold text-primary-container">
         Map pictures
       </h2>
-      <p class="ee-data text-outline">
+      <p class="text-sm text-outline">
         This backend's build queue, refreshed every 5 s. Without map ids, all maps shown for
         contributed places.
       </p>
@@ -59,73 +61,24 @@
     </div>
   </header>
   @if (mapMessage()) {
-    <p class="ee-data text-on-surface" role="status">{{ mapMessage() }}</p>
+    <p class="text-sm text-on-surface" role="status">{{ mapMessage() }}</p>
   }
-  <p class="ee-data text-outline">
+  <p class="text-sm text-outline">
     {{ maps()?.builds?.length ?? 0 }} queued or running · {{ maps()?.failures?.length ?? 0 }} failed
     in the last hour · {{ maps()?.withoutPicture ?? 0 }} without a picture
   </p>
   @if (maps()?.builds?.length) {
-    <table class="w-full text-left text-sm">
-      <caption class="sr-only">
-        Queued and running map builds
-      </caption>
-      <thead class="ee-label text-outline">
-        <tr>
-          <th>Map</th>
-          <th>State</th>
-          <th>Tiles</th>
-          <th>ETA</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (build of maps()!.builds; track build.key) {
-          <tr class="border-t border-white/5">
-            <td class="py-1 font-mono">{{ build.key }}</td>
-            <td>{{ build.startedAt ? 'Running' : 'Queued' }}</td>
-            <td>
-              @if (build.total) {
-                <progress
-                  class="mr-2 align-middle"
-                  max="100"
-                  [value]="progress(build.done, build.total)"
-                ></progress>
-              }
-              {{ formatNumber(build.done) }} / {{ build.total ? formatNumber(build.total) : '?' }}
-              @if (build.kept) {
-                ({{ formatNumber(build.kept) }} kept)
-              }
-            </td>
-            <td>{{ build.etaSeconds != null ? build.etaSeconds + ' s' : '-' }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <app-admin-paged-table label="Map builds" [columns]="mapBuildColumns" [data]="maps()!.builds" />
   }
   @if (maps()?.failures?.length) {
-    <table class="w-full text-left text-sm">
-      <caption class="ee-label text-left text-error">
-        Failed builds
-      </caption>
-      <tbody>
-        @for (failure of maps()!.failures; track failure.key) {
-          <tr class="border-t border-white/5">
-            <td class="py-1 font-mono">{{ failure.key }}</td>
-            <td>{{ failure.failedAt | date: 'medium' }}</td>
-            <td class="text-outline">{{ failure.message }}</td>
-            <td>
-              <button
-                type="button"
-                class="text-primary hover:underline"
-                (click)="retryMap(failure.key)"
-              >
-                Retry
-              </button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <h3 class="ee-label text-error">Failed builds (click a row to retry)</h3>
+    <app-admin-paged-table
+      label="Failed map builds"
+      [columns]="mapFailureColumns"
+      [data]="maps()!.failures"
+      [clickableRows]="true"
+      (rowClick)="retryMap($event.key)"
+    />
   }
 </section>
 
@@ -138,9 +91,9 @@
       <h2 id="admin-bg-media-title" class="font-cinzel text-xl font-bold text-primary-container">
         Media fetches
       </h2>
-      <p class="ee-data text-outline">
-        Icons and portraits the hourly backfill failed to fetch. Disabled ones are never tried again
-        until cleared here.
+      <p class="text-sm text-outline">
+        Icons and portraits the hourly backfill failed to fetch; it skips them until their next
+        retry. Disabled ones are never tried again until cleared here. Click rows to select them.
       </p>
     </div>
     <div class="flex flex-wrap items-end gap-2">
@@ -168,7 +121,7 @@
       </label>
     </div>
   </header>
-  <ul class="flex flex-wrap gap-4 ee-data text-on-surface">
+  <ul class="flex flex-wrap gap-4 text-sm text-on-surface">
     @for (count of media()?.counts ?? []; track count.kind) {
       <li>
         <span class="font-semibold">{{ count.kind }}</span
@@ -205,77 +158,21 @@
     </button>
   </div>
   @if (mediaMessage()) {
-    <p class="ee-data text-on-surface" role="status">{{ mediaMessage() }}</p>
+    <p class="text-sm text-on-surface" role="status">{{ mediaMessage() }}</p>
   }
   @if (media()?.rows?.length) {
-    <table class="w-full text-left text-sm">
-      <caption class="sr-only">
-        Failed media fetches
-      </caption>
-      <thead class="ee-label text-outline">
-        <tr>
-          <th><span class="sr-only">Select</span></th>
-          <th>Kind</th>
-          <th>Id</th>
-          <th>Version</th>
-          <th>Failures</th>
-          <th>Last error</th>
-          <th>Last failed</th>
-          <th>Next retry</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of media()!.rows; track rowKey(row)) {
-          <tr class="border-t border-white/5">
-            <td>
-              <input
-                type="checkbox"
-                class="h-4 w-4 accent-primary"
-                [attr.aria-label]="'Select ' + rowKey(row)"
-                [checked]="selected().has(rowKey(row))"
-                (change)="toggle(row)"
-              />
-            </td>
-            <td>{{ row.kind }}</td>
-            <td class="font-mono">{{ row.entityId }}</td>
-            <td>{{ row.gameVersion }}</td>
-            <td>{{ row.failureCount }}</td>
-            <td class="max-w-md truncate text-outline" [title]="row.lastErrorMessage ?? ''">
-              {{ row.lastErrorStatus }} {{ row.lastErrorMessage }}
-            </td>
-            <td>{{ row.lastFailedAt | date: 'medium' }}</td>
-            <td>
-              {{
-                row.disabled
-                  ? 'Disabled'
-                  : row.nextRetryAt
-                    ? (row.nextRetryAt | date: 'medium')
-                    : '-'
-              }}
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    <nav class="flex items-center gap-3 ee-data" aria-label="Media failure pages">
-      <button
-        type="button"
-        class="hover:underline disabled:opacity-50"
-        [disabled]="mediaPage() === 0"
-        (click)="goToPage(mediaPage() - 1)"
-      >
-        Previous
-      </button>
-      <span>Page {{ mediaPage() + 1 }} of {{ pages() }}</span>
-      <button
-        type="button"
-        class="hover:underline disabled:opacity-50"
-        [disabled]="mediaPage() + 1 >= pages()"
-        (click)="goToPage(mediaPage() + 1)"
-      >
-        Next
-      </button>
-    </nav>
+    <ee-table
+      sectionAriaLabel="Failed media fetches (click a row to select it)"
+      [columns]="mediaColumns"
+      [data]="mediaRows()"
+      [getRowId]="mediaRowId"
+      [clickableRows]="true"
+      (rowClick)="toggle($event)"
+      [showFooter]="true"
+      [showPagination]="true"
+      [paginationState]="mediaPagination()"
+      (pageChange)="goToPage($event)"
+    />
   }
 </section>
 
@@ -288,7 +185,7 @@
       <h2 id="admin-bg-storage-title" class="font-cinzel text-xl font-bold text-primary-container">
         S3 storage
       </h2>
-      <p class="ee-data text-outline">
+      <p class="text-sm text-outline">
         Lists every bucket on demand: one LIST request per 1,000 objects ($0.005 per 1,000
         requests). Cost is estimated at S3 Standard ($0.023 per GB-month).
       </p>
@@ -302,7 +199,7 @@
       {{ storage()?.scanning ? 'Scanning…' : 'Scan storage' }}
     </button>
   </header>
-  <p class="ee-data text-outline">
+  <p class="text-sm text-outline">
     @if (storage()?.scannedAt) {
       Last scan {{ storage()!.scannedAt | date: 'medium' }} ·
       {{ formatNumber(storage()!.listRequests) }} LIST requests ·
@@ -319,34 +216,11 @@
       {{ bucket.name }} ({{ bucket.region }}): {{ bucketSummary(bucket) }}
     </h3>
     @if (bucket.prefixes.length) {
-      <table class="w-full text-left text-sm">
-        <caption class="sr-only">
-          Storage by prefix in
-          {{
-            bucket.name
-          }}
-        </caption>
-        <thead class="ee-label text-outline">
-          <tr>
-            <th>Prefix</th>
-            <th>Objects</th>
-            <th>Size</th>
-            <th>Share</th>
-            <th>$/month</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (prefix of bucket.prefixes; track prefix.prefix) {
-            <tr class="border-t border-white/5">
-              <td class="py-1 font-mono">{{ prefix.prefix }}</td>
-              <td>{{ formatNumber(prefix.objects) }}</td>
-              <td>{{ formatBytes(prefix.bytes) }}</td>
-              <td>{{ share(prefix.bytes) }}</td>
-              <td>{{ monthlyCost(prefix.bytes) }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <app-admin-paged-table
+        [label]="'Storage by prefix in ' + bucket.name"
+        [columns]="storageColumns"
+        [data]="bucket.prefixes"
+      />
     }
   }
 </section>

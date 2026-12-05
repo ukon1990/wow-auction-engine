@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Component
@@ -36,7 +37,7 @@ class TsmRegionSyncSchedule(
     )
     fun syncTsmRegionAfterStartup() {
         if (!shouldRunStaticDataSync("startup")) return
-        runSync("startup")
+        runSync("startup", Duration.ofDays(1))
     }
 
     fun syncTsmRegion() {
@@ -54,8 +55,11 @@ class TsmRegionSyncSchedule(
         return true
     }
 
-    private fun runSync(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "tsm-region-sync", WorkPriority.MAINTENANCE) {
+    private fun runSync(
+        trigger: String,
+        dueAfter: Duration? = null,
+    ) {
+        backgroundWorkLauncher.launchSingleFlight(syncRunning, "tsm-region-sync", WorkPriority.MAINTENANCE, dueAfter) {
             log.info(
                 "Starting {} TSM region sync for configured regions={}",
                 trigger,

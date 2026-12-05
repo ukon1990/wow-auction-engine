@@ -48,7 +48,8 @@ class ConnectedRealmService(
     private val seededAt: Instant = Instant.EPOCH
     private val syncInProgress = AtomicBoolean(false)
 
-    fun updateRealms() {
+    /** Returns how many connected realms (with the synthetic commodity and Forever houses) were synced. */
+    fun updateRealms(): Int {
         regionService.ensureRegionsExist()
         val configuredRegions = properties.configuredRegions
         val syntheticRealms = connectedRealmBulkSyncService.sync(configuredRegions.flatMap(::buildSyntheticRealms))
@@ -65,6 +66,7 @@ class ConnectedRealmService(
         for (realm in connectedRealms) {
             auctionHouseService.createIfMissing(realm)
         }
+        return connectedRealms.size
     }
 
     /** One version's realms in one region; a failure is logged so retail and MoP Classic never block each other. */

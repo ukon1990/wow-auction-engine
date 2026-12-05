@@ -68,6 +68,22 @@ paths:
               $ref: '#/components/headers/correlation-id'
             X-Client-Session-ID:
               $ref: '#/components/headers/client-session-id'
+  /status/blizzard:
+    get:
+      tags:
+        - Health
+      operationId: getBlizzardStatus
+      summary: Blizzard auction house API status per region
+      description: Whether Blizzard's auction house endpoints answered this backend's calls in the last 10 minutes, the ones whose outage leaves prices stale; cached 30 seconds.
+      responses:
+        '200':
+          description: One entry per region with recent auction calls (area auctions)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/blizzard-region-status'
   /admin/auction-houses:
     parameters:
       - $ref: '#/components/parameters/game-version'
@@ -391,6 +407,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/admin-storage-report'
+  /admin/background/sync-jobs:
+    get:
+      tags:
+        - AdminBackground
+      operationId: getAdminSyncJobs
+      summary: Gets background job runs (Blizzard and TSM syncs, cleanups, statistics)
+      parameters:
+        - name: job
+          in: query
+          required: false
+          description: One job's latest 50 runs; without it the latest run of every job.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job runs, newest first for one job, else by job name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/admin-sync-job-run'
+  /admin/background/sync-jobs/{job}/run:
+    post:
+      tags:
+        - AdminBackground
+      operationId: runAdminSyncJob
+      summary: Starts a background job now, whatever its last run
+      description: Runs the job on this backend instance even when its startup run was skipped (not due, or backing off after a failed or interrupted run). A job already running runs once more afterwards.
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '202':
+          description: Job queued (started false when it was already queued or running)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/admin-sync-job-started'
+        '404':
+          description: This instance has no job with that name
+  /admin/background/blizzard-api:
+    get:
+      tags:
+        - AdminBackground
+      operationId: getAdminBlizzardApiStatus
+      summary: Gets the Blizzard API status per region and API area
+      responses:
+        '200':
+          description: One entry per region and area with calls in the last 10 minutes or a success in the last day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/blizzard-region-status'
   /admin/analytics:
     get:
       tags:
@@ -4310,6 +4385,12 @@ components:
       $ref: '#/components/schemas/admin-storage-prefix'
     AdminJob:
       $ref: '#/components/schemas/admin-job'
+    AdminSyncJobRun:
+      $ref: '#/components/schemas/admin-sync-job-run'
+    AdminSyncJobStarted:
+      $ref: '#/components/schemas/admin-sync-job-started'
+    BlizzardRegionStatus:
+      $ref: '#/components/schemas/blizzard-region-status'
     ProfessionTalentTreeImportRequest:
       $ref: '#/components/schemas/profession-talent-tree-import-request'
     NormalizedAuctionHelperProfessionData:
@@ -4582,6 +4663,39 @@ components:
       $ref: '#/components/schemas/profession-skill-tree-prerequisite'
     Sorting:
       $ref: '#/components/schemas/sorting'
+    blizzard-region-status:
+      type: object
+      required:
+        - region
+        - area
+        - status
+        - calls
+        - failures
+      properties:
+        region:
+          type: string
+          description: Region code (eu, us, kr, tw), or global for hosts without one.
+        area:
+          type: string
+          description: 'Blizzard API area: auctions (auction house and commodities), oauth (access token), else the resource after /data/wow/ (connected-realm, item, media, profession, recipe, …).'
+        status:
+          type: string
+          enum:
+            - OK
+            - DEGRADED
+            - DOWN
+          description: 'From the last 10 minutes of calls: DOWN when none succeeded, DEGRADED when more than a fifth failed with server errors, timeouts, rate limits or a missing access token. Client errors (404) never count.'
+        calls:
+          type: integer
+          description: Calls in the last 10 minutes.
+        failures:
+          type: integer
+          description: Failed calls in the last 10 minutes (client errors not included).
+        lastSuccessAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Start of the last minute with a successful call, within the last day.
     auction-house-page-sort-by:
       type: string
       enum:
@@ -5706,6 +5820,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/admin-storage-bucket'
+    admin-sync-job-run:
+      type: object
+      required:
+        - jobName
+        - startedAt
+        - status
+      properties:
+        jobName:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum:
+            - RUNNING
+            - SUCCEEDED
+            - FAILED
+            - INTERRUPTED
+        changes:
+          type: integer
+          nullable: true
+          description: Rows the run changed, for jobs that report it.
+        error:
+          type: string
+          nullable: true
+    admin-sync-job-started:
+      type: object
+      required:
+        - started
+      properties:
+        started:
+          type: boolean
+          description: False when the job was already queued or running; a running job then runs once more afterwards.
     admin-analytics-kpis:
       type: object
       required:

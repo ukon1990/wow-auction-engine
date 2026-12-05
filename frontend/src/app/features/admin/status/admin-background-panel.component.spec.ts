@@ -60,6 +60,21 @@ function setup(confirmed = true) {
       }),
     ),
     scanAdminStorage: vi.fn(),
+    getAdminBlizzardApiStatus: vi.fn(() =>
+      of([{ region: 'eu', area: 'item', status: 'DOWN' as const, calls: 5, failures: 5 }]),
+    ),
+    runAdminSyncJob: vi.fn(() => of({ started: true })),
+    getAdminSyncJobs: vi.fn(() =>
+      of([
+        {
+          jobName: 'item-sync',
+          startedAt: '2026-12-04T10:00:00Z',
+          finishedAt: '2026-12-04T10:03:00Z',
+          status: 'SUCCEEDED' as const,
+          changes: 42,
+        },
+      ]),
+    ),
   };
   const confirm = vi.fn(async () => confirmed);
   TestBed.configureTestingModule({
@@ -117,7 +132,7 @@ describe('AdminBackgroundPanelComponent', () => {
       expect.objectContaining({ entities: [], runNow: true }),
     );
 
-    element.querySelector<HTMLInputElement>('tbody input[type=checkbox]')!.click();
+    button(element, '448').click();
     fixture.detectChanges();
     button(element, 'Retry selected').click();
     await fixture.whenStable();
@@ -127,5 +142,25 @@ describe('AdminBackgroundPanelComponent', () => {
         runNow: false,
       }),
     );
+  });
+
+  it('lists the latest job runs with duration and the Blizzard status per area', async () => {
+    const { api, fixture, element } = setup();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.getAdminSyncJobs).toHaveBeenCalledWith(undefined);
+    expect(element.textContent).toContain('item-sync');
+    expect(element.textContent).toContain('3 min');
+    expect(element.textContent).toContain('DOWN');
+
+    button(element, 'item-sync').click();
+    await fixture.whenStable();
+    expect(api.getAdminSyncJobs).toHaveBeenLastCalledWith('item-sync');
+    button(element, 'Run now').click();
+    await fixture.whenStable();
+    expect(api.runAdminSyncJob).toHaveBeenCalledWith('item-sync');
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Started item-sync.');
   });
 });

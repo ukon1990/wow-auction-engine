@@ -1,7 +1,7 @@
 package net.jonasmf.auctionengine.health
 
 import net.jonasmf.auctionengine.generated.api.HealthApi
-import net.jonasmf.auctionengine.health.RuntimeHealthTracker
+import net.jonasmf.auctionengine.generated.model.BlizzardRegionStatus
 import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController()
 class HealthController(
     private val runtimeHealthTracker: RuntimeHealthTracker,
+    private val blizzardApiStatus: BlizzardApiStatusTracker,
 ) : HealthApi {
     private val logger = LoggerFactory.getLogger(HealthController::class.java)
 
@@ -21,4 +22,6 @@ class HealthController(
             ResponseEntity.status(503).build()
         }
     }
+
+    override suspend fun getBlizzardStatus(): ResponseEntity<List<BlizzardRegionStatus>> = ResponseEntity.ok(blizzardApiStatus.auctionStatuses())
 }

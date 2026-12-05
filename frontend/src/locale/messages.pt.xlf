@@ -8012,6 +8012,42 @@
       <trans-unit id="desktopView.signIn" datatype="html"><source>Sign in to use the app</source><target>Entre para usar o app</target></trans-unit>
       <trans-unit id="desktopView.website" datatype="html"><source>Website</source><target>Site</target></trans-unit>
       <trans-unit id="login.desktopApp" datatype="html"><source> Until you sign in, the app only checks for its own updates. It does not read your game folder or download market data. </source><target> Até você entrar, o app só verifica as próprias atualizações. Ele não lê a pasta do jogo nem baixa dados de mercado. </target></trans-unit>
+      <trans-unit id="blizzardStatus.down" datatype="html"><source>Blizzard&apos;s auction house data for <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> is not coming through, so prices may be stale.</source><target>Os dados da casa de leilões da Blizzard para <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> não estão chegando, então os preços podem estar desatualizados.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">31,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.degraded" datatype="html"><source>Blizzard&apos;s auction house data for <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> often fails to load, so prices may update late.</source><target>Os dados da casa de leilões da Blizzard para <x id="INTERPOLATION" equiv-text="{{ status.region.toUpperCase() }}"/> falham com frequência, então os preços podem atualizar com atraso.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.lastSuccess" datatype="html"><source>Last successful update <x id="INTERPOLATION" equiv-text="{{ status.lastSuccessAt | date: &apos;shortTime&apos; }}"/>.</source><target>Última atualização bem-sucedida <x id="INTERPOLATION" equiv-text="{{ status.lastSuccessAt | date: &apos;shortTime&apos; }}"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">42,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="blizzardStatus.dismiss" datatype="html"><source> Dismiss </source><target> Dispensar </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/components/blizzard-status-banner/blizzard-status-banner.component.ts</context>
+          <context context-type="linenumber">52,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="table.checkbox.selected" datatype="html"><source>Selected</source><target>Selecionado</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/table/columns/checkbox-column/checkbox-column.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="table.checkbox.notSelected" datatype="html"><source>Not selected</source><target>Não selecionado</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">ethereal-ui/src/lib/components/table/columns/checkbox-column/checkbox-column.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Component
@@ -36,7 +37,7 @@ class ItemSchedule(
     )
     fun syncItemsAfterStartup() {
         if (!shouldRunStaticDataSync("startup")) return
-        runSync("startup")
+        runSync("startup", Duration.ofHours(1))
     }
 
     fun syncItems() {
@@ -54,15 +55,18 @@ class ItemSchedule(
         return true
     }
 
-    private fun runSync(trigger: String) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "item-sync", WorkPriority.MAINTENANCE) {
+    private fun runSync(
+        trigger: String,
+        dueAfter: Duration? = null,
+    ) {
+        backgroundWorkLauncher.launchSingleFlight(syncRunning, "item-sync", WorkPriority.MAINTENANCE, dueAfter) {
             log.info(
                 "Starting {} item sync for region {} (configured regions={})",
                 trigger,
                 properties.staticDataRegion,
                 properties.configuredRegions,
             )
-            itemSyncService.syncConfiguredStaticDataRegion()
+            backgroundWorkLauncher.reportChanges(itemSyncService.syncConfiguredStaticDataRegion().sumOf { it.missingItemCount })
             log.info(
                 "Completed {} item sync for region {} (configured regions={})",
                 trigger,

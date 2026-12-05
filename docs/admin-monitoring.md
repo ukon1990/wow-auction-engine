@@ -77,6 +77,29 @@ polled. It returns:
   `performance_schema` when it is on.
 - The 30 largest indexes from `mysql.innodb_index_stats`, which needs read access to the `mysql` schema.
 
+## Sync jobs and Blizzard API status
+
+The Background tab opens with **Sync jobs**: the latest run of every background job (`GET
+/admin/background/sync-jobs`), with start, duration, status (running, succeeded, failed, interrupted), rows changed
+and error; clicking a job shows its latest 50 runs (`?job=`). `BackgroundWorkLauncher` writes one `sync_job_run` row
+per run; rows a stopped process left running become `INTERRUPTED` at the next start. Jobs report changes with
+`reportChanges` (connected realms synced, items fetched, media updated). Failures caught inside a job (for example one
+game version of the item sync) still end as succeeded.
+
+On restart, `launchIfDue` starts a job's startup run only when its last successful run is older than its interval
+(connected realms, items and media 1 hour, TSM and analytics retention 1 day, professions 7 days) and no attempt
+started in the last 15 minutes. A job that fails or takes the server down (its run ends `INTERRUPTED`) therefore
+starts at most once per 15 minutes instead of on every restart. **Run now** on a job's history (`POST
+/admin/background/sync-jobs/{job}/run`) starts it on this instance regardless; the regular schedules are unchanged. `app.scheduling.startup-catch-up=false` (`WAE_STARTUP_CATCH_UP`) skips every startup run.
+
+The **Blizzard API** table lists the status per region and API area (`GET /admin/background/blizzard-api`); players
+only see the auctions area (`GET /status/blizzard`, the site-wide notice), since that is what leaves prices stale. `BlizzardApiStatusTracker` counts each Blizzard call (API and OAuth token) per minute,
+region and area in memory and adds finished minutes to `blizzard_api_status_minute`. A region is DOWN when its calls
+and area in the last 10 minutes all failed (server errors, timeouts, rate limits, calls without an access token),
+DEGRADED when over a fifth failed; client errors such as 404 for unknown items do not count, but a refused token
+request does. The Background tab's other tables (map builds, media failures, S3 prefixes) use the shared admin
+table; media failures are selected by clicking rows.
+
 ## Mini monitor
 
 An admin can tick **Mini monitor on every page** on the status page and **Visitors in the mini monitor** on the

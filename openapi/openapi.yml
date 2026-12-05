@@ -53,6 +53,8 @@ tags:
 paths:
   /health:
     $ref: ./paths/health.yml#/health
+  /status/blizzard:
+    $ref: ./paths/health.yml#/blizzardStatus
   /admin/auction-houses:
     $ref: ./paths/admin.yml#/searchAuctionHouses
   /admin/auction-houses/{id}:
@@ -81,6 +83,12 @@ paths:
     $ref: ./paths/admin-background.yml#/getStorage
   /admin/background/storage/scan:
     $ref: ./paths/admin-background.yml#/scanStorage
+  /admin/background/sync-jobs:
+    $ref: ./paths/admin-background.yml#/getSyncJobs
+  /admin/background/sync-jobs/{job}/run:
+    $ref: ./paths/admin-background.yml#/runSyncJob
+  /admin/background/blizzard-api:
+    $ref: ./paths/admin-background.yml#/getBlizzardApiStatus
   /admin/analytics:
     $ref: ./paths/analytics.yml#/getReport
   /admin/analytics/summary:
@@ -407,6 +415,12 @@ components:
       $ref: ./components/schemas/admin/admin-storage-prefix.yml
     AdminJob:
       $ref: ./components/schemas/admin/admin-job.yml
+    AdminSyncJobRun:
+      $ref: ./components/schemas/admin/admin-sync-job-run.yml
+    AdminSyncJobStarted:
+      $ref: ./components/schemas/admin/admin-sync-job-started.yml
+    BlizzardRegionStatus:
+      $ref: ./components/schemas/blizzard-region-status.yml
     ProfessionTalentTreeImportRequest:
       $ref: ./components/schemas/admin/profession-talent-tree-import-request.yml
     NormalizedAuctionHelperProfessionData:

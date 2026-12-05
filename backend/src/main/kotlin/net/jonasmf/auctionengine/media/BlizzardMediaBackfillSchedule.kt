@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Component
@@ -36,7 +37,7 @@ class BlizzardMediaBackfillSchedule(
     )
     fun backfillMediaAfterStartup() {
         if (!shouldRunStaticDataSync("startup")) return
-        runBackfill("startup")
+        runBackfill("startup", Duration.ofHours(1))
     }
 
     /** Starts a backfill now; false when one is already running (it then runs once more afterwards). */
@@ -53,8 +54,11 @@ class BlizzardMediaBackfillSchedule(
         return true
     }
 
-    private fun runBackfill(trigger: String): Boolean =
-        backgroundWorkLauncher.launchSingleFlight(backfillRunning, "blizzard-media-backfill", WorkPriority.MAINTENANCE) {
+    private fun runBackfill(
+        trigger: String,
+        dueAfter: Duration? = null,
+    ): Boolean =
+        backgroundWorkLauncher.launchSingleFlight(backfillRunning, "blizzard-media-backfill", WorkPriority.MAINTENANCE, dueAfter) {
             log.info(
                 "Starting {} media backfill for region {} (configured regions={})",
                 trigger,
@@ -62,6 +66,7 @@ class BlizzardMediaBackfillSchedule(
                 properties.configuredRegions,
             )
             val result = blizzardMediaBackfillService.backfillConfiguredStaticDataRegion()
+            backgroundWorkLauncher.reportChanges(result.totalUpdates)
             log.info(
                 "Completed {} media backfill for region {} itemUpdates={} itemAppearanceUpdates={} recipeUpdates={} professionUpdates={} npcPortraitUpdates={} totalUpdates={}",
                 trigger,

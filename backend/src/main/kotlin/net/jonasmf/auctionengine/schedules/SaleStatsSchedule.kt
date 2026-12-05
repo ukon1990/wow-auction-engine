@@ -24,7 +24,7 @@ class SaleStatsSchedule(
         zone = "\${app.scheduling.sale-stats-refresh-zone:GMT+1}",
     )
     fun refresh() {
-        backgroundWorkLauncher.launchSingleFlight(running, "sale-stats-refresh", WorkPriority.STATS, saleStats::refreshAll)
-        backgroundWorkLauncher.launchSingleFlight(exportRunning, "addon-community-export", WorkPriority.STATS, communityExport::exportAll)
+        backgroundWorkLauncher.launchSingleFlight(running, "sale-stats-refresh", WorkPriority.STATS, block = saleStats::refreshAll)
+        backgroundWorkLauncher.launchSingleFlight(exportRunning, "addon-community-export", WorkPriority.STATS, block = communityExport::exportAll)
     }
 }

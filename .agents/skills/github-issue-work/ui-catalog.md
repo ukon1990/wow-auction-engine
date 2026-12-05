@@ -85,6 +85,8 @@ with `aria-sort` even when header sorting is off (the sort comes from elsewhere)
 
 Also in the library: `shell/top-nav-item` and `shell/top-nav-dropdown-item` (used by `TopNavComponent`),
 `table/columns/` (shared TanStack column helpers) and `market/chart-panel` (market-styled chart panel).
+`CheckboxColumn` (`table/columns/checkbox-column`): ticked/empty box for a boolean cell, e.g. row selection in an
+`ee-table` with `clickableRows` (admin media failures).
 
 Helpers:
 

@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
+import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Component
@@ -45,7 +46,7 @@ class ProfessionRecipeSchedule(
     fun syncProfessionRecipesAfterStartup() {
         if (!shouldRunStaticDataSync("startup")) return
         val gameVersions = GameVersion.entries.filter { it.hasProfessions && professionRecipeSyncService.shouldInitiallySync(it) }
-        if (gameVersions.isNotEmpty()) runSync("startup", gameVersions)
+        if (gameVersions.isNotEmpty()) runSync("startup", gameVersions, Duration.ofDays(7))
     }
 
     fun syncProfessionRecipes() {
@@ -66,8 +67,9 @@ class ProfessionRecipeSchedule(
     private fun runSync(
         trigger: String,
         gameVersions: List<GameVersion> = GameVersion.entries.filter { it.hasProfessions },
+        dueAfter: Duration? = null,
     ) {
-        backgroundWorkLauncher.launchSingleFlight(syncRunning, "profession-recipe-sync", WorkPriority.MAINTENANCE) {
+        backgroundWorkLauncher.launchSingleFlight(syncRunning, "profession-recipe-sync", WorkPriority.MAINTENANCE, dueAfter) {
             val syncLock = professionRecipeSyncGuard.tryAcquire()
             if (syncLock == null) {
                 log.info("Skipping {} profession/recipe sync because sync already running.", trigger)

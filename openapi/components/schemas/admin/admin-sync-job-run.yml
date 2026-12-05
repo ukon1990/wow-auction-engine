@@ -1,0 +1,22 @@
+type: object
+required: [jobName, startedAt, status]
+properties:
+    jobName:
+        type: string
+    startedAt:
+        type: string
+        format: date-time
+    finishedAt:
+        type: string
+        format: date-time
+        nullable: true
+    status:
+        type: string
+        enum: [RUNNING, SUCCEEDED, FAILED, INTERRUPTED]
+    changes:
+        type: integer
+        nullable: true
+        description: Rows the run changed, for jobs that report it.
+    error:
+        type: string
+        nullable: true

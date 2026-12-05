@@ -36,7 +36,7 @@ class WowheadNpcLookup(
 
     @Scheduled(cron = "\${wae.world.npc-names.cron:0 15 * * * *}")
     fun lookUpOnSchedule() {
-        if (enabled) backgroundWorkLauncher.launchSingleFlight(running, "wowhead-npc-lookup", WorkPriority.MAINTENANCE, ::lookUp)
+        if (enabled) backgroundWorkLauncher.launchSingleFlight(running, "wowhead-npc-lookup", WorkPriority.MAINTENANCE, block = ::lookUp)
     }
 
     /** Looks up one batch now unless another backend holds the lock; returns the number of names found. */

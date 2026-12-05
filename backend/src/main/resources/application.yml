@@ -83,6 +83,8 @@ app:
     enabled: true
     static-data-sync-enabled: ${WAE_STATIC_DATA_SYNC_ENABLED:true}
     initial-delay: PT30S
+    # Startup runs only for jobs without a recent successful run (sync_job_run); false skips them all.
+    startup-catch-up: ${WAE_STARTUP_CATCH_UP:true}
     daily-price-stats-delay: PT5M
 
     item-sync-cron: "0 0 * * * *"
