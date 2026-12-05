@@ -3685,6 +3685,13 @@ paths:
             format: int32
             minimum: 0
             maximum: 255
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+          description: 'The picture''s `build` (GameMapPicture.build): its tiles are served while they exist, also after the map got a newer picture.'
       responses:
         '200':
           description: JPEG tile, or PNG with transparency where the map has no picture (coasts, edges).
@@ -10506,7 +10513,7 @@ components:
           format: int32
         build:
           type: string
-          description: Game build and picture format (`<build>-v<format>`) the picture was made from; changes the tile URLs when either changes.
+          description: Version of the stored picture (`<fingerprint>-v<format>`, or `<build>-v<format>` for pictures from before fingerprints); changes the tile URLs when the picture is drawn again.
     place-kind-counts:
       type: object
       description: Places per kind (World places' `role`) of `places` or `totalPlaces`; with the atlas's `itemId`, only the places of the item's NPCs and objects.

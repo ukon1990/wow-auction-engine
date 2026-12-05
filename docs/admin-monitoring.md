@@ -22,8 +22,10 @@ Tabs, kept in `?tab=`:
 - **Background** (`/admin/background/*`, `AdminBackgroundController`): downloads that run without a page.
   - Map pictures: this backend's queued and running builds (refreshed every 5 s), builds failed in the last hour
     with their error and a Retry, and "Continue missing" (resume) or "Full rebuild" for one version, for a list of map
-    ids or every shown map. A rebuild draws every tile again over the stored keys and writes `meta.json` last, so the
-    old picture is served until it finishes. State is in memory; a full queue skips maps (the count is shown).
+    ids or every shown map. A rebuild draws every tile again over the stored keys of the map's fingerprint
+    folder and writes `meta.json` and the map's pointer last, so the old picture is served until it finishes; "Continue
+    missing" also re-checks maps against a new game build and keeps unchanged ones
+    ([storage](game-maps.md#storage-and-serving)). State is in memory; a full queue skips maps (the count is shown).
   - Media fetches: counts and a paged list of `blizzard_media_fetch_failure` (item appearances, recipes,
     professions, NPC portraits). Retry deletes the chosen rows, or every row matching the filter, so the next
     backfill tries them again, disabled ones included; "Run backfill now" starts it at once.

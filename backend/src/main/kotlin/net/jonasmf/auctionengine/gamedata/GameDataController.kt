@@ -89,7 +89,8 @@ class GameDataController(
         z: Int,
         x: Int,
         y: Int,
-    ): ResponseEntity<Resource> = pictureResponse(pictures.tile(gameVersion, uiMapId, z, x, y))
+        v: String?,
+    ): ResponseEntity<Resource> = pictureResponse(pictures.tile(gameVersion, uiMapId, z, x, y, v))
 
     private fun pictureResponse(picture: MapPicture): ResponseEntity<Resource> =
         when (picture) {

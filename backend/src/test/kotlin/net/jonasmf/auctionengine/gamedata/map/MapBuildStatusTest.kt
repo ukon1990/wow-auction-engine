@@ -21,6 +21,7 @@ class MapBuildStatusTest {
             every { getBytes(any(), any()) } returns null
             every { objectExists(any(), any()) } returns false
             every { listKeys(any(), any()) } returns emptyList()
+            every { listFolders(any(), any()) } returns emptyList()
             every { uploadBytes(any(), any(), any(), any()) } answers {
                 status(10)?.let { seen += it.done to it.total }
                 "etag"

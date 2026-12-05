@@ -98,28 +98,37 @@ Tradewright data, and a "Where to get it" map with the places the addon saw.
   and the frontend draws nothing there. Tiles only partly covered (coasts, the padded right and bottom edges, and
   lower-level tiles built from such children) are PNG with alpha, transparent where the map has nothing, so a
   continent sits on the world map art without black borders; fully covered tiles are JPEG.
-- Builds resume: before a build, the map's prefix is listed once; stored tiles are not drawn again (nor their textures
+- Builds resume: before a build, the picture's fingerprint prefix is listed once; stored tiles are not drawn again (nor their textures
   downloaded) and are read back only where a missing tile of the level below, or the preview, needs them. An
   interrupted continent build (restart, crash, wago.tools failure) therefore continues where it stopped. A stored tile
   that cannot be read back is logged, and the level below is drawn without it.
 
 ### Storage and serving
 
-- S3 (Europe bucket), `maps/<gameVersion>/<build>-v<format>/<uiMapId>`, so retail and Forever, each game build and
-  each picture format are apart. The format (`PICTURE_FORMAT` in `MapPictureService`) is raised whenever pictures are
-  drawn differently, so pictures of an older format (such as continents once drawn from map art) are built again:
+- S3 (Europe bucket), `maps/<gameVersion>/pictures/<fingerprint>`. The fingerprint hashes what the picture is drawn
+  from: the texture file ids and their places, the size cap and the picture format (`PICTURE_FORMAT` in
+  `MapPictureService`, raised whenever pictures are drawn differently). A new game build therefore draws only maps whose
+  textures or layout changed; a texture Blizzard repaints under the same file id is not noticed (admin "full rebuild").
+  `maps/<gameVersion>/current/<uiMapId>.json` (`StoredPicture`) points each map at its picture and names the game build
+  it was last checked against. A map not checked against the current build is queued when its tiles are asked for (or
+  by an import, or the admin); the check reads only the tables and the continent's WDT, and the old picture is served
+  until a changed one is built. Pictures from before fingerprints stay under `maps/<gameVersion>/<build>-v<format>/<uiMapId>`
+  and are adopted (pointer written, nothing drawn) on their first check: in the same build directly, else from the
+  newest of the last 3 older build folders when that build's tables give the same fingerprint (otherwise that picture is
+  served while the new one is drawn). Each picture prefix holds:
     - tiles `…/<z>/<x>/<y>.jpg` (256 × 256, JPEG 0.82, or PNG for partly transparent tiles under the same key and URL;
       the tile endpoint answers with the type its first bytes show): level `maxZoom` is the full picture, each lower
       level halves it, level 0 fits one tile; `width`/`height` bound the picture.
     - `….jpg`, the first level within 2048 px as one picture (for maps whose tiles predate `meta.json`).
-    - `…/meta.json` `{width, height, maxZoom, tileSize, build}` (`build` is `<build>-v<format>`), written last as the "complete" marker; `picture` in
-      the listings comes from it (cached in memory for 5 minutes per map, also when missing; a listing or atlas reads
+    - `…/meta.json` `{width, height, maxZoom, tileSize, build}` (`build` is `<fingerprint>-v<format>`), written last as the "complete" marker, then the pointer; `picture` in
+      the listings comes from the pointer (cached in memory for 5 minutes per map, also when missing; a listing or atlas reads
       the uncached ones 8 at a time).
-    - Size: a continent stores about 4/3 × its land tiles at 15–30 KB, roughly 50–130 MB per continent and build;
+    - Size: a continent stores about 4/3 × its land tiles at 15–30 KB, roughly 50–130 MB per continent picture;
       zones a few MB.
 - `GET /api/maps/{gameVersion}/{uiMapId}/tiles/{z}/{x}/{y}` and `GET …/picture` serve them with a one-day
-  `Cache-Control`; the frontend adds `?v=<build>-v<format>` to tile URLs, so a new game build or picture format is not
-  hidden by cached tiles.
+  `Cache-Control`; the frontend adds `?v=<build>` (the picture's `build`) to tile URLs, so a picture drawn again is not
+  hidden by cached tiles. A tile asked for with `v` comes from that picture's own prefix while it exists, so a page
+  opened before a newer picture never gets (and caches) tiles of the other one.
   A map without `meta.json` counts as not built: stored tiles are served while the rest is queued.
 - A request never builds a picture. If none is stored, the answer is 404 when the map has no picture or is not shown,
   otherwise 503 with `Retry-After: 60` while it is queued.

@@ -38,6 +38,8 @@ class GameMapCatalog(
     private val locks = GameVersion.entries.associateWith { Any() }
     private val names = ConcurrentHashMap<String, Map<Int, String>>()
     private val minimaps = ConcurrentHashMap<String, Map<Int, Int>>()
+    private val olderTables = ConcurrentHashMap<String, GameMapTables>()
+    private val olderFailedAt = ConcurrentHashMap<String, Instant>()
 
     fun tables(version: GameVersion): GameMapTables? {
         val loaded = tables[version]
@@ -57,6 +59,18 @@ class GameMapCatalog(
                 log.warn("Could not load the {} map tables: {}", version.code, it.message)
             }.getOrNull() ?: current?.value
         }
+    }
+
+    /** The tables of an older [build] (to compare pictures drawn from it); kept until restart, null when they cannot be loaded (tried again after [RETRY_AFTER_FAILURE]). */
+    fun tablesOf(build: String): GameMapTables? {
+        olderTables[build]?.let { return it }
+        if (olderFailedAt[build]?.plus(RETRY_AFTER_FAILURE)?.isAfter(clock.instant()) == true) return null
+        return runCatching { loadGameMapTables(files, build) }
+            .onSuccess { olderTables[build] = it }
+            .onFailure {
+                olderFailedAt[build] = clock.instant()
+                log.warn("Could not load the map tables of build {}: {}", build, it.message)
+            }.getOrNull()
     }
 
     /** Map names in the game locale [locale]; empty for English or when they cannot be loaded (tried again later). */

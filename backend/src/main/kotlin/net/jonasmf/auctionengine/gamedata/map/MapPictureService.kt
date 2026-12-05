@@ -40,8 +40,20 @@ private const val MAX_FAILURE_MESSAGE = 300
 /** Raised when pictures are drawn differently: pictures of an older format are built again, and their tile URLs change. */
 private const val PICTURE_FORMAT = 2
 
-/** The game build and picture format a map's picture is stored and served under (`GameMapPicture.build`, the tiles' `?v=`). */
+/** The game build and picture format a map's picture was last checked against (and, before fingerprints, stored under). */
 internal val GameMapTables.pictureBuild get() = "$build-v$PICTURE_FORMAT"
+
+/**
+ * `maps/<gameVersion>/current/<uiMapId>.json`: where the map's picture is ([prefix]), what it was drawn from
+ * ([fingerprint], see [PictureJob.fingerprint]; null for a picture from before fingerprints) and the game build
+ * ([checkedBuild], [pictureBuild]) whose tables it was last checked against. It is served until a newer check replaces it.
+ */
+data class StoredPicture(
+    val prefix: String,
+    val fingerprint: String?,
+    val checkedBuild: String,
+    val picture: GameMapPicture,
+)
 
 sealed interface MapPicture {
     /** JPEG, or PNG for tiles with transparent parts (stored under the same `.jpg` key, told apart by their first bytes). */
@@ -77,7 +89,10 @@ class MapBuild {
 }
 
 /**
- * Map pictures and their tiles, stored in S3 under `maps/<gameVersion>/<build>-v<format>/<uiMapId>`. A request never builds one:
+ * Map pictures and their tiles, stored in S3 under `maps/<gameVersion>/pictures/<fingerprint>` (earlier ones under
+ * `maps/<gameVersion>/<build>-v<format>/<uiMapId>`), found through [StoredPicture]. A new game build draws only maps whose
+ * textures or layout changed; the others keep their picture, and a changed map shows its old one until the new one is
+ * built. A request never builds one:
  * it is queued (deduplicated, bounded), and only for maps shown for contributed places ([GameMapTables.shown]). Large
  * maps (continents, many minutes each) have their own worker, so zones and dungeons never wait behind them. A completed
  * contributing import queues the maps it added places to.
@@ -97,7 +112,7 @@ class MapPictureService(
     private val queued = ConcurrentHashMap<String, MapBuild>()
     private val withoutPicture = ConcurrentHashMap.newKeySet<String>()
     private val failedAt = ConcurrentHashMap<String, Pair<Instant, String?>>()
-    private val sizes = ConcurrentHashMap<String, Pair<Instant, GameMapPicture?>>()
+    private val stored = ConcurrentHashMap<String, Pair<Instant, StoredPicture?>>()
 
     /** The single picture (at most 2048 px); one built before tiles existed is served until it is rebuilt. */
     fun picture(
@@ -112,7 +127,28 @@ class MapPictureService(
         zoom: Int,
         column: Int,
         row: Int,
-    ): MapPicture = serve(gameVersion, uiMapId) { s3.getBytes(PICTURE_REGION, "$it/$zoom/$column/$row.jpg") }
+        pictureVersion: String? = null,
+    ): MapPicture {
+        val path = "$zoom/$column/$row.jpg"
+        // A page that loaded an older picture keeps getting that picture's tiles, so no tile of another one is cached under its URL.
+        versionPrefix(gameVersion, uiMapId, pictureVersion)?.let { prefix ->
+            s3.getBytes(PICTURE_REGION, "$prefix/$path")?.let { return MapPicture.Ready(it) }
+            // A tile of a finished picture that is not there is not there; another picture's tile must not be cached under its URL.
+            if (s3.objectExists(PICTURE_REGION, "$prefix/meta.json")) return MapPicture.Missing
+        }
+        return serve(gameVersion, uiMapId) { s3.getBytes(PICTURE_REGION, "$it/$path") }
+    }
+
+    /** The prefix of the picture whose `GameMapPicture.build` is [pictureVersion] (`<fingerprint>-v<format>` or `<build>-v<format>`). */
+    private fun versionPrefix(
+        gameVersion: String,
+        uiMapId: Int,
+        pictureVersion: String?,
+    ): String? {
+        val match = PICTURE_VERSION.matchEntire(pictureVersion ?: return null) ?: return null
+        val code = contributedGameVersion(gameVersion).code
+        return if (match.groupValues[1].length == FINGERPRINT_LENGTH) "maps/$code/pictures/${match.groupValues[1]}" else "maps/$code/$pictureVersion/$uiMapId"
+    }
 
     /** [size] of each of [ids], read [PARALLEL_SIZE_READS] at a time: a first atlas reads a few hundred. */
     fun sizes(
@@ -129,27 +165,43 @@ class MapPictureService(
         version: GameVersion,
         tables: GameMapTables,
         uiMapId: Int,
-    ): MapBuild? = queued[base(version, tables, uiMapId)]
+    ): MapBuild? = queued[legacyBase(version, tables, uiMapId)]
 
-    /** Size and zoom levels of the built picture, or null; read from S3 at most once per [SIZE_TTL] per map. */
+    /** Size and zoom levels of the map's picture, also one of an older game build while its new one is checked or built; null when none. */
     fun size(
         version: GameVersion,
         tables: GameMapTables,
         uiMapId: Int,
-    ): GameMapPicture? {
-        val base = base(version, tables, uiMapId)
-        sizes[base]?.takeIf { it.first.plus(SIZE_TTL).isAfter(clock.instant()) }?.let { return it.second }
-        // An S3 hiccup leaves the map without tiles for a while instead of failing the map listing.
-        val size =
-            runCatching { s3.getBytes(PICTURE_REGION, "$base/meta.json") }
-                .onFailure { log.warn("Could not read map picture size {}: {}", base, it.message) }
-                .getOrNull()
-                ?.let { JsonMappers.storage.readValue(it, GameMapPicture::class.java) }
-        sizes[base] = clock.instant() to size
-        return size
+    ): GameMapPicture? = current(version, tables, uiMapId)?.picture
+
+    /** The map's [StoredPicture], read from S3 at most once per [SIZE_TTL] per map (unless [fresh]); before fingerprints, the build's `meta.json`. */
+    private fun current(
+        version: GameVersion,
+        tables: GameMapTables,
+        uiMapId: Int,
+        fresh: Boolean = false,
+    ): StoredPicture? {
+        val key = pointer(version, uiMapId)
+        if (!fresh) stored[key]?.takeIf { it.first.plus(SIZE_TTL).isAfter(clock.instant()) }?.let { return it.second }
+        val current =
+            runCatching {
+                // A pointer only ever names a prefix of its own game version's pictures.
+                read<StoredPicture>(key)?.takeIf { it.prefix.startsWith("maps/${version.code}/") }
+                    ?: legacyBase(version, tables, uiMapId).let { base ->
+                        read<GameMapPicture>("$base/meta.json")?.let { StoredPicture(base, null, tables.pictureBuild, it) }
+                    }
+            }.getOrElse {
+                // An S3 hiccup keeps the picture known before, if any, and is read again next time.
+                log.warn("Could not read map picture {}: {}", key, it.message)
+                return stored[key]?.second
+            }
+        stored[key] = clock.instant() to current
+        return current
     }
 
-    /** Reads with [read] from the map's S3 prefix; a map without tiles yet is queued once it shows contributed places. */
+    private inline fun <reified T> read(key: String): T? = s3.getBytes(PICTURE_REGION, key)?.let { JsonMappers.storage.readValue(it, T::class.java) }
+
+    /** Reads with [read] from the map's picture; a map without one checked against this game build is queued once it shows contributed places. */
     private fun serve(
         gameVersion: String,
         uiMapId: Int,
@@ -158,15 +210,18 @@ class MapPictureService(
         val version = contributedGameVersion(gameVersion)
         val tables = catalog.tables(version) ?: return MapPicture.Pending
         if (!tables.hasPicture(uiMapId)) return MapPicture.Missing
-        val base = base(version, tables, uiMapId)
-        val stored = read(base)?.let { MapPicture.Ready(it) }
-        if (size(version, tables, uiMapId) != null || base in withoutPicture || failedRecently(base)) {
-            return stored ?: MapPicture.Missing
+        val key = legacyBase(version, tables, uiMapId)
+        val current = current(version, tables, uiMapId)
+        // Without a picture yet, tiles an unfinished build from before fingerprints stored are served.
+        val bytes = read(current?.prefix ?: key)?.let { MapPicture.Ready(it) }
+        if (current.isChecked(tables) || key in withoutPicture || failedRecently(key) || uiMapId !in shownMaps(version, tables)) {
+            return bytes ?: MapPicture.Missing
         }
-        if (uiMapId !in shownMaps(version, tables)) return stored ?: MapPicture.Missing
-        enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base, rebuild = false) }
-        return stored ?: MapPicture.Pending
+        enqueue(key, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, key, rebuild = false) }
+        return bytes ?: MapPicture.Pending
     }
+
+    private fun StoredPicture?.isChecked(tables: GameMapTables) = this != null && fingerprint != null && checkedBuild == tables.pictureBuild
 
     /** The maps shown for contributed places (see [GameMapTables.shown]): only these get a picture. */
     fun shownMaps(
@@ -187,7 +242,7 @@ class MapPictureService(
                 .distinct()
                 .filter { tables.hasPicture(it) }
                 .forEach { uiMapId ->
-                    val base = base(version, tables, uiMapId)
+                    val base = legacyBase(version, tables, uiMapId)
                     if (base !in withoutPicture && !failedRecently(base)) enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base, rebuild = false) }
                 }
         }
@@ -226,10 +281,10 @@ class MapPictureService(
         val ids = uiMapIds?.takeIf { it.isNotEmpty() } ?: shownMaps(version, tables)
         val queuedIds =
             ids.filter { tables.hasPicture(it) }.count { uiMapId ->
-                val base = base(version, tables, uiMapId)
+                val base = legacyBase(version, tables, uiMapId)
                 failedAt.remove(base)
                 withoutPicture.remove(base)
-                sizes.remove(base)
+                stored.remove(pointer(version, uiMapId))
                 enqueue(base, tables.isLarge(uiMapId)) { build(version, tables, uiMapId, base, rebuild) }
             }
         return AdminMapBuildQueued(queuedIds, ids.size - queuedIds)
@@ -242,50 +297,62 @@ class MapPictureService(
         sizeReads.shutdownNow()
     }
 
-    /** Uploads the tiles, the single picture and last `meta.json`, which marks the map as built. */
+    /**
+     * Checks the map's picture against this game build: one drawn from the same [PictureJob] (fingerprint) is kept, else
+     * the tiles, the single picture and `meta.json` are uploaded under the fingerprint's prefix, and the [StoredPicture]
+     * last. [key] is the queue key ([legacyBase]). [rebuild] draws it again over the stored tiles.
+     */
     private fun build(
         version: GameVersion,
         tables: GameMapTables,
         uiMapId: Int,
-        base: String,
+        key: String,
         rebuild: Boolean,
     ) {
-        if (!rebuild && s3.objectExists(PICTURE_REGION, "$base/meta.json")) {
-            sizes.remove(base)
+        val status = queued[key]?.apply { startedAt = clock.instant() }
+        val current = current(version, tables, uiMapId, fresh = true) ?: olderPicture(version, uiMapId)
+        if (!rebuild && current.isChecked(tables)) return
+        val job = builder.plan(version, tables, uiMapId)
+        if (job == null) {
+            withoutPicture += key
             return
         }
+        val fingerprint = job.fingerprint(PICTURE_FORMAT)
+        val prefix = "maps/${version.code}/pictures/$fingerprint"
+        if (!rebuild) {
+            samePicture(current, tables, prefix, fingerprint)?.let { return remember(version, uiMapId, it) }
+        }
+        // A picture of an older build is served while the new one is drawn.
+        if (current != null && stored[pointer(version, uiMapId)]?.second == null) remember(version, uiMapId, current)
         val started = clock.millis()
-        // Tiles an interrupted build of this map and game build stored are kept, so it resumes; a rebuild overwrites them.
+        // Tiles an interrupted build of this picture stored are kept, so it resumes; a rebuild overwrites them.
         val kept =
             if (rebuild) {
                 HashSet()
             } else {
-                s3.listKeys(PICTURE_REGION, "$base/").mapNotNullTo(HashSet()) { tileKey(it.removePrefix("$base/")) }
+                s3.listKeys(PICTURE_REGION, "$prefix/").mapNotNullTo(HashSet()) { tileKey(it.removePrefix("$prefix/")) }
             }
-        if (tables.isLarge(uiMapId) || kept.isNotEmpty() || rebuild) {
-            log.info("Building {} map picture {} ({} tiles kept, rebuild={})", version.code, uiMapId, kept.size, rebuild)
-        }
-        val status = queued[base]?.apply {
+        log.info("Building {} map picture {} as {} ({} tiles kept, rebuild={})", version.code, uiMapId, fingerprint, kept.size, rebuild)
+        status?.apply {
             this.kept = kept.size
             done = kept.size
-            startedAt = clock.instant()
         }
-        val stored = StoredTiles(kept) { s3.getBytes(PICTURE_REGION, "$base/${it.zoom}/${it.column}/${it.row}.jpg") }
+        val storedTiles = StoredTiles(kept) { s3.getBytes(PICTURE_REGION, "$prefix/${it.zoom}/${it.column}/${it.row}.jpg") }
         var uploaded = 0
         val picture =
-            builder.build(version, tables, uiMapId, stored, { status?.total = it }) { tile ->
-                s3.uploadBytes(PICTURE_REGION, "$base/${tile.zoom}/${tile.x}/${tile.y}.jpg", tile.bytes, if (tile.png) "image/png" else "image/jpeg")
+            builder.render(job, tables, storedTiles, { status?.total = it }) { tile ->
+                s3.uploadBytes(PICTURE_REGION, "$prefix/${tile.zoom}/${tile.x}/${tile.y}.jpg", tile.bytes, if (tile.png) "image/png" else "image/jpeg")
                 status?.done = kept.size + ++uploaded
                 if (uploaded % PROGRESS_TILES == 0) log.info("{} map picture {}: {} tiles stored", version.code, uiMapId, uploaded)
             }
         if (picture == null) {
-            withoutPicture += base
+            withoutPicture += key
             return
         }
-        s3.uploadBytes(PICTURE_REGION, "$base.jpg", picture.preview.toJpeg(PICTURE_QUALITY), "image/jpeg")
-        val size = GameMapPicture(picture.width, picture.height, picture.maxZoom, TILE_SIZE, tables.pictureBuild)
-        s3.uploadBytes(PICTURE_REGION, "$base/meta.json", JsonMappers.storage.writeValueAsBytes(size), "application/json")
-        sizes[base] = clock.instant() to size
+        s3.uploadBytes(PICTURE_REGION, "$prefix.jpg", picture.preview.toJpeg(PICTURE_QUALITY), "image/jpeg")
+        val size = GameMapPicture(picture.width, picture.height, picture.maxZoom, TILE_SIZE, "$fingerprint-v$PICTURE_FORMAT")
+        s3.uploadBytes(PICTURE_REGION, "$prefix/meta.json", JsonMappers.storage.writeValueAsBytes(size), "application/json")
+        remember(version, uiMapId, StoredPicture(prefix, fingerprint, tables.pictureBuild, size))
         log.info(
             "Built {} map picture {} ({}x{}, {} tiles) in {} ms",
             version.code,
@@ -295,6 +362,54 @@ class MapPictureService(
             picture.tiles,
             clock.millis() - started,
         )
+    }
+
+    /**
+     * The map's picture in the newest older build folder from before fingerprints (looked at newest first, at most
+     * [OLDER_BUILDS]), with the fingerprint that build's tables give it; null when there is none.
+     */
+    private fun olderPicture(
+        version: GameVersion,
+        uiMapId: Int,
+    ): StoredPicture? =
+        s3
+            .listFolders(PICTURE_REGION, "maps/${version.code}/")
+            .mapNotNull { LEGACY_FOLDER.matchEntire(it)?.groupValues?.get(1) }
+            .sortedByDescending { build -> build.split('.').map { it.toIntOrNull() ?: 0 }.let { it.getOrElse(3) { 0 } } }
+            .take(OLDER_BUILDS)
+            .firstNotNullOfOrNull { build ->
+                val base = "maps/${version.code}/$build-v$PICTURE_FORMAT/$uiMapId"
+                read<GameMapPicture>("$base/meta.json")?.let { picture ->
+                    val tables = catalog.tablesOf(build)
+                    val fingerprint = tables?.let { builder.plan(version, it, uiMapId)?.fingerprint(PICTURE_FORMAT) }
+                    StoredPicture(base, fingerprint, "$build-v$PICTURE_FORMAT", picture)
+                }
+            }
+
+    /**
+     * A picture drawn from the same textures and layout, now checked against this build: the current one (one from
+     * before fingerprints was drawn from this build), or one already stored under [fingerprint].
+     */
+    private fun samePicture(
+        current: StoredPicture?,
+        tables: GameMapTables,
+        prefix: String,
+        fingerprint: String,
+    ): StoredPicture? {
+        val same =
+            current?.takeIf { it.fingerprint == fingerprint || (it.fingerprint == null && it.checkedBuild == tables.pictureBuild) }
+                ?: read<GameMapPicture>("$prefix/meta.json")?.let { StoredPicture(prefix, fingerprint, tables.pictureBuild, it) }
+        return same?.copy(fingerprint = fingerprint, checkedBuild = tables.pictureBuild)
+    }
+
+    private fun remember(
+        version: GameVersion,
+        uiMapId: Int,
+        picture: StoredPicture,
+    ) {
+        val key = pointer(version, uiMapId)
+        s3.uploadBytes(PICTURE_REGION, key, JsonMappers.storage.writeValueAsBytes(picture), "application/json")
+        stored[key] = clock.instant() to picture
     }
 
     /** Runs [task] once on the (large-map) worker unless [key] is already queued; a full queue drops it (asked again later). */
@@ -325,13 +440,22 @@ class MapPictureService(
 
     private fun failedRecently(key: String) = failedAt[key]?.first?.plus(FAILURE_TTL)?.isAfter(clock.instant()) == true
 
-    /** The map's S3 prefix: the picture is `<base>.jpg`, tiles `<base>/<z>/<x>/<y>.jpg`, sizes `<base>/meta.json`. */
-    private fun base(
+    /** The prefix pictures had before fingerprints (`<base>.jpg`, `<base>/<z>/<x>/<y>.jpg`, `<base>/meta.json`); also the map's queue key. */
+    private fun legacyBase(
         version: GameVersion,
         tables: GameMapTables,
         uiMapId: Int,
     ) = "maps/${version.code}/${tables.pictureBuild}/$uiMapId"
+
+    private fun pointer(
+        version: GameVersion,
+        uiMapId: Int,
+    ) = "maps/${version.code}/current/$uiMapId.json"
 }
+
+private const val OLDER_BUILDS = 3
+private val LEGACY_FOLDER = Regex("""maps/[a-z]+/([0-9.]+)-v$PICTURE_FORMAT/""")
+private val PICTURE_VERSION = Regex("""([0-9a-f]{$FINGERPRINT_LENGTH}|[0-9]+(?:\.[0-9]+)*)-v[0-9]+""")
 
 private val TILE_PATH = Regex("""(\d+)/(\d+)/(\d+)\.jpg""")
 

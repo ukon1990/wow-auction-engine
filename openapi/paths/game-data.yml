@@ -210,6 +210,7 @@ gameMapTile:
       - { name: z, in: path, required: true, schema: { type: integer, format: int32, minimum: 0, maximum: 8 } }
       - { name: x, in: path, required: true, schema: { type: integer, format: int32, minimum: 0, maximum: 255 } }
       - { name: y, in: path, required: true, schema: { type: integer, format: int32, minimum: 0, maximum: 255 } }
+      - { name: v, in: query, required: false, schema: { type: string, maxLength: 64 }, description: "The picture's `build` (GameMapPicture.build): its tiles are served while they exist, also after the map got a newer picture." }
     responses:
       "200":
         description: JPEG tile, or PNG with transparency where the map has no picture (coasts, edges).

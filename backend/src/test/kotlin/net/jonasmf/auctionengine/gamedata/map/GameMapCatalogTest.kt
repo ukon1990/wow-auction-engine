@@ -148,5 +148,8 @@ class GameMapCatalogTest {
         assertThat(files.fetched.count { it == WDT }).isEqualTo(1)
     }
 
-    private fun build(uiMapId: Int): BufferedImage? = builder.build(GameVersion.RETAIL, catalog.tables(GameVersion.RETAIL)!!, uiMapId) {}?.preview
+    private fun build(uiMapId: Int): BufferedImage? {
+        val tables = catalog.tables(GameVersion.RETAIL)!!
+        return builder.plan(GameVersion.RETAIL, tables, uiMapId)?.let { builder.render(it, tables) {} }?.preview
+    }
 }

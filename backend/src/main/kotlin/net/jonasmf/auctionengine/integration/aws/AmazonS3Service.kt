@@ -276,6 +276,32 @@ class AmazonS3Service(
         prefix: String,
     ): List<String> = mutableListOf<String>().also { keys -> forEachObject(s3Properties.bucketFor(region), prefix) { key, _ -> keys += key } }
 
+    /** The "folders" directly under [prefix] (common prefixes up to the next `/`, with it); one LIST request per 1,000. */
+    fun listFolders(
+        region: Region,
+        prefix: String,
+    ): List<String> =
+        runBlocking {
+            val bucketConfig = s3Properties.bucketFor(region)
+            val client = clientFor(bucketConfig.bucketRegion)
+            val folders = mutableListOf<String>()
+            var token: String? = null
+            do {
+                val page =
+                    client.listObjectsV2(
+                        ListObjectsV2Request {
+                            bucket = bucketConfig.name
+                            this.prefix = prefix
+                            delimiter = "/"
+                            continuationToken = token
+                        },
+                    )
+                page.commonPrefixes.orEmpty().mapNotNullTo(folders) { it.prefix }
+                token = page.nextContinuationToken
+            } while (page.isTruncated == true)
+            folders
+        }
+
     /** Calls [action] with the key and size of every object under [prefix]; returns the LIST requests made (one per 1,000 objects). */
     fun forEachObject(
         bucketConfig: BucketConfig,
