@@ -23,6 +23,7 @@ class AddonMarketExportService(
     private val repository: AddonMarketExportRepository,
     private val s3: AmazonS3Service,
     private val launcher: BackgroundWorkLauncher,
+    private val index: AddonDataIndexService,
 ) {
     private val log = LoggerFactory.getLogger(AddonMarketExportService::class.java)
     private val running = ConcurrentHashMap<String, AtomicBoolean>()
@@ -38,6 +39,9 @@ class AddonMarketExportService(
 
         /** The house's price history file (`AddonHistoryExportService`). */
         val historyObjectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/$houseId.history.lua.gz"
+
+        /** The index of the region's houses (`AddonDataIndexService`). */
+        val indexObjectKey: String get() = "$PREFIX/${gameVersion.code}/${region.code}/index.json"
     }
 
     /** Queues the export of [houseId]'s file at STATS priority; does nothing for MoP Classic. */
@@ -51,14 +55,20 @@ class AddonMarketExportService(
         launcher.launchSingleFlight(flag, "addon-market-export ${target.objectKey}", WorkPriority.STATS) { export(target) }
     }
 
-    /** Builds [target]'s file and uploads it unless its rows are unchanged; returns whether it was written. */
+    /**
+     * Builds [target]'s file and uploads it unless its rows are unchanged; records it in the index either way (the
+     * next update changes); returns whether it was written.
+     */
     fun export(target: Target): Boolean {
         val tsmRegion = target.region.name.takeIf { target.gameVersion == GameVersion.RETAIL }
         val snapshot = repository.latestSnapshot(target.houseId, target.gameVersion, tsmRegion) ?: return false
         val packed = pack(snapshot.rows)
         val aliases = aliases(target)
         val hash = sha256(packed + aliases)
-        if (s3.objectMetadata(target.region, target.objectKey)?.get(HASH_METADATA) == hash) return false
+        if (s3.objectMetadata(target.region, target.objectKey)?.get(HASH_METADATA) == hash) {
+            index.record(target)
+            return false
+        }
         val updatedAt = snapshot.lastModified.epochSecond
         val lua = "TradewrightData.Load(\"market\", \"${target.key}\", $updatedAt, \"$packed\")\n$aliases"
         s3.uploadBytes(
@@ -70,6 +80,7 @@ class AddonMarketExportService(
             cacheControl = "public, max-age=$MAX_AGE_SECONDS",
             metadata = mapOf(HASH_METADATA to hash),
         )
+        index.record(target, market = updatedAt)
         log.info("Wrote addon market file {} ({} rows)", target.objectKey, snapshot.rows.size)
         return true
     }

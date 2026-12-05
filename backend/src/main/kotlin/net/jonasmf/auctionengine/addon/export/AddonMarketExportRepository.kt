@@ -3,6 +3,7 @@ package net.jonasmf.auctionengine.addon.export
 import net.jonasmf.auctionengine.auction.repository.RecipeReagentPricingSql
 import net.jonasmf.auctionengine.auction.repository.SaleMetricSql
 import net.jonasmf.auctionengine.auction.repository.dayColumn
+import net.jonasmf.auctionengine.auction.repository.hourColumnSuffix
 import net.jonasmf.auctionengine.auction.repository.saleRateSql
 import net.jonasmf.auctionengine.auction.repository.saleStatJoin
 import net.jonasmf.auctionengine.constant.GameVersion
@@ -70,8 +71,9 @@ class AddonMarketExportRepository(
 
     /**
      * Streams [houseId]'s daily average prices from [from] to [to] to [onDay], ordered by item, pet species and
-     * date: per day the average over the item's variants of `auction_stats_daily`'s average, as the item page's
-     * stored daily series (`loadStoredDailySeries`) rolls them up. Days without a price are left out.
+     * date: per day the average over the item's variants, as the item page's stored daily series
+     * (`loadStoredDailySeries`) rolls them up. Days the nightly rollup (`auction_stats_daily`) has not reached yet,
+     * today included, average the hourly prices so far. Days without a price are left out.
      */
     fun streamDailyAverages(
         houseId: Int,
@@ -79,21 +81,34 @@ class AddonMarketExportRepository(
         to: LocalDate,
         onDay: (AddonHistoryDay) -> Unit,
     ) {
+        val hours = (0..23).map { "ash.price${hourColumnSuffix(it)}" }
+        // The rollup's AVG(price) over the day's non-null hourly prices (AuctionStatsDailyJDBCRepository).
+        val hourlyAverage =
+            hours.joinToString(" + ", "(", ")") { "COALESCE($it, 0)" } +
+                hours.joinToString(" + ", " / NULLIF(", ", 0)") { "($it IS NOT NULL)" }
         val sql =
             """
-            SELECT asd.item_id, COALESCE(asd.pet_species_id, -1) AS pet_species_id, asd.date,
-                ROUND(AVG(${dayColumn("avg")})) AS avg_price
-            FROM auction_stats_daily asd
-            WHERE asd.connected_realm_id = ? AND asd.date BETWEEN ? AND ?
-            GROUP BY asd.item_id, COALESCE(asd.pet_species_id, -1), asd.date
-            HAVING avg_price IS NOT NULL
-            ORDER BY asd.item_id, pet_species_id, asd.date
+            SELECT item_id, pet_species_id, date, ROUND(AVG(price)) AS avg_price FROM (
+                SELECT asd.item_id, asd.pet_species_id, asd.date, ${dayColumn("avg")} AS price
+                FROM auction_stats_daily asd
+                WHERE asd.connected_realm_id = ? AND asd.date BETWEEN ? AND ?
+                UNION ALL
+                SELECT ash.item_id, ash.pet_species_id, ash.date, $hourlyAverage
+                FROM auction_stats_hourly ash
+                WHERE ash.connected_realm_id = ? AND ash.date BETWEEN ? AND ?
+                  AND ash.date > (SELECT COALESCE(MAX(d.date), '1970-01-01') FROM auction_stats_daily d
+                                  WHERE d.connected_realm_id = ? AND d.date BETWEEN ? AND ?)
+            ) day_price
+            WHERE price IS NOT NULL
+            GROUP BY item_id, pet_species_id, date
+            ORDER BY item_id, pet_species_id, date
             """.trimIndent()
         val handler =
             RowCallbackHandler { rs ->
                 onDay(AddonHistoryDay(rs.getInt(1), rs.getInt(2), rs.getDate(3).toLocalDate(), rs.getLong(4)))
             }
-        jdbcTemplate.query(sql, handler, houseId, Date.valueOf(from), Date.valueOf(to))
+        val range = arrayOf<Any>(houseId, Date.valueOf(from), Date.valueOf(to))
+        jdbcTemplate.query(sql, handler, *range, *range, *range)
     }
 
     private fun snapshotSql(gameVersion: GameVersion): String {

@@ -18,15 +18,15 @@ import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Days of daily average prices in a house's price history file. */
+/** Days of daily average prices in a house's price history file before today (today comes on top). */
 const val HISTORY_DAYS = 30L
 
 /** Rows per `TradewrightData.Load("history", …)` string stay below this many characters; more rows start a new call. */
 const val HISTORY_CHUNK_CHARS = 8_000_000
 
 /**
- * Writes one public, gzip Lua price history file per auction house for the `Tradewright_Data` addon once a day, after
- * the house's daily stats (`docs/addon-data-export.md`). Retail and WoW Forever only.
+ * Writes one public, gzip Lua price history file per auction house for the `Tradewright_Data` addon after each update
+ * of the house, like its market file (`docs/addon-data-export.md`). Retail and WoW Forever only.
  */
 @Service
 class AddonHistoryExportService(
@@ -34,6 +34,7 @@ class AddonHistoryExportService(
     private val marketExport: AddonMarketExportService,
     private val s3: AmazonS3Service,
     private val launcher: BackgroundWorkLauncher,
+    private val index: AddonDataIndexService,
 ) {
     private val log = LoggerFactory.getLogger(AddonHistoryExportService::class.java)
     private val running = ConcurrentHashMap<String, AtomicBoolean>()
@@ -50,14 +51,15 @@ class AddonHistoryExportService(
     }
 
     /**
-     * Builds [target]'s history file from the [HISTORY_DAYS] days before [today] and uploads it unless its rows are
-     * unchanged or empty; returns whether it was written.
+     * Builds [target]'s history file from the [HISTORY_DAYS] days before [today] and [today] so far, and uploads it
+     * unless its rows are unchanged or empty; returns whether it was written.
      */
     fun export(
         target: Target,
         today: LocalDate = LocalDate.now(ZoneOffset.UTC),
     ): Boolean {
-        val chunks = historyChunks(target.houseId, today.minusDays(HISTORY_DAYS), today.minusDays(1))
+        // Up to tomorrow: stat dates are realm-local, and houses east of UTC are a day ahead.
+        val chunks = historyChunks(target.houseId, today.minusDays(HISTORY_DAYS), today.plusDays(1))
         if (chunks.isEmpty()) return false
         val aliases = marketExport.aliases(target)
         val hash = sha256(chunks.joinToString(";") + aliases)
@@ -74,6 +76,7 @@ class AddonHistoryExportService(
             cacheControl = "public, max-age=${AddonMarketExportService.MAX_AGE_SECONDS}",
             metadata = mapOf(HASH_METADATA to hash),
         )
+        index.record(target, history = updatedAt)
         log.info("Wrote addon history file {} ({} chars, {} strings)", target.historyObjectKey, lua.length, chunks.size)
         return true
     }

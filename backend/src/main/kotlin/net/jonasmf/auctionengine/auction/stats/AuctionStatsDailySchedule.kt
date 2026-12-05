@@ -1,6 +1,5 @@
 package net.jonasmf.auctionengine.auction.stats
 
-import net.jonasmf.auctionengine.addon.export.AddonHistoryExportService
 import net.jonasmf.auctionengine.schedules.BackgroundWorkLauncher
 import net.jonasmf.auctionengine.schedules.WorkPriority
 import net.jonasmf.auctionengine.config.BlizzardApiProperties
@@ -22,7 +21,6 @@ class AuctionStatsDailySchedule(
     private val auctionHouseService: AuctionHouseService,
     private val auctionStatsDailyService: AuctionStatsDailyService,
     private val backgroundWorkLauncher: BackgroundWorkLauncher,
-    private val addonHistoryExport: AddonHistoryExportService,
 ) {
     private val log = LoggerFactory.getLogger(AuctionStatsDailySchedule::class.java)
     private val updateRunning = AtomicBoolean(false)
@@ -90,7 +88,6 @@ class AuctionStatsDailySchedule(
 
             val marker = lastProcessedDate.atStartOfDay(zone).toInstant().toKotlinInstant()
             auctionHouseService.updateLastDailyPriceUpdate(connectedRealmId, marker)
-            addonHistoryExport.requestExport(connectedRealmId, auctionHouse.region, auctionHouse.gameVersion)
             log.info(
                 "Updated daily price statistics marker for connected realm {} to local date {} in zone {} after {} rows.",
                 connectedRealmId,

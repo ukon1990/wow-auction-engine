@@ -10,7 +10,7 @@ Code: `backend/.../addon/export/`.
 
 ## Market files
 
-`AddonMarketExportService` writes one file per auction house after the house's snapshot and hourly stats are stored
+`AddonMarketExportService` writes one file per auction house after the house's snapshot, hourly stats and next update time are stored
 (`BlizzardAuctionService.processAuctionData` → `requestExport`). The export is queued on the background lane at
 `STATS` priority, not on the auction lane; a house asked for again while its export runs is exported once more
 afterwards.
@@ -42,17 +42,20 @@ afterwards.
 
 ## History files
 
-`AddonHistoryExportService` writes one price history file per auction house once a day: `AuctionStatsDailySchedule`
-queues it (`requestExport`, `STATS` priority, single flight per house) after it has stored a new day of
-`auction_stats_daily` for the house. Same houses, bucket, headers and `rows-sha256` skip as the market files.
+`AddonHistoryExportService` writes one price history file per auction house after every update of the house, queued
+next to its market file (`requestExport`, `STATS` priority, single flight per house). Same houses, bucket, headers
+and `rows-sha256` skip as the market files.
 
 - Key `addon-data/v1/<retail|forever>/<us|eu|kr|tw>/<auctionHouseId>.history.lua.gz`, same market key and the same
   `Alias` lines as the house's market file.
 - Rows: `<itemKey>,<day>:<avgPrice>|<day>:<avgPrice>|…`, `;` between rows, sorted by item id (same item keys as the
   market file). `day` is the stat date as days since 1970-01-01 (`floor(epochSeconds / 86400)` of its UTC midnight),
   `avgPrice` the day's average price in copper: `auction_stats_daily`'s average, averaged over the item's variants
-  like the item page's stored daily series (`loadStoredDailySeries`). The 30 days before today (UTC); days without a
-  price are left out, so are items without any.
+  like the item page's stored daily series (`loadStoredDailySeries`). Days the nightly rollup has not reached yet,
+  today included, are the average of the day's hourly prices so far (`auction_stats_hourly`), so today's value moves
+  with every update. The 30 days before today (UTC), today and tomorrow (stat dates are realm-local, so houses east of UTC are a day
+  ahead); days without a price are left out, so are items
+  without any.
 - `updatedAt` is when the file was built (it is not part of the hash).
 - Rows are packed into strings of at most 8,000,000 characters (`HISTORY_CHUNK_CHARS`). A bigger house gets several
   `Load("history", …)` calls with the same key, each with a disjoint set of items; the addon merges them.
@@ -106,12 +109,29 @@ end
 
 `updatedAt` is when the file was built.
 
+## Index
+
+`AddonDataIndexService` keeps `addon-data/v1/<retail|forever>/<us|eu|kr|tw>/index.json` (`application/json`,
+`Cache-Control: public, max-age=60`), rewritten after every market or history export of a house in that region,
+including market exports whose rows did not change (the next update moves):
+
+```json
+{ "updatedAt": 1777634100, "houses": { "1084": { "market": 1777633800, "history": 1777634100, "nextUpdate": 1777637400 } } }
+```
+
+All times are epoch seconds. `market` and `history` are the `updatedAt` in the house's files (null until one was
+written), `nextUpdate` is `auction_house.next_update`: when the backend expects Blizzard's next snapshot (the last one
+plus the house's shortest delay, or a retry time). The service keeps each index in memory (loaded from S3 once) and
+writes them one at a time, so concurrent house updates do not lose entries; it assumes one backend instance per bucket.
+The desktop app polls only this file and fetches a house's files when the index has a newer `updatedAt` than its
+cache ([`desktop-app.md`](desktop-app.md)).
+
 ## Upload
 
-Both kinds go through `AmazonS3Service.uploadBytes` with `Content-Type: text/plain; charset=utf-8`,
+Market, history and community files go through `AmazonS3Service.uploadBytes` with `Content-Type: text/plain; charset=utf-8`,
 `Content-Encoding: gzip` and `Cache-Control: public, max-age=300`; clients use the ETag for conditional GETs. The
 user metadata `rows-sha256` holds a hash of the content without `updatedAt` (market files: rows and aliases). A file whose content did not change is
-not written again, so its ETag and `updatedAt` stay.
+not written again, so its ETag and `updatedAt` stay. The index is described above.
 
 The `addon-data/` prefix must be public-read like `media/` (bucket policy managed outside the repo, see
 [`infra/README.md`](../infra/README.md)).

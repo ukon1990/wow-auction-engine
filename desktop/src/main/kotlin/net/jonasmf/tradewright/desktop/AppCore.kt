@@ -13,6 +13,7 @@ import kotlinx.serialization.json.put
 import java.net.InetAddress
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Logger
 import kotlin.io.path.isDirectory
@@ -20,6 +21,7 @@ import kotlin.io.path.name
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @Serializable
 data class AddonInfo(
@@ -157,7 +159,9 @@ class AppCore(
         scope.launch(Dispatchers.IO) {
             while (true) {
                 runCatching { refreshData() }.onFailure { log.warning("Data refresh: ${it.message}") }
-                delay(5.minutes)
+                // Until the next house update the index announces (at least 1, at most 30 minutes); 5 when signed out.
+                val wait = dataUpdater.nextCheckAt - Instant.now().epochSecond
+                delay(if (signedIn && wait > 0) wait.seconds else 5.minutes)
             }
         }
         scope.launch(Dispatchers.IO) {

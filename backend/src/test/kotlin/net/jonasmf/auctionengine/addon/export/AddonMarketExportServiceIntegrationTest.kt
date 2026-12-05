@@ -6,6 +6,7 @@ import aws.sdk.kotlin.services.s3.model.HeadObjectRequest
 import aws.sdk.kotlin.services.s3.model.HeadObjectResponse
 import kotlinx.coroutines.runBlocking
 import net.jonasmf.auctionengine.auction.snapshot.CommodityRealms
+import net.jonasmf.auctionengine.config.JsonMappers
 import net.jonasmf.auctionengine.config.S3IntegrationTestBase
 import net.jonasmf.auctionengine.constant.GameVersion
 import net.jonasmf.auctionengine.constant.Region
@@ -54,6 +55,11 @@ class AddonMarketExportServiceIntegrationTest : S3IntegrationTestBase() {
             """TradewrightData\.Load\("market", "3:1084", \d+, "19019,1000,4,1100,250,150"\)\n""" +
                 """TradewrightData\.Alias\("3:200", "3:1084"\)\nTradewrightData\.Alias\("3:1084", "3:1084"\)\n""",
         )
+        val updatedAt = Regex("""Load\("market", "3:1084", (\d+)""").find(lua(realmKey))!!.groupValues[1].toLong()
+        val nextUpdate = jdbcTemplate.queryForObject("SELECT UNIX_TIMESTAMP(next_update) FROM auction_house WHERE connected_id = 1084", Long::class.java)
+        val index = JsonMappers.storage.readValue(s3.getBytes(Region.Europe, "addon-data/v1/retail/eu/index.json"), AddonDataIndex::class.java)
+        assertThat(index.houses["1084"]?.market).isEqualTo(updatedAt)
+        assertThat(index.houses["1084"]?.nextUpdate).isEqualTo(nextUpdate)
     }
 
     @Test

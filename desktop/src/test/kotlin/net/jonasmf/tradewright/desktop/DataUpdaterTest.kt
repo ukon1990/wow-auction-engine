@@ -9,6 +9,7 @@ import java.net.InetSocketAddress
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.test.assertEquals
@@ -25,13 +26,26 @@ class DataUpdaterTest {
     private lateinit var server: HttpServer
     private var marketStatus = 200
     private var marketBody = market(1)
+    private var marketRequests = 0
+    private var indexBody: String? = null
 
     private fun market(updatedAt: Long) = "TradewrightData.Load(\"market\", \"3:1305\", $updatedAt, \"1,2,3,,,\")"
 
     @BeforeEach
     fun startServer() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/addon-data/v1/retail/eu/index.json") { exchange ->
+            val body = indexBody?.toByteArray()
+            if (body == null) {
+                exchange.sendResponseHeaders(404, -1)
+            } else {
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.write(body)
+            }
+            exchange.close()
+        }
         server.createContext("/addon-data/v1/retail/eu/1305.lua.gz") { exchange ->
+            marketRequests++
             val etag = "\"${marketBody.hashCode()}\""
             when {
                 marketStatus != 200 -> exchange.sendResponseHeaders(marketStatus, -1)
@@ -99,6 +113,44 @@ class DataUpdaterTest {
         Files.delete(marketFile)
         assertEquals(listOf("retail"), updater.refresh(listOf(install), forceWrite = setOf("retail")), "forceWrite after 304")
         assertTrue(marketFile.readText().contains(market(1)))
+    }
+
+    @Test
+    fun `with an index only newer files are fetched and the next check waits for the house's next update`() {
+        val (updater, _, install) = setUp()
+        val now = Instant.now().epochSecond
+        fun index(market: Long) {
+            indexBody = """{"updatedAt":1,"houses":{"1305":{"market":$market,"history":7,"nextUpdate":${now + 600}}}}"""
+        }
+        index(market = 1)
+        assertEquals(listOf("retail"), updater.refresh(listOf(install)))
+        assertEquals(1, marketRequests)
+
+        assertEquals(emptyList(), updater.refresh(listOf(install)), "up to date: no file request")
+        assertEquals(1, marketRequests)
+        assertTrue(updater.nextCheckAt in now + 590..now + 610, "waits for the next update")
+
+        marketBody = market(2)
+        index(market = 2)
+        assertEquals(listOf("retail"), updater.refresh(listOf(install)))
+        assertTrue(install.dataAddon.resolve(MARKET_FILE).readText().contains(market(2)))
+
+        index(market = 3)
+        assertEquals(emptyList(), updater.refresh(listOf(install)), "the file is not written yet")
+        assertEquals(3, marketRequests)
+        assertTrue(updater.nextCheckAt <= Instant.now().epochSecond + 120, "checks again soon")
+    }
+
+    @Test
+    fun `a stale index entry falls back to conditional GETs every 5 minutes`() {
+        val (updater, _, install) = setUp()
+        val now = Instant.now().epochSecond
+        indexBody = """{"updatedAt":1,"houses":{"1305":{"market":1,"history":7,"nextUpdate":${now - 3 * 3600}}}}"""
+        updater.refresh(listOf(install))
+
+        assertEquals(emptyList(), updater.refresh(listOf(install)))
+        assertEquals(2, marketRequests, "the file is checked despite the index")
+        assertTrue(updater.nextCheckAt in now + 290..now + 310)
     }
 
     @Test

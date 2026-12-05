@@ -1,5 +1,6 @@
 package net.jonasmf.auctionengine.auction.snapshot
 
+import net.jonasmf.auctionengine.addon.export.AddonHistoryExportService
 import net.jonasmf.auctionengine.addon.export.AddonMarketExportService
 import net.jonasmf.auctionengine.auction.stats.AuctionStatsHourlyService
 import net.jonasmf.auctionengine.health.RuntimeHealthTracker
@@ -36,6 +37,7 @@ class BlizzardAuctionService(
     private val runtimeHealthTracker: RuntimeHealthTracker,
     private val auctionStatsHourlyJDBCRepository: AuctionStatsHourlyJDBCRepository,
     private val addonMarketExportService: AddonMarketExportService,
+    private val addonHistoryExportService: AddonHistoryExportService,
 ) {
     val logger: Logger = LoggerFactory.getLogger(BlizzardAuctionService::class.java)
 
@@ -207,7 +209,6 @@ class BlizzardAuctionService(
                         lastModified = lastModified,
                         connectedRealmUpdateHistoryId = auctionSaveSummary.updateHistory.id,
                     )
-                    addonMarketExportService.requestExport(connectedRealmId, region, connectedRealm.gameVersion)
                 }
 
                 runtimeHealthTracker.markUpdateBatchProgress(
@@ -221,6 +222,11 @@ class BlizzardAuctionService(
                     lastModified.toInstant().toKotlinInstant(),
                     true,
                 )
+                if (auctionSaveSummary != null) {
+                    // After updateTimes, so the exports' index gets the new next update.
+                    addonMarketExportService.requestExport(connectedRealmId, region, connectedRealm.gameVersion)
+                    addonHistoryExportService.requestExport(connectedRealmId, region, connectedRealm.gameVersion)
+                }
             } finally {
                 downloadedPayload.path.deleteIfExists()
             }
