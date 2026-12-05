@@ -78,12 +78,15 @@ data class SavedVariablesFile(
     val text: String,
 )
 
-/** What the core needs from the window: native dialogs and notifications. */
+/** What the core needs from the window: the app's own dialogs and notifications. */
 interface DesktopUi {
     fun pickFolder(): Path?
 
-    /** A native yes/no dialog; true when the user agreed. */
-    fun confirm(message: String): Boolean
+    /** The app's own yes/no dialog (not the page's), [confirmLabel] on the agreeing button; true when the user agreed. */
+    fun confirm(
+        message: String,
+        confirmLabel: String,
+    ): Boolean
 
     fun notify(
         title: String,
@@ -327,7 +330,7 @@ class AppCore(
 
     fun installAppUpdate() {
         val manifest = appUpdater.installable()
-        if (!ui.confirm("Install Tradewright ${manifest.version}? The app closes and the installer starts.")) {
+        if (!ui.confirm("Install Tradewright ${manifest.version}? The app closes and the installer starts.", "Install")) {
             throw BridgeException(409, "declined")
         }
         appUpdater.install(manifest)
@@ -341,16 +344,14 @@ class AppCore(
     /** The saved settings with the effective `deviceName` (the host name unless the user set one). */
     fun settings(): AppSettings = store.current.app.let { it.copy(deviceName = it.deviceName ?: hostName()) }
 
-    /** Turning sync, contribution or autostart on needs the user's yes in a native dialog (not the page's). */
+    /**
+     * Turning autostart on needs the user's yes in the app's own dialog (not the page's): it changes the computer. Sync
+     * and contribution only steer what the page uploads, which the page could do without them, so the switch is enough.
+     */
     fun updateSettings(settings: AppSettings): AppSettings {
         val previous = store.current.app
-        val turnedOn =
-            listOfNotNull(
-                "sync your addon data with your account".takeIf { settings.syncPersonal && !previous.syncPersonal },
-                "share anonymous data with the community".takeIf { settings.contribute && !previous.contribute },
-                "start with your system".takeIf { settings.startWithSystem && !previous.startWithSystem },
-            )
-        if (turnedOn.isNotEmpty() && !ui.confirm("Allow Tradewright to ${turnedOn.joinToString(" and ")}?")) {
+        val turnsOnAutostart = settings.startWithSystem && !previous.startWithSystem
+        if (turnsOnAutostart && !ui.confirm("Allow Tradewright to start with your computer?", "Allow")) {
             throw BridgeException(409, "declined")
         }
         // The host name is the default, so it is not pinned when the page sends it back.

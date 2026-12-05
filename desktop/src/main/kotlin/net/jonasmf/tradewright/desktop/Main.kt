@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,7 +35,6 @@ import java.io.File
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import javax.swing.JFileChooser
-import javax.swing.JOptionPane
 import javax.swing.SwingUtilities
 import kotlin.system.exitProcess
 
@@ -86,11 +86,12 @@ fun main(args: Array<String>) {
         Window(onCloseRequest = close, visible = visible, title = title, icon = icon) {
             ui.window = window
             SiteView(config, core.startUrl(), bridge)
+            ui.confirmRequest?.let { key(it) { ConfirmDialog(it) } }
         }
     }
 }
 
-/** Native dialogs and tray notifications for [AppCore]; dialogs run on the Swing thread. */
+/** Dialogs and tray notifications for [AppCore]; callers of [confirm] wait off the Swing thread for the answer. */
 private class WindowUi(
     private val hasTray: Boolean,
 ) : DesktopUi {
@@ -101,13 +102,18 @@ private class WindowUi(
 
     override fun pickFolder(): Path? = pickWowFolder()
 
-    override fun confirm(message: String): Boolean {
-        var agreed = false
-        SwingUtilities.invokeAndWait {
-            val answer = JOptionPane.showConfirmDialog(window, message, "Tradewright", JOptionPane.OK_CANCEL_OPTION)
-            agreed = answer == JOptionPane.OK_OPTION
-        }
-        return agreed
+    var confirmRequest by mutableStateOf<ConfirmRequest?>(null)
+
+    /** Shows [ConfirmDialog] over the window and waits for the answer; one question at a time. */
+    @Synchronized
+    override fun confirm(
+        message: String,
+        confirmLabel: String,
+    ): Boolean {
+        check(!SwingUtilities.isEventDispatchThread()) { "confirm waits for the Swing thread" }
+        val request = ConfirmRequest(message, confirmLabel)
+        SwingUtilities.invokeLater { confirmRequest = request }
+        return request.answer.get().also { SwingUtilities.invokeLater { confirmRequest = null } }
     }
 
     /** Without a tray the window is always open (closing it quits), so there is nothing to show. */

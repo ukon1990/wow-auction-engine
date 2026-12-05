@@ -120,18 +120,14 @@ class BridgeCommandsTest {
     }
 
     @Test
-    fun `saves settings partially and asks before turning a power on`() {
-        run("""{"command":"setSettings","syncPersonal":false}""")
-        assertEquals(emptyList(), ui.confirmations)
-
+    fun `saves settings partially and asks only before turning autostart on`() {
         ui.agree = false
-        assertEquals(409, refused("""{"command":"setSettings","contribute":true}"""))
-        assertEquals(409, refused("""{"command":"setSettings","syncPersonal":true}"""))
-        ui.agree = true
+        run("""{"command":"setSettings","syncPersonal":false}""")
         run("""{"command":"setSettings","contribute":true}""")
+        assertEquals(409, refused("""{"command":"setSettings","startWithSystem":true}"""))
         val settings = run("""{"command":"getSettings"}""").jsonObject
 
-        assertEquals(3, ui.confirmations.size)
+        assertEquals(1, ui.confirmations.size)
         assertEquals("false", settings.getValue("syncPersonal").jsonPrimitive.content)
         assertEquals("true", settings.getValue("contribute").jsonPrimitive.content)
         assertEquals("false", settings.getValue("startWithSystem").jsonPrimitive.content)

@@ -89,7 +89,7 @@ function desktopBridge(installs: DesktopInstall[] = [install()]) {
     readSavedVariables: vi.fn(() => Promise.resolve([new File(['x'], 'Tradewright.lua')])),
     setHouses: vi.fn(() => Promise.resolve(null)),
     session: vi.fn(() => Promise.resolve(null)),
-    setSyncBaseline: vi.fn(() => Promise.resolve(null)),
+    setSyncBaseline: vi.fn((..._args: unknown[]) => Promise.resolve(null)),
     writePersonal: vi.fn(() => Promise.resolve(null)),
     notify: vi.fn((_title: string, _body: string) => Promise.resolve(null)),
     dataStatus: vi.fn(() => Promise.resolve([])),
@@ -388,6 +388,50 @@ describe('DesktopPersonalSyncService', () => {
       importId: 9,
       localModifiedAt: 2_000,
     });
+  });
+
+  it('keeping this computer’s data is remembered when the upload has to wait', async () => {
+    const { service, state, bridge, uploader } = await setupPersonal({
+      baseline: { importId: 5, localModifiedAt: 1_000 },
+      imports: [serverImport()],
+    });
+    // The app keeps the baseline, as it does.
+    const [installed] = await bridge.installs();
+    bridge.setSyncBaseline.mockImplementation((...args: unknown[]) => {
+      Object.assign(installed.accounts[0], { baseline: args[2] });
+      return Promise.resolve(null);
+    });
+    await service.check('retail');
+    uploader.upload.mockRejectedValueOnce(new Error('offline'));
+
+    await service.keepLocal('retail');
+    expect(bridge.setSyncBaseline).toHaveBeenCalledWith('retail', 'MAIN', {
+      importId: 7,
+      localModifiedAt: 1_000,
+    });
+
+    await service.check('retail');
+    expect(uploader.upload).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ expectedImportId: 7 }),
+      expect.anything(),
+    );
+    expect(state.syncStateOf('retail').phase).not.toBe('conflict');
+  });
+
+  it('keeping this computer’s data asks again when another upload came after the question', async () => {
+    const { service, state, uploader, api } = await setupPersonal({
+      baseline: { importId: 5, localModifiedAt: 1_000 },
+      imports: [serverImport()],
+    });
+    await service.check('retail');
+    api.listAddonImports.mockReturnValue(of([serverImport(), serverImport({ id: 8 })]));
+    await state.loadImports();
+
+    await service.keepLocal('retail');
+
+    expect(uploader.upload).not.toHaveBeenCalled();
+    expect(state.syncStateOf('retail').conflict?.server.id).toBe(8);
   });
 
   it('a conflict resolved with the server’s data downloads it', async () => {

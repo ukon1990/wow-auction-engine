@@ -293,7 +293,7 @@ Only pages on the app's site origin get `window.tradewrightApp`. Requests are JS
 | `updateAddons` | `installId` | Installs or updates the suite; `{ version }`. Refuses while the game runs and a manifest older than the installed suite. Signed in only. |
 | `writePersonal` | `installId, gameVersion, exportedAt, payload` | Writes `Data_Personal.lua`. Signed in only. |
 | `clearPersonal` | | Empties `Data_Personal.lua` in every install. |
-| `installAppUpdate` | | Asks in a native dialog, downloads and verifies the new installer, starts it and quits. |
+| `installAppUpdate` | | Asks in the app's own dialog, downloads and verifies the new installer, starts it and quits. |
 | `getSettings` / `setSettings` | `{ syncPersonal, contribute, startWithSystem, autoUpdateAddons, closeToTray, notifyUpdates, deviceName, siteLocale }` | App settings, see below. |
 
 | Event | Detail |
@@ -313,9 +313,10 @@ Details the app fixes:
   `409` not now (game running or an older manifest version for `updateAddons`, `Tradewright_Data` not installed for `writePersonal`, no newer app
   version or no validly signed manifest, self-update in development, `declined` in a confirmation dialog), `500`
   anything else. The page never passes paths of its own: `setWowFolders` takes only paths the app detected.
-- **Confirmations** are native dialogs of the app (not the page): before `installAppUpdate`, and before
-  `setSettings` turns `syncPersonal`, `contribute` or `startWithSystem` from false to true. Cancel → 409
-  `declined`, nothing changes.
+- **Confirmations** are the app's own dialog window (Compose, styled like the site's confirm dialog, not the page's):
+  before `installAppUpdate`, and before `setSettings` turns `startWithSystem` from false to true (it changes the
+  computer). `syncPersonal` and `contribute` save without one: they only steer what the page uploads. Cancel, Escape
+  or closing the dialog → 409 `declined`, nothing changes.
 - **Install ids** are the game version (`retail`, `forever`, `classic`): one install per version, each from its
   chosen folder. Commands that act
   on an install accept only supported ones.
@@ -362,7 +363,9 @@ server. The page decides; the app stores the baseline and writes files. The page
   import id and the current mtime. The addon's merge at the next login changes the files, which then counts as a
   local change and uploads the merged state.
 - **Both changed** → conflict: nothing moves; the App page asks "This computer" or "Server (device, time)", and
-  `notify` tells the player. This computer → upload; server → write as above.
+  `notify` tells the player. This computer → the baseline first takes the server's import (keeping the old
+  local time, so the files still count as changed), then upload: an upload that has to wait (Forever questions, a
+  restart) stays due instead of asking again. Server → write as above.
 - **Two computers at once**: uploads send `expectedImportId` (the baseline import id, `0` without one; stored with
   the import as `expected_import_id`). `POST .../complete` locks the caller's imports of that game version and
   answers 409 (`code` `sync-conflict`, `currentImportId`) when the newest complete personal import is another one;

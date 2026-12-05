@@ -7824,8 +7824,6 @@
       <trans-unit id="desktopApp.restore.applied" datatype="html"><source>Applied at next login or /reload</source><target>다음 접속 또는 /reload 때 적용됩니다</target></trans-unit>
       <trans-unit id="desktopApp.market.installTitle" datatype="html"><source><x id="version" equiv-text="version"/> realms</source><target><x id="version" equiv-text="version"/> 서버</target></trans-unit>
       <trans-unit id="desktopApp.checked" datatype="html"><source>Checked for updates.</source><target>업데이트를 확인했습니다.</target></trans-unit>
-      <trans-unit id="desktopApp.app.installConfirm" datatype="html"><source>Install Tradewright <x id="version" equiv-text="version"/>? The app closes and the installer starts.</source><target>Tradewright <x id="version" equiv-text="version"/>을(를) 설치할까요? 앱이 닫히고 설치 프로그램이 시작됩니다.</target></trans-unit>
-      <trans-unit id="desktopApp.app.installConfirmLabel" datatype="html"><source>Install and restart</source><target>설치 후 다시 시작</target></trans-unit>
       <trans-unit id="desktopApp.install.updated" datatype="html"><source>The addons are up to date.</source><target>애드온이 최신입니다.</target></trans-unit>
       <trans-unit id="desktopApp.market.addError" datatype="html"><source>This realm could not be added. Try again.</source><target>이 서버를 추가할 수 없습니다. 다시 시도하세요.</target></trans-unit>
       <trans-unit id="desktopApp.market.added" datatype="html"><source>Added <x id="realm" equiv-text="name"/>.</source><target><x id="realm" equiv-text="name"/> 추가됨.</target></trans-unit>
@@ -7862,6 +7860,8 @@
       <trans-unit id="desktopApp.install.addonMissing" datatype="html"><source>Tradewright is not installed</source><target>Tradewright가 설치되어 있지 않습니다</target></trans-unit>
       <trans-unit id="desktopApp.install.addonUpdate" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/> → <x id="INTERPOLATION_1" equiv-text="{{ addon().latestVersion }}"/></source><target>애드온 <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/> → <x id="INTERPOLATION_1" equiv-text="{{ addon().latestVersion }}"/></target></trans-unit>
       <trans-unit id="desktopApp.install.addonCurrent" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/>, up to date</source><target>애드온 <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/>, 최신</target></trans-unit>
+      <trans-unit id="desktopApp.install.addonInstalled" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/></source><target>애드온 <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.install.noRelease" datatype="html"><source>No addon release is available yet.</source><target>아직 사용할 수 있는 애드온 릴리스가 없습니다.</target></trans-unit>
       <trans-unit id="desktopApp.install.update" datatype="html"><source>Update</source><target>업데이트</target></trans-unit>
       <trans-unit id="desktopApp.install.install" datatype="html"><source>Install</source><target>설치</target></trans-unit>
       <trans-unit id="desktopApp.install.closeGame" datatype="html"><source>Close World of Warcraft to update the addons</source><target>애드온을 업데이트하려면 World of Warcraft를 종료하세요</target></trans-unit>

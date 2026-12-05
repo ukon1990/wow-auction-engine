@@ -57,12 +57,21 @@ import { DesktopInstall } from '@core/services/desktop-bridge.service';
               <ng-container i18n="@@desktopApp.install.addonUpdate"
                 >Addon {{ addon().installedVersion }} → {{ addon().latestVersion }}</ng-container
               >
-            } @else {
+            } @else if (addon().latestVersion) {
               <ng-container i18n="@@desktopApp.install.addonCurrent"
                 >Addon {{ addon().installedVersion }}, up to date</ng-container
               >
+            } @else {
+              <ng-container i18n="@@desktopApp.install.addonInstalled"
+                >Addon {{ addon().installedVersion }}</ng-container
+              >
             }
           </span>
+          @if (!addon().latestVersion) {
+            <span class="text-sm text-outline" i18n="@@desktopApp.install.noRelease"
+              >No addon release is available yet.</span
+            >
+          }
           @if (needsUpdate()) {
             <button
               type="button"
@@ -102,12 +111,14 @@ export class InstallCardComponent {
   protected readonly reasonId = computed(() => `install-${this.install().id}-reason`);
   protected readonly addon = computed(() => this.install().addon);
   protected readonly flavour = computed(() => gameVersionLabel(this.install().gameVersion));
+  /** Only with a published release (`latestVersion`): without one there is nothing to install. */
   protected readonly needsUpdate = computed(() => {
     const addon = this.addon();
     return (
-      !addon.installedVersion ||
-      (!!addon.latestVersion && addon.installedVersion !== addon.latestVersion) ||
-      !addon.dataAddon
+      !!addon.latestVersion &&
+      (!addon.installedVersion ||
+        addon.installedVersion !== addon.latestVersion ||
+        !addon.dataAddon)
     );
   });
 }

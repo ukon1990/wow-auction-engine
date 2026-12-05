@@ -7824,8 +7824,6 @@
       <trans-unit id="desktopApp.restore.applied" datatype="html"><source>Applied at next login or /reload</source><target>Wird beim nächsten Einloggen oder /reload übernommen</target></trans-unit>
       <trans-unit id="desktopApp.market.installTitle" datatype="html"><source><x id="version" equiv-text="version"/> realms</source><target><x id="version" equiv-text="version"/>-Realms</target></trans-unit>
       <trans-unit id="desktopApp.checked" datatype="html"><source>Checked for updates.</source><target>Nach Updates gesucht.</target></trans-unit>
-      <trans-unit id="desktopApp.app.installConfirm" datatype="html"><source>Install Tradewright <x id="version" equiv-text="version"/>? The app closes and the installer starts.</source><target>Tradewright <x id="version" equiv-text="version"/> installieren? Die App schließt sich und das Installationsprogramm startet.</target></trans-unit>
-      <trans-unit id="desktopApp.app.installConfirmLabel" datatype="html"><source>Install and restart</source><target>Installieren und neu starten</target></trans-unit>
       <trans-unit id="desktopApp.install.updated" datatype="html"><source>The addons are up to date.</source><target>Die Addons sind aktuell.</target></trans-unit>
       <trans-unit id="desktopApp.market.addError" datatype="html"><source>This realm could not be added. Try again.</source><target>Dieser Realm konnte nicht hinzugefügt werden. Versuche es erneut.</target></trans-unit>
       <trans-unit id="desktopApp.market.added" datatype="html"><source>Added <x id="realm" equiv-text="name"/>.</source><target><x id="realm" equiv-text="name"/> hinzugefügt.</target></trans-unit>
@@ -7862,6 +7860,8 @@
       <trans-unit id="desktopApp.install.addonMissing" datatype="html"><source>Tradewright is not installed</source><target>Tradewright ist nicht installiert</target></trans-unit>
       <trans-unit id="desktopApp.install.addonUpdate" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/> → <x id="INTERPOLATION_1" equiv-text="{{ addon().latestVersion }}"/></source><target>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/> → <x id="INTERPOLATION_1" equiv-text="{{ addon().latestVersion }}"/></target></trans-unit>
       <trans-unit id="desktopApp.install.addonCurrent" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/>, up to date</source><target>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/>, aktuell</target></trans-unit>
+      <trans-unit id="desktopApp.install.addonInstalled" datatype="html"><source>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/></source><target>Addon <x id="INTERPOLATION" equiv-text="{{ addon().installedVersion }}"/></target></trans-unit>
+      <trans-unit id="desktopApp.install.noRelease" datatype="html"><source>No addon release is available yet.</source><target>Noch keine Addon-Version verfügbar.</target></trans-unit>
       <trans-unit id="desktopApp.install.update" datatype="html"><source>Update</source><target>Aktualisieren</target></trans-unit>
       <trans-unit id="desktopApp.install.install" datatype="html"><source>Install</source><target>Installieren</target></trans-unit>
       <trans-unit id="desktopApp.install.closeGame" datatype="html"><source>Close World of Warcraft to update the addons</source><target>Schließe World of Warcraft, um die Addons zu aktualisieren</target></trans-unit>

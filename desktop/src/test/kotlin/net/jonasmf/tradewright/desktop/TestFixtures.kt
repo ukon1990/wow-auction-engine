@@ -73,7 +73,10 @@ class FakeUi(
 
     override fun pickFolder(): Path? = null
 
-    override fun confirm(message: String): Boolean = agree.also { confirmations += message }
+    override fun confirm(
+        message: String,
+        confirmLabel: String,
+    ): Boolean = agree.also { confirmations += message }
 
     override fun notify(
         title: String,

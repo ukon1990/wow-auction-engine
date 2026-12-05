@@ -171,11 +171,36 @@ export class DesktopPersonalSyncService {
     this.deferred.set(new Set());
   }
 
-  /** The player keeps this computer's data: it is uploaded and becomes the server's. */
-  keepLocal(installId: string): Promise<void> {
-    const gameVersion = this.state.install(installId)?.gameVersion ?? '';
-    const newest = newestPersonalImport(this.state.imports(), gameVersion);
+  /**
+   * The player keeps this computer's data: it is uploaded and becomes the server's. The choice is saved first (the
+   * server's import as seen, this computer's files as still changed), so an upload that has to wait, for answers or a
+   * restart, stays due instead of asking again.
+   */
+  async keepLocal(installId: string): Promise<void> {
+    const install = this.state.install(installId);
+    const account = install && this.state.accountOf(install);
+    const later = install && this.uploadSinceQuestion(install);
+    if (account && later) return this.raiseConflict(install, account, later);
+    const newest = install && newestPersonalImport(this.state.imports(), install.gameVersion);
+    if (account && newest) {
+      // A failed save only means the next check asks again; the upload still runs.
+      await this.recordBaseline(
+        install,
+        account,
+        newest.id,
+        account.baseline?.localModifiedAt ?? 0,
+      ).catch(() => undefined);
+    }
     return this.upload(installId, null, true, newest?.id ?? 0);
+  }
+
+  /** Another computer's upload after the one the conflict dialog showed, so the player decides on what they saw. */
+  private uploadSinceQuestion(install: DesktopInstall): AddonImport | null {
+    const asked = this.state.syncStateOf(install.id).conflict?.server;
+    const deviceId = this.state.status()?.deviceId ?? '';
+    return asked
+      ? otherDeviceImport(this.state.imports(), install.gameVersion, deviceId, asked.id)
+      : null;
   }
 
   /** The player takes the server's data: it replaces Tradewright's own on this computer. */
@@ -351,16 +376,14 @@ export class DesktopPersonalSyncService {
       .catch(() => undefined);
   }
 
-  /** The last sync: the server's import and this computer's files as they are now. */
+  /** The last sync: the server's import and this computer's files as of [localModifiedAt] (default: now). */
   private async recordBaseline(
     install: DesktopInstall,
     account: DesktopAccount,
     importId: number,
+    localModifiedAt = account.savedVariablesModifiedAt ?? 0,
   ): Promise<void> {
-    await this.bridge.setSyncBaseline(install.id, account.name, {
-      importId,
-      localModifiedAt: account.savedVariablesModifiedAt ?? 0,
-    });
+    await this.bridge.setSyncBaseline(install.id, account.name, { importId, localModifiedAt });
     await this.state.loadInstalls().catch(() => undefined);
   }
 

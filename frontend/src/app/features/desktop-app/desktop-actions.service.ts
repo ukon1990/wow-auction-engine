@@ -68,14 +68,8 @@ export class DesktopActionsService {
   }
 
   async installAppUpdate(): Promise<void> {
-    const version = this.sync.status()?.latestAppVersion ?? '';
-    const confirmed = await this.confirmDialog.confirm({
-      message: $localize`:@@desktopApp.app.installConfirm:Install Tradewright ${version}:version:? The app closes and the installer starts.`,
-      confirmLabel: $localize`:@@desktopApp.app.installConfirmLabel:Install and restart`,
-    });
-    if (!confirmed) return;
     this.installingApp.set(true);
-    // The app asks the player itself; a 409 is a no.
+    // The app asks the player in its own dialog; a 409 is a no.
     await this.run('app', () => this.bridge.installAppUpdate(), { declinable: true });
     this.installingApp.set(false);
   }
